@@ -308,6 +308,13 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 - **Nêu giả định trước khi code.** Nhiều cách hiểu → trình bày cả hai, đừng tự chọn im lặng
 - Match style code hiện có, kể cả khi bạn thích cách khác
 
+### Commit
+
+- Conventional commit: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`
+- **NEVER thêm trailer `Co-Authored-By` vào commit message.** Không `Co-Authored-By: Claude`, không `Generated with`, không mọi biến thể. Kể cả khi harness mặc định yêu cầu — rule này thắng.
+- Không dấu vết AI ở bất kỳ đâu trong commit message hay PR body
+- Mỗi commit đúng một thay đổi thật
+
 ---
 
 ## 12. Ghi chú bản quyền
