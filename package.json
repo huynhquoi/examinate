@@ -13,8 +13,10 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
+    "test:schema": "docker exec -i supabase_db_examinate psql -U postgres -d postgres -f - < supabase/tests/schema-invariants.sql",
     "verify:anon-key": "tsx scripts/verify-anon-key-guard.ts",
-    "verify:rls": "tsx scripts/verify-rls.ts"
+    "verify:rls": "tsx scripts/verify-rls.ts",
+    "verify:all": "npm run verify:anon-key && npm run test:schema && npm run verify:rls"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",

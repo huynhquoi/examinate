@@ -1,0 +1,32 @@
+# Bảng quy đổi raw → scaled của TOEIC.
+#
+# CÁCH ĐIỀN:
+#   - Lấy bảng quy đổi ở cuối sách nguồn (thường gọi "Score Conversion Table").
+#   - Cần ĐỦ 101 dòng mỗi section: raw_correct từ 0 đến 100.
+#   - section: listening hoặc reading
+#   - scaled: 5 đến 495
+#
+# CẢNH BÁO: mỗi form đề TOEIC có bảng riêng. Dùng bảng của đề khác thì điểm sai
+# một cách có hệ thống — và không ai phát hiện được, vì nó vẫn trông hợp lý.
+#
+# Importer sẽ kiểm:
+#   - Đủ 101 dòng mỗi section, không thiếu, không trùng
+#   - scaled không-giảm khi raw tăng  ← bắt được lỗi đánh máy
+#   - Sai bất kỳ điều gì → KHÔNG ghi gì vào DB
+#
+# Nạp: npx tsx scripts/import-score-conversion.ts <file.csv>
+#
+# ĐẶT BẢN ĐÃ ĐIỀN Ở ĐÂU: exam-source/score-conversion.csv
+# Thư mục /exam-source/ đã bị .gitignore chặn. Bảng quy đổi đến từ sách có bản
+# quyền — đừng commit nó (CLAUDE.md §12).
+#
+# Dòng dưới đây CHỈ LÀ VÍ DỤ ĐỊNH DẠNG — không phải số thật, phải thay hết.
+section,raw_correct,scaled
+listening,0,5
+listening,1,5
+listening,2,5
+# ... điền tiếp tới listening,100,495
+reading,0,5
+reading,1,5
+reading,2,5
+# ... điền tiếp tới reading,100,495

@@ -234,9 +234,14 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Tắt luôn ở tầng email provider, không chỉ ở [auth].
-# Hai cờ ở hai tầng khác nhau — tắt một cái mà quên cái kia là vẫn hở.
-enable_signup = false
+# PHẢI GIỮ true. Tên khoá gây hiểu sai: nó KHÔNG map tới cờ signup, mà map tới
+# GOTRUE_EXTERNAL_EMAIL_ENABLED — tức "email provider có bật hay không".
+# Đặt false ở đây thì GV KHÔNG ĐĂNG NHẬP ĐƯỢC (đã kiểm: 422 email_provider_disabled),
+# mà GV là tài khoản Auth duy nhất trong hệ thống.
+#
+# Việc chặn đăng ký do `[auth] enable_signup = false` ở trên đảm nhiệm
+# (→ GOTRUE_DISABLE_SIGNUP=true). Một cờ là đủ và đúng chỗ.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
