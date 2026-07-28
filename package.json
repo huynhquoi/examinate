@@ -20,11 +20,17 @@
     "verify:lockdown": "tsx scripts/verify-client-key-lockdown.ts .env",
     "verify:lockdown:remote": "tsx scripts/verify-client-key-lockdown.ts .env.remote",
     "verify:rls": "tsx scripts/verify-rls.ts",
-    "verify:all": "npm run verify:client-key && npm run test:schema && npm run test:rls-teacher && npm run verify:rls && npm run verify:lockdown",
+    "verify:all": "npm run verify:client-key && npm run verify:exam-validator && npm run test:schema && npm run test:rls-teacher && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import",
     "test:schema:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/schema-invariants.sql",
     "test:rls-teacher": "bash scripts/run-sql-tests.sh local supabase/tests/rls-teacher-policies.sql",
     "test:rls-teacher:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/rls-teacher-policies.sql",
-    "verify:all:remote": "npm run test:schema:remote && npm run test:rls-teacher:remote && npm run verify:lockdown:remote"
+    "verify:all:remote": "npm run test:schema:remote && npm run test:rls-teacher:remote && npm run test:import-atomicity:remote && npm run verify:lockdown:remote",
+    "verify:exam-validator": "tsx scripts/verify-exam-validator.ts",
+    "gen:template": "tsx scripts/generate-exam-template.ts",
+    "import:exam": "tsx scripts/import-exam.ts",
+    "verify:exam-import": "tsx scripts/verify-exam-import-e2e.ts",
+    "test:import-atomicity": "bash scripts/run-sql-tests.sh local supabase/tests/import-exam-atomicity.sql",
+    "test:import-atomicity:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/import-exam-atomicity.sql"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",
@@ -32,6 +38,7 @@
     "@tanstack/react-query": "^5.90.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "lucide-react": "^0.545.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

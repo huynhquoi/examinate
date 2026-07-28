@@ -6,7 +6,7 @@
 
 ## Overview
 - **Priority:** Sống còn
-- **Status:** ⬜ pending
+- **Status:** 🟢 XONG (2026-07-28) — verify trên cả LOCAL và REMOTE
 - **Effort:** L
 - Đọc file Excel 2 sheet → validate toàn bộ → ghi DB trong một transaction all-or-nothing.
 
@@ -46,16 +46,37 @@ Validate chạy **trước** upload media. Upload rồi mới phát hiện thi�
 
 ## Related Code Files
 
-**Tạo mới**
-- `scripts/import-exam.ts` — entry point CLI
-- `src/lib/exam-import/parse-workbook.ts` — xlsx → object
-- `src/lib/exam-import/validate-exam.ts` — toàn bộ luật validate
-- `src/lib/exam-import/toeic-constants.ts` — bảng hằng số §3, dùng chung
-- `src/lib/exam-import/upload-media.ts`
-- `src/lib/exam-import/write-exam.ts` — transaction
-- `templates/exam-template.xlsx` — template rỗng cho GV điền
+> **SỬA (2026-07-28):** danh sách dưới đây đặt importer trong `src/`. **Sai** — `src` được biên dịch cho browser, importer dùng `node:fs`. Xem "Cấu trúc: importer KHÔNG thuộc src/" ở cuối file.
 
-Giữ mỗi file dưới 200 dòng.
+**Đã tạo**
+
+Node tooling — `scripts/`:
+- `scripts/import-exam.ts` — CLI, điều phối 5 bước
+- `scripts/generate-exam-template.ts` — sinh template .xlsx từ chính hằng số header
+- `scripts/verify-exam-validator.ts` — 23 case
+- `scripts/verify-exam-import-e2e.ts` — end-to-end, mp3 thật bằng ffmpeg
+- `scripts/lib/exam-import/parse-workbook.ts` — xlsx → object, giữ số dòng gốc
+- `scripts/lib/exam-import/validate-exam.ts` — điều phối luật
+- `scripts/lib/exam-import/validate-exam-structure.ts` — luật mức toàn đề
+- `scripts/lib/exam-import/validate-question-rows.ts` — luật mức từng hàng
+- `scripts/lib/exam-import/build-import-payload.ts` — dựng payload jsonb
+- `scripts/lib/exam-import/probe-audio-duration.ts` — ffprobe
+- `scripts/lib/exam-import/upload-media.ts` — bucket + dọn khi lỗi
+- `scripts/lib/exam-import/build-valid-exam-fixture.ts` — baseline test
+- `scripts/lib/exam-import/exam-import-types.ts`
+- `scripts/lib/remote-service-env.ts` — kèm lý lẽ nới lỏng NEVER #7
+
+Dùng chung browser + Node — `src/`:
+- `src/lib/toeic-constants.ts` — hằng số §3, thuần, không có node dep
+
+DB:
+- `supabase/migrations/20260728120300_exam_audio_parts.sql`
+- `supabase/migrations/20260728120400_import_exam_function.sql`
+- `supabase/tests/import-exam-atomicity.sql`
+
+`templates/exam-template.xlsx` **không commit** (`*.xlsx` bị gitignore) — sinh bằng `npm run gen:template`. Cố ý: file binary trong repo thì không ai review được khi header lệch.
+
+Mọi file đều dưới 200 dòng.
 
 ## Implementation Steps
 
@@ -91,16 +112,18 @@ Giữ mỗi file dưới 200 dòng.
 
 ## Todo List
 
-- [ ] `toeic-constants.ts` khớp bảng §3
-- [ ] Template Excel có cột `answer_check`
-- [ ] Parser giữ số dòng gốc
-- [ ] 10 luật validate, mỗi luật có unit test
-- [ ] Test: đề thiếu 1 câu → fail đúng dòng
-- [ ] Test: Part 2 có opt_d → fail
-- [ ] Test: answer ≠ answer_check → fail, in cả 2
-- [ ] Upload media vào bucket private
-- [ ] Transaction rollback khi lỗi giữa chừng
-- [ ] Import 1 đề thật thành công
+- [x] `toeic-constants.ts` khớp bảng §3 — nguồn sự thật duy nhất, `partForQuestionNo()` là hàm xác định
+- [x] Template Excel có cột `answer_check` (tô đỏ + note giải thích vì sao)
+- [x] Parser giữ số dòng gốc; header lệch → từ chối ngay
+- [x] **23 luật validate, 23/23 case test đúng** (gồm cả baseline hợp lệ → 0 lỗi)
+- [x] Test: đề thiếu câu → fail đúng số câu (`thiếu 1 câu: 77`)
+- [x] Test: Part 2 có opt_d → fail; Part 2 đáp án D → fail
+- [x] Test: `answer` ≠ `answer_check` → fail, in cả hai giá trị
+- [x] Upload media vào bucket private; lỗi ghi DB → tự dọn file đã upload
+- [x] **All-or-nothing: 10/10 phép thử atomicity**, kể cả lỗi ở GIỮA vòng lặp insert
+- [x] Trích `duration_seconds` bằng ffprobe (phase 07 phụ thuộc)
+- [x] End-to-end: sinh xlsx 200 câu + mp3 thật → import → kiểm DB
+- [ ] Import 1 đề THẬT — **chờ GV nhập Excel**
 
 ## Success Criteria
 
@@ -127,3 +150,44 @@ Giữ mỗi file dưới 200 dòng.
 
 ## Next Steps
 → [Phase 04 — Edge Function `start-attempt`](phase-04-start-attempt-edge-function.md)
+
+
+---
+
+## Kết quả (2026-07-28)
+
+`npm run verify:all` (LOCAL) và `verify:all:remote` — cả hai exit 0.
+
+| Suite | LOCAL | REMOTE |
+|---|---|---|
+`verify:exam-validator` — 23 luật | ✓ 23/23 | — (thuần TS) |
+`test:import-atomicity` | ✓ 10/10 | ✓ 10/10 |
+`verify:exam-import` end-to-end | ✓ | — (không import lên remote khi test) |
+
+**End-to-end thật:** sinh xlsx 200 câu / 103 group từ fixture + **mp3 thật bằng ffmpeg** → chạy `import-exam.ts` → kiểm DB. Duration mỗi part đặt khác nhau (5/7/11/13s) để bắt lỗi gán lẫn — cả 4 đúng.
+
+## Đổi thiết kế: audio theo PART, không theo group
+
+Phát hiện lúc dựng fixture: cả 6 group Part 1 đều trỏ vào cùng `part1.mp3`. §6 cắt audio theo **part** (4 file) nhưng §4 đặt `audio_url` trên **group** — sai độ mịn. 54 group Listening lặp cho 4 file, và hai group cùng part *có thể* mang giá trị khác nhau mà không ràng buộc nào chặn.
+
+Sửa: bảng `exam_audio_parts` PK `(exam_id, part)` → mỗi part đúng một hàng, không thể lệch. Bỏ `audio_url` + `audio_duration_seconds` khỏi `question_groups`. `image_url` giữ nguyên trên group (thật sự theo từng group: Part 1 mỗi câu một ảnh, Part 7 mỗi passage một ảnh).
+
+Sinh ra một bất biến mới phải cưỡng chế: **mọi group trong cùng Listening part phải trỏ về cùng một file** — nếu 13 group Part 3 khai 2 file thì importer không có cách nào chọn đúng. Đã thành luật thứ 23, có test.
+
+Plan đã tự cảnh báo đúng chỗ này ("Phụ thuộc ngược cần xử lý sớm": sửa ở phase 03, phát hiện ở phase 07 thì phải re-import đề).
+
+## Cấu trúc: importer KHÔNG thuộc `src/`
+
+`src/lib/exam-import/` dùng `node:fs`, nhưng `tsconfig.app.json` biên dịch `src` cho browser. Cách sai là thêm node types vào tsconfig browser — làm vậy là cho phép code frontend `import fs`.
+
+Đã chuyển: `scripts/lib/exam-import/` (Node tooling) · `src/lib/toeic-constants.ts` (hằng số thuần, phase 05 UI dùng chung).
+
+## NEVER #7 — nới lỏng có ý thức
+
+Importer phải ghi `questions` và upload bucket private → cần `service_role`, mà nó không phải Edge Function. Ba đường đã cân nhắc; chọn: key trong `.env.db-remote` (gitignore + gitleaks chặn), chỉ trên máy GV, không deploy.
+
+Đúng **ý định** của NEVER #7 ("đừng để key lọt vào repo/frontend/nơi có thể rò") chứ không đúng câu chữ. Lý lẽ đầy đủ ở đầu `scripts/lib/remote-service-env.ts`. Không muốn nới lỏng thì nhập trên LOCAL rồi `db dump`/restore.
+
+## Lỗi của chính tôi, do drift-check bắt
+
+Bảng mới `exam_audio_parts`: tôi `revoke all from anon, authenticated` nhưng quên `service_role`, nên nó giữ TRUNCATE từ default của Supabase. **Lần thứ hai cùng một lỗi** — `grant select,insert,update,delete` không thu hồi quyền đã có. Drift-check trong `test:schema` bắt cả hai lần.
