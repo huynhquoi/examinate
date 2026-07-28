@@ -40,10 +40,62 @@
 | Hook | `core.hooksPath = .githooks`, đã bật TRƯỚC commit đầu |
 | Hook chặn được | Thử commit service_role JWT thật → **bị từ chối**, commit count giữ nguyên 1, secret redact trong log |
 
-**Hoãn (cần tài khoản ngoài):**
+## Config-as-code thay vì bấm dashboard
 
-- Project Supabase remote (`supabase link`), bucket `exam-media` private, tắt đăng ký tự do
-- Vercel deploy + tắt preview deployment
+Plan gốc viết "vào dashboard tắt đăng ký tự do" và "tạo bucket private" — tức click tay. Cách đó không có trong version control, không review được, và sau 3 tháng không ai biết đã bấm gì. Cả hai khai được trong `supabase/config.toml`:
+
+| Việc | Khai ở đâu | Verify (local stack) |
+|------|-----------|---------------------|
+| Bucket `exam-media` private | `[storage.buckets.exam-media] public = false` + `allowed_mime_types` | API trả `public: false` ✓ |
+| Tắt đăng ký tự do | `[auth] enable_signup = false` **và** `[auth.email] enable_signup = false` | `POST /auth/v1/signup` → `422 signup_disabled` ✓ |
+| Chặn anonymous sign-in | `[auth] enable_anonymous_sign_ins = false` | (mặc định đã false) |
+| Redirect URL | `site_url` + `additional_redirect_urls` → port 5173 của Vite | — |
+
+Hai cờ `enable_signup` nằm ở **hai tầng khác nhau** (`[auth]` và `[auth.email]`) — tắt một cái mà quên cái kia là vẫn hở.
+
+Khi có project remote: `supabase link` + `supabase db push` tái lập đúng những thứ này, không phải bấm lại.
+
+## Port riêng cho project này
+
+Máy dev đang chạy project Supabase khác (`meeting-translation`) giữ dải mặc định 54321–54324. Đã chuyển `examinate` sang **553xx** (giữ nguyên offset): api 55321 · db 55322 · studio 55323 · smtp 55324 · shadow 55320 · pooler 55329 · analytics 55327.
+
+## Verify bảo mật Storage (local stack)
+
+| Phép thử | Kết quả |
+|----------|---------|
+| anon liệt kê bucket | HTTP 200 nhưng body `[]` — RLS lọc sạch, không rò tên bucket |
+| anon tải file trực tiếp | chặn (400/404) |
+| Không auth gì cả | chặn (400) |
+| Signed URL TTL 10800s, không kèm apikey | **200, trả đúng nội dung** ✓ |
+| Signature đổi 1 ký tự ở giữa | chặn 400 |
+| Payload bị sửa (đổi `url` trong token) | chặn 400 |
+| Token hợp lệ + path object khác | chặn 400 |
+| Token hết hạn | chặn 400 `"exp" claim timestamp check failed` |
+
+**Ghi chú về phép thử sai:** lần đầu tôi đổi ký tự **cuối** của signature và nhận 200, tưởng là lỗ hổng. Không phải: signature HS256 dài 43 ký tự base64url = 258 bit cho 256 bit dữ liệu, nên 2 bit cuối không dùng và nhiều ký tự cuối khác nhau decode ra **cùng một signature**. Phải sửa ký tự ở giữa mới là phép thử đúng.
+
+## Guard anon key — đã tách module và test
+
+`assertAnonKey` chuyển từ trong `supabase-client.ts` ra `src/lib/assert-anon-key.ts` (hàm thuần). Lý do: guard nằm trong client thì chỉ chạy lúc module load trong browser, `npm run build` không kích hoạt được → không test được.
+
+`npm run verify:anon-key` — **6/6 case đúng**, dùng key THẬT của local stack:
+
+| Case | Kỳ vọng | Kết quả |
+|------|---------|---------|
+| anon JWT thật | cho qua | ✓ |
+| service_role JWT thật | CHẶN | ✓ |
+| `sb_publishable_*` | cho qua | ✓ |
+| `sb_secret_*` | CHẶN | ✓ |
+| chuỗi rác không phải JWT | cho qua | ✓ |
+| JWT payload không decode được | cho qua | ✓ |
+
+Test cả chiều "không chặn oan" — một guard chặn hết mọi thứ thì vô dụng ngang guard không chặn gì.
+
+## Hoãn (cần OAuth qua browser)
+
+- Project Supabase remote: `supabase login` + `supabase link` + `supabase db push`
+- Vercel deploy + tắt hẳn preview deployment
+- Tạo 1 tài khoản GV (qua admin API sau khi link, vì `enable_signup = false`)
 
 ## Rủi ro đã ghi nhận (accepted)
 
@@ -125,13 +177,16 @@ Phase này không có trong CLAUDE.md §10, nhưng phải chạy trước. Lý d
 - [x] Bật hook: `core.hooksPath = .githooks` — **đã kiểm hook CHẶN được service_role JWT thật** (commit bị từ chối, số commit giữ nguyên 1)
 - [x] Vite + React 18 + TS chạy `npm run dev`
 - [x] Tailwind v4 + shadcn config + Montserrat (latin + vietnamese)
-- [x] `supabase init` local
-- [ ] Supabase project remote, `supabase link` — **HOÃN (user)**
-- [x] `supabase-client.ts` chỉ dùng anon key + guard runtime
-- [ ] Bucket `exam-media` private — **HOÃN (cần remote project)**
-- [ ] Auth tắt đăng ký tự do, có 1 tài khoản GV — **HOÃN (cần remote project)**
-- [ ] Vercel deploy, preview deploy TẮT HẲN — **HOÃN (user)**
+- [x] `supabase init` + local stack chạy được (port 553xx, không đụng project khác)
+- [x] Bucket `exam-media` **private** — khai bằng config-as-code, verify qua API
+- [x] Auth **tắt đăng ký tự do** — verify: signup trả `422 signup_disabled`
+- [x] Signed URL hoạt động + chống giả mạo (4 phép thử tamper đều bị chặn)
+- [x] `supabase-client.ts` chỉ dùng anon key; guard tách module, **6/6 case test đúng**
+- [x] `.env` local có, đã xác nhận bị `.gitignore` chặn
 - [x] `robots.txt` + `noindex`
+- [ ] `supabase link` project remote + `db push` — **HOÃN (cần OAuth browser)**
+- [ ] Tạo 1 tài khoản GV qua admin API — **HOÃN (sau khi link)**
+- [ ] Vercel deploy, preview deploy TẮT HẲN — **HOÃN (cần OAuth browser)**
 
 ## Success Criteria
 
