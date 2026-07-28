@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# Chạy suite bất biến schema trên local HOẶC remote.
+# Chạy một file test SQL trên local HOẶC remote.
 #
-#   npm run test:schema          # local stack
-#   npm run test:schema:remote   # project remote
+#   bash scripts/run-sql-tests.sh <local|remote> <duong-dan.sql>
+#
+# Xem các script test:* trong package.json để biết các suite hiện có.
 #
 # Vì sao dùng psql trên host thay vì `docker exec`: một đường code cho cả hai môi
 # trường. Thêm nữa Direct connection của Supabase là IPv6-only, mà container
@@ -15,7 +16,13 @@
 set -euo pipefail
 
 TARGET="${1:-local}"
-SQL_FILE="supabase/tests/schema-invariants.sql"
+SQL_FILE="${2:-}"
+
+if [ -z "$SQL_FILE" ] || [ ! -f "$SQL_FILE" ]; then
+  echo "✗ Thiếu hoặc không thấy file test: ${SQL_FILE:-<trống>}" >&2
+  echo "  Dùng: bash scripts/run-sql-tests.sh <local|remote> <duong-dan.sql>" >&2
+  exit 1
+fi
 
 # libpq của brew là keg-only nên không nằm sẵn trong PATH.
 if command -v brew >/dev/null 2>&1; then
@@ -56,7 +63,7 @@ case "$TARGET" in
 esac
 
 echo ""
-echo "Bất biến schema · $LABEL"
+echo "$(basename "$SQL_FILE" .sql) · $LABEL"
 echo ""
 
 # ON_ERROR_STOP để exit code phản ánh kết quả — suite này phải chặn được CI,

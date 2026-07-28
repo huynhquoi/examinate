@@ -15,13 +15,16 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
-    "test:schema": "bash scripts/run-schema-tests.sh local",
+    "test:schema": "bash scripts/run-sql-tests.sh local supabase/tests/schema-invariants.sql",
     "verify:client-key": "tsx scripts/verify-client-key-guard.ts",
     "verify:lockdown": "tsx scripts/verify-client-key-lockdown.ts .env",
     "verify:lockdown:remote": "tsx scripts/verify-client-key-lockdown.ts .env.remote",
     "verify:rls": "tsx scripts/verify-rls.ts",
-    "verify:all": "npm run verify:client-key && npm run test:schema && npm run verify:rls && npm run verify:lockdown",
-    "test:schema:remote": "bash scripts/run-schema-tests.sh remote"
+    "verify:all": "npm run verify:client-key && npm run test:schema && npm run test:rls-teacher && npm run verify:rls && npm run verify:lockdown",
+    "test:schema:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/schema-invariants.sql",
+    "test:rls-teacher": "bash scripts/run-sql-tests.sh local supabase/tests/rls-teacher-policies.sql",
+    "test:rls-teacher:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/rls-teacher-policies.sql",
+    "verify:all:remote": "npm run test:schema:remote && npm run test:rls-teacher:remote && npm run verify:lockdown:remote"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",
