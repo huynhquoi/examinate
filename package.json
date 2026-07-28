@@ -15,12 +15,13 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
-    "test:schema": "docker exec -i supabase_db_examinate psql -U postgres -d postgres -f - < supabase/tests/schema-invariants.sql",
+    "test:schema": "bash scripts/run-schema-tests.sh local",
     "verify:client-key": "tsx scripts/verify-client-key-guard.ts",
     "verify:lockdown": "tsx scripts/verify-client-key-lockdown.ts .env",
     "verify:lockdown:remote": "tsx scripts/verify-client-key-lockdown.ts .env.remote",
     "verify:rls": "tsx scripts/verify-rls.ts",
-    "verify:all": "npm run verify:client-key && npm run test:schema && npm run verify:rls && npm run verify:lockdown"
+    "verify:all": "npm run verify:client-key && npm run test:schema && npm run verify:rls && npm run verify:lockdown",
+    "test:schema:remote": "bash scripts/run-schema-tests.sh remote"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",
