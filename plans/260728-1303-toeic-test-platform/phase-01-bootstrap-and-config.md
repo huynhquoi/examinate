@@ -51,9 +51,25 @@ Plan gốc viết "vào dashboard tắt đăng ký tự do" và "tạo bucket pr
 | Chặn anonymous sign-in | `[auth] enable_anonymous_sign_ins = false` | (mặc định đã false) |
 | Redirect URL | `site_url` + `additional_redirect_urls` → port 5173 của Vite | — |
 
-Hai cờ `enable_signup` nằm ở **hai tầng khác nhau** (`[auth]` và `[auth.email]`) — tắt một cái mà quên cái kia là vẫn hở.
+> **SỬA (2026-07-28):** dòng dưới đây trước ghi *"tắt cả hai tầng `enable_signup`"* — **sai**. `[auth.email] enable_signup` map tới `GOTRUE_EXTERNAL_EMAIL_ENABLED`, tức tắt hẳn email provider → GV không đăng nhập được. Chi tiết ở [phase 02](phase-02-schema-rls-seed.md) → "Ba phát hiện thật khi verify". Cờ đúng để chặn signup chỉ là `[auth] enable_signup`.
 
-Khi có project remote: `supabase link` + `supabase db push` tái lập đúng những thứ này, không phải bấm lại.
+### Đẩy lên remote: `config push`, KHÔNG phải `db push`
+
+> **SỬA (2026-07-28):** bản đầu của mục này ghi *"`supabase link` + `supabase db push` tái lập đúng những thứ này"* — **sai tên lệnh**. `db push` CHỈ đẩy migration trong `supabase/migrations/`. Nó không chạm tới cấu hình auth hay storage.
+
+Đúng là ba lệnh, ba việc khác nhau:
+
+| Lệnh | Đẩy cái gì |
+|------|-----------|
+| `supabase db push` | Migration SQL (schema, RLS, GRANT, function) |
+| `supabase config push` | `config.toml` → cấu hình auth/API của project remote |
+| *(không có lệnh)* | `supabase/seed.sql` — cố ý, seed chỉ dành cho local |
+
+**Đã kiểm trên project thật:** trước khi `config push`, remote có `disable_signup: false` trong lúc local có `true`. Tức **config.toml không tự áp lên remote** — nếu chỉ `db push` rồi tưởng xong thì đăng ký tự do vẫn mở trên môi trường thi thật.
+
+Đọc trạng thái remote bất kỳ lúc nào bằng `npm run verify:lockdown:remote` — nó gọi `/auth/v1/settings` (endpoint không cần auth) nên xác định được, không phải đoán.
+
+`[storage.buckets.*]` có được `config push` đẩy lên hay không thì **chưa xác nhận** — tài liệu CLI mô tả mục đó cho local. Kiểm bằng `verify:lockdown:remote` sau khi push, và nếu không thì tạo bucket tay trong Dashboard (vẫn phải `public = false`).
 
 ## Port riêng cho project này
 

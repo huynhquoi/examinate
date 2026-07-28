@@ -1,5 +1,5 @@
 /**
- * Kiểm guard `assertAnonKey` — hàng rào duy nhất chặn service_role key vào
+ * Kiểm guard `assertClientSafeKey` — hàng rào duy nhất chặn service_role key vào
  * bundle frontend (CLAUDE.md NEVER #7).
  *
  * Test cả hai chiều: chặn đúng, và KHÔNG chặn oan. Một guard chặn hết mọi thứ
@@ -14,7 +14,7 @@
  * Guard chỉ đọc `payload.role`, nên JWT tổng hợp đi qua đúng code path như key
  * thật do Supabase phát ra.
  */
-import { assertAnonKey } from '../src/lib/assert-anon-key.ts'
+import { assertClientSafeKey } from '../src/lib/assert-client-safe-key.ts'
 
 const b64url = (obj: unknown) => Buffer.from(JSON.stringify(obj)).toString('base64url')
 
@@ -48,7 +48,7 @@ let failed = 0
 for (const c of cases) {
   let threw = false
   try {
-    assertAnonKey(c.key)
+    assertClientSafeKey(c.key)
   } catch {
     threw = true
   }

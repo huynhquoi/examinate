@@ -6,9 +6,12 @@ dist-ssr/
 .vite/
 
 # === Secrets — NEVER commit ===
+# Chặn mọi .env, chỉ chừa các file *.example (chỉ có tên biến, không có giá trị).
+# Dùng `!.env*.example` chứ không phải `!.env.example` — bằng không
+# `.env.remote.example` vẫn bị chặn.
 .env
 .env.*
-!.env.example
+!.env*.example
 
 # === Nội dung đề — NEVER commit (CLAUDE.md NEVER #6) ===
 # Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.

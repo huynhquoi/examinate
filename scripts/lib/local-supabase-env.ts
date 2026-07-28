@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process'
 export type LocalEnv = {
   apiUrl: string
   anonKey: string
+  publishableKey: string
   serviceRoleKey: string
   dbUrl: string
 }
@@ -38,7 +39,7 @@ export function readLocalSupabaseEnv(): LocalEnv {
   }
 
   const env = parseEnvOutput(raw)
-  const missing = (['API_URL', 'ANON_KEY', 'SERVICE_ROLE_KEY', 'DB_URL'] as const).filter(
+  const missing = (['API_URL', 'ANON_KEY', 'PUBLISHABLE_KEY', 'SERVICE_ROLE_KEY', 'DB_URL'] as const).filter(
     (k) => !env[k],
   )
   if (missing.length) {
@@ -48,6 +49,7 @@ export function readLocalSupabaseEnv(): LocalEnv {
   return {
     apiUrl: env.API_URL,
     anonKey: env.ANON_KEY,
+    publishableKey: env.PUBLISHABLE_KEY,
     serviceRoleKey: env.SERVICE_ROLE_KEY,
     dbUrl: env.DB_URL,
   }
