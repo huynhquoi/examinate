@@ -1,0 +1,4 @@
+# Lớp phòng thủ phụ, không phải chính (CLAUDE.md §9).
+# Bảo mật thật nằm ở RLS, private bucket, token có hạn và repo private.
+User-agent: *
+Disallow: /

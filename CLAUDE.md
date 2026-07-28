@@ -1,0 +1,319 @@
+# CLAUDE.md — TOEIC Test Platform
+
+Hướng dẫn cho AI assistant làm việc trong repo này.
+
+---
+
+## 1. Bối cảnh
+
+Web app cho **một giáo viên** tổ chức thi thử TOEIC full test (200 câu, có audio) cho **lớp học đóng ~30 học sinh**. Học sinh **thi online tại nhà**, không phải phòng thi tập trung.
+
+Luồng chính:
+1. GV import đề từ file Excel + upload media
+2. GV tạo danh sách học sinh, sinh link token riêng cho từng em, có hạn (1 giờ → 1 ngày)
+3. Học sinh mở link — **không cần tài khoản, không mật khẩu** — làm bài trong giới hạn thời gian
+4. Chấm điểm server-side, quy đổi ra thang TOEIC, GV xem kết quả
+
+**Không thương mại hoá. Không public. Không đăng ký tự do.**
+
+### Tech stack
+- React 18 + Vite
+- Tailwind CSS + shadcn/ui
+- Supabase (Postgres + Storage + Edge Functions). **Auth chỉ dùng cho tài khoản GV**, học sinh đi bằng token
+- **TanStack Query — CHỈ trong subtree `/teacher`.** `QueryClientProvider` đặt trong route GV, KHÔNG đặt ở app root. Xem §7 để biết lý do
+- Deploy: **Vercel** (preview deploy tắt hẳn)
+- Font: Montserrat
+
+Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm danh.
+
+---
+
+## 2. NEVER — vi phạm là hỏng dự án
+
+Đọc kỹ mục này trước khi viết bất kỳ dòng code nào.
+
+1. **NEVER trả `correct_answer` hoặc `explanation` về client trong lúc làm bài.**
+   Client mở DevTools là thấy hết. Đề chỉ được phục vụ qua Edge Function đã strip 2 cột này.
+
+2. **NEVER cho client query trực tiếp bảng `questions`.**
+   RLS: deny all với `anon` và `authenticated`. Chỉ `service_role` (Edge Function) đọc được.
+
+3. **NEVER tin timer phía client.**
+   Client chỉ hiển thị. Deadline mỗi section do server tính từ `listening_started_at` / `reading_started_at` + duration + `stall_credit_seconds` + 30s grace.
+
+4. **NEVER tin bất kỳ mốc thời gian nào do client gửi lên.**
+   `answered_at` là client tự khai — chỉ dùng để hiển thị, KHÔNG dùng để chấm. Chấm điểm chỉ tin `server_synced_at` do server tự đóng dấu lúc nhận snapshot.
+
+5. **NEVER để Storage bucket ở chế độ public.**
+   Private bucket + signed URL. Bucket public = audio và ảnh đề lộ vĩnh viễn ra internet.
+
+6. **NEVER commit nội dung đề vào Git.**
+   `*.xlsx`, `/exam-source/`, `/seed/`, media files → `.gitignore` ngay từ commit đầu.
+   Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.
+
+7. **NEVER để `service_role` key rời khỏi Supabase Edge Function secrets.**
+   Không trong repo, không trong biến môi trường frontend, không trong file `.env` bị commit nhầm.
+   Key đó bypass toàn bộ RLS — rò một lần là NEVER #1 và #2 sụp cùng lúc. Đây là điểm sụp đổ duy nhất của cả mô hình bảo mật.
+
+8. **NEVER tạo route public.**
+   Không landing page, không trang liệt kê đề. Mọi route đều yêu cầu auth (GV) hoặc valid token (HS).
+
+9. **NEVER tính điểm bằng `số câu đúng × 5`.**
+   TOEIC dùng bảng quy đổi phi tuyến. Tra bảng `score_conversion`.
+
+10. **NEVER phí thời gian vào disable right-click / chặn DevTools / chống screenshot.**
+    Vô dụng, và làm phiền học sinh thật.
+
+---
+
+## 3. Hằng số TOEIC (bất biến — dùng làm validator)
+
+| Part | Câu | Số câu | Options | Group | Media |
+|------|-----|--------|---------|-------|-------|
+| 1 | 1–6 | 6 | 4 | 1 câu/group | audio + **ảnh** |
+| 2 | 7–31 | 25 | **3 (A/B/C)** | 1 câu/group | audio |
+| 3 | 32–70 | 39 | 4 | 3 câu/group → 13 group | audio |
+| 4 | 71–100 | 30 | 4 | 3 câu/group → 10 group | audio |
+| 5 | 101–130 | 30 | 4 | 1 câu/group | — |
+| 6 | 131–146 | 16 | 4 | 4 câu/group → 4 group | passage |
+| 7 | 147–200 | 54 | 4 | thay đổi | passage / ảnh |
+
+- Listening (Part 1–4): 100 câu, **45 phút** (2700s)
+- Reading (Part 5–7): 100 câu, **75 phút** (4500s)
+- Điểm: mỗi section 5–495, tổng 10–990
+
+**Part 1 và Part 2 hầu như không có text trên giấy** — nội dung nằm trong audio. Part 1 chỉ có ảnh, Part 2 chỉ có dòng "Mark your answer...".
+
+---
+
+## 4. Schema
+
+```
+exams
+  id, title, created_by, is_published
+  duration_listening (2700), duration_reading (4500)
+
+question_groups          -- MỌI part đều đi qua bảng này, kể cả group 1 câu
+  id, exam_id, part (1-7), order_index
+  audio_url, image_url   -- nullable
+  passages JSONB         -- array, đủ cho Part 7 double/triple passage
+  transcript             -- nullable, chỉ lộ sau khi GV mở review
+
+questions
+  id, group_id, question_no (1-200)
+  question_text
+  option_a, option_b, option_c, option_d   -- option_d NULL với Part 2
+  correct_answer, explanation              -- KHÔNG BAO GIỜ gửi về client khi đang thi
+
+students                                   -- GV tạo tay, học sinh không tự đăng ký
+  id, full_name, student_code, class_label
+  created_by, created_at
+
+exam_attempts
+  id, exam_id, student_id
+  token UUID UNIQUE
+  status: pending | in_progress | submitted | expired
+  expires_at
+  listening_started_at, reading_started_at -- deadline mỗi section tính từ đây
+  submitted_at
+  stall_credit_seconds  DEFAULT 0          -- bù mạng chập chờn, cap 180s
+  review_unlocked_at                       -- GV mở đáp án; per-attempt, KHÔNG per-exam
+  raw_listening, raw_reading, scaled_listening, scaled_reading, total_score
+
+attempt_answers
+  PK (attempt_id, question_id)
+  selected
+  answered_at        -- client tự khai, CHỈ để hiển thị
+  server_synced_at   -- server tự đóng dấu, dùng để chấm và clamp
+  is_correct         -- ghi lúc chấm; trang xem lại chỉ cần 1 join
+
+score_conversion
+  section, raw_correct, scaled             -- seed một lần
+```
+
+**Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
+
+**Lý do `review_unlocked_at` nằm ở `exam_attempts` chứ không phải `exams`:** cờ trên `exams` là bẫy — dùng lại đề cho lớp sau mà quên tắt là lộ đáp án ngay từ câu đầu. Đặt ở attempt thì GV bulk-update các attempt đã nộp, không có đường sai.
+
+**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `exam_attempts`. Chỉ GV có tài khoản Auth.
+
+**Thi lại:** mặc định mỗi (student, exam) một attempt. Không ràng buộc UNIQUE ở DB — gặp sự cố thì GV bấm sinh attempt mới, có dấu vết. Đừng cho học sinh tự bấm làm lại.
+
+---
+
+## 5. Pipeline nhập đề
+
+```
+PDF sách → AI extract từng trang → Excel (2 sheet) → validator → import → DB
+                └── HOÃN ở v1 ──┘
+```
+
+**Phạm vi v1: nhập tay 1 đề vào Excel. Chỉ xây validator + importer, KHÔNG xây AI extract.**
+Lý do: chứng minh toàn bộ luồng thi chạy được trước, rồi mới tự động hoá phần tốn công (~3–6h người/đề). Đừng xây tool cho một quy trình chưa biết đúng hay sai. Phần "Quy tắc extract" bên dưới là ghi chú cho v2.
+
+### Template Excel
+
+**Sheet `Groups`:** `group_key, part, order, audio_file, image_file, passage_1, passage_2, passage_3, transcript`
+
+**Sheet `Questions`:** `group_key, question_no, question_text, opt_a, opt_b, opt_c, opt_d, answer, explanation`
+
+`group_key` (G001, G002...) là khoá tạm nối 2 sheet.
+
+### Quy tắc extract
+- Xử lý **từng trang một**, không tống cả sách vào một request
+- Prompt bắt buộc trả **JSON thuần**, schema cố định, không markdown fence
+- **Chỗ nào không đọc rõ → trả `null`, cấm suy đoán.** Importer highlight mọi ô null để sửa tay
+- **Part 1 và Part 7 → crop thành ảnh**, đừng OCR. Layout của email/form/bảng biểu mang nghĩa, OCR ra text là mất
+- **Bảng đáp án cuối sách: OCR riêng, đối chiếu 2 lần.** Sai 1 ô là hỏng đề, validator không bắt được loại lỗi này
+
+### Validator (chạy trước khi ghi DB, all-or-nothing trong transaction)
+- Số câu liên tục 1→200, không thiếu, không trùng
+- Số câu mỗi part khớp bảng ở mục 3
+- Số group mỗi part khớp bảng ở mục 3
+- `answer` ∈ {A,B,C,D}; Part 2 thì ∈ {A,B,C} và `opt_d` phải NULL
+- Mọi file media được tham chiếu đều tồn tại
+- Fail → báo lỗi kèm số dòng, không ghi gì cả
+
+---
+
+## 6. Audio
+
+### Chuẩn bị
+Cắt file CD thành **4 file theo part** (Part 1/2/3/4), không phải 1 file 45 phút.
+Lý do: nguồn đề phát hành theo part, và preload được từng khúc thay vì chờ trọn 21 MB trước khi bắt đầu.
+
+```bash
+ffmpeg -i input.mp3 -ac 1 -b:a 64k output.mp3
+```
+Mono 64kbps ≈ 21 MB / đề. Thừa sức cho speech.
+
+### Phát — LIỀN MẠCH 45 PHÚT
+Học sinh bấm **Bắt đầu một lần duy nhất**. Bốn file Part 1→4 nối tiếp tự động, không nghỉ giữa. Giống băng thi thật.
+
+- **Không có nút start riêng cho từng part.** Không có `current_part` / `part_started_at` trong schema — chỉ cần `listening_started_at`.
+- Nút "Bắt đầu" chính là user gesture để qua autoplay policy của trình duyệt. **Đừng để logic nào tự `play()` trước khi học sinh bấm.**
+- Preload file part kế tiếp trong lúc đang phát part trước.
+- Không tua, không tạm dừng. Ẩn hẳn native controls.
+
+### Resume sau reload
+Server tính offset = `now - listening_started_at`, client seek tới đó. Không quay lại được.
+Vì audio neo theo wall-clock server, mạng chập chờn làm học sinh mất thời gian oan → dùng **stall credit**:
+
+- Client bắn sự kiện `stalled` khi audio buffer đói.
+- Server cộng bù vào `stall_credit_seconds`, **cap cứng 180s** cho cả section.
+- Đủ cứu mạng chập chờn, không đủ để lạm dụng.
+
+### Signed URL
+- **TTL 3 giờ** (full test 2 tiếng, cần dư)
+- **Sinh cả 4 URL một lần duy nhất lúc `start-attempt`**, giữ trong session state.
+  Sinh lại mỗi render → query string đổi → cache bust → tải lại từ đầu.
+
+### Chi phí (quy mô hiện tại)
+- Storage: cố định, ~21 MB/đề, 50 đề ≈ 1 GB
+- Egress: **nhân theo lượt làm bài**, 30 hs × 21 MB = 630 MB/buổi → ~1.3 GB/tháng
+
+Con số vụn, free tier phủ hết. Dùng Supabase Storage. Chuyển R2 sau nếu quy mô lớn (chỉ đổi hàm sinh URL, không đụng schema).
+
+Vì thi tại nhà, 630 MB rải ra trên 30 đường mạng riêng chứ không dồn vào một đường wifi phòng thi. Không có burst.
+
+**Không dùng Google Drive:** không hỗ trợ Range request đàng hoàng (resume/seek sập), có quota chống lạm dụng, link không hết hạn, trả HTML interstitial thay vì bytes.
+
+---
+
+## 7. Lưu đáp án và đồng bộ
+
+**localStorage là nơi làm việc. Server nhận snapshot thưa. Không ghi từng câu lên server.**
+
+### Client
+- Mỗi lần chọn đáp án → ghi ngay vào `localStorage`. Thao tác tức thì, không chờ mạng.
+- **Dùng `localStorage`, KHÔNG dùng `sessionStorage`** — sessionStorage chết khi đóng tab.
+- **KHÔNG dùng TanStack Query cho đường đi này.** Nguồn sự thật của đáp án là localStorage, không phải server cache — đúng thứ TanStack Query sinh ra để quản lý. Đưa nó vào đây là lệch phạm trù: hoặc phải chống lại nó, hoặc phải bypass nó. Thêm nữa `sendBeacon` (dùng ở `beforeunload`) không phải promise nên không khớp mô hình mutation.
+- Rào bằng cấu trúc, không rào bằng kỷ luật: `QueryClientProvider` nằm trong subtree `/teacher` → route thi **không chạm được** TanStack Query, không ai ở phiên sau "cải thiện" `sync-answers` thành `useMutation` được.
+- F5 / mở lại tab: khôi phục tức thì từ localStorage, không đợi round-trip.
+- localStorage chỉ chứa lựa chọn của chính học sinh, **không chứa `correct_answer`** → không vi phạm NEVER #1.
+
+### Đẩy snapshot
+Gửi **toàn bộ map đáp án** (không phải delta) qua Edge Function `sync-answers` khi:
+
+| Trigger | Ghi chú |
+|---------|---------|
+| Mỗi **120 giây** | Nhịp nền, không phụ thuộc sự kiện |
+| Chuyển section | Listening → Reading |
+| `visibilitychange` → hidden | Học sinh chuyển tab |
+| `beforeunload` | Đóng tab chủ động |
+| Submit | Lần cuối |
+
+~60 lần/HS ≈ 1800 invocation/buổi. Xấu nhất mất 2 phút bài làm.
+
+**`beforeunload` không đáng tin tuyệt đối** — trình duyệt crash hoặc bị kill thì không bắn. Đó chính là lý do vẫn giữ nhịp 120s chứ không chỉ dựa vào sự kiện.
+
+### Server
+- `sync-answers` upsert theo PK `(attempt_id, question_id)` → **idempotent**, gửi lại cùng batch 2 lần cho cùng kết quả.
+- Tự đóng dấu `server_synced_at`. Bỏ qua `answered_at` do client khai (NEVER #4).
+
+### Hết giờ / bỏ dở — CLAMP, không REJECT
+- Submit muộn **vẫn nhận**, chỉ chấm câu có `server_synced_at` trước deadline + 30s grace.
+- **Cron auto-grade**: quét attempt quá hạn còn `in_progress`, tự chấm phần đã sync, chuyển `status = submitted`.
+- Học sinh sập máy giữa chừng vẫn có điểm cho phần đã làm. Reject = mất trắng 2 tiếng, không chấp nhận.
+
+---
+
+## 8. Xem lại sau khi nộp
+
+| Nộp xong thấy ngay | Chỉ thấy khi GV mở `review_unlocked_at` |
+|---|---|
+| Điểm quy đổi Listening / Reading / tổng | `correct_answer` |
+| Số câu đúng mỗi part | `explanation` |
+| | `transcript` |
+
+GV mở review **sau khi cả lớp đã nộp**. Nếu mở ngay, em nộp sớm có đáp án đầy đủ trong tay khi lớp còn đang thi.
+
+---
+
+## 9. Cấu hình bắt buộc
+
+- [ ] **Repo GitHub: PRIVATE ngay từ commit đầu.** Private repo miễn phí. Đổi public → private KHÔNG xoá được history đã bị clone/index
+- [ ] `.gitignore` chặn `*.xlsx`, `/exam-source/`, `/seed/`, media, `.env*` — **từ commit #1**
+- [ ] `gitleaks` pre-commit hook
+- [ ] Supabase Auth: **tắt đăng ký tự do**. Chỉ có tài khoản GV. Học sinh không có tài khoản
+- [ ] Storage bucket: **private**
+- [ ] `robots.txt` + `noindex` (lớp phòng thủ phụ, không phải chính)
+- [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public
+- [ ] `service_role` key chỉ nằm trong Supabase Edge Function secrets
+- [ ] Sau kỳ thi: `is_published = false`, signed URL cũ tự chết theo TTL
+
+---
+
+## 10. Thứ tự triển khai
+
+Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một bài thi Reading-only hoàn chỉnh, chấm được điểm** — tổ chức thi thử thật với lớp được ngay, trước khi động vào audio.
+
+| # | Việc | Verify |
+|---|------|--------|
+| 1 | Schema + RLS + bảng `students` + seed `score_conversion` | Dùng anon key query `questions` → phải rỗng/lỗi |
+| 2 | Excel importer + validator (đề nhập tay) | Import 1 đề thật, đếm đủ 200 câu, số group khớp |
+| 3 | Edge function `start-attempt` | grep response JSON, không được có chuỗi `correct_answer` |
+| 4 | UI Reading (Part 5–7) + localStorage + `sync-answers` | Làm hết 100 câu, F5 không mất đáp án; kill tab rồi mở máy khác vẫn còn bài tới snapshot gần nhất |
+| 5 | `submit-attempt` + chấm + clamp + cron auto-grade | Giả lập quá giờ → clamp đúng, không mất bài. Giả lập bỏ dở → cron chấm được phần đã sync |
+| 6 | Audio Part 1–4: liền mạch, resume-by-offset, stall credit | Reload giữa Part 3 → resume đúng giây, không tua được |
+| 7 | Trang GV: CRUD `students` + sinh token hàng loạt | 30 token, mỗi token dùng đúng 1 lần |
+| 8 | Trang kết quả + xem lại (review unlock per-attempt) | Đáp án chỉ lộ khi GV bấm mở, không phải chỉ vì `status = submitted` |
+
+---
+
+## 11. Nguyên tắc code
+
+- **Đơn giản trước.** Code tối thiểu giải quyết đúng vấn đề. Không abstraction cho thứ dùng một lần, không "flexibility" không ai yêu cầu
+- **Sửa đúng chỗ cần sửa.** Không refactor code kề bên, không đổi format, không "cải thiện" thứ không hỏng
+- **Nêu giả định trước khi code.** Nhiều cách hiểu → trình bày cả hai, đừng tự chọn im lặng
+- Match style code hiện có, kể cả khi bạn thích cách khác
+
+---
+
+## 12. Ghi chú bản quyền
+
+Đề nguồn từ sách in có bản quyền. App dùng nội bộ, lớp đóng, phi thương mại — nhưng điều đó **không tự động hợp pháp hoá** việc số hoá và phân phối lại. Rủi ro thực tế thấp *vì và chỉ vì* hệ thống đóng.
+
+Nghĩa là các cấu hình ở mục 9 không phải tuỳ chọn. Bucket public hay repo public thì đây không còn là "lớp học đóng" nữa mà thành phát tán ra internet, dù không cố ý.
+
+Dài hạn: dần xây ngân hàng câu hỏi tự soạn, random hoá đề. Lộ 1 câu trong 1000 câu không sao; lộ nguyên đề 200 câu là hỏng.

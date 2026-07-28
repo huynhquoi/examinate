@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Pre-commit hook — chặn secret trước khi vào history.
+#
+# Bật hook này sau khi `git init`:
+#     git config core.hooksPath .githooks
+#
+# Lý do tồn tại: lộ vào git history là lộ VĨNH VIỄN. Xoá file ở commit sau
+# không cứu được — history đã có thể bị clone hoặc index (CLAUDE.md NEVER #6).
+
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "✗ pre-commit: chưa cài gitleaks."
+  echo "  brew install gitleaks"
+  echo ""
+  echo "  Hook này KHÔNG được bỏ qua — nó là hàng rào duy nhất chặn"
+  echo "  service_role key vào history (CLAUDE.md NEVER #7)."
+  exit 1
+fi
+
+echo "→ gitleaks: quét staged changes..."
+if ! gitleaks git --staged --redact --verbose --config .gitleaks.toml; then
+  echo ""
+  echo "✗ PHÁT HIỆN SECRET trong staged changes. Commit bị chặn."
+  echo ""
+  echo "  Nếu đây là secret THẬT:"
+  echo "    1. git restore --staged <file>"
+  echo "    2. Rotate key đó ngay trong Supabase dashboard —"
+  echo "       coi như nó đã lộ, kể cả khi commit bị chặn."
+  echo ""
+  echo "  Nếu là false positive: thêm allowlist vào .gitleaks.toml,"
+  echo "  ĐỪNG dùng --no-verify."
+  exit 1
+fi
+
+echo "✓ gitleaks: sạch"

@@ -1,0 +1,60 @@
+# Cấu hình gitleaks cho examinate.
+# Kế thừa toàn bộ luật mặc định, thêm luật riêng cho mô hình bảo mật của dự án.
+#
+# Bối cảnh: CLAUDE.md NEVER #7 — `service_role` key bypass toàn bộ RLS. Rò một
+# lần là NEVER #1 và #2 sụp cùng lúc. Luật mặc định của gitleaks không chắc bắt
+# được key đó vì nó trông như một JWT generic.
+#
+# Đã test bằng secret giả: xem "Success Criteria" của phase-01.
+
+[extend]
+useDefault = true
+
+# --- Supabase secret key, định dạng mới ---
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key (sb_secret_*) — bypass toàn bộ RLS"
+regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
+tags = ["supabase", "critical"]
+
+# --- Bất kỳ JWT nào ---
+# Dự án này KHÔNG BAO GIỜ commit JWT một cách hợp lệ. anon key nằm trong .env
+# (đã gitignore), service_role key chỉ nằm trong Edge Function secrets.
+# Nên: mọi JWT xuất hiện trong repo đều đáng chặn, không cần đoán role.
+[[rules]]
+id = "any-jwt-token"
+description = "JWT trong repo — anon/service key phải ở .env hoặc Edge Function secrets, không ở đây"
+regex = '''eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}'''
+tags = ["supabase", "jwt"]
+
+# --- Postgres connection string có mật khẩu ---
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string kèm mật khẩu"
+regex = '''postgres(ql)?://[^:@\s]+:[^@\s]{6,}@'''
+tags = ["database"]
+
+# Connection string mặc định của Supabase local dev — không phải secret.
+# regexTarget = "line" là BẮT BUỘC ở đây: match của rule kết thúc ở "@" nên
+# không chứa host; muốn phân biệt local với remote thì phải soi cả dòng.
+[[rules.allowlists]]
+regexTarget = "line"
+regexes = [
+  '''postgres(ql)?://postgres:postgres@(127\.0\.0\.1|localhost)''',
+]
+
+# --- Allowlist toàn cục ---
+#
+# CỐ Ý GIỮ HẸP. Không allowlist CLAUDE.md / plans/ / docs/ — những file đó được
+# commit, nên secret dán vào đó là lộ thật. Chúng chỉ chứa CHỮ "service_role",
+# không chứa PATTERN secret, nên không sinh false positive.
+[allowlist]
+description = "File không mang secret thật"
+paths = [
+  # Chỉ có tên biến, giá trị rỗng.
+  '''(^|/)\.env\.example$''',
+  # Chứa chính các regex ở trên.
+  '''(^|/)\.gitleaks\.toml$''',
+  # Integrity hash base64 dễ bị luật mặc định nhận lầm.
+  '''(^|/)package-lock\.json$''',
+]

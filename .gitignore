@@ -1,0 +1,45 @@
+# === Dependencies & build ===
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# === Secrets — NEVER commit ===
+.env
+.env.*
+!.env.example
+
+# === Nội dung đề — NEVER commit (CLAUDE.md NEVER #6) ===
+# Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.
+*.xlsx
+*.xls
+*.xlsm
+/exam-source/
+/seed/
+/media/
+
+# Media đề
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.flac
+
+# === Supabase ===
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# === Editor / OS ===
+.DS_Store
+.idea/
+*.swp
+*.swo
+
+# === Logs ===
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
