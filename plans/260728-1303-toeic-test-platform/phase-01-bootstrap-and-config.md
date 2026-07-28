@@ -28,9 +28,20 @@
 | `supabase init` | `supabase/config.toml` sinh xong |
 | typecheck + lint | Cả hai sạch |
 
-**Hoãn (cần tài khoản ngoài / user quyết):**
+**Git (xong 2026-07-28):**
 
-- Tạo repo GitHub private + `git init` + commit đầu + `git config core.hooksPath .githooks`
+| Việc | Bằng chứng |
+|------|-----------|
+| Repo | [quoihv-3696/examinate](https://github.com/quoihv-3696/examinate) — `visibility: PRIVATE` (đã query API xác nhận) |
+| Chủ repo | Cá nhân, KHÔNG đặt dưới org công ty — giữ đúng lập luận "hệ thống đóng" ở §12 |
+| Commit đầu | `cf17953`, branch `main`, 33 file |
+| Remote sạch | API tree: 33 blob, `grep` file cấm → 0 |
+| Local ↔ remote | Cùng SHA, đồng bộ |
+| Hook | `core.hooksPath = .githooks`, đã bật TRƯỚC commit đầu |
+| Hook chặn được | Thử commit service_role JWT thật → **bị từ chối**, commit count giữ nguyên 1, secret redact trong log |
+
+**Hoãn (cần tài khoản ngoài):**
+
 - Project Supabase remote (`supabase link`), bucket `exam-media` private, tắt đăng ký tự do
 - Vercel deploy + tắt preview deployment
 
@@ -109,9 +120,9 @@ Phase này không có trong CLAUDE.md §10, nhưng phải chạy trước. Lý d
 ## Todo List
 
 - [x] `.gitignore` viết xong trước `git init`
-- [ ] Repo GitHub private, commit đầu sạch — **HOÃN (user)**
-- [x] gitleaks config test bằng secret giả (4/4 case đúng) + hook viết ở `.githooks/pre-commit`
-- [ ] Bật hook: `git config core.hooksPath .githooks` — **cần `git init` trước**
+- [x] Repo GitHub **private**: [quoihv-3696/examinate](https://github.com/quoihv-3696/examinate) — commit đầu `cf17953`, 33 file, remote xác nhận 0 file cấm
+- [x] gitleaks config test bằng secret giả (4/4 case đúng) + hook ở `.githooks/pre-commit`
+- [x] Bật hook: `core.hooksPath = .githooks` — **đã kiểm hook CHẶN được service_role JWT thật** (commit bị từ chối, số commit giữ nguyên 1)
 - [x] Vite + React 18 + TS chạy `npm run dev`
 - [x] Tailwind v4 + shadcn config + Montserrat (latin + vietnamese)
 - [x] `supabase init` local
