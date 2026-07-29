@@ -408,6 +408,16 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# ── Edge Functions ──────────────────────────────────────────────────────────
+# `start-attempt` KHÔNG yêu cầu JWT: học sinh không có tài khoản (CLAUDE.md §4).
+# Định danh là token UUID trong body, function tự verify.
+#
+# Điều này KHÔNG mở cửa: token là UUID v4 (không gian 2^122), có expires_at, và
+# function trả lỗi chung chung nên không dò được. Còn `anon` vẫn có 0 quyền trên
+# mọi bảng — verify:lockdown kiểm điều đó trên cả hai môi trường.
+[functions.start-attempt]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

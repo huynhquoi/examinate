@@ -24,7 +24,7 @@ Stack: React 18 + Vite · Tailwind + shadcn/ui · Supabase (Postgres/Storage/Edg
 | 01 | [Bootstrap & cấu hình bảo mật](phase-01-bootstrap-and-config.md) | 🟡 local xong | S | — |
 | 02 | [Schema + RLS + seed](phase-02-schema-rls-seed.md) | 🟢 xong | M | 01 |
 | 03 | [Excel importer + validator](phase-03-excel-importer-validator.md) | 🟢 xong | L | 02 |
-| 04 | [Edge Function `start-attempt`](phase-04-start-attempt-edge-function.md) | ⬜ pending | M | 02, 03 |
+| 04 | [Edge Function `start-attempt`](phase-04-start-attempt-edge-function.md) | 🟢 xong | M | 02, 03 |
 | 05 | [UI Reading + đồng bộ đáp án](phase-05-reading-ui-and-answer-sync.md) | ⬜ pending | L | 04 |
 | 06 | [Chấm điểm + clamp + cron](phase-06-submit-grading-and-cron.md) | ⬜ pending | M | 05 |
 | 07 | [Audio layer Listening](phase-07-listening-audio-layer.md) | ⬜ pending | L | 06, **03 (duration)** |

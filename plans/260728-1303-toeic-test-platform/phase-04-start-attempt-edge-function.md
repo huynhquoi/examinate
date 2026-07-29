@@ -6,7 +6,7 @@
 
 ## Overview
 - **Priority:** Sống còn
-- **Status:** ⬜ pending
+- **Status:** 🟢 XONG (2026-07-29)
 - **Effort:** M
 - Đổi token lấy đề. Đây là cổng duy nhất đề đi ra client — và là chỗ `correct_answer` phải chết.
 
@@ -116,3 +116,56 @@ pending ──(mở link)──> in_progress ──(submit)──> submitted
 
 ## Next Steps
 → [Phase 05 — UI Reading + đồng bộ đáp án](phase-05-reading-ui-and-answer-sync.md)
+
+
+---
+
+## Kết quả (2026-07-29)
+
+`npm run verify:all` → exit 0, 11 suite.
+
+| Suite mới ở phase này | Kết quả |
+|---|---|
+`verify:attempt-state` — toán deadline, 25 phép thử | ✓ |
+`verify:no-answer-leak` — NEVER #1, 21 phép thử | ✓ |
+`verify:listening-payload` — signed URL + Part 2 | ✓ |
+
+## Làm mạnh hơn plan: hàm thay vì hằng số
+
+Plan định export `SAFE_QUESTION_COLUMNS` rồi trông vào việc mọi người dùng nó. Nhưng **hằng số thì có thể bị bỏ qua** — ai đó ở phiên sau viết `select('*')` là xong, không gì báo động.
+
+Đổi thành `fetchExamForClient(supabase, examId)`: **không nhận tham số danh sách cột**, nên không có cách nào yêu cầu nó trả `correct_answer`. Muốn lộ đáp án thì phải sửa chính file đó — hành động cố ý, thấy được trong diff.
+
+Thêm `assertNoSecretsInPayload` làm lưới cuối: quét payload tìm 4 khoá cấm, thấy thì trả 500. Chi phí gần 0 so với một round-trip DB, và bắt được cả trường hợp đáp án lọt qua đường không ai ngờ (cột mới tên `answer_key`). Thà học sinh thấy 500 còn hơn thấy đáp án.
+
+## Test bắt được cả hai hướng
+
+`grep correct_answer` trên payload RỖNG cũng trả 0 — trông y như đã an toàn. Nên mọi phép thử "không có X" đều đi kèm đối chứng "có Y": `option_d` đếm được 3 → payload thật sự chứa đề → lúc đó `correct_answer = 0` mới có nghĩa.
+
+Kiểm cả **khoá** (`"explanation"`) lẫn **giá trị** (nội dung explanation thật lấy từ DB) — cột đổi tên vẫn bị bắt qua giá trị.
+
+## Ba bug thật, phát hiện bằng cách chạy
+
+**1. `count` không nằm ở `data`.** Với `{ count: 'exact', head: true }` thì `data` luôn `null`; tôi lấy `data` rồi so `!== 0` → luôn ra "có Listening", kể cả đề Reading-only. Đề dev fixture (0 audio part) báo `phase: listening` và đóng dấu sai cột.
+
+**2. Signed URL chứa hostname NỘI BỘ Docker.** `SUPABASE_URL` mà Edge Function nhận ở local là `http://kong:8000`, nên signed URL trả về browser là `http://kong:8000/...` — resolve được trong container, **không** resolve được ở máy học sinh. Trên Supabase hosted thì `SUPABASE_URL` là URL công khai nên vô tình đúng → bug chỉ lộ ở local, đúng lúc đang làm UI.
+
+Sửa bằng cách trả **đường dẫn tương đối** (`/storage/v1/object/sign/...?token=…`), client ghép với base URL của chính nó. Đúng ở mọi môi trường mà không cần cấu hình gì — cách dùng env var `PUBLIC_SUPABASE_URL` chỉ thêm một thứ để cấu hình sai. Đổi tên field `image_url` → `image_path` để không ai lỡ gán thẳng vào `<img src>`.
+
+**3. `jsr:@supabase/supabase-js` trả 403.** Tài liệu Supabase dùng specifier đó nhưng JSR đứng sau Cloudflare bot-protection. Chuyển sang `npm:@supabase/supabase-js@2` (Deno 2.x hỗ trợ native, npm registry đáng tin hơn).
+
+## Gotcha dev-workflow
+
+`per_worker` hot reload **không nhận thay đổi đáng tin**. Sau khi sửa code trong `supabase/functions/`, phải `docker restart supabase_edge_runtime_examinate` — nếu không sẽ debug một bug đã sửa. Mất thời gian một lần rồi mới nhận ra.
+
+## Chống dò token
+
+- Kiểm dạng UUID **trước** khi query DB
+- Ba trường hợp (không tồn tại / không phải UUID / null) trả **cùng một thông điệp** — phân biệt là cho người dò biết họ đang đúng hướng
+- Response lỗi không chứa mảnh đề nào
+
+## Chống reset đồng hồ
+
+`update(...).is(col, null)` — chỉ đóng dấu khi cột còn NULL. Không có điều kiện này thì reload trang là cách gian lận. Đã test: gọi lại sau 1.1s, `reading_started_at` không đổi.
+
+Khi Listening hết giờ, `reading_started_at` được đóng dấu = **lúc Listening thực sự kết thúc**, không phải `now`. Đã test: đóng tab 3 tiếng rồi mở lại → mốc vẫn là giây 2700, không được tặng thêm 75 phút.
