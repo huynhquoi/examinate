@@ -27,6 +27,20 @@ description = "Supabase secret key (sb_secret_*) — bypass toàn bộ RLS"
 regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
 tags = ["supabase", "critical"]
 
+# --- Personal Access Token của Supabase ---
+#
+# Đây là credential QUYỀN CAO NHẤT trong dự án: nó quản được MỌI project và MỌI
+# org của chủ tài khoản, không giới hạn ở `examinate`. Lớn hơn cả service_role
+# (một project) và mật khẩu DB (một database).
+#
+# Chỉ dùng lúc `supabase functions deploy`, và phải thu hồi ngay sau đó.
+# Config trước phiên bản này KHÔNG bắt được định dạng `sbp_` — đã bổ sung.
+[[rules]]
+id = "supabase-personal-access-token"
+description = "Supabase PAT (sbp_*) — quản được MỌI project của chủ tài khoản"
+regex = '''sbp_[a-f0-9]{40,}'''
+tags = ["supabase", "critical"]
+
 # --- Bất kỳ JWT nào ---
 # Dự án này KHÔNG BAO GIỜ commit JWT một cách hợp lệ. anon key nằm trong .env
 # (đã gitignore), service_role key chỉ nằm trong Edge Function secrets.

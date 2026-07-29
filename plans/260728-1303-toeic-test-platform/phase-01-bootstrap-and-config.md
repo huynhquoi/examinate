@@ -107,6 +107,27 @@ Máy dev đang chạy project Supabase khác (`meeting-translation`) giữ dải
 
 Test cả chiều "không chặn oan" — một guard chặn hết mọi thứ thì vô dụng ngang guard không chặn gì.
 
+## Deploy Edge Function KHÔNG cần `supabase login`
+
+> **SỬA (2026-07-29):** phase-04 ban đầu ghi deploy "cần `supabase login`" — **chưa đầy đủ**.
+
+`functions deploy` chỉ cần một **Personal Access Token**, lấy từ chính dashboard đang mở trong browser:
+
+```
+Dashboard → Account Settings → Access Tokens → Generate new token
+
+SUPABASE_ACCESS_TOKEN=sbp_... \
+  npx supabase functions deploy start-attempt --project-ref qufximgmstophbdysilg
+```
+
+Không cần OAuth trên máy đang làm việc. Hữu ích khi account Supabase nằm ở email khác không đăng nhập được ở máy này.
+
+**MỨC ĐỘ RỦI RO — PAT là credential quyền cao nhất của dự án.** Nó quản được MỌI project và MỌI org của chủ tài khoản, không giới hạn ở `examinate`. Lớn hơn `service_role` (một project) và mật khẩu DB (một database). Supabase không cho scope PAT theo project.
+
+Giảm thiểu: **thu hồi ngay sau khi deploy**. Và deploy MỘT LẦN ở cuối thay vì mỗi phase — phase 05–09 còn thêm 3–4 function, deploy từng phase là phơi PAT nhiều lần thay vì một lần.
+
+`.gitleaks.toml` có luật `supabase-personal-access-token` (`sbp_` + 40 hex) — config trước 2026-07-29 KHÔNG bắt được định dạng này.
+
 ## Hoãn (cần OAuth qua browser)
 
 - Project Supabase remote: `supabase login` + `supabase link` + `supabase db push`
