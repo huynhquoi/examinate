@@ -6,7 +6,7 @@
 
 ## Overview
 - **Priority:** Cao
-- **Status:** ⬜ pending
+- **Status:** 🟢 xong (2026-07-29) — `verify:all` 15 suite, exit 0
 - **Effort:** L
 - Màn hình làm bài Reading + cơ chế localStorage/snapshot. Cơ chế lưu ở đây dùng lại nguyên cho Listening ở phase 07.
 
@@ -93,23 +93,81 @@ Giữ mỗi file dưới 200 dòng.
 
 ## Todo List
 
-- [ ] `sync-answers` idempotent (test gửi 2 lần)
-- [ ] `sync-answers` bỏ qua `answered_at` client gửi
-- [ ] localStorage ghi đồng bộ, không debounce
-- [ ] 5 trigger đầy đủ, `beforeunload` dùng `sendBeacon`
-- [ ] Render đúng Part 5, 6, 7
-- [ ] Part 2 chỉ 3 options (chuẩn bị sẵn cho phase 07)
-- [ ] Navigator 100 câu, đánh dấu đã trả lời
-- [ ] Merge localStorage ↔ server đúng thứ tự ưu tiên
-- [ ] Đồng hồ khớp deadline server (sai lệch < 2s)
+- [x] `sync-answers` idempotent (test gửi 2 lần)
+- [x] `sync-answers` bỏ qua `answered_at` client gửi
+- [x] localStorage ghi đồng bộ, không debounce
+- [x] 5 trigger đầy đủ, `beforeunload` dùng `sendBeacon` (+ `pagehide` cho iOS Safari)
+- [x] Render đúng Part 5, 6, 7
+- [x] Part 2 chỉ 3 options (chuẩn bị sẵn cho phase 07)
+- [x] Navigator 100 câu, đánh dấu đã trả lời
+- [x] Merge localStorage ↔ server đúng thứ tự ưu tiên
+- [x] Đồng hồ khớp deadline server (sai lệch < 2s)
+
+## Đã làm — lệch khỏi bản thiết kế
+
+1. **Tách hàm thuần ra khỏi hook** — `answer-storage.ts` và `timer-math.ts` không import React,
+   nên test được bằng `tsx` từ Node như `attempt-state.ts` của phase 04. Bản thiết kế đặt hết
+   trong hook; hook thì phải dựng cả React mới test được, và đây đúng là hai chỗ lỗi lệch-một-giây
+   / sai-chiều-merge trú ẩn.
+2. **Thêm `pagehide` bên cạnh `beforeunload`** — iOS Safari thường không bắn `beforeunload`.
+3. **`sync-answers` lọc `question_id` theo `exam_id`** — FK chỉ kiểm "tồn tại", không kiểm
+   "thuộc đề này". Câu lạ bị loại lẻ, không reject cả batch.
+4. **`scripts/lib/verify-harness.ts`** — biến "test chính cái harness" (HANDOFF §6) từ thủ tục
+   làm-tay thành phép thử thường trực, mà không in dòng `FAIL` giả trong lần chạy xanh.
+5. **Nút nộp bài gọi `submit-attempt` THẬT** dù function thuộc phase 06 — 404 được dịch thành
+   `SubmitNotDeployedError` và nói đúng sự thật với học sinh ("bài đã lưu, chức năng nộp chưa lên").
+   Báo thành công giả sẽ làm học sinh đóng máy khi bài chưa chốt.
+6. **`reading-exam.tsx` + `exam-header.tsx` + `submit-confirm.tsx`** ngoài danh sách file dự kiến —
+   để `take-exam.tsx` chỉ còn lo vòng đời (loading/lỗi/phase) và mọi file dưới 200 dòng.
+
+## Bug đã bắt được, và cái gì bắt được chúng
+
+**Hai bug chỉ browser thật thấy** — cả hai sống qua typecheck, lint và 13 suite:
+
+1. **Màn hình treo ở "Đang tải đề…" vĩnh viễn** — StrictMode tháo effect lần đầu (`alive = false`),
+   lần chạy thứ hai bị ref chống-lặp chặn nên không bắn request mới → request duy nhất đang bay bị
+   bỏ kết quả. Sửa: bỏ cờ `alive` (React 18 không còn cảnh báo setState sau unmount).
+2. **`sendBeacon` bị CORS chặn** — Blob type `application/json` không thuộc danh sách an toàn CORS,
+   buộc preflight, preflight chết vì ACAO wildcard + credentials `include`. Trigger cứu bài lúc
+   đóng tab thất bại ÂM THẦM. Sửa: `text/plain`. **Phép thử phía server VẪN XANH khi client mang
+   bug này** — nên có thêm guard đọc source phía client.
+
+**Bốn bug từ vòng review** (`reviewer` agent), đã sửa hết:
+
+3. **[Cao] Đã nộp ở nơi khác → UI nói dối "Đã lưu".** `sync-answers` trả HTTP **200** +
+   `phase: 'submitted'` rồi BỎ snapshot. Client chỉ nhìn `res.ok` nên gọi `markSynced`, tắt cờ
+   dirty, hiện "Đã lưu HH:MM" — mất bài âm thầm. Sửa: `AttemptFinalizedError` +
+   `SyncStatus: 'submitted'`, nhánh lỗi không gọi `markSynced`, và dừng hẳn nhịp 120s ở trạng thái
+   cuối. Chưa với tới được hôm nay (chưa có đường nào đặt `status = submitted`) nhưng hợp đồng
+   client/server đang được viết ngay lúc này — rẻ hơn là vá lại ở phase 06.
+4. **[TB] `window.localStorage` chưa bọc try/catch** — chính accessor ném `SecurityError` khi cookie
+   bị chặn bằng policy, và `src/` không có ErrorBoundary → trang trắng thay vì degrade sang RAM+30s.
+5. **[TB] Part 1 mất nút D** — Part 1 có 4 đáp án nhưng cả 4 option đều NULL trên đề thật
+   (importer cố ý không bắt buộc với part < 3). Còn ngủ tới phase 07.
+6. **[TB] `doSubmit` không chống tái nhập** — đồng hồ hết giờ gọi `doSubmit()` trực tiếp, bỏ qua
+   nút `disabled`. Sửa bằng `useRef`. Vô hại hôm nay, thành thật khi phase 06 có `submit-attempt`.
+
+Hai nhận xét mức thấp về comment sai sự thật (`isDirty()` không thật sự chặn beacon thứ hai;
+trạng thái `invalid` không thật sự dừng thử lại) cũng đã sửa — comment giờ khớp code, và cả hai
+điều nó hứa giờ đúng.
 
 ## Success Criteria
 
-- Làm hết 100 câu Reading, F5 nhiều lần → không mất đáp án nào
-- Kill tab đột ngột (không cho `beforeunload` chạy), mở lại trên **máy khác** → còn bài tới snapshot gần nhất (≤ 2 phút)
-- Ngắt mạng, chọn tiếp 10 câu, nối mạng lại → snapshot kế tiếp đẩy đủ cả 10
-- Gửi cùng payload `sync-answers` 2 lần → DB không đổi ở lần 2
-- Gửi `answered_at` giả (lùi 1 tiếng) → DB lưu `server_synced_at = now`, không phải giá trị giả
+Đã kiểm hết. Đề dùng để kiểm là fixture seed 3 câu Part 5 (đề thật chưa nhập — xem HANDOFF §5),
+nên "100 câu" được kiểm ở mức cơ chế chứ không phải khối lượng.
+
+- [x] F5 nhiều lần → không mất đáp án nào — *browser thật, `drive-exam.mjs`*
+- [x] Kill tab (không cho `beforeunload` chạy), mở lại trên **máy khác** → còn bài tới snapshot gần
+      nhất — *kiểm bằng localStorage rỗng + đọc lại từ server*
+- [x] Ngắt mạng, chọn tiếp, nối lại → snapshot kế tiếp đẩy bù đủ — *`drive-offline.mjs`, chặn
+      request ở tầng browser*
+- [x] Gửi cùng payload 2 lần → DB không đổi ở lần 2 — *`verify:sync-answers`*
+- [x] Gửi `answered_at` giả (lùi 1 tiếng) → DB lưu `server_synced_at = now` — *`verify:sync-answers`*
+
+**Script browser sống trong scratchpad, KHÔNG trong repo** — chúng cần `puppeteer-core` + Chrome
+của máy, và thêm dependency đó vào `package.json` chỉ để chạy tay là không đáng. Cách dựng lại:
+HANDOFF §6 dòng cuối. Phần hồi quy đã được chốt lại bằng guard đọc source trong
+`verify:sync-answers-guards` cho hai bug dễ tái phát nhất.
 
 ## Risk Assessment
 

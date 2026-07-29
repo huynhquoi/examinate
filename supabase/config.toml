@@ -418,6 +418,19 @@ deno_version = 2
 [functions.start-attempt]
 verify_jwt = false
 
+# `sync-answers` cùng lý do — cùng một token, cùng một loại người gọi.
+#
+# LƯU Ý cho phiên sau: `verify_jwt = false` nghĩa là function chạy được KHÔNG CẦN
+# apikey nào cả, kể cả publishable key. Đó là điều kiện BẮT BUỘC ở đây:
+# `navigator.sendBeacon` (dùng ở `beforeunload`) không đặt được header, nên nếu
+# function đòi apikey thì đúng cái trigger cứu bài lúc đóng tab sẽ im lặng thất bại.
+#
+# Hệ quả khi debug: gọi thiếu apikey KHÔNG phải nguyên nhân của 403. Cả Kong lẫn
+# `rejectToken()` đều trả 403, nên phải đọc body mới phân biệt được — 403 ở đây
+# luôn là token sai.
+[functions.sync-answers]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

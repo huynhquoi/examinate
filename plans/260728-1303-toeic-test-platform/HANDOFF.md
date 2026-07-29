@@ -1,9 +1,9 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-29 · Commit cuối: `4f88a3c`
+Cập nhật: 2026-07-29 · Commit cuối: `567ce80`
 
-Phase 01–04 **XONG**. Tiếp theo: **phase 05**.
-`npm run verify:all` → exit 0, **11 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+Phase 01–05 **XONG**. Tiếp theo: **phase 06** (chấm điểm — MỐC SHIP).
+`npm run verify:all` → exit 0, **15 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -25,6 +25,36 @@ Remote project ref: `qufximgmstophbdysilg`
 **Sửa code trong `supabase/functions/` → PHẢI `docker restart supabase_edge_runtime_examinate`.**
 `per_worker` hot reload không nhận thay đổi đáng tin. Đã mất một lượt debug một bug đã sửa xong.
 
+**THÊM MỚI một function → `docker restart` KHÔNG đủ, phải `npm run db:stop && npm run db:start`.**
+Danh sách function được nướng vào container lúc TẠO, không đọc lại khi restart. Triệu chứng là
+404 ở function mới trong khi function cũ vẫn chạy; `docker logs supabase_edge_runtime_examinate`
+in ra danh sách nó đang serve — kiểm ở đó trước khi nghi code.
+
+**`navigator.sendBeacon` → Blob PHẢI là `text/plain`, KHÔNG được `application/json`.**
+Beacon chạy ở mode `no-cors`, mode đó chỉ cho Content-Type thuộc danh sách an toàn CORS.
+`application/json` không thuộc → buộc preflight → preflight chết vì
+`Access-Control-Allow-Origin: *` không hợp lệ khi credentials mode là `include`.
+Hậu quả: trigger cứu bài lúc đóng tab thất bại ÂM THẦM, dấu hiệu duy nhất là một dòng đỏ
+trong console mà không học sinh nào nhìn thấy. Đã sập một lần ở phase 05.
+`verify:sync-answers-guards` có guard đọc source để chặn tái phát — server nhận `text/plain` chỉ là
+điều kiện CẦN, client vẫn phải thực sự GỬI bằng type an toàn (phép thử phía server VẪN XANH
+khi client mang bug này).
+
+**`sync-answers` trả HTTP 200 khi attempt đã nộp, kèm `phase: 'submitted'`, và BỎ snapshot.**
+Client chỉ nhìn `res.ok` sẽ hiện "Đã lưu HH:MM" trong khi bài vừa làm đã bị bỏ — mất bài âm thầm
+kèm UI nói dối. `syncAnswers` PHẢI kiểm `phase` và ném `AttemptFinalizedError`; nhánh lỗi PHẢI
+KHÔNG gọi `markSynced`. Có guard đọc source cho cả hai điều kiện.
+
+**Guard đọc source phải bỏ COMMENT trước khi grep.** Comment giải thích "cố ý KHÔNG gọi X" sẽ
+khớp vào phép grep tìm X và báo FAIL oan. Đã sập một lần khi viết guard trên.
+
+**React StrictMode: đừng ghép ref "chạy một lần" với cờ `alive` huỷ ở cleanup.**
+StrictMode tháo effect lần đầu → `alive = false`; lần chạy thứ hai bị ref chặn nên không bắn
+request mới → request DUY NHẤT đang bay bị bỏ kết quả, màn hình treo ở "Đang tải đề…" vĩnh viễn.
+React 18 không còn cảnh báo setState sau unmount nên cờ đó không cần nữa. Đã sập ở
+`take-exam.tsx`; typecheck và toàn bộ unit test đều XANH trong lúc màn hình không bao giờ render —
+chỉ chạy browser thật mới thấy.
+
 **Bảng mới trong migration → phải `revoke all ... from anon, authenticated, service_role`** rồi mới grant lại.
 Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,delete` **không** thu hồi nó. RLS không áp dụng cho TRUNCATE. Lỗi này đã xảy ra **hai lần**; drift-check trong `test:schema` bắt được cả hai.
 
@@ -42,7 +72,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql (GV: gv@examinate.local / examinate-dev)
-npm run verify:all        # 11 suite, PHẢI exit 0
+npm run verify:all        # 15 suite, PHẢI exit 0
 npm run verify:all:remote # 4 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -64,6 +94,13 @@ Attempt test cố định sau `db:reset`: token `00000000-0000-4000-8000-0000000
 5. **`[auth.email] enable_signup` phải để `true`** — nó map tới `GOTRUE_EXTERNAL_EMAIL_ENABLED`, đặt `false` thì GV **không đăng nhập được**. Cờ chặn signup là `[auth] enable_signup`.
 6. **TanStack Query CHỈ trong subtree `/teacher`** — trang thi dùng `fetch` thuần, vì nguồn sự thật của đáp án là localStorage.
 7. **`fetchExamForClient()` là cửa duy nhất** đọc đề cho client; nó không nhận tham số danh sách cột. Đừng thay bằng hằng số `SAFE_QUESTION_COLUMNS` — hằng số có thể bị bỏ qua.
+8. **`sync-answers` lọc `question_id` theo `exam_id` của attempt.** FK chỉ bảo đảm câu TỒN TẠI, không bảo đảm nó thuộc đề này — không lọc thì id câu lấy từ đề khác vẫn insert được và phase 06 sẽ chấm trên những dòng lạc đó. Câu lạ bị loại lẻ (`rejectedCount`), KHÔNG reject cả batch.
+9. **`sync-answers` KHÔNG ghi `is_correct`.** Cột đó do hàm chấm điểm ghi (phase 06); set null mỗi lần sync là xoá kết quả cron đã chấm.
+10. **`use-answer-sync` bắt cả `pagehide` ngoài `beforeunload`.** iOS Safari thường không bắn `beforeunload` (đưa trang vào bf-cache). Chặn phát thứ hai bằng cờ `beaconSent` riêng — KHÔNG bằng `isDirty()`: beacon không có tín hiệu hoàn tất nên `onUnload` không gọi `markSynced`, cờ dirty vẫn bật. Bắn hai lần vốn vô hại (idempotent), cờ chỉ để đỡ một request.
+11. **`flush()` chụp map TRƯỚC khi gửi và `markSynced` nhận đúng map đã gửi.** Ghi map hiện tại vào `syncedRef` là mất những câu học sinh chọn trong lúc request đang bay — chúng sẽ không bao giờ được đẩy lại.
+12. **`safeLocalStorage()` bọc try/catch quanh CHÍNH `window.localStorage`**, không chỉ quanh `getItem`/`setItem`. Accessor đó ném `SecurityError` khi cookie bị chặn bằng policy; ném trong thân render là cả cây React unmount thành trang trắng, và `src/` không có ErrorBoundary nào.
+13. **`answer-options.tsx` render D cho Part 1 dù `option_d` NULL.** Part 1 có 4 đáp án nhưng importer cố ý không bắt buộc option text cho part < 3 — chỉ xét `option_d !== null` thì Part 1 hiện 3 nút cho câu 4 đáp án. Còn ngủ tới khi phase 07 dùng lại component này.
+14. **`doSubmit` chống nộp hai lần bằng `useRef`, không bằng state `submitting`.** State chỉ làm nút `disabled` sau khi render lại; đồng hồ hết giờ gọi `doSubmit()` trực tiếp, bỏ qua cả nút — nên một cú bấm trùng đúng giây hết giờ cho hai lần chạy song song.
 
 ## 5. Đang CHẶN — cần user
 
@@ -81,12 +118,47 @@ Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — 
 - **Mỗi phép thử "không có X" phải kèm đối chứng "có Y".** `grep correct_answer` trên payload rỗng cũng trả 0 và trông y như đã an toàn.
 - **Test cả chiều không-chặn-oan.** Guard chặn hết mọi thứ thì vô dụng ngang guard không chặn gì.
 - **Test chính cái harness.** Chèn một kỳ vọng cố tình sai, nó phải FAIL và exit khác 0. Suite luôn-xanh còn tệ hơn không có suite.
+  Từ phase 05 việc này THƯỜNG TRỰC: `scripts/lib/verify-harness.ts` → `harnessCountsFailures()`
+  dựng một harness im lặng thứ hai và kiểm bộ đếm nhích đúng một. Ba suite của phase 05 gọi nó;
+  11 suite trước tự đếm tại chỗ và để nguyên.
+- **`.every()` trên mảng RỖNG trả `true`.** Hai phép thử của phase 05 từng PASS trong lần chạy mà
+  function trả 404 và DB không có dòng nào. Mọi `rows.every(...)` phải kèm `rows.length > 0 &&`.
+- **Suite e2e phải tự dọn, hoặc phải `db:reset` trước khi chạy.** Attempt seed dùng chung giữ
+  `attempt_answers` qua các lần chạy → `savedAnswers` lớn dần và các kỳ vọng "còn 2 đáp án" vỡ
+  vì trạng thái sót, không vì code sai.
 - Kiểm cả **khoá** lẫn **giá trị** khi tìm bí mật — cột đổi tên vẫn bị bắt qua giá trị.
+- **Verify UI bằng browser THẬT, không chỉ typecheck.** Bug treo màn hình ở phase 05 sống qua
+  typecheck, lint và 13 suite. Chrome có sẵn ở `/Applications/Google Chrome.app`; dùng
+  `puppeteer-core` (không tải Chromium) cài trong thư mục tạm, đừng thêm vào `package.json`.
 
-## 7. Việc tiếp theo: phase 05
+## 7. Việc tiếp theo: phase 06 — MỐC SHIP
 
-Đọc [phase-05-reading-ui-and-answer-sync.md](phase-05-reading-ui-and-answer-sync.md).
+Đọc [phase-06-submit-grading-and-cron.md](phase-06-submit-grading-and-cron.md).
 
-Payload từ `start-attempt` đã có sẵn mọi thứ UI cần: `groups` (kèm `image_path`), `questions` (đã strip), `audioParts` (path tương đối + duration), `timing` (deadline + `serverNow` + `listeningOffsetSeconds`), `savedAnswers`.
+**CHẶN CỨNG: `score_conversion` còn rỗng.** Không có bảng quy đổi thì không chấm được điểm
+(NEVER #9 — cấm dùng `số câu đúng × 5`). Xem mục 5. Phần `submit-attempt` + `grade_attempt` +
+cron viết được trước, nhưng không test được đầu-cuối cho tới khi có CSV.
 
-Nhắc lại điều quan trọng nhất của phase này: **localStorage là nơi làm việc, server nhận snapshot thưa** — 120s + chuyển section + `visibilitychange` + `beforeunload` + submit. KHÔNG dùng TanStack Query ở đây. `beforeunload` không đáng tin (browser crash thì không bắn) nên nhịp 120s là lớp chính, không phải bonus.
+Những gì phase 05 để lại sẵn cho phase 06:
+
+- `grade_attempt` là **plpgsql**, không viết trong Edge Function — `submit-attempt` và cron cùng
+  gọi một hàm (mục 4.4).
+- `attempt_answers.server_synced_at` đã được server đóng dấu ở mọi đường ghi; `answered_at` luôn
+  NULL. Chấm điểm chỉ đọc `server_synced_at` (NEVER #4).
+- **Quá deadline `sync-answers` VẪN NHẬN** và ghi dòng có `server_synced_at` nằm sau deadline.
+  Đó là chủ đích: phase 06 phải tự loại những dòng đó khi chấm (clamp + 30s grace), không phải
+  chặn ở tầng sync. Có phép thử cho đường này trong `verify:sync-answers`.
+- `is_correct` còn NULL trên mọi dòng — phase 06 là nơi duy nhất ghi cột đó.
+- Nút nộp bài ở UI **đã gọi `submit-attempt` thật**. Function chưa deploy nên client nhận 404 và
+  hiện `SubmitNotDeployedError` ("bài đã lưu, chức năng nộp chưa lên"). Khi phase 06 lên là chạy
+  được, KHÔNG phải sửa gì trong `exam-api.ts`.
+
+Nhắc lại điều quan trọng nhất của phase 05, vì phase 07 dùng lại nguyên cơ chế này:
+**localStorage là nơi làm việc, server nhận snapshot thưa** — 120s + chuyển section +
+`visibilitychange` + `beforeunload`/`pagehide` + submit. KHÔNG dùng TanStack Query ở đây.
+`beforeunload` không đáng tin (browser crash thì không bắn) nên nhịp 120s là lớp chính,
+không phải bonus.
+
+Phase 07 (Listening) chỉ cần thêm lớp audio: các hook `use-answer-store` / `use-answer-sync` /
+`use-exam-timer` đã trung tính với section, và `take-exam.tsx` có nhánh `phase === 'listening'`
+đang hiện thông báo tạm — thay nhánh đó, đừng sửa hook.

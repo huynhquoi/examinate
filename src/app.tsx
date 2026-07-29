@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { TakeExam } from './routes/take-exam'
 
 /**
  * Bộ khung route. Mỗi route dưới đây sẽ được thay bằng màn hình thật ở các
@@ -28,10 +29,8 @@ export function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/teacher/login" replace />} />
 
-        <Route
-          path="/t/:token"
-          element={<Placeholder label="Làm bài thi" phase="phase 05 (Reading) + phase 07 (Listening)" />}
-        />
+        {/* Reading xong ở phase 05. Nhánh Listening của màn hình này là phase 07. */}
+        <Route path="/t/:token" element={<TakeExam />} />
 
         <Route
           path="/teacher/login"
