@@ -9,6 +9,8 @@ created: 2026-07-28
 
 Web app thi thử TOEIC full test cho một GV + lớp đóng ~30 học sinh, **thi online tại nhà**.
 
+> **PHIÊN MỚI: đọc [HANDOFF.md](HANDOFF.md) TRƯỚC.** Nó chứa chi tiết môi trường (port 553xx, psql trên host, restart edge runtime) và các bẫy đã mất thời gian một lần — những thứ không suy ra được từ code.
+
 **Nguồn sự thật:** [CLAUDE.md](../../CLAUDE.md) — schema, hằng số TOEIC, danh sách NEVER, cấu hình bắt buộc.
 **Bối cảnh thiết kế:** [biên bản brainstorm](../reports/brainstorm-260728-1048-toeic-platform-design.md) — vì sao mỗi quyết định lại như vậy.
 
