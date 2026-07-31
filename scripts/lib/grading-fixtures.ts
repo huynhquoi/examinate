@@ -88,12 +88,13 @@ export async function addAudioPart(
   admin: SupabaseClient,
   examId: string,
   part = 1,
+  durationSeconds = 600,
 ): Promise<void> {
   const { error } = await admin.from('exam_audio_parts').insert({
     exam_id: examId,
     part,
     audio_url: `${examId}/part${part}.mp3`,
-    duration_seconds: 600,
+    duration_seconds: durationSeconds,
   })
   if (error) throw new Error(`addAudioPart thất bại: ${error.message}`)
 }

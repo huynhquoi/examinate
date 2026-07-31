@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-07-31 · Commit cuối: `8505f56`
 
-Phase 01–06 **XONG** — **đã qua MỐC SHIP**. Tiếp theo: **phase 07** (audio Listening).
-`npm run verify:all` → exit 0, **19 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+Phase 01–07 **XONG**. Tiếp theo: **phase 08** (trang GV: students + tokens).
+`npm run verify:all` → exit 0, **21 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -99,6 +99,12 @@ và ở tầng Edge Function (nơi sinh câu chữ cho học sinh). Đã sập �
 Cách nhận ra nhanh: `Server: postgrest/...` + `Content-Type: text/plain` trong response header,
 và PostgREST **không có dòng access log** cho request đó.
 
+**`coalesce` / `least` / `greatest` KHÔNG qualify được bằng `pg_catalog.`**
+Chúng là cấu trúc của PARSER, không phải hàm trong catalog — `pg_catalog.coalesce(...)` làm
+migration chết với `function pg_catalog.coalesce(bigint, integer) does not exist`. Với
+`search_path = ''` thì cứ để TRẦN: `pg_catalog` luôn được tìm đầu tiên bất kể search_path, nên
+`sum`/`make_interval`/`least` không qualify vẫn an toàn. Đã làm chết một lần bootstrap DB.
+
 **Bảng mới trong migration → phải `revoke all ... from anon, authenticated, service_role`** rồi mới grant lại.
 Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,delete` **không** thu hồi nó. RLS không áp dụng cho TRUNCATE. Lỗi này đã xảy ra **hai lần**; drift-check trong `test:schema` bắt được cả hai.
 
@@ -116,7 +122,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql (GV: gv@examinate.local / examinate-dev)
-npm run verify:all        # 19 suite, PHẢI exit 0
+npm run verify:all        # 21 suite, PHẢI exit 0
 npm run verify:all:remote # 4 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -154,7 +160,13 @@ Attempt test cố định sau `db:reset`: token `00000000-0000-4000-8000-0000000
 21. **Đề Reading-only → `total_score = NULL`**, chỉ có điểm Reading. Cộng điểm sàn Listening (5) vào là nói dối; thêm nữa CHECK `total_score between 10 and 990` vỡ khi reading = 5. UI hiện điểm theo TỪNG section, đừng khoá vào `total` (khoá vào `total` thì bài đã chấm xong vẫn hiện "đang chờ chấm").
 22. **`score_conversion` thiếu dòng → `grade_attempt` RAISE `P0002`, attempt ở lại `in_progress`.** Có chủ đích: nạp CSV xong thì cron tự chấm cả lớp trong 5 phút. `submit-attempt` map `P0002` → HTTP 503 `score_table_missing` và nói rõ "bài đã lưu, chưa quy đổi được điểm".
 23. **`grade_expired_attempts()` bắt exception TỪNG attempt.** Một attempt lỗi không được làm sập cả lượt quét — bằng không một hàng dữ liệu xấu là cả lớp không ai được chấm.
-24. **`flush()` trả `FlushResult`, không phải `boolean`, và CHỜ request đang bay.** `boolean` gộp "đang bận" với "token chết" với "mạng lỗi", nên caller buộc phải hiện cùng một thông điệp cho cả ba. `doSubmit` KHÔNG `flush()` trước nữa: `submit-attempt` tự ghi đáp án trước khi chấm.
+25. **Phần Nghe dài theo ĐỘ DÀI BĂNG, không theo `duration_listening`** (`effectiveListeningSeconds`). TOEIC: 45 phút là độ dài băng, không phải khoảng thời gian được cấp. Neo vào con số cấu hình tạo khoảng chết — với đề băng ngắn thì màn hình kẹt vĩnh viễn ở "Đang chuyển sang phần Đọc…". `min(cấu hình, băng)` giữ 2700 làm trần cứng cho file lỗi metadata. Có ở CẢ `attempt-state.ts` và `attempt_deadlines`; `verify:deadline-parity` chặn trôi.
+26. **`start-attempt` KHÔNG đóng dấu `listening_started_at`.** Đồng hồ Nghe chạy khi bấm "Bắt đầu" (`start-listening`) — cần user gesture cho autoplay policy, và cần preload Part 1 trước. Đóng dấu lúc mở link thì HS mạng yếu mất giờ oan, mà `stall_credit` không bù được vì audio chưa từng chạy. Đề Reading-only VẪN đóng dấu ngay (không cần gesture).
+27. **Payload LỌC THEO PHASE** (`_shared/exam-sections.ts`, quyết định H1). Đang nghe → chỉ Part 1–4. Chưa bấm Bắt đầu → KHÔNG câu nào (đồng hồ chưa chạy nên đọc trước là đọc vô thời hạn). Hệ quả: client PHẢI fetch lại ở biên chuyển section — kiến trúc "fetch một lần" của phase 04/05 không còn đúng.
+28. **Chuyển section phải HỎI LẠI tới khi server đồng ý, không gọi một lần.** Đồng hồ client về 00:00 sớm hơn deadline server vài trăm ms (lệch giờ + trễ mạng + làm tròn), nên `start-attempt` vẫn trả `listening`; cờ one-shot bật rồi thì kẹt VĨNH VIỄN. `listening-exam.tsx` hỏi lại mỗi 2s, tự dừng khi component unmount.
+29. **`listeningOffsetSeconds` đã TRỪ `stall_credit_seconds`.** `đã nghe = đã trôi − đã đứng`. Không trừ thì reload sau một lần nghẽn 60s seek vượt 60 giây chưa từng nghe. Client nhận thêm `timing.stallCreditSeconds` để tự chỉnh khi credit tăng giữa phiên.
+30. **`add_stall_credit` là SQL function, cap 180 trong SQL.** Read-modify-write ở Edge Function làm mất bản cập nhật khi hai báo cáo stall gối nhau (cùng đọc 40, cùng ghi 70 thay vì 100).
+31. **`flush()` trả `FlushResult`, không phải `boolean`, và CHỜ request đang bay.** `boolean` gộp "đang bận" với "token chết" với "mạng lỗi", nên caller buộc phải hiện cùng một thông điệp cho cả ba. `doSubmit` KHÔNG `flush()` trước nữa: `submit-attempt` tự ghi đáp án trước khi chấm.
 
 ## 5. Đang CHẶN — cần user
 
@@ -184,37 +196,40 @@ Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — 
 - **Verify UI bằng browser THẬT, không chỉ typecheck.** Bug treo màn hình ở phase 05 sống qua
   typecheck, lint và 13 suite. Chrome có sẵn ở `/Applications/Google Chrome.app`; dùng
   `puppeteer-core` (không tải Chromium) cài trong thư mục tạm, đừng thêm vào `package.json`.
-## 7. Việc tiếp theo: phase 07 — Audio Listening
 
-Đọc [phase-07-listening-audio-layer.md](phase-07-listening-audio-layer.md).
+## 7. Việc tiếp theo: phase 08 — Trang GV (students + tokens)
 
-**Mốc ship đã qua.** Phase 06 xong nghĩa là đã có bài thi Reading-only hoàn chỉnh, chấm được
-điểm, tổ chức thi thật với lớp được ngay — chỉ còn chờ 2 việc của user ở mục 5
-(`score_conversion` CSV + nhập 1 đề thật).
+Đọc [phase-08-teacher-students-and-tokens.md](phase-08-teacher-students-and-tokens.md).
+Phase 08 **chỉ cần phase 02**, nên nó độc lập với mọi thứ vừa làm.
 
-Những gì phase 06 để lại sẵn cho phase 07:
+Điều quan trọng nhất khi bắt đầu phase 08:
 
-- **Các hook lưu/sync trung tính với section** (đã kiểm, không có logic riêng Reading trong
-  `use-answer-store` / `use-answer-sync` / `use-exam-timer`). `take-exam.tsx` có nhánh
-  `phase === 'listening'` đang hiện thông báo tạm — **thay nhánh đó, đừng sửa hook**.
-- **Trigger "chuyển section" CHƯA có implementation.** Comment đầu `use-answer-sync.ts` liệt kê
-  nó trong 5 trigger, nhưng không có gì tự gọi. Phase 07 phải tự `flush()` ở biên
-  Listening → Reading; nó không tự xảy ra.
-- `attempt_deadlines` đã cộng `stall_credit_seconds` vào deadline Listening, và `grade_attempt`
-  dùng chung hàm đó → phần bù mạng chập chờn đã thông suốt tới lúc chấm.
-- **`listeningOffsetSeconds` CHƯA trừ `stall_credit_seconds`** (`attempt-state.ts`). Reload sau
-  khi được bù sẽ seek VƯỢT vị trí thật, học sinh mất đoạn chưa nghe (≤180s). Đây là finding M2
-  của bản review phase 01–05 — **phải sửa trước khi nối audio thật**, vì phase 07 dựa đúng vào
-  con số này.
-- `exam_audio_parts.duration_seconds` đã có sẵn từ phase 03 (ffprobe lúc import).
+- **`QueryClientProvider` đặt TRONG subtree `/teacher`, KHÔNG ở app root** (§7). Đó là rào
+  CẤU TRÚC giữ TanStack Query khỏi route thi — không phải quy ước.
+- **Chuyển route `/teacher/*` sang `React.lazy`.** `manualChunks` trong `vite.config.ts` một
+  mình KHÔNG giữ được TanStack Query khỏi bundle HS: `app.tsx` import tĩnh mọi route nên chunk
+  vẫn tải ở initial load. Đây là finding M15 của bản review phase 01–05, và phase 08 là lúc nó
+  thành thật.
+- Sinh token hàng loạt: 30 token, mỗi token dùng đúng 1 lần. Không ràng buộc UNIQUE
+  `(student, exam)` ở DB — gặp sự cố thì GV bấm sinh attempt mới, có dấu vết (§4).
 
 **Còn nợ từ bản review phase 01–05** (xem
 [báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md), mục "CÒN LẠI") — theo thoả
 thuận, làm sau khi đi hết dự án:
 
-- **H1** — `start-attempt` trả TOÀN BỘ đề kể cả Reading khi đang ở phase Listening. Chưa lộ vì
-  mọi đề fixture đều Reading-only; **thành thật ngay khi phase 07 có audio**. Cần user quyết:
-  filter theo phase (phải fetch lần 2 lúc chuyển section) hay chấp nhận hàng rào là đồng hồ.
-- **H3/H4/H5** — atomicity phía Storage của importer. Nên sửa TRƯỚC khi nhập đề thật (~54 file
-  media, xác suất gặp 1 file sai đuôi là cao).
-- H10, H11 và toàn bộ Medium/Low.
+- **H3/H4/H5** — atomicity phía Storage của importer. **Nên sửa TRƯỚC khi nhập đề thật**:
+  đề thật ~54 file media, xác suất gặp một file sai đuôi là cao, và hiện tại upload chết giữa
+  đường sẽ để lại rác vĩnh viễn trong bucket mà không truy vết được về đề nào.
+- H10 (harness cho 8 suite cũ), H11 (guard cho bug StrictMode), và toàn bộ Medium/Low.
+- H1 và M2 đã XONG ở phase 07 (mục 4.27 và 4.29).
+
+## 8. Kiểm phase 07 bằng tay
+
+Đề seed (`supabase/seed.sql`) là Reading-only nên không chạm được nhánh Nghe. Muốn thử tay thì
+dựng đề có audio bằng `ffmpeg` + `import_exam` — cách làm nằm trong
+`scripts/verify-listening-payload.ts` (đề 1 part), hoặc dựng 4 part ngắn (8/6/10/6s) để chạy
+hết trong ~30 giây.
+
+Script browser (`puppeteer-core` + Chrome của máy) sống ở thư mục tạm, KHÔNG trong repo — xem
+§6 dòng cuối. Ba script đã dùng: màn hình chờ → phát liền mạch → chuyển section; reload giữa
+Part 3; và nộp bài.

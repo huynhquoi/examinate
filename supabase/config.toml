@@ -435,6 +435,14 @@ verify_jwt = false
 [functions.submit-attempt]
 verify_jwt = false
 
+# Phase 07. `start-listening` là mốc đồng hồ Nghe bắt đầu chạy; `report-stall` cộng
+# bù giờ khi audio đứng vì mạng. Cùng token, cùng loại người gọi.
+[functions.start-listening]
+verify_jwt = false
+
+[functions.report-stall]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

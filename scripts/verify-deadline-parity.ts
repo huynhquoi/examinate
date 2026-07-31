@@ -23,7 +23,7 @@ import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildAttempt, buildExam, cleanupAttempt, cleanupExam, getTeacherId } from './lib/exam-fixtures.ts'
-import { setAttemptTiming, sqlDeadlines } from './lib/grading-fixtures.ts'
+import { addAudioPart, setAttemptTiming, sqlDeadlines } from './lib/grading-fixtures.ts'
 import {
   computeAttemptState,
   type AttemptTiming,
@@ -56,8 +56,13 @@ async function compareCase(
     readingStartedAt?: Date | null
     stallCreditSeconds?: number
   },
+  /**
+   * Đề khác + tổng độ dài băng, để so cả nhánh "phần Nghe hết khi băng hết".
+   * Mặc định: đề không có audio → cả hai bên rơi về `duration_listening`.
+   */
+  opts: { examId?: string; audioSeconds?: number } = {},
 ) {
-  const a = await buildAttempt(admin, teacherId, exam.examId, 60)
+  const a = await buildAttempt(admin, teacherId, opts.examId ?? exam.examId, 60)
   await setAttemptTiming(admin, a.attemptId, timing)
 
   const { data: row } = await admin
@@ -68,7 +73,11 @@ async function compareCase(
 
   const ts = computeAttemptState(
     row as unknown as AttemptTiming,
-    { duration_listening: 2700, duration_reading: 4500 },
+    {
+      duration_listening: 2700,
+      duration_reading: 4500,
+      listening_audio_seconds: opts.audioSeconds ?? 0,
+    },
     new Date(),
   )
   const sql = await sqlDeadlines(admin, a.attemptId)
@@ -149,8 +158,51 @@ console.log('\n══ stall credit: chỉ nới Listening, KHÔNG nới Reading 
   )
 }
 
+// ── Phần Nghe hết khi BĂNG hết, không khi `duration_listening` hết ──────────
+console.log('\n══ deadline theo độ dài băng ══')
+const shortExam = await buildExam(admin, teacherId, '[PARITY] Đề băng ngắn', 2)
+{
+  // Băng 600s, cấu hình 2700s → phần Nghe phải hết ở giây 600.
+  const AUDIO = 600
+  await addAudioPart(admin, shortExam.examId, 1, AUDIO)
+
+  const r = await compareCase(
+    'băng 600s (cấu hình 2700s)',
+    { listeningStartedAt: ago(60), readingStartedAt: null },
+    { examId: shortExam.examId, audioSeconds: AUDIO },
+  )
+
+  // Không chỉ "hai bên khớp" — phải khớp ĐÚNG mốc 600s, không phải 2700s.
+  const started = new Date(Date.now() - 60_000).getTime()
+  const lengthSeconds = (new Date(r.sql.listening_deadline!).getTime() - started) / 1000
+  check(
+    Math.abs(lengthSeconds - AUDIO) < 5,
+    `SQL: phần Nghe dài ${AUDIO}s theo băng, KHÔNG phải 2700s`,
+    `${Math.round(lengthSeconds)}s`,
+  )
+}
+{
+  // Băng DÀI hơn cấu hình → `duration_listening` là trần cứng.
+  const longExam = await buildExam(admin, teacherId, '[PARITY] Đề băng dài', 2)
+  await addAudioPart(admin, longExam.examId, 1, 9999)
+  const r = await compareCase(
+    'băng 9999s → cap ở 2700s',
+    { listeningStartedAt: ago(60), readingStartedAt: null },
+    { examId: longExam.examId, audioSeconds: 9999 },
+  )
+  const started = new Date(Date.now() - 60_000).getTime()
+  const lengthSeconds = (new Date(r.sql.listening_deadline!).getTime() - started) / 1000
+  check(
+    Math.abs(lengthSeconds - 2700) < 5,
+    'băng lỗi metadata KHÔNG giam được học sinh — cap 2700s',
+    `${Math.round(lengthSeconds)}s`,
+  )
+  await cleanupExam(admin, longExam.examId)
+}
+
 console.log('\n══ harness tự kiểm ══')
 check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
+await cleanupExam(admin, shortExam.examId)
 await cleanupExam(admin, exam.examId)
 process.exit(h.summary('deadline TS ↔ SQL khớp'))

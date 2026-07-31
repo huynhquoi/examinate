@@ -23,6 +23,36 @@ export type AttemptTiming = {
 export type ExamDurations = {
   duration_listening: number
   duration_reading: number
+  /**
+   * Tổng độ dài audio Listening thực tế (giây). 0 = đề chưa có audio.
+   *
+   * Xem `effectiveListeningSeconds` để biết vì sao nó quyết định deadline.
+   */
+  listening_audio_seconds: number
+}
+
+/**
+ * Phần Nghe dài bao nhiêu — theo BĂNG, không theo con số cấu hình.
+ *
+ * ─── VÌ SAO KHÔNG PHẢI `duration_listening` ─────────────────────────────────
+ *
+ * TOEIC: phần Nghe kết thúc khi băng hết. 45 phút không phải một khoảng thời gian
+ * được cấp, nó là ĐỘ DÀI CỦA BĂNG. Neo deadline vào con số cấu hình thay vì vào
+ * băng thật tạo ra một khoảng chết: băng hết ở giây 2650 nhưng học sinh bị giữ ở
+ * phần Nghe tới giây 2700, ngồi nhìn màn hình không có gì.
+ *
+ * Với đề test (băng vài chục giây) khoảng chết đó là 44 phút — màn hình kẹt ở
+ * "Đang chuyển sang phần Đọc…" vĩnh viễn. Đó là cách lỗi này bị phát hiện.
+ *
+ * `min` chứ không phải lấy thẳng độ dài băng: `duration_listening` vẫn là trần cứng,
+ * để một file audio bị lỗi metadata (dài 10 tiếng) không giam học sinh trong đó.
+ *
+ * Audio = 0 (đề Reading-only, hoặc chưa nhập audio) → rơi về con số cấu hình.
+ */
+export function effectiveListeningSeconds(exam: ExamDurations): number {
+  return exam.listening_audio_seconds > 0
+    ? Math.min(exam.duration_listening, exam.listening_audio_seconds)
+    : exam.duration_listening
 }
 
 /** Học sinh đang ở đâu trong bài thi. */
@@ -61,6 +91,35 @@ export type AttemptState = {
 const addSeconds = (iso: string, seconds: number): Date =>
   new Date(new Date(iso).getTime() + seconds * 1000)
 
+/**
+ * Giây thứ mấy trong dòng audio 45 phút, để client seek khi resume.
+ *
+ * ─── VÌ SAO PHẢI TRỪ `stall_credit_seconds` ─────────────────────────────────
+ *
+ * Offset neo theo wall-clock (§6), nhưng khi mạng đói buffer thì audio DỪNG mà
+ * wall-clock vẫn chạy. Nên thời gian đã trôi ≠ lượng nội dung đã nghe:
+ *
+ *     nội dung đã nghe = (now − listening_started_at) − thời gian bị đứng
+ *
+ * `stall_credit_seconds` chính là tổng thời gian bị đứng (server cộng đúng bằng
+ * số giây client báo, cap 180). Không trừ nó ra thì reload sau một lần nghẽn 60s
+ * sẽ seek VƯỢT vị trí thật 60 giây — học sinh mất trắng đoạn chưa từng nghe, và
+ * mất im lặng: không lỗi, không thông báo, chỉ là thiếu một đoạn.
+ *
+ * Cap trên bằng độ dài BĂNG (`effectiveListeningSeconds`): seek quá đó là quá
+ * cuối file. Cap dưới 0 cho trường hợp đồng hồ server nhảy lùi.
+ *
+ * Giới hạn còn lại (chấp nhận): quá 180s bị nghẽn thì credit ngừng cộng, nên
+ * offset lại vượt. Cap tồn tại để chặn lạm dụng — xem bảng rủi ro phase 07.
+ */
+function listeningOffset(attempt: AttemptTiming, exam: ExamDurations, now: Date): number {
+  const elapsed = Math.floor(
+    (now.getTime() - new Date(attempt.listening_started_at as string).getTime()) / 1000,
+  )
+  const heard = elapsed - attempt.stall_credit_seconds
+  return Math.min(effectiveListeningSeconds(exam), Math.max(0, heard))
+}
+
 export function computeAttemptState(
   attempt: AttemptTiming,
   exam: ExamDurations,
@@ -89,7 +148,7 @@ export function computeAttemptState(
     attempt.listening_started_at !== null
       ? addSeconds(
           attempt.listening_started_at,
-          exam.duration_listening + attempt.stall_credit_seconds,
+          effectiveListeningSeconds(exam) + attempt.stall_credit_seconds,
         )
       : null
 
@@ -108,12 +167,7 @@ export function computeAttemptState(
       listeningDeadline: iso(lDeadline),
       readingDeadline: null,
       secondsRemaining: secondsLeft(lDeadline),
-      // KHÔNG cộng stall_credit vào offset: credit làm deadline lùi ra, nhưng
-      // audio vẫn chỉ dài đúng 45 phút. Cộng vào là seek quá cuối file.
-      listeningOffsetSeconds: Math.max(
-        0,
-        Math.floor((now.getTime() - new Date(attempt.listening_started_at as string).getTime()) / 1000),
-      ),
+      listeningOffsetSeconds: listeningOffset(attempt, exam, now),
       mustStampReadingStartAt: null,
     }
   }

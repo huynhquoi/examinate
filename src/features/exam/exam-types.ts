@@ -50,7 +50,13 @@ export type ExamTiming = {
   listeningDeadline: string | null
   readingDeadline: string | null
   secondsRemaining: number
+  /** Giây thứ mấy trong dòng audio 45 phút. Đã TRỪ `stallCreditSeconds`. */
   listeningOffsetSeconds: number | null
+  /**
+   * Tổng thời gian audio đã bị đứng vì mạng, đã tính vào `listeningOffsetSeconds`.
+   * Client dùng để tự chỉnh offset khi credit tăng giữa phiên (§6).
+   */
+  stallCreditSeconds: number
 }
 
 /** Học sinh đang ở đâu. Khớp `AttemptPhase` của `_shared/attempt-state.ts`. */

@@ -12,7 +12,7 @@ import {
   type AttemptTiming,
 } from '../supabase/functions/_shared/attempt-state.ts'
 
-const EXAM = { duration_listening: 2700, duration_reading: 4500 } // 45' / 75'
+const EXAM = { duration_listening: 2700, duration_reading: 4500, listening_audio_seconds: 0 } // 45' / 75'
 
 const T0 = new Date('2026-07-29T02:00:00.000Z')
 const at = (offsetSeconds: number) => new Date(T0.getTime() + offsetSeconds * 1000)
@@ -79,15 +79,61 @@ console.log('\n══ Listening ══')
   )
   want(s.phase === 'listening', 'stall credit 180s → vẫn còn trong Listening', s.phase)
   want(s.secondsRemaining === 180, 'còn đúng 180s nhờ credit', String(s.secondsRemaining))
+  // Đã trôi 2700s wall-clock nhưng 180s trong đó audio ĐỨNG → chỉ nghe được 2520s.
+  // Seek tới 2700 là nhảy qua 180 giây học sinh chưa từng nghe.
   want(
-    s.listeningOffsetSeconds === 2700,
-    'offset KHÔNG cộng credit (audio chỉ dài 2700s)',
+    s.listeningOffsetSeconds === 2520,
+    'offset TRỪ credit: nghe được 2700−180 = 2520s',
     String(s.listeningOffsetSeconds),
   )
 }
 {
   const s = computeAttemptState({ ...base, listening_started_at: iso(0) }, EXAM, at(2699))
   want(s.phase === 'listening' && s.secondsRemaining === 1, 'biên: giây 2699 → còn 1s', `${s.phase}/${s.secondsRemaining}`)
+}
+{
+  // Nghẽn 60s ngay đầu: đã trôi 300s nhưng chỉ nghe được 240s.
+  const s = computeAttemptState(
+    { ...base, listening_started_at: iso(0), stall_credit_seconds: 60 },
+    EXAM,
+    at(300),
+  )
+  want(s.listeningOffsetSeconds === 240, 'nghẽn 60s → offset 300−60 = 240', String(s.listeningOffsetSeconds))
+}
+{
+  // ĐỐI CHỨNG: không nghẽn thì offset đúng bằng thời gian đã trôi.
+  const s = computeAttemptState({ ...base, listening_started_at: iso(0) }, EXAM, at(300))
+  want(s.listeningOffsetSeconds === 300, 'ĐỐI CHỨNG: credit 0 → offset = 300', String(s.listeningOffsetSeconds))
+}
+{
+  // Sát biên trên mà vẫn trong Listening: credit 180 → deadline 2880.
+  // heard = 2879 − 180 = 2699, tức LUÔN < 2700.
+  //
+  // Không có phép thử "offset cap ở 2700" vì mốc đó BẤT KHẢ ĐẠT qua đường này:
+  // còn ở phase listening nghĩa là `elapsed < 2700 + credit`, nên
+  // `heard = elapsed − credit < 2700` với mọi credit. `Math.min` trong
+  // `listeningOffset` là phòng thủ cho trường hợp công thức deadline bị sửa sau
+  // này — nó không phải nhánh có thể chạy tới hôm nay, nên cũng không giả vờ test nó.
+  const s = computeAttemptState(
+    { ...base, listening_started_at: iso(0), stall_credit_seconds: 180 },
+    EXAM,
+    at(2879),
+  )
+  want(s.phase === 'listening', 'sát biên vẫn trong Listening', s.phase)
+  want(
+    s.listeningOffsetSeconds === 2699,
+    'offset sát biên = 2699, luôn dưới độ dài audio',
+    String(s.listeningOffsetSeconds),
+  )
+}
+{
+  // Cap dưới: đồng hồ nhảy lùi / credit lớn hơn thời gian đã trôi → không âm.
+  const s = computeAttemptState(
+    { ...base, listening_started_at: iso(0), stall_credit_seconds: 120 },
+    EXAM,
+    at(30),
+  )
+  want(s.listeningOffsetSeconds === 0, 'offset không bao giờ âm', String(s.listeningOffsetSeconds))
 }
 
 // ── Listening → Reading ─────────────────────────────────────────────────────
