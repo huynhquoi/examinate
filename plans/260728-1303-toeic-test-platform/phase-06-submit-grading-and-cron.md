@@ -6,7 +6,7 @@
 
 ## Overview
 - **Priority:** Cao — **đây là mốc ship thật**
-- **Status:** ⬜ pending
+- **Status:** 🟢 xong (2026-07-31) — `verify:all` 19 suite · 401 PASS · 0 FAIL
 - **Effort:** M
 - Xong phase này là có bài thi Reading-only hoàn chỉnh, chấm được điểm, tổ chức thi thật với lớp được ngay.
 
@@ -108,23 +108,72 @@ Deadline:
 
 ## Todo List
 
-- [ ] `grade_attempt` plpgsql, có `FOR UPDATE`, idempotent
-- [ ] `SECURITY DEFINER` + revoke execute khỏi anon/authenticated
-- [ ] Clamp dùng `server_synced_at`, không dùng `answered_at`
-- [ ] Tra `score_conversion`, KHÔNG nhân 5
-- [ ] `cron.schedule` chạy mỗi 5 phút
-- [ ] `submit-attempt` gọi RPC, không tự chấm
-- [ ] Submit 2 lần → lần 2 no-op
-- [ ] Xoá localStorage sau submit thành công
+- [x] `grade_attempt` plpgsql, có `FOR UPDATE`, idempotent
+- [x] `SECURITY DEFINER` + revoke execute khỏi anon/authenticated
+- [x] Clamp dùng `server_synced_at`, không dùng `answered_at`
+- [x] Tra `score_conversion`, KHÔNG nhân 5
+- [x] `cron.schedule` chạy mỗi 5 phút
+- [x] `submit-attempt` gọi RPC, không tự chấm
+- [x] Submit 2 lần → lần 2 no-op
+- [x] Xoá localStorage sau submit thành công
+
+## Đã làm — lệch khỏi bản thiết kế
+
+1. **Thêm `attempt_deadlines(uuid)`** — bản thiết kế để `grade_attempt` tự tính deadline
+   inline, nghĩa là công thức tồn tại ở 3 bản (TS cho đồng hồ, SQL trong grade_attempt, và
+   phép tính của cron). Gom phía SQL vào một hàm, rồi ràng TS ↔ SQL bằng
+   `verify:deadline-parity`. Lệch deadline = chấm sai giờ, im lặng, cho cả lớp.
+2. **`grade_expired_attempts()` thay vì nhét SQL vào chuỗi `cron.schedule`** — test được trực
+   tiếp (không phải chờ 5 phút), và không lặp lại phép tính deadline trong một string literal.
+   Bản thiết kế hardcode `interval '75 minutes'`; hàm đọc `exams.duration_reading`.
+   Có thêm nhánh "bỏ dở giữa Listening" — thiếu nó thì attempt đó kẹt `in_progress` vĩnh viễn.
+3. **Đề Reading-only → `total_score = NULL`** (không phải `5 + reading`). Cộng điểm sàn
+   Listening vào là nói dối: ngụ ý học sinh ĐÃ thi phần nghe. Thêm nữa CHECK
+   `total_score between 10 and 990` vỡ khi reading = 5 (học sinh không trả lời câu nào).
+   UI hiện điểm theo TỪNG section thay vì khoá vào `total`.
+4. **`score_conversion` thiếu dòng → RAISE `P0002`, attempt ở lại `in_progress`.** Hệ quả có
+   chủ đích: nạp CSV xong, cron tự chấm cả lớp trong 5 phút, không cần thao tác tay.
+5. **Tách `_shared/http.ts` + `_shared/attempt-answers.ts`** — `submit-attempt` là function
+   thứ ba dùng cùng khối CORS/token/upsert. Hai bản còn chấp nhận được, ba bản là lúc một sửa
+   đổi liên quan bảo mật sẽ sót một chỗ. (Xoá luôn finding M17 của bản review phase 01–05.)
+6. **`flush()` trả `FlushResult` thay vì `boolean`, và CHỜ request đang bay** thay vì bỏ cuộc
+   — sửa H7 của bản review. `doSubmit` không còn `flush()` trước nữa: `submit-attempt` tự ghi
+   đáp án trước khi chấm nên gọi nó là đủ.
+7. **`submit-dialog.tsx` không tạo mới** — `submit-confirm.tsx` đã làm ở phase 05.
+
+## Bug đã bắt được
+
+1. **PostgREST 14.15 không serialize được non-ASCII trong `raise exception`** → trả
+   `text/plain "Something went wrong"` và mất sạch `code`/`message`/`hint`. Thông điệp tiếng
+   Việt trong `grade_attempt` làm `submit-attempt` không đọc được `P0002`, tức không phân biệt
+   nổi "chưa nạp bảng điểm" với "server hỏng". Đã đổi mọi `raise` sang ASCII. Chi tiết ở HANDOFF §2.
+2. **Suite tự bắt 2 lỗi ngay lần chạy đầu**: bug (1) ở trên, và một phép thử ĐỐI CHỨNG do
+   chính tôi viết sai (assert `error === null` trong khối chạy sau lúc dọn `score_conversion`).
+3. **`grade_expired_attempts` ban đầu không cấp EXECUTE cho `service_role`** ("việc của cron
+   thôi") → hàm thành không test được qua RPC. Cân lại thì đó là rào giả: `service_role` đã
+   gọi được `grade_attempt` cho mọi attempt id. Đã cấp, và ghi rõ lý do trong migration.
 
 ## Success Criteria
 
-- Giả lập quá giờ: sync 10 câu sau deadline → 10 câu đó `is_correct` NULL, không tính vào raw
-- Giả lập bỏ dở: attempt `in_progress` quá hạn → sau ≤ 5 phút cron chuyển `submitted`, có điểm cho phần đã sync
-- Submit 2 lần liên tiếp → điểm không đổi, `submitted_at` không đổi
-- Raw 100/100 → scaled 495 mỗi section, tổng 990 (đối chiếu bảng)
-- `EXECUTE grade_attempt` bằng anon key → permission denied
-- Chạy cron thủ công 2 lần trên cùng attempt → kết quả không đổi
+Đã kiểm hết. Bảng quy đổi dùng trong test là bảng GIẢ **phi tuyến** (`grading-fixtures.ts`),
+seed rồi dọn trong `finally` — bảng thật vẫn rỗng (HANDOFF §5). Phi tuyến là điều kiện để phép
+thử phủ định NEVER #9 có ý nghĩa: bảng tuyến tính sẽ cho ra ĐÚNG kết quả của công thức bị cấm.
+
+- [x] Quá giờ: câu sync sau deadline → `is_correct` NULL, không vào raw — *`verify:grade-attempt`,
+      kiểm ở đúng 3 mốc biên: deadline−1s, −29s (trong grace), +1s*
+- [x] Bỏ dở: attempt quá hạn → cron chuyển `submitted`, có điểm phần đã sync —
+      *`verify:grade-cron`, gọi thẳng hàm cron gọi thay vì chờ 5 phút*
+- [x] Submit 2 lần → điểm không đổi, `submitted_at` không đổi — *`verify:submit-attempt`*
+- [x] Tra bảng chứ không nhân 5 — *`verify:grade-attempt`: assert `scaled ≠ raw×5`*
+- [x] `EXECUTE grade_attempt` bằng anon key → 42501 — *`verify:grade-cron`, kèm đối chứng
+      service_role không bị chặn*
+- [x] Cron chạy 2 lần trên cùng attempt → kết quả không đổi — *`verify:grade-attempt` idempotent*
+- [x] Deadline TS ↔ SQL khớp — *`verify:deadline-parity`; đã chứng minh guard bắt được drift
+      (cố ý cộng stall credit vào Reading → FAIL, exit 1)*
+- [x] Nộp bài trên browser thật → thấy điểm, localStorage được dọn, vào lại không thấy đề nữa
+
+**Chưa kiểm được (cần dữ liệu thật):** "Raw 100/100 → scaled 495, tổng 990". Cần bảng quy đổi
+THẬT từ sách nguồn; bảng giả trong test không có ý nghĩa đối chiếu ở tiêu chí này.
 
 ## Risk Assessment
 

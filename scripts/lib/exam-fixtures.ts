@@ -22,19 +22,48 @@ export type BuiltExam = {
   examId: string
   /** `question_no` → `question_id`. */
   byNo: Map<number, string>
+  /** `question_no` → đáp án đúng, để test chấm điểm tính được raw kỳ vọng. */
+  answerByNo: Map<number, string>
 }
 
+/** Đáp án đúng của câu Part 5 thứ `i` (0-based). Xoay vòng cho dễ đoán. */
+const readingAnswer = (i: number) => ['A', 'B', 'C', 'D'][i % 4]
+
 /**
- * Đề tối thiểu: 2 câu Part 5 + 1 câu Part 2.
+ * Đề tối thiểu: `readingCount` câu Part 5 + 1 câu Part 2.
  *
  * Có Part 2 để test được luật "Part 2 chỉ A/B/C, `opt_d` NULL" (§3) mà không phải
  * dựng đề thứ hai.
+ *
+ * `readingCount` mặc định 2 (đủ cho suite sync-answers). Suite chấm điểm cần nhiều
+ * hơn: với 2 câu thì raw tối đa là 2, mà `raw × 5 = 10` quá gần giá trị tra bảng
+ * nên phép thử phủ định NEVER #9 mất sức thuyết phục. Part 5 chiếm dải 101–130 nên
+ * tối đa 30.
  */
 export async function buildExam(
   admin: SupabaseClient,
   teacherId: string,
   title: string,
+  readingCount = 2,
 ): Promise<BuiltExam> {
+  if (readingCount < 1 || readingCount > 30) {
+    throw new Error(`readingCount phải trong 1..30 (dải Part 5), nhận ${readingCount}`)
+  }
+
+  const answerByNo = new Map<number, string>()
+  const readingQuestions = Array.from({ length: readingCount }, (_, i) => {
+    const questionNo = 101 + i
+    const answer = readingAnswer(i)
+    answerByNo.set(questionNo, answer)
+    return {
+      group_key: 'G1', question_no: questionNo, part: 5,
+      question_text: `Câu Part 5 số ${questionNo}.`,
+      option_a: 'a', option_b: 'b', option_c: 'c', option_d: 'd',
+      correct_answer: answer, explanation: null,
+    }
+  })
+  answerByNo.set(7, 'A')
+
   const examId = crypto.randomUUID()
   const { error } = await admin.rpc('import_exam', {
     payload: {
@@ -49,18 +78,7 @@ export async function buildExam(
         { group_key: 'G2', part: 2, order_index: 0, image_url: null, passages: [], transcript: null },
       ],
       questions: [
-        {
-          group_key: 'G1', question_no: 101, part: 5,
-          question_text: 'Câu Part 5.',
-          option_a: 'a', option_b: 'b', option_c: 'c', option_d: 'd',
-          correct_answer: 'B', explanation: null,
-        },
-        {
-          group_key: 'G1', question_no: 102, part: 5,
-          question_text: 'Câu Part 5 thứ hai.',
-          option_a: 'a', option_b: 'b', option_c: 'c', option_d: 'd',
-          correct_answer: 'C', explanation: null,
-        },
+        ...readingQuestions,
         // Part 2: chỉ A/B/C, opt_d NULL (§3).
         {
           group_key: 'G2', question_no: 7, part: 2,
@@ -80,7 +98,11 @@ export async function buildExam(
     .eq('exam_id', examId)
     .order('question_no')
 
-  return { examId, byNo: new Map((qs ?? []).map((q) => [q.question_no, q.id])) }
+  return {
+    examId,
+    byNo: new Map((qs ?? []).map((q) => [q.question_no, q.id])),
+    answerByNo,
+  }
 }
 
 export type BuiltAttempt = { token: string; attemptId: string; studentId: string }

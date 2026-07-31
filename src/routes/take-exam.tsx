@@ -90,12 +90,34 @@ export function TakeExam() {
     return (
       <Centered>
         <p className="text-lg font-semibold">Bạn đã nộp bài</p>
-        {score.total !== null ? (
+        {/*
+          Hiển thị theo TỪNG SECTION có điểm, không khoá vào `total`.
+          Đề Reading-only cố ý để `total = NULL` (nó không phải tổng TOEIC — cộng
+          điểm sàn Listening vào là nói dối), nên nếu chỉ xét `total` thì một bài đã
+          chấm xong vẫn hiện "đang chờ chấm". Xem `grade_attempt`.
+        */}
+        {score.scaledReading !== null || score.scaledListening !== null ? (
           <div className="space-y-1 text-sm">
-            <p className="text-3xl font-bold">{score.total}</p>
-            <p className="text-muted-foreground">
-              Listening {score.scaledListening ?? '—'} · Reading {score.scaledReading ?? '—'}
-            </p>
+            {score.total !== null && <p className="text-3xl font-bold">{score.total}</p>}
+            <div className="text-muted-foreground space-y-0.5">
+              {score.scaledListening !== null && (
+                <p>
+                  Listening <span className="text-foreground font-semibold">{score.scaledListening}</span>
+                  {score.rawListening !== null && ` (${score.rawListening} câu đúng)`}
+                </p>
+              )}
+              {score.scaledReading !== null && (
+                <p>
+                  Reading <span className="text-foreground font-semibold">{score.scaledReading}</span>
+                  {score.rawReading !== null && ` (${score.rawReading} câu đúng)`}
+                </p>
+              )}
+            </div>
+            {score.total === null && (
+              <p className="text-muted-foreground pt-1 text-xs">
+                Đề này chỉ có phần Reading nên không có điểm tổng TOEIC.
+              </p>
+            )}
           </div>
         ) : (
           <p className="text-muted-foreground text-sm">
@@ -150,10 +172,8 @@ export function TakeExam() {
     <ReadingExam
       token={token}
       session={result}
-      onSubmitted={() => setResult({ phase: 'submitted', score: {
-        rawListening: null, rawReading: null,
-        scaledListening: null, scaledReading: null, total: null,
-      } })}
+      // Điểm THẬT từ `submit-attempt`, không phải placeholder null như trước.
+      onSubmitted={(score) => setResult({ phase: 'submitted', score })}
     />
   )
 }

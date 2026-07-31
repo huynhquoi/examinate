@@ -1,9 +1,9 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-29 · Commit cuối: `5712d17`
+Cập nhật: 2026-07-31 · Commit cuối: `b65622b`
 
-Phase 01–05 **XONG**. Tiếp theo: **phase 06** (chấm điểm — MỐC SHIP).
-`npm run verify:all` → exit 0, **15 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+Phase 01–06 **XONG** — **đã qua MỐC SHIP**. Tiếp theo: **phase 07** (audio Listening).
+`npm run verify:all` → exit 0, **19 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -47,6 +47,21 @@ Kiểm trước khi nghi code: 503 ≠ lỗi logic. Đã mất một lượt ch�
 ("payload có 3 câu") mới FAIL và kéo suite xuống. Đúng lý do §6 bắt buộc mọi phép thử
 "không có X" phải kèm "có Y".
 
+**Sau `db:reset`, Kong có thể giữ IP CŨ của container đã restart → 502 ở `/auth/v1/*`.**
+Triệu chứng: `getTeacherId()` báo "Không có tài khoản GV nào — chạy npm run db:reset" **dù
+`auth.users` có đủ hàng**; `curl /auth/v1/admin/users` trả 502 "invalid response from upstream".
+Nguyên nhân: Kong 2.8 resolve DNS upstream MỘT LẦN lúc khởi động; `db:reset` restart container
+auth, nó nhận IP mới, Kong vẫn gọi IP cũ.
+
+```bash
+docker logs --tail 5 supabase_kong_examinate | grep "connect() failed"   # thấy IP Kong đang gọi
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' supabase_auth_examinate
+docker restart supabase_kong_examinate                                   # cách sửa
+```
+
+Kiểm trước khi nghi seed.sql hay code: GoTrue vẫn `healthy` và vẫn trả `/health` bên trong
+container — chỉ Kong không tới được nó.
+
 **`navigator.sendBeacon` → Blob PHẢI là `text/plain`, KHÔNG được `application/json`.**
 Beacon chạy ở mode `no-cors`, mode đó chỉ cho Content-Type thuộc danh sách an toàn CORS.
 `application/json` không thuộc → buộc preflight → preflight chết vì
@@ -72,6 +87,18 @@ React 18 không còn cảnh báo setState sau unmount nên cờ đó không cầ
 `take-exam.tsx`; typecheck và toàn bộ unit test đều XANH trong lúc màn hình không bao giờ render —
 chỉ chạy browser thật mới thấy.
 
+**PostgREST 14.15 KHÔNG serialize được non-ASCII trong `raise exception`.**
+Nó bỏ luôn JSON lỗi và trả `text/plain "Something went wrong"` + HTTP 500 — mất sạch `code`,
+`message`, `hint`. Đã đo trực tiếp: cùng `errcode = 'P0002'`, message ASCII trả JSON đầy đủ,
+message tiếng Việt trả "Something went wrong".
+
+Nghĩa là **mọi `raise` trong hàm gọi được qua RPC phải ASCII THUẦN**. Tiếng Việt để ở comment
+và ở tầng Edge Function (nơi sinh câu chữ cho học sinh). Đã sập ở `grade_attempt`: client không
+đọc được `P0002` nên không phân biệt nổi "chưa nạp bảng điểm" với "server hỏng".
+
+Cách nhận ra nhanh: `Server: postgrest/...` + `Content-Type: text/plain` trong response header,
+và PostgREST **không có dòng access log** cho request đó.
+
 **Bảng mới trong migration → phải `revoke all ... from anon, authenticated, service_role`** rồi mới grant lại.
 Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,delete` **không** thu hồi nó. RLS không áp dụng cho TRUNCATE. Lỗi này đã xảy ra **hai lần**; drift-check trong `test:schema` bắt được cả hai.
 
@@ -89,7 +116,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql (GV: gv@examinate.local / examinate-dev)
-npm run verify:all        # 15 suite, PHẢI exit 0
+npm run verify:all        # 19 suite, PHẢI exit 0
 npm run verify:all:remote # 4 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -122,6 +149,12 @@ Attempt test cố định sau `db:reset`: token `00000000-0000-4000-8000-0000000
 16. **`ALTER DEFAULT PRIVILEGES` đã khoá ở migration `20260731090000`.** Bảng/sequence/function MỚI không còn tự được cấp quyền cho `anon`/`authenticated`/`service_role` nữa (trước đây tự cấp `Dxtm`, trong đó `D` = TRUNCATE — nguyên nhân gốc của lỗi đã xảy ra 2 lần). Hệ quả: **bảng mới phải `grant` tường minh cho `service_role`**, bằng không Edge Function lỗi ngay. Đó là chủ đích — fail-closed thay vì âm thầm mở TRUNCATE.
 17. **`ErrorBoundary` bọc toàn bộ route** (`src/components/error-boundary.tsx`). Trước đó một exception lúc render là trang trắng giữa giờ thi. Thông điệp phải nói TRƯỚC TIÊN rằng bài làm còn nguyên — đó là thứ học sinh cần biết, không phải mã lỗi.
 18. **`startAttempt` validate shape payload lúc runtime** (`assertValidSession`). `as StartAttemptResult` chỉ là khẳng định, bị xoá lúc compile — server đổi field thì `.filter()` nổ trong lúc render. Giờ nó thành `MalformedPayloadError` ở tầng fetch, có đường xử lý tử tế.
+19. **`attempt_deadlines(uuid)` là nguồn deadline DUY NHẤT phía SQL.** `grade_attempt` KHÔNG tự tính — công thức đã có bản TS (`attempt-state.ts`) cho đồng hồ client, thêm bản thứ ba là mở đường chấm lệch với thứ học sinh nhìn thấy. `verify:deadline-parity` ràng TS ↔ SQL; đã chứng minh guard bắt được drift.
+20. **Grace 30s CHỈ ở `grade_attempt`, KHÔNG ở `attempt_deadlines`.** Deadline thật là mốc học sinh thấy trên đồng hồ, phải khớp 1:1 với bản TS. Grace là dung sai cho độ trễ mạng của snapshot cuối — không phải thêm giờ làm bài. Nhét grace vào `attempt_deadlines` là làm hai bên hết so được, VÀ tặng học sinh 30s thật.
+21. **Đề Reading-only → `total_score = NULL`**, chỉ có điểm Reading. Cộng điểm sàn Listening (5) vào là nói dối; thêm nữa CHECK `total_score between 10 and 990` vỡ khi reading = 5. UI hiện điểm theo TỪNG section, đừng khoá vào `total` (khoá vào `total` thì bài đã chấm xong vẫn hiện "đang chờ chấm").
+22. **`score_conversion` thiếu dòng → `grade_attempt` RAISE `P0002`, attempt ở lại `in_progress`.** Có chủ đích: nạp CSV xong thì cron tự chấm cả lớp trong 5 phút. `submit-attempt` map `P0002` → HTTP 503 `score_table_missing` và nói rõ "bài đã lưu, chưa quy đổi được điểm".
+23. **`grade_expired_attempts()` bắt exception TỪNG attempt.** Một attempt lỗi không được làm sập cả lượt quét — bằng không một hàng dữ liệu xấu là cả lớp không ai được chấm.
+24. **`flush()` trả `FlushResult`, không phải `boolean`, và CHỜ request đang bay.** `boolean` gộp "đang bận" với "token chết" với "mạng lỗi", nên caller buộc phải hiện cùng một thông điệp cho cả ba. `doSubmit` KHÔNG `flush()` trước nữa: `submit-attempt` tự ghi đáp án trước khi chấm.
 
 ## 5. Đang CHẶN — cần user
 
@@ -151,35 +184,37 @@ Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — 
 - **Verify UI bằng browser THẬT, không chỉ typecheck.** Bug treo màn hình ở phase 05 sống qua
   typecheck, lint và 13 suite. Chrome có sẵn ở `/Applications/Google Chrome.app`; dùng
   `puppeteer-core` (không tải Chromium) cài trong thư mục tạm, đừng thêm vào `package.json`.
+## 7. Việc tiếp theo: phase 07 — Audio Listening
 
-## 7. Việc tiếp theo: phase 06 — MỐC SHIP
+Đọc [phase-07-listening-audio-layer.md](phase-07-listening-audio-layer.md).
 
-Đọc [phase-06-submit-grading-and-cron.md](phase-06-submit-grading-and-cron.md).
+**Mốc ship đã qua.** Phase 06 xong nghĩa là đã có bài thi Reading-only hoàn chỉnh, chấm được
+điểm, tổ chức thi thật với lớp được ngay — chỉ còn chờ 2 việc của user ở mục 5
+(`score_conversion` CSV + nhập 1 đề thật).
 
-**CHẶN CỨNG: `score_conversion` còn rỗng.** Không có bảng quy đổi thì không chấm được điểm
-(NEVER #9 — cấm dùng `số câu đúng × 5`). Xem mục 5. Phần `submit-attempt` + `grade_attempt` +
-cron viết được trước, nhưng không test được đầu-cuối cho tới khi có CSV.
+Những gì phase 06 để lại sẵn cho phase 07:
 
-Những gì phase 05 để lại sẵn cho phase 06:
+- **Các hook lưu/sync trung tính với section** (đã kiểm, không có logic riêng Reading trong
+  `use-answer-store` / `use-answer-sync` / `use-exam-timer`). `take-exam.tsx` có nhánh
+  `phase === 'listening'` đang hiện thông báo tạm — **thay nhánh đó, đừng sửa hook**.
+- **Trigger "chuyển section" CHƯA có implementation.** Comment đầu `use-answer-sync.ts` liệt kê
+  nó trong 5 trigger, nhưng không có gì tự gọi. Phase 07 phải tự `flush()` ở biên
+  Listening → Reading; nó không tự xảy ra.
+- `attempt_deadlines` đã cộng `stall_credit_seconds` vào deadline Listening, và `grade_attempt`
+  dùng chung hàm đó → phần bù mạng chập chờn đã thông suốt tới lúc chấm.
+- **`listeningOffsetSeconds` CHƯA trừ `stall_credit_seconds`** (`attempt-state.ts`). Reload sau
+  khi được bù sẽ seek VƯỢT vị trí thật, học sinh mất đoạn chưa nghe (≤180s). Đây là finding M2
+  của bản review phase 01–05 — **phải sửa trước khi nối audio thật**, vì phase 07 dựa đúng vào
+  con số này.
+- `exam_audio_parts.duration_seconds` đã có sẵn từ phase 03 (ffprobe lúc import).
 
-- `grade_attempt` là **plpgsql**, không viết trong Edge Function — `submit-attempt` và cron cùng
-  gọi một hàm (mục 4.4).
-- `attempt_answers.server_synced_at` đã được server đóng dấu ở mọi đường ghi; `answered_at` luôn
-  NULL. Chấm điểm chỉ đọc `server_synced_at` (NEVER #4).
-- **Quá deadline `sync-answers` VẪN NHẬN** và ghi dòng có `server_synced_at` nằm sau deadline.
-  Đó là chủ đích: phase 06 phải tự loại những dòng đó khi chấm (clamp + 30s grace), không phải
-  chặn ở tầng sync. Có phép thử cho đường này trong `verify:sync-answers`.
-- `is_correct` còn NULL trên mọi dòng — phase 06 là nơi duy nhất ghi cột đó.
-- Nút nộp bài ở UI **đã gọi `submit-attempt` thật**. Function chưa deploy nên client nhận 404 và
-  hiện `SubmitNotDeployedError` ("bài đã lưu, chức năng nộp chưa lên"). Khi phase 06 lên là chạy
-  được, KHÔNG phải sửa gì trong `exam-api.ts`.
+**Còn nợ từ bản review phase 01–05** (xem
+[báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md), mục "CÒN LẠI") — theo thoả
+thuận, làm sau khi đi hết dự án:
 
-Nhắc lại điều quan trọng nhất của phase 05, vì phase 07 dùng lại nguyên cơ chế này:
-**localStorage là nơi làm việc, server nhận snapshot thưa** — 120s + chuyển section +
-`visibilitychange` + `beforeunload`/`pagehide` + submit. KHÔNG dùng TanStack Query ở đây.
-`beforeunload` không đáng tin (browser crash thì không bắn) nên nhịp 120s là lớp chính,
-không phải bonus.
-
-Phase 07 (Listening) chỉ cần thêm lớp audio: các hook `use-answer-store` / `use-answer-sync` /
-`use-exam-timer` đã trung tính với section, và `take-exam.tsx` có nhánh `phase === 'listening'`
-đang hiện thông báo tạm — thay nhánh đó, đừng sửa hook.
+- **H1** — `start-attempt` trả TOÀN BỘ đề kể cả Reading khi đang ở phase Listening. Chưa lộ vì
+  mọi đề fixture đều Reading-only; **thành thật ngay khi phase 07 có audio**. Cần user quyết:
+  filter theo phase (phải fetch lần 2 lúc chuyển section) hay chấp nhận hàng rào là đồng hồ.
+- **H3/H4/H5** — atomicity phía Storage của importer. Nên sửa TRƯỚC khi nhập đề thật (~54 file
+  media, xác suất gặp 1 file sai đuôi là cao).
+- H10, H11 và toàn bộ Medium/Low.

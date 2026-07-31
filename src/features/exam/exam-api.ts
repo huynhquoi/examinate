@@ -17,7 +17,22 @@
  * body, không qua PostgREST.
  */
 import type { AnswerMap } from './answer-storage'
-import type { StartAttemptResult } from './exam-types'
+import {
+  AttemptFinalizedError,
+  InvalidTokenError,
+  MalformedPayloadError,
+  ScoreTableMissingError,
+} from './exam-errors'
+import type { AttemptScore, StartAttemptResult } from './exam-types'
+import { assertValidSession } from './validate-payload'
+
+// Re-export để caller không phải biết lỗi nằm ở module nào.
+export {
+  AttemptFinalizedError,
+  InvalidTokenError,
+  MalformedPayloadError,
+  ScoreTableMissingError,
+} from './exam-errors'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -35,58 +50,6 @@ const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
  * resolve được ở máy học sinh. Xem `_shared/signed-urls.ts`.
  */
 export const mediaUrl = (relativePath: string) => `${SUPABASE_URL}${relativePath}`
-
-/** Lỗi có phân biệt được token sai với sự cố mạng — UI cần nói khác nhau. */
-export class InvalidTokenError extends Error {}
-
-/**
- * Payload không đúng hình dạng đã hẹn.
- *
- * `as StartAttemptResult` là một lời KHẲNG ĐỊNH, không phải một phép kiểm — nó bị
- * xoá sạch lúc compile. Nếu server đổi tên field, hoặc một proxy trả về JSON hợp
- * lệ nhưng thiếu `questions`, thì `res.json()` vẫn parse thành công, type assertion
- * vẫn "đúng", và cái nổ là `session.questions.filter(...)` — **trong lúc render**,
- * tức là trang trắng (xem `ErrorBoundary`).
- *
- * Kiểm ở đây biến lỗi-lúc-render thành lỗi-lúc-fetch, và lỗi lúc fetch đã có sẵn
- * đường xử lý tử tế trong `take-exam.tsx`.
- */
-export class MalformedPayloadError extends Error {}
-
-/**
- * Kiểm tối thiểu những field mà UI thực sự dereference. KHÔNG phải validate schema
- * đầy đủ — chỉ đủ để không có gì nổ trong lúc render.
- */
-function assertValidSession(json: unknown): StartAttemptResult {
-  const p = json as Record<string, unknown> | null
-  if (p === null || typeof p !== 'object') {
-    throw new MalformedPayloadError('Máy chủ trả về dữ liệu không đọc được.')
-  }
-
-  // Nhánh đã nộp: chỉ cần `score`, không có đề.
-  if (p.phase === 'submitted') {
-    if (p.score === null || typeof p.score !== 'object') {
-      throw new MalformedPayloadError('Thiếu điểm trong dữ liệu bài đã nộp.')
-    }
-    return json as StartAttemptResult
-  }
-
-  const missing = [
-    typeof p.attemptId === 'string' ? null : 'attemptId',
-    Array.isArray(p.questions) ? null : 'questions',
-    Array.isArray(p.groups) ? null : 'groups',
-    Array.isArray(p.audioParts) ? null : 'audioParts',
-    p.timing !== null && typeof p.timing === 'object' ? null : 'timing',
-    p.exam !== null && typeof p.exam === 'object' ? null : 'exam',
-    // `savedAnswers` rỗng là hợp lệ, nhưng nó phải là object.
-    p.savedAnswers !== null && typeof p.savedAnswers === 'object' ? null : 'savedAnswers',
-  ].filter((f): f is string => f !== null)
-
-  if (missing.length > 0) {
-    throw new MalformedPayloadError(`Dữ liệu đề thiếu field: ${missing.join(', ')}.`)
-  }
-  return json as StartAttemptResult
-}
 
 /**
  * Đổi token lấy đề. Cũng là hàm đóng dấu mốc bắt đầu ở server.
@@ -117,21 +80,6 @@ export type SyncResult = {
   /** Server đặt `'submitted'` khi lượt thi đã chốt và nó ĐÃ BỎ snapshot này. */
   phase?: 'submitted'
 }
-
-/**
- * Lượt thi đã được chốt ở nơi khác — snapshot vừa gửi bị server BỎ.
- *
- * Vì sao phải là lỗi chứ không phải kết quả thành công: `sync-answers` trả HTTP
- * **200** cho trường hợp này (với client thì "đã nộp" là kết cục hợp lệ, không có
- * gì để thử lại). Nếu client chỉ nhìn `res.ok` thì nó sẽ coi là đã lưu, gọi
- * `markSynced`, tắt cờ dirty, và hiện "Đã lưu HH:MM" — trong khi đáp án học sinh
- * vừa chọn đã bị bỏ. Đó là mất bài ÂM THẦM kèm một dòng UI nói dối, đúng thứ cơ
- * chế của §7 tồn tại để tránh.
- *
- * Đường tới trạng thái này: cron auto-grade của phase 06 chốt một attempt quá hạn,
- * hoặc học sinh nộp ở tab/máy khác trong khi tab này còn mở.
- */
-export class AttemptFinalizedError extends Error {}
 
 /**
  * Đẩy TOÀN BỘ map đáp án (không phải delta).
@@ -218,29 +166,47 @@ export function syncAnswersKeepalive(token: string, answers: AnswerMap): void {
   })
 }
 
-/**
- * Nộp bài.
- *
- * `submit-attempt` thuộc PHASE 06 và chưa tồn tại. Hàm này gọi nó thật chứ không
- * giả lập: khi phase 06 lên, nút nộp bài chạy được mà không phải sửa gì ở đây.
- *
- * `NotImplementedError` để UI nói đúng sự thật với học sinh ("bài đã lưu, chức
- * năng nộp chưa lên") thay vì báo thành công giả — báo thành công giả là loại lỗi
- * làm học sinh đóng máy trong khi bài chưa được chốt.
- */
-export class SubmitNotDeployedError extends Error {}
+export type SubmitResult = {
+  score: AttemptScore
+  /** Đã chốt trước đó (cron, hoặc tab/máy khác) — không chấm lại. */
+  alreadySubmitted: boolean
+}
 
-export async function submitAttempt(token: string): Promise<void> {
+/**
+ * Nộp bài: gửi snapshot cuối rồi chốt + chấm.
+ *
+ * Gửi kèm `answers` chứ không dựa vào `flush()` đã chạy trước: `submit-attempt`
+ * ghi đáp án TRƯỚC khi chấm, nên gọi hàm này là đủ để bài không mất, kể cả khi
+ * nhịp sync gần nhất thất bại.
+ */
+export async function submitAttempt(
+  token: string,
+  answers: AnswerMap,
+): Promise<SubmitResult> {
   const res = await fetch(`${FUNCTIONS_BASE}/submit-attempt`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, answers }),
   })
 
-  // 404 = function chưa deploy (phase 06 chưa làm). Phân biệt với 403 token sai.
-  if (res.status === 404) {
-    throw new SubmitNotDeployedError('Chức năng nộp bài chưa được triển khai (phase 06).')
-  }
   if (res.status === 403) throw new InvalidTokenError('Lượt thi không còn hợp lệ.')
+
+  if (res.status === 503) {
+    const body = await res.json().catch(() => null)
+    if (body?.error === 'score_table_missing') {
+      throw new ScoreTableMissingError(body.message)
+    }
+    throw new Error('submit-attempt lỗi 503')
+  }
+
   if (!res.ok) throw new Error(`submit-attempt lỗi ${res.status}`)
+
+  const body = (await res.json()) as {
+    score?: AttemptScore
+    alreadySubmitted?: boolean
+  }
+  if (body.score === undefined) {
+    throw new MalformedPayloadError('Máy chủ không trả điểm sau khi nộp bài.')
+  }
+  return { score: body.score, alreadySubmitted: body.alreadySubmitted === true }
 }

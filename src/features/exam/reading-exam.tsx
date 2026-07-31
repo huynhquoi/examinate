@@ -7,8 +7,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { READING_PARTS } from '@/lib/toeic-constants'
 import type { AnswerOption } from './answer-storage'
-import { SubmitNotDeployedError, submitAttempt } from './exam-api'
-import type { ExamSession } from './exam-types'
+import { InvalidTokenError, ScoreTableMissingError, submitAttempt } from './exam-api'
+import type { AttemptScore, ExamSession } from './exam-types'
 import { ExamHeader } from './components/exam-header'
 import { QuestionGroup } from './components/question-group'
 import { QuestionNavigator } from './components/question-navigator'
@@ -22,7 +22,12 @@ const READING = new Set<number>(READING_PARTS)
 type Props = {
   token: string
   session: ExamSession
-  onSubmitted: () => void
+  /**
+   * `alreadySubmitted` = bài đã bị chốt trước đó (cron auto-grade, hoặc học sinh
+   * nộp ở tab/máy khác). Điểm vẫn đúng, nhưng màn hình sau nên nói khác đi để học
+   * sinh không tưởng lần bấm này mới là lần được tính.
+   */
+  onSubmitted: (score: AttemptScore, alreadySubmitted: boolean) => void
 }
 
 export function ReadingExam({ token, session, onSubmitted }: Props) {
@@ -70,34 +75,32 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
     setSubmitting(true)
     setSubmitError(null)
 
-    // Đẩy snapshot cuối TRƯỚC khi gọi submit. Ngược thứ tự thì server chốt bài
-    // trong khi câu vừa chọn còn nằm ở localStorage.
-    const flushed = await sync.flush()
-    if (!flushed) {
-      submittingRef.current = false
-      setSubmitting(false)
-      setSubmitError(
-        'Chưa gửi được bài lên máy chủ. Kiểm tra kết nối rồi thử lại — ' +
-          'đáp án của bạn vẫn được giữ trên máy.',
-      )
-      return
-    }
-
+    // CỐ Ý KHÔNG `flush()` trước.
+    //
+    // `submit-attempt` nhận luôn snapshot và ghi đáp án TRƯỚC khi chấm, nên gọi nó
+    // là đủ để bài không mất — kể cả khi nhịp sync gần nhất vừa thất bại.
+    //
+    // Bản trước gọi `flush()` rồi bỏ cuộc nếu nó trả `false`. Mà `false` còn có
+    // nghĩa "đang có request khác bay": học sinh chuyển tab rồi bấm nộp ngay trên
+    // mạng chậm sẽ thấy "mất kết nối" trong khi chẳng có gì sai, và `submitAttempt`
+    // KHÔNG hề được gọi.
     try {
-      await submitAttempt(token)
+      const { score, alreadySubmitted } = await submitAttempt(token, store.snapshot())
       // Chỉ dọn localStorage KHI server đã chốt. Dọn sớm là mất bài nếu submit lỗi.
       store.clear()
-      onSubmitted()
+      onSubmitted(score, alreadySubmitted)
     } catch (err) {
-      if (err instanceof SubmitNotDeployedError) {
-        // Nói đúng sự thật: bài đã lên server an toàn, chỉ việc chốt là chưa có.
-        // Báo thành công giả ở đây sẽ làm học sinh đóng máy khi bài chưa chốt.
-        setSubmitError(
-          'Bài của bạn ĐÃ được lưu lên máy chủ, nhưng chức năng nộp bài chưa được ' +
-            'triển khai (phase 06). Báo giáo viên để được chấm.',
-        )
+      if (err instanceof ScoreTableMissingError) {
+        // Bài đã an toàn trên server, chỉ chưa quy đổi được điểm. Không phải lỗi
+        // của học sinh và thử lại cũng vô ích — nói đúng như vậy.
+        setSubmitError(err.message)
+      } else if (err instanceof InvalidTokenError) {
+        setSubmitError('Lượt thi không còn hợp lệ. Báo giáo viên để được cấp lại.')
       } else {
-        setSubmitError(err instanceof Error ? err.message : 'Nộp bài thất bại.')
+        setSubmitError(
+          'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại — ' +
+            'đáp án của bạn vẫn được giữ trên máy.',
+        )
       }
       // Mở lại cờ CHỈ ở nhánh lỗi — nộp thành công thì màn hình đã chuyển,
       // không có lý do gì cho phép bấm lần nữa.
@@ -105,7 +108,7 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
     } finally {
       setSubmitting(false)
     }
-  }, [onSubmitted, store, sync, token])
+  }, [onSubmitted, store, token])
 
   /**
    * Hết giờ → tự nộp.

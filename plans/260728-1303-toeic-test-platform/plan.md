@@ -28,7 +28,7 @@ Stack: React 18 + Vite · Tailwind + shadcn/ui · Supabase (Postgres/Storage/Edg
 | 03 | [Excel importer + validator](phase-03-excel-importer-validator.md) | 🟢 xong | L | 02 |
 | 04 | [Edge Function `start-attempt`](phase-04-start-attempt-edge-function.md) | 🟢 xong | M | 02, 03 |
 | 05 | [UI Reading + đồng bộ đáp án](phase-05-reading-ui-and-answer-sync.md) | 🟢 xong | L | 04 |
-| 06 | [Chấm điểm + clamp + cron](phase-06-submit-grading-and-cron.md) | ⬜ pending | M | 05 |
+| 06 | [Chấm điểm + clamp + cron](phase-06-submit-grading-and-cron.md) | 🟢 xong | M | 05 |
 | 07 | [Audio layer Listening](phase-07-listening-audio-layer.md) | ⬜ pending | L | 06, **03 (duration)** |
 | 08 | [Trang GV: students + tokens](phase-08-teacher-students-and-tokens.md) | ⬜ pending | M | 02 |
 | 09 | [Kết quả + xem lại bài](phase-09-results-and-review.md) | ⬜ pending | M | 06 |

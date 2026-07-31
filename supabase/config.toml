@@ -431,6 +431,10 @@ verify_jwt = false
 [functions.sync-answers]
 verify_jwt = false
 
+# `submit-attempt` cùng lý do — cùng token, cùng loại người gọi.
+[functions.submit-attempt]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327
