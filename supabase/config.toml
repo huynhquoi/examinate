@@ -70,6 +70,16 @@ enabled = true
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]
 
+# CỐ Ý ĐỂ `false`, không phải bỏ sót.
+#
+# Bật cái này là khai một allow-list CIDR cho kết nối DB. GV vào từ mạng nhà (IP
+# động) và `import:exam --remote` cần đúng đường đó — khoá theo IP là tự khoá mình
+# ra ngoài đúng lúc đang chuẩn bị đề, và cách "sửa" duy nhất lúc đó là mở lại thành
+# 0.0.0.0/0. Một control mà cách dùng thực tế là tắt nó đi thì tệ hơn không có, vì
+# nó tạo cảm giác đã được bảo vệ.
+#
+# Thứ THẬT SỰ giữ DB: mật khẩu DB không nằm trong repo (`.env.db-remote` gitignored),
+# RLS deny-all trên 5 bảng, và `service_role` chỉ sống trong Edge Function secrets.
 [db.network_restrictions]
 # Enable management of network restrictions.
 enabled = false
@@ -138,8 +148,11 @@ allowed_mime_types = [
 ]
 
 # Allow connections via S3 compatible clients
+# TẮT: dự án không dùng S3 protocol ở đâu cả (importer đi qua supabase-js, client đi
+# qua signed URL). Một cổng vào bucket không ai dùng chỉ là bề mặt tấn công thêm cho
+# đúng cái bucket giữ NEVER #5.
 [storage.s3_protocol]
-enabled = true
+enabled = false
 
 # Image transformation API is available to Supabase Pro plan.
 # [storage.image_transformation]

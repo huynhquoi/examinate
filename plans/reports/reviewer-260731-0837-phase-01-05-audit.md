@@ -21,8 +21,48 @@ Mục "Đã bác / hạ mức" ghi rõ cái gì không đứng vững.
 
 Sau khi sửa: `verify:all` **15 suite · 300 PASS · 0 FAIL** (trước: 297).
 
-**CÒN LẠI** — theo thoả thuận, làm sau khi đi hết dự án: H1, H3, H4, H5, H7, H10, H11 và
-toàn bộ Medium/Low. Hai việc thủ công ở §9 (Vercel preview, bucket remote) vẫn chờ user.
+## ĐÃ SỬA (2026-07-31, nhóm "phase 06–08")
+
+| # | Trạng thái | Bằng chứng |
+|---|---|---|
+| H1 | ✅ Payload lọc theo phase (`_shared/exam-sections.ts`) — quyết định (a), user chọn | `verify:listening-payload`: đang nghe → 0 câu Part 5–7 |
+| H7 | ✅ `flush()` trả `FlushResult` tri-state; `doSubmit` không flush trước nữa | `verify:submit-attempt` |
+| M2 | ✅ `listeningOffsetSeconds` trừ `stall_credit_seconds` | `verify:deadline-parity` |
+| M15 | ✅ `React.lazy` — và **`manualChunks` bị XOÁ**, ngược với đề xuất của finding | Đo trên manifest: `manualChunks` làm chunk entry import TĨNH chunk TanStack. `verify:student-bundle` FAIL khi bật lại |
+| M17 | ✅ `_shared/http.ts` | 5 function dùng chung |
+
+## ĐÃ SỬA (2026-07-31, nhóm "hết nợ")
+
+| # | Trạng thái | Bằng chứng |
+|---|---|---|
+| H3 | ✅ Upload + ghi DB cùng một `try`; `MediaUploadError` mang theo `uploadedPaths` | `verify:import-cleanup`: lỗi ở file thứ 3 → lỗi mang đúng 2 path, dọn xong bucket sạch (kiểm bằng `list`) |
+| H4 | ✅ `ALLOWED_MEDIA_EXTS` dùng chung, validator kiểm đuôi | `.wav` TỒN TẠI trên đĩa → lỗi kèm `Groups dòng 33`, và **không hề tới bước upload** |
+| H5 | ✅ `deleteUploaded` trả `CleanupResult`; CLI không in "đã dọn" khi chưa dọn được | Path không tồn tại → vào `failedPaths`, CLI liệt kê đường dẫn cần xoá tay |
+| H10 | ✅ 6 suite còn lại chuyển sang `makeHarness` + `harnessCountsFailures()` | 100% suite TS có harness self-test |
+| H11 | ✅ `verify:client-guards` chặn hình dạng bug StrictMode | Tiêm lại cờ `alive` → 2 phép thử FAIL. Kèm đối chứng cho chính bộ cắt khối |
+| M4 | ✅ `import_exam` assert `groups`/`questions` là array không rỗng + đếm lại row đã ghi | `test:import-atomicity`: thiếu key `questions` → P0001, không tạo đề 0 câu |
+| M5 | ✅ Bao `duration_*` 60–14400s. Ghi rõ: KHÔNG bắt được lỗi lệch 10× | Control cho việc đó là hằng số hardcode ở `build-import-payload.ts` |
+| M6 | ✅ `group_key` trùng → RAISE, không `jsonb_set` ghi đè | `test:import-atomicity` |
+| M7 | ✅ CHECK `correct_answer` trỏ tới option non-null (miễn Part 1–2) | `test:schema`: Part 5 đáp án D + `option_d` NULL → 23514; đối chứng Part 1 không option text vẫn vào được |
+| M8 | ✅ `attempt_answers.question_id` CASCADE → RESTRICT | Xoá 1 câu hỏi không còn xoá đáp án đã chấm; `attempt_id` vẫn CASCADE nên đường dọn không bí |
+| M9 | ✅ Kiểm ngược cho `image_file` | `verify:exam-validator` case M9 |
+| M10 | ✅ `order >= 0` ở validator | `verify:exam-validator` case M10 |
+| M11 | ✅ Tách `validate-score-conversion.ts` + 13 case test. Thêm neo hai đầu (raw 0→5, raw 100→495), bước nhảy ≤ 25, và **chặn bảng tuyến tính `raw × 5`** | `verify:score-conversion`. Đối chứng: bảng lệch 15 ô KHÔNG bị chặn oan |
+| M12 | ✅ `verify-rls` + `verify-listening-payload` dọn theo ngăn xếp trong `finally` | Tiêm lỗi giữa setup → DB không sót gì (kiểm bằng psql) |
+| M13 | ✅ Guard đọc source kiểm MỐC trước khi cắt | Đổi tên `err` giờ báo đúng lý do, không pass trên chuỗi rỗng |
+| M14 | ✅ Phép thử CALL SITE cho NEVER #7 | `supabase-client.ts` phải gọi `assertClientSafeKey(key)` TRƯỚC `createClient` |
+| M18 | ✅ `aria-live` chuyển sang vùng `sr-only` thông báo theo MỐC | Browser thật: ô đồng hồ không có `aria-live`; vẫn đọc được khi điều hướng tới (không `aria-hidden`) |
+| M19 | ✅ Focus trap + Escape + trả focus về chỗ cũ ở `SubmitConfirm` | Browser thật: Tab quay vòng trong hộp, Escape đóng, focus về đúng chỗ |
+| M21 | ✅ `scripts/delete-exam.ts` + `verify:delete-exam` | Xoá media rồi DB; từ chối đề có lượt thi và KHÔNG xoá gì |
+| Low | ✅ `<img onError>` nói ra khi ảnh lỗi · arrow-key trong radiogroup · log khi snapshot localStorage hỏng · `exceljs` → devDependencies · `s3_protocol = false` · **CSP** chèn lúc build từ `VITE_SUPABASE_URL` | CSP kiểm trên bản BUILD thật qua `npm run preview`: 0 violation, 0 request bị chặn, và đối chứng "build CÓ meta CSP" |
+| Low | ⚪ `db.network_restrictions` GIỮ `false` — có chủ đích, đã ghi lý do trong `config.toml` | Allow-list CIDR với IP nhà động là tự khoá mình ra ngoài; một control mà cách dùng thực tế là tắt nó thì tệ hơn không có |
+| M16 | ⚪ Không làm rate limit | Brute-force token là bất khả (2^122). Đường còn lại — loop `start-attempt` bằng token HỢP LỆ — chỉ tự làm chậm chính em đó, và quy mô là 30 HS/buổi |
+
+Sau khi sửa: `verify:all` **28 suite · 0 FAIL**. Không còn finding High/Medium nào mở.
+
+**Hai việc thủ công ở §9 vẫn CHỜ USER** — không kiểm được bằng code:
+1. Bucket `exam-media` trên remote có đúng private không
+2. Vercel: tắt preview deployment TRƯỚC lần deploy đầu
 
 ---
 

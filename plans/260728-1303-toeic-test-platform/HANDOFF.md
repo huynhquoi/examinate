@@ -1,9 +1,9 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-31 · Commit cuối: `8790e4c`
+Cập nhật: 2026-07-31 · Commit cuối: `9005485`
 
 Phase 01–08 **XONG**. Tiếp theo: **phase 09** (trang kết quả + xem lại bài).
-`npm run verify:all` → exit 0, **25 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **28 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -122,7 +122,8 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 25 suite, PHẢI exit 0
+npm run verify:all        # 28 suite, PHẢI exit 0
+npm run verify:offline    # 10 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 5 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -182,6 +183,14 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 33. **`status` trong DB KHÔNG tự đổi thành `expired`.** Không ai chạy `UPDATE` cho việc đó, và `grade_expired_attempts` chỉ chấm bài quá hạn ĐÃ bắt đầu. Nên "hết hạn" phải SUY RA lúc hiển thị (`attempt-display-status.ts`): `pending` + quá `expires_at` = em này không kịp mở link. Đọc thẳng `status` thì bảng theo dõi hiện "Chưa mở link" và GV ngồi chờ một em không bao giờ vào được nữa.
 34. **Bài đã nộp KHÔNG xoá được — trigger `protect_submitted_attempt`, không phải policy RLS.** `service_role` bypass RLS nên policy chỉ chặn đúng đường đi ít nguy hiểm nhất; trigger áp cho MỌI role. `attempt_answers` cascade theo `exam_attempts`, nên một `.delete()` gọi tay là mất cả điểm lẫn toàn bộ đáp án đã sync. **Hệ quả cho fixture:** muốn xoá attempt đã nộp thì phải hạ `status` trước (`cleanupAttempt` đã làm) — bằng không `.delete()` của supabase-js thất bại ÂM THẦM (nó không throw) và để lại rác, kể cả trên remote.
 35. **Client KHÔNG sinh `token`.** `useCreateAttempts` để trống `token` và `status`, cả hai là DEFAULT của DB (`gen_random_uuid()` / `'pending'`). `crypto.randomUUID()` phía trình duyệt phụ thuộc môi trường ta không kiểm soát, và một client bị sửa có thể chọn token trùng ý muốn.
+36. **`MediaUploadError` mang theo `uploadedPaths` — đừng đổi lại thành Error trơn.** Upload media tuần tự và dừng ở file lỗi đầu tiên; danh sách file ĐÃ lên nằm trong biến local của `uploadMedia`. Ném Error trơn là caller không có gì để dọn, và đề thật ~54 file thì hỏng ở file thứ 40 để lại 39 file rác VĨNH VIỄN trong bucket private — lúc đó chưa có hàng `exams` nào để truy vết chúng về đâu. `try` phải bọc CẢ vòng lặp, không chỉ lời gọi `upload`: `readFileSync` cũng ném và nó ném Error trơn.
+37. **`deleteUploaded` trả `CleanupResult`, KHÔNG nuốt lỗi.** `remove()` chỉ trả về object nó THỰC SỰ xoá — path không có trong đó là path chưa dọn. Bản trước bỏ `error` rồi CLI in "✓ đã dọn" vô điều kiện: báo sai theo đúng hướng nguy hiểm nhất, vì GV tin là đã sạch và không đi kiểm bucket.
+38. **Allow-list đuôi media (`ALLOWED_MEDIA_EXTS`) là MỘT nguồn, validator và upload cùng dùng.** Kiểm đuôi chỉ lúc upload là trái nguyên tắc của chính pipeline ("validate TRƯỚC upload"): `.wav` tồn tại trên đĩa đi qua hết validator rồi chết giữa lúc upload, sau khi đã có file lên bucket.
+39. **`attempt_answers.question_id` là `on delete RESTRICT`** (không phải cascade). Xoá một câu hỏi không được xoá đáp án của attempt ĐÃ CHẤM — dự án dùng `restrict` ở tầng exam vì đúng lý do đó, tầng question phải giống. `attempt_id` vẫn CASCADE, nên thứ tự dọn là **attempt trước, đề sau** (`cleanupAttempt` → `cleanupExam`). Đảo thứ tự là gặp 23503.
+40. **`import_exam` tự đếm lại số row đã ghi.** `jsonb_array_elements` trên giá trị không-phải-array bỏ qua trong IM LẶNG, nên payload thiếu key `questions` từng tạo ra một hàng `exams` "trông như thật" với 0 câu. Và `group_key` trùng thì RAISE, không `jsonb_set` ghi đè — ghi đè là gắn câu sang group khác mà không lỗi gì.
+41. **Bảng `score_conversion` bị chặn nếu TUYẾN TÍNH.** `validate-score-conversion.ts` từ chối bảng mà ≥90/99 dòng giữa đúng bằng `raw × 5` — đó là NEVER #9 dưới dạng dữ liệu, và là đúng thứ người ta điền khi không tìm được bảng gốc. Kèm neo hai đầu (raw 0→5, raw 100→495) để bắt bảng lệch đều, và bước nhảy ≤ 25 để bắt thiếu dòng.
+42. **CSP chèn lúc BUILD, đọc origin từ `VITE_SUPABASE_URL`** (`cspPlugin` trong `vite.config.ts`), không phải header ở `vercel.json`. Dev server cần WebSocket cho HMR nên CSP chỉ áp ở `apply: 'build'`. Đổi CSP thì PHẢI kiểm trên bản build (`npm run preview`) — dev server không có meta tag đó, nên hỏng CSP là loại lỗi chỉ lộ ở production.
+43. **Suite dọn fixture theo NGĂN XẾP trong `finally`**, đăng ký ngay sau mỗi lần tạo. Dọn tuần tự ở cuối file nghĩa là setup ném giữa đường sẽ bỏ lại nguyên đống — tệ nhất là một hàng `score_conversion`, vì bảng đó CỐ Ý để rỗng và một dòng sót làm phiên sau test chấm điểm ra số sai mà tin là đúng.
 
 ## 5. Đang CHẶN — cần user
 
@@ -231,16 +240,17 @@ Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — 
 - **Đề Reading-only → `total_score = NULL`** (mục 4.21). Trang kết quả phải hiện điểm theo TỪNG
   section; khoá vào `total` thì bài đã chấm xong vẫn hiện "đang chờ chấm".
 
-**Còn nợ từ bản review phase 01–05** (xem
-[báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md), mục "CÒN LẠI") — theo thoả
-thuận, làm sau khi đi hết dự án:
+**Bản review phase 01–05 đã ĐÓNG** (2026-07-31). Không còn finding High/Medium nào mở — xem
+[báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md), ba bảng "ĐÃ SỬA".
 
-- **H3/H4/H5** — atomicity phía Storage của importer. **Nên sửa TRƯỚC khi nhập đề thật**:
-  đề thật ~54 file media, xác suất gặp một file sai đuôi là cao, và hiện tại upload chết giữa
-  đường sẽ để lại rác vĩnh viễn trong bucket mà không truy vết được về đề nào.
-- H10 (harness cho 8 suite cũ), H11 (guard cho bug StrictMode), và toàn bộ Medium/Low.
-- H1 và M2 đã XONG ở phase 07 (mục 4.27 và 4.29). **M15 đã XONG ở phase 08** — nhưng cách sửa
-  NGƯỢC với thứ finding đề xuất, xem mục 4.32.
+Hai thứ CỐ Ý không làm, lý do đã ghi tại chỗ:
+
+- **M16 (rate limit)** — brute-force token là bất khả (2^122). Đường còn lại là loop
+  `start-attempt` bằng token HỢP LỆ, và nó chỉ tự làm chậm chính em đó.
+- **`db.network_restrictions = false`** — allow-list CIDR với IP nhà động là tự khoá mình ra
+  ngoài đúng lúc đang chuẩn bị đề. Lý do đầy đủ nằm trong `supabase/config.toml`.
+
+Hai việc thủ công ở §5 vẫn chờ user: bucket remote có private không, và tắt Vercel preview.
 
 ## 8. Kiểm phase 07 bằng tay
 

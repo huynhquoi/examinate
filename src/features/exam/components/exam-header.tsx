@@ -42,6 +42,25 @@ function syncLabel(status: SyncStatus, lastSyncedAt: Date | null): string {
   }
 }
 
+/**
+ * Thông báo cho screen reader — chỉ đổi khi VƯỢT MỐC, không đổi mỗi giây.
+ *
+ * Bản trước đặt `aria-live="polite"` lên chính ô đồng hồ và bật nó khi vào vùng
+ * cảnh báo. Nội dung ô đó đổi MỖI GIÂY, nên screen reader đọc lại ~300 lần trong 5
+ * phút cuối — đúng lúc học sinh cần tập trung nhất. Comment nói "chỉ thông báo khi
+ * vào vùng cảnh báo", code thì làm khác.
+ *
+ * Trả về cùng một chuỗi giữa hai mốc → React render lại nhưng text không đổi → không
+ * có thông báo mới.
+ */
+function milestoneAnnouncement(secondsRemaining: number | null): string {
+  if (secondsRemaining === null) return ''
+  if (secondsRemaining <= 60) return 'Còn dưới một phút.'
+  if (secondsRemaining <= 300) return 'Còn dưới năm phút.'
+  if (secondsRemaining <= COUNTDOWN_WARNING_SECONDS) return 'Sắp hết giờ.'
+  return ''
+}
+
 export function ExamHeader({
   title,
   secondsRemaining,
@@ -78,14 +97,20 @@ export function ExamHeader({
               'font-mono text-xl font-semibold tabular-nums sm:text-2xl',
               warning && 'text-destructive',
             )}
-            // Đọc số giây thay đổi liên tục là ồn với screen reader — chỉ thông báo
-            // khi vào vùng cảnh báo.
-            aria-live={warning ? 'polite' : 'off'}
+            // KHÔNG có aria-live: nội dung đổi mỗi giây. Thông báo theo mốc nằm ở
+            // vùng `sr-only` bên dưới.
+            //
+            // Cũng KHÔNG `aria-hidden`: học sinh dùng screen reader vẫn phải ĐỌC ĐƯỢC
+            // đồng hồ khi họ chủ động điều hướng tới. Không thông báo tự động ≠ ẩn đi.
           >
             {secondsRemaining === null ? '--:--' : formatCountdown(secondsRemaining)}
           </p>
           <p className="text-muted-foreground text-xs">
             {answeredCount}/{totalCount} câu
+          </p>
+          {/* Đồng hồ cho screen reader: đọc theo MỐC, không theo từng giây. */}
+          <p className="sr-only" aria-live="polite">
+            {milestoneAnnouncement(secondsRemaining)}
           </p>
         </div>
 

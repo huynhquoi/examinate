@@ -22,7 +22,7 @@
     "verify:lockdown:remote": "tsx scripts/verify-client-key-lockdown.ts .env.remote",
     "verify:rls": "tsx scripts/verify-rls.ts",
     "verify:student-bundle": "npm run build && tsx scripts/verify-student-bundle.ts",
-    "verify:all": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:student-parse && npm run verify:student-bundle && npm run test:schema && npm run test:rls-teacher && npm run test:token-generation && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import && npm run verify:import-cleanup && npm run verify:delete-exam && npm run verify:no-answer-leak && npm run verify:listening-payload && npm run verify:report-stall && npm run verify:sync-answers && npm run verify:sync-answers-guards && npm run verify:deadline-parity && npm run verify:grade-attempt && npm run verify:grade-cron && npm run verify:submit-attempt",
+    "verify:all": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:score-conversion && npm run verify:student-parse && npm run verify:student-bundle && npm run test:schema && npm run test:rls-teacher && npm run test:token-generation && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import && npm run verify:import-cleanup && npm run verify:delete-exam && npm run verify:no-answer-leak && npm run verify:listening-payload && npm run verify:report-stall && npm run verify:sync-answers && npm run verify:sync-answers-guards && npm run verify:deadline-parity && npm run verify:grade-attempt && npm run verify:grade-cron && npm run verify:submit-attempt",
     "test:schema:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/schema-invariants.sql",
     "test:rls-teacher": "bash scripts/run-sql-tests.sh local supabase/tests/rls-teacher-policies.sql",
     "test:rls-teacher:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/rls-teacher-policies.sql",
@@ -52,7 +52,9 @@
     "verify:import-cleanup": "tsx scripts/verify-import-cleanup.ts",
     "delete:exam": "tsx scripts/delete-exam.ts",
     "verify:delete-exam": "tsx scripts/verify-delete-exam.ts",
-    "verify:client-guards": "tsx scripts/verify-client-regression-guards.ts"
+    "verify:client-guards": "tsx scripts/verify-client-regression-guards.ts",
+    "verify:score-conversion": "tsx scripts/verify-score-conversion.ts",
+    "verify:offline": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:score-conversion && npm run verify:student-parse && npm run verify:student-bundle"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",
@@ -60,7 +62,6 @@
     "@tanstack/react-query": "^5.90.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "exceljs": "^4.4.0",
     "lucide-react": "^0.545.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -77,6 +78,7 @@
     "eslint": "^9.37.0",
     "eslint-plugin-react-hooks": "^6.1.1",
     "eslint-plugin-react-refresh": "^0.4.24",
+    "exceljs": "^4.4.0",
     "globals": "^16.4.0",
     "supabase": "^2.54.11",
     "tailwindcss": "^4.1.14",

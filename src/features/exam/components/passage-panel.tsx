@@ -5,6 +5,7 @@
  * triple passage (§4). Render lần lượt, có nhãn khi từ 2 đoạn để học sinh biết
  * "theo email thứ hai" là đoạn nào.
  */
+import { useState } from 'react'
 import { mediaUrl } from '../exam-api'
 
 type Props = {
@@ -14,12 +15,23 @@ type Props = {
 }
 
 export function PassagePanel({ passages, imagePath, part }: Props) {
+  /**
+   * Ảnh tải lỗi phải NÓI RA.
+   *
+   * Signed URL hết TTL, mạng chập, file lỗi trong bucket → `<img>` mặc định hiện
+   * một ô trắng im lặng. Với Part 1 (chỉ có ảnh, không có text) và Part 7 dạng crop,
+   * ô trắng đó nghĩa là câu hỏi KHÔNG THỂ làm được — và học sinh không biết là do
+   * máy mình hay do đề. Nói thẳng để em ấy tải lại trang hoặc gọi giáo viên, thay vì
+   * đoán mò trong lúc đồng hồ vẫn chạy.
+   */
+  const [imageFailed, setImageFailed] = useState(false)
+
   const hasPassages = passages.length > 0
   if (!hasPassages && imagePath === null) return null
 
   return (
     <div className="space-y-4">
-      {imagePath !== null && (
+      {imagePath !== null && !imageFailed && (
         <img
           // `mediaUrl` ghép base URL — `image_path` là đường dẫn TƯƠNG ĐỐI kèm
           // token signed, gán thẳng vào src sẽ 404.
@@ -29,7 +41,17 @@ export function PassagePanel({ passages, imagePath, part }: Props) {
           // giới hạn chiều cao làm chữ trong ảnh nhỏ đến mức không đọc được.
           className="border-border w-full rounded-lg border"
           loading="lazy"
+          onError={() => setImageFailed(true)}
         />
+      )}
+      {imagePath !== null && imageFailed && (
+        <p
+          role="alert"
+          className="border-destructive/40 bg-destructive/10 text-destructive rounded-lg border p-4 text-sm"
+        >
+          Không tải được hình của câu này. Thử tải lại trang — bài làm vẫn được giữ. Nếu
+          vẫn không hiện, báo giáo viên.
+        </p>
       )}
 
       {passages.map((text, i) => (

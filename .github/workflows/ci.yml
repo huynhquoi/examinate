@@ -7,10 +7,15 @@
 # `npm ci` giờ tự bật hook qua script `prepare`, còn job này là lớp không phụ thuộc
 # vào việc đó.
 #
-# CỐ Ý KHÔNG chạy `verify:all` ở đây: 11/15 suite cần một stack Supabase thật
-# (Postgres + Storage + Edge runtime). Dựng nó trong CI là việc riêng, đáng làm sau
-# khi phase 06 xong. Job này chỉ bắt những gì bắt được mà không cần DB — nhưng
-# chúng là những thứ chặn được lỗi nghiêm trọng nhất: secret vào history.
+# CỐ Ý KHÔNG chạy `verify:all` ở đây: 19/29 suite cần một stack Supabase thật
+# (Postgres + Storage + 5 Edge Function Deno). Dựng nó trong runner là ~4 phút và
+# hơn 1 GB image, và đúng những bẫy về container ở HANDOFF §2 sẽ thành lỗi CI không
+# tái hiện được trên máy. Đổi lại rất ít: các suite đó chạy ở local trước mỗi commit.
+#
+# Thay vào đó CI chạy `verify:offline` — 10 suite KHÔNG cần DB (hàm thuần, guard đọc
+# source, kiểm bundle). Chúng nhanh, và chúng phủ đúng những bất biến mà một máy khác
+# có thể làm trôi: NEVER #7 (call site), StrictMode, TanStack ngoài bundle trang thi,
+# bảng quy đổi điểm, validator đề.
 
 name: CI
 
@@ -45,6 +50,11 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # Bao gồm `verify:student-bundle`, tức là có cả `npm run build` — nên không
+      # cần một step build riêng.
+      - name: Suite không cần DB
+        run: npm run verify:offline
 
       # Cài binary trực tiếp thay vì dùng gitleaks-action: action đó đòi license
       # key cho tài khoản tổ chức, còn binary thì không ràng buộc gì.

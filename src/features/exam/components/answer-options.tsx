@@ -5,6 +5,7 @@
  * thứ tư: dựng danh sách từ dữ liệu thật thì Part 2 đúng tự nhiên, và một câu
  * thiếu option do lỗi nhập đề sẽ lộ ra ngay chứ không im lặng render nút rỗng.
  */
+import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 import type { AnswerOption } from '../answer-storage'
 import type { ClientQuestion } from '../exam-types'
@@ -44,10 +45,45 @@ export function AnswerOptions({ question, selected, onSelect }: Props) {
     return question[field] !== null || question.part <= 2
   })
 
+  /**
+   * Điều hướng bằng phím mũi tên trong nhóm radio.
+   *
+   * `role="radiogroup"` là một lời hứa với người dùng bàn phím: mũi tên di chuyển
+   * TRONG nhóm, Tab nhảy sang nhóm kế. Không có handler này thì Tab phải bấm qua
+   * từng lựa chọn — 100 câu × 4 nút = 400 lần Tab để tới cuối bài.
+   *
+   * Không làm roving tabindex: giữ cả bốn nút focus được bằng Tab là hành vi hiện
+   * tại và nó KHÔNG hỏng, chỉ chậm. Mũi tên là đường nhanh thêm vào, không phải
+   * thay thế — sửa ít nhất ở chỗ cần sửa.
+   */
+  const groupRef = useRef<HTMLDivElement>(null)
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1
+      : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1
+      : 0
+    if (step === 0) return
+
+    const radios = groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    if (!radios || radios.length === 0) return
+
+    const list = [...radios]
+    const from = list.indexOf(document.activeElement as HTMLButtonElement)
+    // Chưa focus vào nút nào (mũi tên bấm khi focus ở chính group) → vào nút đầu.
+    const next = from === -1 ? 0 : (from + step + list.length) % list.length
+
+    e.preventDefault() // không để trang cuộn theo
+    list[next].focus()
+    // CỐ Ý không tự chọn khi di chuyển: mũi tên để XEM, Space/Enter để CHỌN. Tự
+    // chọn theo focus là cách làm học sinh đổi đáp án mà không biết.
+  }
+
   return (
     <div
+      ref={groupRef}
       role="radiogroup"
       aria-label={`Đáp án câu ${question.question_no}`}
+      onKeyDown={onKeyDown}
       className="space-y-2"
     >
       {available.map(({ key, field }) => {

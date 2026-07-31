@@ -65,9 +65,17 @@ export function readStoredAnswers(store: AnswerStore, attemptId: string): Answer
 
   try {
     return sanitizeAnswerMap(JSON.parse(raw))
-  } catch {
+  } catch (err) {
     // JSON hỏng (quota đầy lúc ghi dở, hoặc bị sửa tay). Thà mất snapshot local
     // và rơi về bản server còn hơn crash màn hình làm bài.
+    //
+    // NHƯNG phải để lại dấu vết: đây là đường duy nhất mà đáp án đã lưu bị bỏ đi
+    // trong im lặng. Không log thì khi học sinh nói "F5 xong mất bài", không có gì
+    // để phân biệt "JSON hỏng" với "chưa từng ghi được".
+    console.warn(
+      `[examinate] snapshot đáp án trên máy bị hỏng, bỏ qua và dùng bản server: ` +
+        `${err instanceof Error ? err.message : String(err)}`,
+    )
     return {}
   }
 }
