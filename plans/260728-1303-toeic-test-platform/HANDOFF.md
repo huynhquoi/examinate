@@ -1,6 +1,6 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-31 · Commit cuối: `0942890`
+Cập nhật: 2026-07-31 · Commit cuối: `91a3a1c`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
 `npm run verify:all` → exit 0, **32 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
@@ -311,6 +311,8 @@ giữa hai GV). `drive-teacher.mjs` ghi 30 học sinh vào DB local và KHÔNG t
 5. Bấm **Nhập đề** → upload media rồi ghi. Đề mới ở trạng thái CHƯA mở.
 
 Script browser: `drive-import-page.mjs` (thư mục tạm) + `tmp-seed-import-fixture.ts` sinh đề 200 câu với 60 file media thật.
+
+Code nằm ở đâu: `import-exam/index.ts` chỉ định tuyến + xác định GV (và giữ `action=upload`, vì nó sinh `examId` mà bước ghi dựa vào); đọc Excel ở `read-workbook-action.ts`; ghi DB ở `write-exam-action.ts`; `summarise.ts` là hàm validate DÙNG CHUNG cho cả `read` và `import` — sửa luật ở một chỗ, hai bước không thể nói khác nhau. Phía client, điều phối ba bước ở `use-exam-import.ts`, route chỉ còn JSX.
 
 ## 11. Kiểm phase 09 bằng tay
 
