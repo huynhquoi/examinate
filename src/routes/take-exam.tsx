@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { InvalidTokenError, startAttempt } from '@/features/exam/exam-api'
+import { InvalidTokenError, MalformedPayloadError, startAttempt } from '@/features/exam/exam-api'
 import { isSubmitted, type StartAttemptResult } from '@/features/exam/exam-types'
 import { ReadingExam } from '@/features/exam/reading-exam'
 
@@ -47,11 +47,15 @@ export function TakeExam() {
     startAttempt(token)
       .then(setResult)
       .catch((err: unknown) => {
-        setError(
-          err instanceof InvalidTokenError
-            ? err.message
-            : 'Không tải được đề. Kiểm tra kết nối rồi tải lại trang.',
-        )
+        if (err instanceof InvalidTokenError) {
+          setError(err.message)
+        } else if (err instanceof MalformedPayloadError) {
+          // Lỗi phía server/triển khai, không phải lỗi mạng — bảo học sinh thử lại
+          // mãi là vô ích. Nói thẳng để em ấy gọi giáo viên.
+          setError(`${err.message} Báo giáo viên — tải lại trang sẽ không giúp được.`)
+        } else {
+          setError('Không tải được đề. Kiểm tra kết nối rồi tải lại trang.')
+        }
       })
   }, [token])
 

@@ -40,6 +40,55 @@ export const mediaUrl = (relativePath: string) => `${SUPABASE_URL}${relativePath
 export class InvalidTokenError extends Error {}
 
 /**
+ * Payload không đúng hình dạng đã hẹn.
+ *
+ * `as StartAttemptResult` là một lời KHẲNG ĐỊNH, không phải một phép kiểm — nó bị
+ * xoá sạch lúc compile. Nếu server đổi tên field, hoặc một proxy trả về JSON hợp
+ * lệ nhưng thiếu `questions`, thì `res.json()` vẫn parse thành công, type assertion
+ * vẫn "đúng", và cái nổ là `session.questions.filter(...)` — **trong lúc render**,
+ * tức là trang trắng (xem `ErrorBoundary`).
+ *
+ * Kiểm ở đây biến lỗi-lúc-render thành lỗi-lúc-fetch, và lỗi lúc fetch đã có sẵn
+ * đường xử lý tử tế trong `take-exam.tsx`.
+ */
+export class MalformedPayloadError extends Error {}
+
+/**
+ * Kiểm tối thiểu những field mà UI thực sự dereference. KHÔNG phải validate schema
+ * đầy đủ — chỉ đủ để không có gì nổ trong lúc render.
+ */
+function assertValidSession(json: unknown): StartAttemptResult {
+  const p = json as Record<string, unknown> | null
+  if (p === null || typeof p !== 'object') {
+    throw new MalformedPayloadError('Máy chủ trả về dữ liệu không đọc được.')
+  }
+
+  // Nhánh đã nộp: chỉ cần `score`, không có đề.
+  if (p.phase === 'submitted') {
+    if (p.score === null || typeof p.score !== 'object') {
+      throw new MalformedPayloadError('Thiếu điểm trong dữ liệu bài đã nộp.')
+    }
+    return json as StartAttemptResult
+  }
+
+  const missing = [
+    typeof p.attemptId === 'string' ? null : 'attemptId',
+    Array.isArray(p.questions) ? null : 'questions',
+    Array.isArray(p.groups) ? null : 'groups',
+    Array.isArray(p.audioParts) ? null : 'audioParts',
+    p.timing !== null && typeof p.timing === 'object' ? null : 'timing',
+    p.exam !== null && typeof p.exam === 'object' ? null : 'exam',
+    // `savedAnswers` rỗng là hợp lệ, nhưng nó phải là object.
+    p.savedAnswers !== null && typeof p.savedAnswers === 'object' ? null : 'savedAnswers',
+  ].filter((f): f is string => f !== null)
+
+  if (missing.length > 0) {
+    throw new MalformedPayloadError(`Dữ liệu đề thiếu field: ${missing.join(', ')}.`)
+  }
+  return json as StartAttemptResult
+}
+
+/**
  * Đổi token lấy đề. Cũng là hàm đóng dấu mốc bắt đầu ở server.
  *
  * Gọi lại KHÔNG reset đồng hồ — server chỉ đóng dấu một lần (`is null` guard
@@ -58,7 +107,7 @@ export async function startAttempt(token: string): Promise<StartAttemptResult> {
   }
   if (!res.ok) throw new Error(`start-attempt lỗi ${res.status}`)
 
-  return (await res.json()) as StartAttemptResult
+  return assertValidSession(await res.json())
 }
 
 export type SyncResult = {

@@ -30,6 +30,23 @@ Danh sách function được nướng vào container lúc TẠO, không đọc l
 404 ở function mới trong khi function cũ vẫn chạy; `docker logs supabase_edge_runtime_examinate`
 in ra danh sách nó đang serve — kiểm ở đó trước khi nghi code.
 
+**`supabase start` KHÔNG dựng lại container edge runtime nếu nó đang `Exited`.**
+OrbStack OOM-kill container này (`Exited (137)`) và `supabase start` báo thành công, in đủ URL,
+nhưng **thiếu đúng container đó**. Triệu chứng: `verify:all` fail hàng loạt với **HTTP 503** và
+`name resolution failed`, trong khi 11 suite không đụng Edge Function vẫn xanh.
+
+```bash
+docker ps --format '{{.Names}}' | grep edge   # rỗng = đang chết
+docker start supabase_edge_runtime_examinate
+```
+
+Kiểm trước khi nghi code: 503 ≠ lỗi logic. Đã mất một lượt chạy vì chuyện này.
+
+Đáng chú ý: trong lần fail đó, các phép thử "KHÔNG có mảng questions" / "KHÔNG có option nào" /
+"ba lỗi trả cùng thông điệp" đều **PASS** trên payload 503 rỗng. Chỉ các **đối chứng**
+("payload có 3 câu") mới FAIL và kéo suite xuống. Đúng lý do §6 bắt buộc mọi phép thử
+"không có X" phải kèm "có Y".
+
 **`navigator.sendBeacon` → Blob PHẢI là `text/plain`, KHÔNG được `application/json`.**
 Beacon chạy ở mode `no-cors`, mode đó chỉ cho Content-Type thuộc danh sách an toàn CORS.
 `application/json` không thuộc → buộc preflight → preflight chết vì
@@ -101,6 +118,10 @@ Attempt test cố định sau `db:reset`: token `00000000-0000-4000-8000-0000000
 12. **`safeLocalStorage()` bọc try/catch quanh CHÍNH `window.localStorage`**, không chỉ quanh `getItem`/`setItem`. Accessor đó ném `SecurityError` khi cookie bị chặn bằng policy; ném trong thân render là cả cây React unmount thành trang trắng, và `src/` không có ErrorBoundary nào.
 13. **`answer-options.tsx` render D cho Part 1 dù `option_d` NULL.** Part 1 có 4 đáp án nhưng importer cố ý không bắt buộc option text cho part < 3 — chỉ xét `option_d !== null` thì Part 1 hiện 3 nút cho câu 4 đáp án. Còn ngủ tới khi phase 07 dùng lại component này.
 14. **`doSubmit` chống nộp hai lần bằng `useRef`, không bằng state `submitting`.** State chỉ làm nút `disabled` sau khi render lại; đồng hồ hết giờ gọi `doSubmit()` trực tiếp, bỏ qua cả nút — nên một cú bấm trùng đúng giây hết giờ cho hai lần chạy song song.
+15. **`expect_error`/`want_error` trong suite SQL PHẢI nhận `expected_sqlstate`.** Bản `when others` cũ ghi PASS cho MỌI exception — đã chứng minh: assertion sai tên cột (42703) và cả SQL vô nghĩa (42601) đều PASS. Đổi tên cột ở migration sau mà quên sửa test sẽ làm ~15 bất biến im lặng ngừng kiểm trong khi suite vẫn in `✓ N/N`. Thêm assertion mới thì phải kèm mã lỗi mong đợi.
+16. **`ALTER DEFAULT PRIVILEGES` đã khoá ở migration `20260731090000`.** Bảng/sequence/function MỚI không còn tự được cấp quyền cho `anon`/`authenticated`/`service_role` nữa (trước đây tự cấp `Dxtm`, trong đó `D` = TRUNCATE — nguyên nhân gốc của lỗi đã xảy ra 2 lần). Hệ quả: **bảng mới phải `grant` tường minh cho `service_role`**, bằng không Edge Function lỗi ngay. Đó là chủ đích — fail-closed thay vì âm thầm mở TRUNCATE.
+17. **`ErrorBoundary` bọc toàn bộ route** (`src/components/error-boundary.tsx`). Trước đó một exception lúc render là trang trắng giữa giờ thi. Thông điệp phải nói TRƯỚC TIÊN rằng bài làm còn nguyên — đó là thứ học sinh cần biết, không phải mã lỗi.
+18. **`startAttempt` validate shape payload lúc runtime** (`assertValidSession`). `as StartAttemptResult` chỉ là khẳng định, bị xoá lúc compile — server đổi field thì `.filter()` nổ trong lúc render. Giờ nó thành `MalformedPayloadError` ở tầng fetch, có đường xử lý tử tế.
 
 ## 5. Đang CHẶN — cần user
 
