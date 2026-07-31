@@ -1,6 +1,6 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-31 · Commit cuối: `b65622b`
+Cập nhật: 2026-07-31 · Commit cuối: `8505f56`
 
 Phase 01–06 **XONG** — **đã qua MỐC SHIP**. Tiếp theo: **phase 07** (audio Listening).
 `npm run verify:all` → exit 0, **19 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
