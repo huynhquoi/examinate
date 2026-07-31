@@ -6,7 +6,7 @@
 
 ## Overview
 - **Priority:** Trung bình
-- **Status:** ⬜ pending
+- **Status:** 🟢 xong
 - **Effort:** M
 - Nơi duy nhất trong hệ thống `correct_answer` được phép đi ra client — và chỉ khi GV mở khoá.
 
@@ -79,15 +79,15 @@ Giữ mỗi file dưới 200 dòng.
 
 ## Todo List
 
-- [ ] `get-result` rẽ nhánh ở SERVER, không ở client
-- [ ] Nhánh khoá: grep payload không có `correct_answer`
-- [ ] Nhánh mở: có đủ đáp án + giải thích + transcript
-- [ ] Trang HS hiển thị điểm ngay sau nộp
-- [ ] Nút mở review bulk, có xác nhận + cảnh báo
-- [ ] Bảng điểm cả lớp + sort
-- [ ] Export CSV
-- [ ] Thống kê câu sai nhiều nhất
-- [ ] Xoá localStorage của attempt sau khi vào trang kết quả
+- [x] `get-result` rẽ nhánh ở SERVER, không ở client
+- [x] Nhánh khoá: grep payload không có `correct_answer`
+- [x] Nhánh mở: có đủ đáp án + giải thích + transcript
+- [x] Trang HS hiển thị điểm ngay sau nộp
+- [x] Nút mở review bulk, có xác nhận + cảnh báo
+- [x] Bảng điểm cả lớp + sort
+- [x] Export CSV
+- [x] Thống kê câu sai nhiều nhất
+- [x] Xoá localStorage của attempt sau khi vào trang kết quả
 
 ## Success Criteria
 
@@ -112,6 +112,50 @@ Giữ mỗi file dưới 200 dòng.
 - Đây là lối thoát duy nhất của `correct_answer`. Mọi thay đổi ở `get-result` phải review kỹ hơn code khác.
 - Thêm `get-result` (nhánh khoá) vào `verify-no-answer-leak.ts` của phase 04 — cùng một bộ test, hai endpoint.
 - Sau kỳ thi: `is_published = false` trên `exams`, signed URL cũ tự chết theo TTL (CLAUDE.md §9).
+
+---
+
+## Kết quả thực tế (2026-07-31)
+
+Đã làm đúng phạm vi trên. Bốn thứ **lệch khỏi kế hoạch**:
+
+**1. KHÔNG có `result-detail.tsx` cho GV.** Kế hoạch có "xem chi tiết bài của một HS",
+nhưng sau khi mở review thì đường xem chi tiết đã tồn tại: GV mở chính link của em đó
+(`/t/<token>`), và `get-result` trả đủ đáp án + giải thích + transcript. Thêm một trang
+GV riêng nghĩa là thêm một đường thứ hai cho `correct_answer` đi ra — chính cái mà §8
+muốn thu về một cửa. Không đáng đổi.
+
+**2. Bảng điểm KHÔNG qua Edge Function.** Điểm là cột trên `exam_attempts` và RLS đã
+cho GV đọc, nên `useAttempts` (phase 08) chỉ cần thêm cột. Một query thứ hai cho cùng
+dữ liệu là hai nguồn sự thật.
+
+**3. Thống kê đi qua RPC `exam_question_stats`, và nó là hàm ĐẦU TIÊN `authenticated`
+được EXECUTE.** Nó cần `questions` + `attempt_answers` (deny-all — NEVER #2) nên phải
+SECURITY DEFINER, và nó tự kiểm `exams.created_by = auth.uid()` ngay dòng đầu. Hệ quả:
+bất biến trong `schema-invariants.sql` đổi từ "authenticated không EXECUTE được hàm
+nào" sang ALLOW-LIST đúng một hàm này. Allow-list vẫn bắt được drift và nói rõ cái gì
+được phép. Output chỉ có `question_no`, `part` và ba con số — không đáp án, không nội
+dung câu hỏi, nên bảng này không bị §8 chi phối.
+
+**4. `assertNoSecretsInPayload` tách sang `_shared/assert-no-secrets.ts`.**
+`exam-payload.ts` vượt 200 dòng khi thêm danh sách cột review. Hai DANH SÁCH CỘT vẫn ở
+cạnh nhau trong `exam-payload.ts` — đó là cặp cần soi chung; còn lưới an toàn cuối là
+mối quan tâm khác và giờ dùng bởi cả hai đường (đang thi + nhánh khoá của kết quả).
+
+### Đã kiểm
+
+| Cách kiểm | Kết quả |
+|---|---|
+| `verify:get-result` | 41 phép thử. Chưa nộp → 403 không lộ điểm · nhánh khoá sạch cả KHOÁ lẫn GIÁ TRỊ bí mật · nhánh mở đủ đáp án/giải thích/transcript · mở cho attempt này KHÔNG ảnh hưởng attempt khác cùng đề |
+| Chứng minh guard | Bỏ điều kiện `review_unlocked_at` → 8 phép thử FAIL ngay |
+| `test:question-stats` | 16/16. GV B gọi trên đề của A → 42501 · anon không EXECUTE được · chỉ đếm attempt đã nộp · kiểu trả về không có `correct_answer`/`question_text` |
+| `verify:results-csv` | BOM đúng 3 byte · escape RFC 4180 · ô rỗng không in "null" · 30 dòng đủ 10 cột |
+| Browser thật (43 phép thử) | Nộp → điểm + breakdown · DOM **và network** đều không có đáp án khi khoá · GV mở (hộp xác nhận nói số em chưa nộp) → HS F5 thấy đáp án + transcript · CSV Blob bắt đầu bằng `EF BB BF` |
+| `verify:all` | 31 suite, exit 0 |
+
+**Một chỗ tự lừa mình đã bắt được:** `Blob.text()` giải mã UTF-8 và **bỏ luôn BOM** theo
+spec, nên phép kiểm "CSV có BOM" đọc bằng `.text()` sẽ luôn FAIL dù BOM có thật. Phải
+đọc `arrayBuffer()` và so 3 byte đầu.
 
 ## Next Steps
 

@@ -8,7 +8,8 @@
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import type { AttemptState } from './attempt-state.ts'
-import { assertNoSecretsInPayload, fetchExamForClient } from './exam-payload.ts'
+import { assertNoSecretsInPayload } from './assert-no-secrets.ts'
+import { fetchExamForClient } from './exam-payload.ts'
 import { filterToParts, partsForPhase } from './exam-sections.ts'
 import { signAudioParts, signImageUrls } from './signed-urls.ts'
 

@@ -456,6 +456,11 @@ verify_jwt = false
 [functions.report-stall]
 verify_jwt = false
 
+# Phase 09. `get-result` cùng lý do — học sinh mở lại link của mình để xem điểm, và
+# em ấy vẫn không có tài khoản. Ba điều kiện bảo vệ nằm trong chính function đó.
+[functions.get-result]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

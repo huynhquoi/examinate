@@ -15,19 +15,10 @@ export type TeacherExam = {
   created_at: string
 }
 
-export type AttemptRow = {
-  id: string
-  token: string
-  status: string
-  expires_at: string
-  listening_started_at: string | null
-  reading_started_at: string | null
-  submitted_at: string | null
-  total_score: number | null
-  scaled_listening: number | null
-  scaled_reading: number | null
-  student: { id: string; full_name: string; student_code: string | null } | null
-}
+// `AttemptRow` sống ở `attempt-row.ts` (chỉ type, không import gì) để suite Node
+// dùng được — xem ghi chú trong file đó. Re-export để caller không phải biết.
+export type { AttemptRow } from './attempt-row'
+import type { AttemptRow } from './attempt-row'
 
 export function useExams() {
   return useQuery({
@@ -62,8 +53,9 @@ export function useAttempts(examId: string | null) {
         .from('exam_attempts')
         .select(
           'id, token, status, expires_at, listening_started_at, reading_started_at, ' +
-            'submitted_at, total_score, scaled_listening, scaled_reading, ' +
-            'student:students (id, full_name, student_code)',
+            'submitted_at, raw_listening, raw_reading, total_score, ' +
+            'scaled_listening, scaled_reading, review_unlocked_at, ' +
+            'student:students (id, full_name, student_code, class_label)',
         )
         .eq('exam_id', examId as string)
         .order('created_at', { ascending: false })

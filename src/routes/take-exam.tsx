@@ -15,7 +15,7 @@ import { isSubmitted, type StartAttemptResult } from '@/features/exam/exam-types
 import { ListeningExam } from '@/features/exam/listening-exam'
 import { ListeningGate } from '@/features/exam/components/listening-gate'
 import { ReadingExam } from '@/features/exam/reading-exam'
-import { SubmittedScreen } from '@/features/exam/components/submitted-screen'
+import { ResultView } from '@/features/result/result-view'
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -116,7 +116,14 @@ export function TakeExam() {
   }
 
   // Đã nộp: chỉ có điểm, không có đề (§8).
-  if (isSubmitted(result)) return <SubmittedScreen score={result.score} />
+  /**
+   * Đã nộp → trang kết quả, và nó tự fetch `get-result`.
+   *
+   * KHÔNG dùng `result.score` mà `start-attempt` vừa trả: `get-result` là cổng duy
+   * nhất biết `review_unlocked_at`, và nó trả thêm breakdown theo part. Một round-trip
+   * nữa ở đây không đáng kể — học sinh đã nộp bài, không còn đồng hồ nào chạy.
+   */
+  if (isSubmitted(result)) return <ResultView token={token!} />
 
   if (result.phase === 'listening') {
     return (

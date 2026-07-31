@@ -260,13 +260,38 @@ select pg_temp.expect_true(
 -- đọc `correct_answer`. Rò EXECUTE hàm đó là NEVER #1 sụp qua đường gián tiếp.
 -- Dự án này đã sai hai lần với đúng loại quyền ngầm định, nên nó cần test hồi quy
 -- chứ không phải một dòng nhắc trong plan.
+--
+-- Từ phase 09 đây là ALLOW-LIST, không còn là "không hàm nào". `exam_question_stats`
+-- là hàm duy nhất `authenticated` được gọi (trang GV cần đếm câu sai, mà `questions`
+-- và `attempt_answers` thì deny-all). Allow-list vẫn bắt được drift, và nó nói rõ cái
+-- gì được phép — thêm hàm mới cho authenticated là phải sửa dòng này, thấy trong diff.
 select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_routine_grants
     where routine_schema = 'public'
       and grantee in ('anon', 'authenticated')
+      and routine_name <> 'exam_question_stats'
   ),
-  'GRANT: anon/authenticated không EXECUTE được function nào trong public');
+  'GRANT: authenticated chỉ EXECUTE được exam_question_stats, không hàm nào khác');
+
+-- `anon` thì KHÔNG được gì cả, kể cả hàm trong allow-list.
+select pg_temp.expect_true(
+  not exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public' and grantee = 'anon'
+  ),
+  'GRANT: anon không EXECUTE được function nào');
+
+-- ĐỐI CHỨNG cho hai câu trên: phép truy vấn này THẤY được grant thật. Không có nó
+-- thì một `information_schema` view đổi tên cột làm cả hai pass vì lý do sai.
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'exam_question_stats'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của exam_question_stats');
 
 -- ── Báo cáo ─────────────────────────────────────────────────────────────────
 \set QUIET off

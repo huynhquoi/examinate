@@ -16,6 +16,31 @@ import {
   writeStoredAnswers,
 } from './answer-storage'
 
+/**
+ * Lấy `localStorage` mà không nổ. `null` = không dùng được.
+ *
+ * Chính CÁI ACCESSOR `window.localStorage` có thể ném `SecurityError` — không phải
+ * chỉ `getItem`/`setItem`. Xảy ra khi cookie bị chặn hoàn toàn bằng policy, hoặc trên
+ * trình duyệt bị quản lý khoá chặt. `answer-storage.ts` đã bọc try/catch cho từng
+ * THAO TÁC, nhưng đọc thuộc tính này lại nằm trong thân render — ném ở đây là cả cây
+ * React unmount thành trang trắng.
+ *
+ * Thà degrade sang state trong RAM + nhịp sync 30s (đúng như file này hứa) còn hơn
+ * làm học sinh mất màn hình làm bài.
+ *
+ * Ở file này chứ KHÔNG ở `answer-storage.ts`: file đó là hàm thuần, được compile cả
+ * bằng tsconfig của `scripts/` (Node, không có lib DOM) để test bằng `tsx`. Đưa
+ * `window` vào đó là vỡ typecheck của suite.
+ */
+export function safeLocalStorage(): Storage | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 export type AnswerStoreApi = {
   answers: AnswerMap
   /** Chọn đáp án. Ghi localStorage đồng bộ trước khi trả về. */
@@ -34,27 +59,6 @@ export type AnswerStoreApi = {
    * phải cảnh báo học sinh.
    */
   storageAvailable: boolean
-}
-
-/**
- * Lấy `localStorage` mà không nổ.
- *
- * Chính CÁI ACCESSOR `window.localStorage` có thể ném `SecurityError` — không phải
- * chỉ `getItem`/`setItem`. Xảy ra khi cookie bị chặn hoàn toàn bằng policy, hoặc
- * trên trình duyệt bị quản lý khoá chặt. `answer-storage.ts` đã bọc try/catch cho
- * từng THAO TÁC, nhưng đọc thuộc tính này lại nằm trong thân render — ném ở đây là
- * cả cây React unmount thành trang trắng, và trong `src/` không có ErrorBoundary nào.
- *
- * Thà degrade sang state trong RAM + nhịp sync 30s (đúng như file này hứa) còn hơn
- * làm học sinh mất màn hình làm bài.
- */
-function safeLocalStorage(): Storage | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
 }
 
 export function useAnswerStore(attemptId: string, savedAnswers: AnswerMap): AnswerStoreApi {

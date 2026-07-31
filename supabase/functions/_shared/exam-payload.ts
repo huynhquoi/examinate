@@ -28,9 +28,31 @@ const SAFE_QUESTION_COLUMNS =
 
 /**
  * Cột của group được phép gửi. KHÔNG có `transcript` — nó chỉ lộ khi GV mở
- * review (CLAUDE.md §8), và trang review là đường đi khác (phase 09).
+ * review (CLAUDE.md §8), qua `fetchExamForReview` bên dưới.
  */
 const SAFE_GROUP_COLUMNS = 'id, part, order_index, image_url, passages'
+
+/**
+ * ════════════════════════════════════════════════════════════════════════════
+ * CỘT CỦA TRANG XEM LẠI — LỐI RA DUY NHẤT CỦA `correct_answer`
+ * ════════════════════════════════════════════════════════════════════════════
+ *
+ * Hai danh sách đặt CẠNH NHAU trong cùng một file là có chủ đích: đây thành file
+ * duy nhất trong dự án nơi `correct_answer` xuất hiện trên đường đi ra client, nên
+ * mọi diff chạm tới bí mật đều hiện ở một chỗ người ta biết mà soi.
+ *
+ * `fetchExamForReview` CHỈ được gọi sau khi caller đã kiểm `review_unlocked_at`
+ * KHÁC NULL. Nó không tự kiểm — nó không có attempt để mà kiểm. Điều kiện đó thuộc
+ * `get-result`, và `verify:get-result` là thứ cưỡng chế nó.
+ *
+ * `status = 'submitted'` MỘT MÌNH KHÔNG ĐỦ (CLAUDE.md §8): em nộp sớm sẽ có đáp án
+ * đầy đủ trong tay khi lớp còn đang thi.
+ */
+const REVIEW_QUESTION_COLUMNS =
+  'id, group_id, part, question_no, question_text, ' +
+  'option_a, option_b, option_c, option_d, correct_answer, explanation'
+
+const REVIEW_GROUP_COLUMNS = 'id, part, order_index, image_url, passages, transcript'
 
 export type ClientQuestion = {
   id: string
@@ -122,22 +144,57 @@ export async function fetchExamForClient(
   }
 }
 
-/**
- * Lưới an toàn cuối: quét payload xem có chuỗi cấm nào lọt không.
- *
- * Chi phí gần bằng 0 so với một round-trip DB, và nó bắt được cả trường hợp đáp
- * án lọt vào qua đường không ai ngờ (ví dụ một cột mới tên `answer_key`). Thà
- * học sinh thấy lỗi 500 còn hơn thấy đáp án.
- */
-const FORBIDDEN_KEYS = ['correct_answer', 'explanation', 'transcript', 'answer_key']
+export type ReviewQuestion = ClientQuestion & {
+  correct_answer: string
+  explanation: string | null
+}
 
-export function assertNoSecretsInPayload(payload: unknown): void {
-  const json = JSON.stringify(payload)
-  const found = FORBIDDEN_KEYS.filter((k) => json.includes(`"${k}"`))
-  if (found.length > 0) {
-    throw new Error(
-      `PAYLOAD CHỨA KHOÁ BÍ MẬT: ${found.join(', ')}. ` +
-        'Đây là lỗi lập trình, không phải lỗi dữ liệu — xem NEVER #1 và exam-payload.ts.',
-    )
+export type ReviewGroup = ClientGroup & {
+  transcript: string | null
+}
+
+export type ExamForReview = {
+  groups: ReviewGroup[]
+  questions: ReviewQuestion[]
+}
+
+/**
+ * Đọc đề KÈM đáp án, giải thích và transcript — cho trang xem lại.
+ *
+ * CHỈ gọi khi `review_unlocked_at` KHÁC NULL. Xem khối comment ở
+ * `REVIEW_QUESTION_COLUMNS`.
+ *
+ * Hàm riêng chứ không phải một cờ `includeSecrets` trên `fetchExamForClient`: một
+ * tham số boolean là thứ có thể truyền sai, và chỗ truyền sai đó nằm rải rác ở
+ * caller. Hai hàm thì không có cách nào "lỡ" gọi hàm sai — tên nó nói rõ nó làm gì.
+ */
+export async function fetchExamForReview(
+  supabase: SupabaseClient,
+  examId: string,
+): Promise<ExamForReview> {
+  const [groupsRes, questionsRes] = await Promise.all([
+    supabase
+      .from('question_groups')
+      .select(REVIEW_GROUP_COLUMNS)
+      .eq('exam_id', examId)
+      .order('part')
+      .order('order_index'),
+    supabase
+      .from('questions')
+      .select(REVIEW_QUESTION_COLUMNS)
+      .eq('exam_id', examId)
+      .order('question_no'),
+  ])
+
+  for (const [what, res] of [
+    ['question_groups (review)', groupsRes],
+    ['questions (review)', questionsRes],
+  ] as const) {
+    if (res.error) throw new Error(`Đọc ${what} thất bại: ${res.error.message}`)
+  }
+
+  return {
+    groups: (groupsRes.data ?? []) as ReviewGroup[],
+    questions: (questionsRes.data ?? []) as ReviewQuestion[],
   }
 }

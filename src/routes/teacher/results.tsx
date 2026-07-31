@@ -1,0 +1,170 @@
+/**
+ * Bảng điểm cả lớp + mở xem lại + thống kê câu sai. Phase 09.
+ *
+ * Điểm đọc THẲNG từ `exam_attempts` qua RLS (`useAttempts`) — nó là cột trên bảng đó,
+ * không cần Edge Function. Chỉ thống kê phải đi qua RPC, vì nó cần `attempt_answers`
+ * và `questions` (deny-all với `authenticated` — NEVER #2).
+ */
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { QuestionStatsTable } from '@/features/teacher/components/question-stats-table'
+import { ScoreTable } from '@/features/teacher/components/score-table'
+import { UnlockReviewDialog } from '@/features/teacher/components/unlock-review-dialog'
+import { buildResultsCsv, resultsCsvFileName } from '@/features/teacher/export-results-csv'
+import { useAttempts, useExams } from '@/features/teacher/use-attempts'
+import { useLockReview, useQuestionStats, useUnlockReview } from '@/features/teacher/use-results'
+
+/**
+ * Tải CSV. Blob + link tạm, không cần server.
+ *
+ * `type` để `text/csv;charset=utf-8` cho rõ ràng, nhưng thứ THẬT SỰ cứu tiếng Việt
+ * trong Excel là BOM ở đầu nội dung — xem `export-results-csv.ts`.
+ */
+function downloadCsv(fileName: string, content: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export function TeacherResults() {
+  const { examId } = useParams<{ examId: string }>()
+  const exams = useExams()
+  const attempts = useAttempts(examId ?? null)
+  const unlock = useUnlockReview(examId ?? null)
+  const lock = useLockReview(examId ?? null)
+  const [confirming, setConfirming] = useState(false)
+
+  const exam = exams.data?.find((e) => e.id === examId)
+  const rows = attempts.data ?? []
+
+  const submitted = useMemo(() => rows.filter((a) => a.status === 'submitted'), [rows])
+  const lockedIds = useMemo(
+    () => submitted.filter((a) => a.review_unlocked_at === null).map((a) => a.id),
+    [submitted],
+  )
+  const unlockedIds = useMemo(
+    () => submitted.filter((a) => a.review_unlocked_at !== null).map((a) => a.id),
+    [submitted],
+  )
+  const notSubmittedCount = rows.length - submitted.length
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <Link
+            to={`/teacher/exams/${examId}/attempts`}
+            className="text-muted-foreground text-xs hover:underline"
+          >
+            ← Sinh link &amp; theo dõi
+          </Link>
+          <h1 className="text-lg font-semibold">Điểm — {exam?.title ?? 'Đề thi'}</h1>
+        </div>
+        <p className="text-muted-foreground text-sm">
+          {submitted.length}/{rows.length} đã nộp
+        </p>
+      </div>
+
+      {attempts.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
+      {attempts.isError && (
+        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+          Không tải được bảng điểm. Tải lại trang.
+        </p>
+      )}
+
+      {attempts.data && rows.length === 0 && (
+        <p className="border-border bg-card rounded-xl border p-6 text-center text-sm">
+          Chưa có lượt thi nào cho đề này.
+        </p>
+      )}
+
+      {rows.length > 0 && (
+        <>
+          <section className="border-border bg-card flex flex-wrap items-center gap-3 rounded-xl border p-4">
+            <button
+              type="button"
+              disabled={lockedIds.length === 0}
+              onClick={() => setConfirming(true)}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {lockedIds.length === 0
+                ? 'Đã mở xem lại cho mọi bài đã nộp'
+                : `Mở xem lại cho ${lockedIds.length} bài`}
+            </button>
+
+            {unlockedIds.length > 0 && (
+              <button
+                type="button"
+                disabled={lock.isPending}
+                onClick={() => lock.mutate(unlockedIds)}
+                className="border-border hover:bg-accent rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
+              >
+                {lock.isPending ? 'Đang đóng…' : `Đóng lại ${unlockedIds.length} bài`}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  resultsCsvFileName(exam?.title ?? 'de-thi', new Date()),
+                  buildResultsCsv(rows),
+                )
+              }
+              className="border-border hover:bg-accent ml-auto rounded-lg border px-3 py-2 text-sm font-medium"
+            >
+              Tải CSV
+            </button>
+          </section>
+
+          {(unlock.isError || lock.isError) && (
+            <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+              {(unlock.error ?? lock.error) instanceof Error
+                ? (unlock.error ?? lock.error)!.message
+                : 'Thao tác thất bại.'}
+            </p>
+          )}
+
+          <ScoreTable rows={rows} />
+          <StatsSection examId={examId ?? null} hasSubmitted={submitted.length > 0} />
+        </>
+      )}
+
+      {confirming && (
+        <UnlockReviewDialog
+          submittedCount={lockedIds.length}
+          notSubmittedCount={notSubmittedCount}
+          pending={unlock.isPending}
+          error={unlock.error instanceof Error ? unlock.error.message : null}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() =>
+            unlock.mutate(lockedIds, { onSuccess: () => setConfirming(false) })
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Tách riêng để `useQuestionStats` chỉ chạy khi ĐÃ CÓ người nộp.
+ *
+ * Gọi hook có điều kiện là vi phạm luật hook, nên điều kiện phải nằm ở biên component.
+ */
+function StatsSection({ examId, hasSubmitted }: { examId: string | null; hasSubmitted: boolean }) {
+  const stats = useQuestionStats(examId, hasSubmitted)
+
+  if (!hasSubmitted) return null
+  if (stats.isError) {
+    return (
+      <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+        {stats.error instanceof Error ? stats.error.message : 'Không tải được thống kê.'}
+      </p>
+    )
+  }
+  if (!stats.data) return <p className="text-muted-foreground text-sm">Đang tính thống kê…</p>
+  return <QuestionStatsTable stats={stats.data} />
+}

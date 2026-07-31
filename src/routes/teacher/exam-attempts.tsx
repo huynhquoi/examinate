@@ -45,9 +45,17 @@ export function TeacherExamAttempts() {
           </Link>
           <h1 className="text-lg font-semibold">{exam?.title ?? 'Đề thi'}</h1>
         </div>
-        {attempts.data && (
-          <p className="text-muted-foreground text-sm">{attempts.data.length} lượt</p>
-        )}
+        <div className="flex items-center gap-3">
+          {attempts.data && (
+            <p className="text-muted-foreground text-sm">{attempts.data.length} lượt</p>
+          )}
+          <Link
+            to={`/teacher/exams/${examId}/results`}
+            className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm font-medium"
+          >
+            Bảng điểm
+          </Link>
+        </div>
       </div>
 
       {exam && !exam.is_published && (

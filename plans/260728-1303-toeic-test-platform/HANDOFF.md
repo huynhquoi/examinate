@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-07-31 · Commit cuối: `1222188`
 
-Phase 01–08 **XONG**. Tiếp theo: **phase 09** (trang kết quả + xem lại bài).
-`npm run verify:all` → exit 0, **28 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+Phase 01–09 **XONG — v1 hoàn tất.**
+`npm run verify:all` → exit 0, **31 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -122,9 +122,9 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 28 suite, PHẢI exit 0
+npm run verify:all        # 31 suite, PHẢI exit 0
 npm run verify:offline    # 10 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
-npm run verify:all:remote # 5 suite chạy được trên remote
+npm run verify:all:remote # 6 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
 npm run dev:remote        # → .env.remote
@@ -191,6 +191,12 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 41. **Bảng `score_conversion` bị chặn nếu TUYẾN TÍNH.** `validate-score-conversion.ts` từ chối bảng mà ≥90/99 dòng giữa đúng bằng `raw × 5` — đó là NEVER #9 dưới dạng dữ liệu, và là đúng thứ người ta điền khi không tìm được bảng gốc. Kèm neo hai đầu (raw 0→5, raw 100→495) để bắt bảng lệch đều, và bước nhảy ≤ 25 để bắt thiếu dòng.
 42. **CSP chèn lúc BUILD, đọc origin từ `VITE_SUPABASE_URL`** (`cspPlugin` trong `vite.config.ts`), không phải header ở `vercel.json`. Dev server cần WebSocket cho HMR nên CSP chỉ áp ở `apply: 'build'`. Đổi CSP thì PHẢI kiểm trên bản build (`npm run preview`) — dev server không có meta tag đó, nên hỏng CSP là loại lỗi chỉ lộ ở production.
 43. **Suite dọn fixture theo NGĂN XẾP trong `finally`**, đăng ký ngay sau mỗi lần tạo. Dọn tuần tự ở cuối file nghĩa là setup ném giữa đường sẽ bỏ lại nguyên đống — tệ nhất là một hàng `score_conversion`, vì bảng đó CỐ Ý để rỗng và một dòng sót làm phiên sau test chấm điểm ra số sai mà tin là đúng.
+44. **`get-result` là LỐI RA DUY NHẤT của `correct_answer`.** Ba điều kiện, thiếu một là vi phạm NEVER #1 hoặc §8: token hợp lệ → đã nộp → `review_unlocked_at` KHÁC NULL. Điều kiện thứ ba KHÔNG suy ra được từ thứ hai (`status = 'submitted'` một mình nghĩa là em nộp sớm có đáp án khi lớp còn đang thi). Rẽ nhánh Ở SERVER — trả hết rồi để React ẩn là không ẩn gì. Nhánh KHOÁ đi qua `assertNoSecretsInPayload`, nhánh MỞ thì KHÔNG (nó cố ý chứa bí mật); sự bất đối xứng đó là chỗ dễ sai nhất và `verify:get-result` kiểm đúng nó. Đã chứng minh: bỏ điều kiện thứ ba → 8 phép thử FAIL.
+45. **`exam_question_stats` là hàm ĐẦU TIÊN và DUY NHẤT `authenticated` được EXECUTE.** Bất biến trong `schema-invariants.sql` giờ là ALLOW-LIST, không còn là "không hàm nào" — thêm hàm mới cho `authenticated` là phải sửa dòng đó, thấy trong diff. Hàm kiểm `exams.created_by = auth.uid()` NGAY DÒNG ĐẦU (SECURITY DEFINER không có ownership check là mọi tài khoản đọc được mọi đề), và output chỉ có `question_no`/`part` + ba con số. `auth.uid()` là NULL khi gọi bằng service_role, nên Edge Function cũng không lách qua — đúng chủ đích.
+46. **Thống kê chỉ đếm attempt `submitted`.** Attempt đang thi có `is_correct` NULL vì chưa chấm; gộp vào là biến "chưa chấm" thành "sai" và bảng thống kê nói dối GIỮA buổi thi.
+47. **`Blob.text()` BỎ BOM theo spec.** Kiểm "CSV có BOM" bằng `.text()` sẽ luôn FAIL dù BOM có thật trong bytes. Phải đọc `arrayBuffer()` và so 3 byte đầu `EF BB BF`. Cũng đừng dán ký tự U+FEFF thật vào source — nó vô hình, `no-irregular-whitespace` báo lỗi, và người đọc diff không thấy nó ở đâu; viết `'\uFEFF'`.
+48. **`AttemptRow` sống ở `attempt-row.ts` (chỉ type, không import gì).** `export-results-csv.ts` là hàm thuần có suite chạy bằng `tsx` từ Node, mà `use-attempts.ts` import `@/lib/supabase-client` — alias `@` không có trong tsconfig của `scripts/`, và module đó ném lỗi lúc import nếu thiếu biến môi trường Vite. Cùng lý do, `safeLocalStorage` phải ở file React (`use-answer-store.ts`) chứ KHÔNG ở `answer-storage.ts`: file đó compile bằng tsconfig Node, không có lib DOM.
+49. **KHÔNG có trang "chi tiết bài của một HS" cho GV.** Đường đó đã tồn tại: GV mở chính link của em đó sau khi mở review. Thêm một trang GV riêng là thêm một đường thứ hai cho `correct_answer` đi ra — đúng cái §8 muốn thu về một cửa.
 
 ## 5. Đang CHẶN — cần user
 
@@ -221,27 +227,26 @@ Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — 
   typecheck, lint và 13 suite. Chrome có sẵn ở `/Applications/Google Chrome.app`; dùng
   `puppeteer-core` (không tải Chromium) cài trong thư mục tạm, đừng thêm vào `package.json`.
 
-## 7. Việc tiếp theo: phase 09 — Kết quả + xem lại bài
+## 7. v1 đã xong — việc tiếp theo
 
-Đọc [phase-09-results-and-review.md](phase-09-results-and-review.md). Phase 09 cần phase 06
-(chấm điểm) — đã xong.
+Phase 01–09 hoàn tất. `verify:all` 31 suite, exit 0. Bản review phase 01–05 đã đóng
+(xem [báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md)).
 
-Điều quan trọng nhất khi bắt đầu phase 09:
+**Trước khi thi thật, hai việc CHỈ USER làm được:**
 
-- **`review_unlocked_at` nằm ở `exam_attempts`, KHÔNG ở `exams`** (§4). GV bulk-update các attempt
-  đã nộp. Cờ trên `exams` là bẫy: dùng lại đề cho lớp sau mà quên tắt là lộ đáp án từ câu đầu.
-- **`correct_answer` / `explanation` / `transcript` chỉ được rời server khi `review_unlocked_at`
-  KHÁC NULL.** `status = 'submitted'` một mình KHÔNG đủ — em nộp sớm sẽ có đáp án đầy đủ trong tay
-  khi lớp còn đang thi (§8). Đây là NEVER #1 ở đường đi mới, và nó cần một suite riêng như
-  `verify:no-answer-leak` của phase 04.
-- **Trang GV đã có nền sẵn**: `teacher-app.tsx` (QueryClientProvider + routes), `TeacherShell`
-  (nav), `RequireAuth`. Thêm route mới là thêm một `<Route>` trong `teacher-app.tsx` — đừng dựng
-  provider thứ hai.
-- **Đề Reading-only → `total_score = NULL`** (mục 4.21). Trang kết quả phải hiện điểm theo TỪNG
-  section; khoá vào `total` thì bài đã chấm xong vẫn hiện "đang chờ chấm".
+1. **Bucket `exam-media` trên remote có đúng private không** — control duy nhất giữ NEVER #5.
+2. **Tắt Vercel preview deployment TRƯỚC lần deploy đầu.** Preview URL là public.
 
-**Bản review phase 01–05 đã ĐÓNG** (2026-07-31). Không còn finding High/Medium nào mở — xem
-[báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md), ba bảng "ĐÃ SỬA".
+Và ba việc theo thứ tự:
+
+3. Nạp `score_conversion` thật: `npx tsx scripts/import-score-conversion.ts <csv> [--remote]`.
+   Validator từ chối bảng tuyến tính `raw × 5` (mục 4.41) nên phải là bảng thật từ sách.
+4. Nhập một đề THẬT: `npm run import:exam -- de.xlsx --media <dir> --title "..."`.
+   Sai thì `npm run delete:exam <exam_id>` rồi nhập lại.
+5. Deploy Edge Function (6 function) + `supabase config push`. Xem phase-01.
+
+**Ngoài phạm vi plan này** (CLAUDE.md §5, §12): pipeline AI extract để nhập đề tự động,
+và ngân hàng câu hỏi tự soạn + random hoá đề.
 
 Hai thứ CỐ Ý không làm, lý do đã ghi tại chỗ:
 
@@ -249,8 +254,6 @@ Hai thứ CỐ Ý không làm, lý do đã ghi tại chỗ:
   `start-attempt` bằng token HỢP LỆ, và nó chỉ tự làm chậm chính em đó.
 - **`db.network_restrictions = false`** — allow-list CIDR với IP nhà động là tự khoá mình ra
   ngoài đúng lúc đang chuẩn bị đề. Lý do đầy đủ nằm trong `supabase/config.toml`.
-
-Hai việc thủ công ở §5 vẫn chờ user: bucket remote có private không, và tắt Vercel preview.
 
 ## 8. Kiểm phase 07 bằng tay
 
@@ -280,3 +283,26 @@ HS → sinh 30 token → mở link → status đổi) và `drive-second-teacher.
 giữa hai GV). `drive-teacher.mjs` ghi 30 học sinh vào DB local và KHÔNG tự dọn — chạy xong thì
 `npm run db:reset`, hoặc xoá tay bằng `delete from students where full_name like 'Lớp <STAMP> HS %'`
 (kèm xoá attempt của các em đó trước, vì FK `restrict`).
+
+## 10. Kiểm phase 09 bằng tay
+
+Cần `score_conversion` có dữ liệu, bằng không `submit-attempt` trả 503 `score_table_missing`
+(đúng thiết kế — xem mục 4.22). Bảng giả để thử local:
+
+```sql
+insert into score_conversion (section, raw_correct, scaled)
+select s, r, case when r = 0 then 5 when r = 100 then 495
+            else greatest(6, least(490, round(10 + r * 4.7 + sin(r/8.0)*3))) end
+from generate_series(0,100) r, (values ('listening'),('reading')) as x(s)
+on conflict do nothing;
+```
+
+1. Mở `/t/00000000-0000-4000-8000-0000000000ff`, làm bài, nộp → thấy điểm + số câu đúng
+   theo part, và một dòng nói đáp án chưa mở.
+2. GV → **Đề thi** → `Sinh link & theo dõi` → **Bảng điểm**. Bấm *Mở xem lại* → hộp xác
+   nhận nói còn bao nhiêu em chưa nộp.
+3. F5 trang học sinh → thấy đáp án đúng, giải thích, transcript.
+4. *Tải CSV* → mở bằng Excel, tiếng Việt phải đúng.
+
+Script browser: `drive-results.mjs` (43 phép thử, thư mục tạm) — nó grep cả DOM lẫn
+**network** để chắc rằng nhánh khoá không lộ gì.
