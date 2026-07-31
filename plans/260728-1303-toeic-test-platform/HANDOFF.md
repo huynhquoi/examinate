@@ -1,6 +1,6 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-31 · Commit cuối: `9005485`
+Cập nhật: 2026-07-31 · Commit cuối: `1222188`
 
 Phase 01–08 **XONG**. Tiếp theo: **phase 09** (trang kết quả + xem lại bài).
 `npm run verify:all` → exit 0, **28 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
