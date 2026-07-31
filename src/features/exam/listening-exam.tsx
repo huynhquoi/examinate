@@ -63,7 +63,9 @@ export function ListeningExam({ token, session, onSectionEnd }: Props) {
     return Math.max(0, baseOffsetRef.current + elapsed)
   }, [])
 
-  const audio = useSequentialAudio(session.audioParts, offsetAt)
+  // Timeline do SERVER dựng (`session-payload.ts`), đã theo thứ tự phát. Client không
+  // tự suy ra từ `groups`: ở `not_started` payload lọc hết group nên sẽ không có gì.
+  const audio = useSequentialAudio(session.audioSegments, offsetAt)
 
   /**
    * Được bù thêm N giây → vị trí audio đúng LÙI LẠI N giây.
@@ -141,12 +143,20 @@ export function ListeningExam({ token, session, onSectionEnd }: Props) {
   )
 
   const answeredCount = questions.filter((q) => store.answers[q.id] !== undefined).length
-  const currentGroups = groups.filter((g) => g.part === audio.currentPart)
+  /**
+   * ĐÚNG MỘT group: group của đoạn audio đang phát.
+   *
+   * Part 1/2 → 1 câu; Part 3/4 → 3 câu của đoạn hội thoại đó. Đây là thứ mà cấu trúc
+   * một-file-mỗi-group mở ra: trước đây audio là băng liền 45 phút nên app chỉ biết
+   * "đang ở part nào" và phải hiện cả 25 câu Part 2 một lúc — học sinh mất chỗ là mất
+   * luôn, giữa bài thi.
+   */
+  const currentGroups = groups.filter((g) => g.id === audio.currentGroupId)
 
   return (
     <div className="min-h-svh">
       {/*
-        Hai element luân phiên: đang phát cái này thì cái kia đã preload part sau.
+        Hai element luân phiên: đang phát cái này thì cái kia đã preload đoạn sau.
         `controls` KHÔNG bật, `controlsList="nodownload"` — không tua, không tải về.
         Chặn tua thật nằm ở `use-sequential-audio` (đối chiếu với giờ server).
       */}
@@ -167,8 +177,8 @@ export function ListeningExam({ token, session, onSectionEnd }: Props) {
 
       <main className="mx-auto max-w-3xl space-y-4 p-3 sm:p-4">
         {/*
-          Chỉ hiện group của part ĐANG PHÁT. Hiện cả 4 part là mời học sinh đọc
-          trước câu hỏi Part 3/4 trong lúc Part 1 còn đang chạy.
+          Chỉ hiện group của đoạn ĐANG PHÁT. Hiện nhiều hơn là mời học sinh đọc trước
+          câu của đoạn sau trong lúc đoạn này còn đang chạy.
         */}
         {currentGroups.map((g) => (
           <QuestionGroup

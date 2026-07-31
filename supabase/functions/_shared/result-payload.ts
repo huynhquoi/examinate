@@ -19,7 +19,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { assertNoSecretsInPayload } from './assert-no-secrets.ts'
 import { fetchExamForReview } from './exam-payload.ts'
-import { signImageUrls } from './signed-urls.ts'
+import { signMediaPaths } from './signed-urls.ts'
 
 export type AttemptForResult = {
   id: string
@@ -130,9 +130,13 @@ export async function buildResultPayload(
 
   // ── Nhánh MỞ ──────────────────────────────────────────────────────────────
   const review = await fetchExamForReview(supabase, attempt.exam_id)
-  const signedImages = await signImageUrls(
+  // Sign CẢ audio: nghe lại đoạn mình làm sai là phần có giá trị nhất của việc xem lại
+  // phần Nghe. Không sign thì `audio_url` thô đi ra client và vô dụng (thiếu token).
+  const signed = await signMediaPaths(
     supabase,
-    review.groups.map((g) => g.image_url).filter((u): u is string => u !== null),
+    review.groups
+      .flatMap((g) => [g.image_url, g.audio_url])
+      .filter((u): u is string => u !== null),
   )
 
   const selectedByQuestion = new Map(answers.map((a) => [a.question_id, a]))
@@ -142,9 +146,10 @@ export async function buildResultPayload(
     reviewUnlocked: true,
     // `image_path`, không phải `image_url` — đường dẫn TƯƠNG ĐỐI kèm token, client
     // phải ghép base URL của mình (xem `signed-urls.ts`).
-    groups: review.groups.map(({ image_url, ...rest }) => ({
+    groups: review.groups.map(({ image_url, audio_url, ...rest }) => ({
       ...rest,
-      image_path: image_url !== null ? signedImages.get(image_url) ?? null : null,
+      image_path: image_url !== null ? signed.get(image_url) ?? null : null,
+      audio_path: audio_url !== null ? signed.get(audio_url) ?? null : null,
     })),
     questions: review.questions.map((q) => {
       const a = selectedByQuestion.get(q.id)

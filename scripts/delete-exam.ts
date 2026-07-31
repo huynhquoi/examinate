@@ -81,14 +81,13 @@ const countFor = async (table: string): Promise<number> => {
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
   return count ?? 0
 }
-const [attempts, groups, questions, audio] = await Promise.all([
-  countFor('exam_attempts'), countFor('question_groups'),
-  countFor('questions'), countFor('exam_audio_parts'),
+const [attempts, groups, questions] = await Promise.all([
+  countFor('exam_attempts'), countFor('question_groups'), countFor('questions'),
 ])
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
 console.log(`  Đề: ${exam.title}`)
-console.log(`  ${groups} group · ${questions} câu · ${audio} part audio · ${attempts} lượt thi`)
+console.log(`  ${groups} group · ${questions} câu · ${attempts} lượt thi`)
 
 if (attempts > 0) {
   console.error(
@@ -133,7 +132,7 @@ if (paths.length === 0) {
   }
 }
 
-// `question_groups`/`questions`/`exam_audio_parts` đi theo cascade của `exams`.
+// `question_groups` (kèm audio) và `questions` đi theo cascade của `exams`.
 console.log('→ Xoá DB')
 const { error: deleteError } = await supabase.from('exams').delete().eq('id', examId)
 if (deleteError) {
@@ -141,4 +140,4 @@ if (deleteError) {
   console.error('  Media đã xoá. Chạy lại `import:exam` để nạp lại đề này.\n')
   process.exit(1)
 }
-console.log(`  ✓ đã xoá đề, ${groups} group, ${questions} câu, ${audio} part audio\n`)
+console.log(`  ✓ đã xoá đề, ${groups} group, ${questions} câu\n`)

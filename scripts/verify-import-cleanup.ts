@@ -99,7 +99,12 @@ try {
   console.log('\n══ validator bắt đuôi file trước khi upload ══')
   const fixture = buildValidExamFixture()
   const xlsxPath = join(work, 'de.xlsx')
-  const wbFiles = fixture.mediaFiles.map((f) => (f === 'part3.mp3' ? 'part3.wav' : f))
+  // Đổi đuôi của MỘT file audio bất kỳ. Tên file suy từ fixture chứ không hardcode:
+  // fixture dùng `p<part>-q<no>.mp3` (một file mỗi group) và tên đó đổi theo phân bố
+  // group — hardcode ở đây là test sẽ âm thầm không tiêm lỗi nào nữa.
+  const badSource = fixture.mediaFiles.find((f) => f.startsWith('p3-') && f.endsWith('.mp3'))!
+  const badTarget = badSource.replace(/\.mp3$/, '.wav')
+  const wbFiles = fixture.mediaFiles.map((f) => (f === badSource ? badTarget : f))
 
   {
     // Media thật: chỉ cần tồn tại — validator phải chặn ở ĐUÔI, không ở "không tồn tại".
@@ -111,7 +116,7 @@ try {
     for (const g of fixture.groups) {
       gs.getRow(g.excelRow).values = [
         g.groupKey, g.part, g.order,
-        g.audioFile === 'part3.mp3' ? 'part3.wav' : g.audioFile,
+        g.audioFile === badSource ? badTarget : g.audioFile,
         g.imageFile,
         g.passageCells[0], g.passageCells[1], g.passageCells[2], g.transcript,
       ]
@@ -145,7 +150,8 @@ try {
   {
     const r = run(['--title', '[CLEANUP] Duoi file sai'])
     want(r.code !== 0, 'importer thoát khác 0', String(r.code))
-    want(/\.wav/.test(r.err), 'nói rõ file nào sai đuôi', r.err.split('\n').find((l) => /wav/.test(l))?.trim() ?? '')
+    want(r.err.includes(badTarget), 'nói rõ file nào sai đuôi',
+      r.err.split('\n').find((l) => /wav/.test(l))?.trim() ?? '')
     want(/Groups dòng \d+/.test(r.err), 'kèm SỐ DÒNG EXCEL (sửa được)',
       r.err.split('\n').find((l) => /Groups dòng/.test(l))?.trim() ?? '')
     want(!/Upload \d+ file/.test(r.out), 'KHÔNG hề tới bước upload')

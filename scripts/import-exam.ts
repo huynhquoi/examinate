@@ -16,8 +16,9 @@
  * Script này chạy bằng service_role → CHỈ chạy local trên máy GV, không deploy.
  */
 import { existsSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
+import ExcelJS from 'exceljs'
 import { parseWorkbook, WorkbookFormatError } from './lib/exam-import/parse-workbook.ts'
 import { formatIssues, validateExam } from './lib/exam-import/validate-exam.ts'
 import {
@@ -30,7 +31,10 @@ import {
   MediaUploadError,
   uploadMedia,
 } from './lib/exam-import/upload-media.ts'
-import { isFfprobeAvailable } from './lib/exam-import/probe-audio-duration.ts'
+import {
+  isFfprobeAvailable,
+  probeAudioDurationSeconds,
+} from './lib/exam-import/probe-audio-duration.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { readRemoteServiceEnv } from './lib/remote-service-env.ts'
 
@@ -68,7 +72,9 @@ const examTitle = title ?? basename(xlsxPath, '.xlsx')
 console.log(`\n→ Đọc ${xlsxPath}`)
 let wb
 try {
-  wb = await parseWorkbook(xlsxPath)
+  const book = new ExcelJS.Workbook()
+  await book.xlsx.readFile(xlsxPath)
+  wb = parseWorkbook(book)
 } catch (err) {
   if (err instanceof WorkbookFormatError) {
     console.error(`\n✗ ${err.message}\n`)
@@ -80,7 +86,10 @@ console.log(`  ${wb.groups.length} group · ${wb.questions.length} câu`)
 
 // ── 2. Validate ─────────────────────────────────────────────────────────────
 console.log('\n→ Validate')
-const issues = validateExam(wb, { mediaDir })
+const issues = validateExam(wb, {
+  // CLI có đĩa → kiểm được file tồn tại thật.
+  media: { exists: (f) => existsSync(join(mediaDir, f)), where: `${mediaDir}/` },
+})
 if (issues.length > 0) {
   console.error(`\n✗ ${issues.length} lỗi — KHÔNG ghi gì vào DB, KHÔNG upload gì:\n`)
   console.error(formatIssues(issues))
@@ -128,12 +137,28 @@ try {
 
   console.log('\n→ Ghi DB')
   const payload = {
-    ...buildImportPayload(wb, { title: examTitle, mediaDir, pathByFileName: uploaded.pathByFileName }),
+    ...buildImportPayload(wb, {
+      title: examTitle,
+      pathByFileName: uploaded.pathByFileName,
+      // CLI có ffprobe — đo trực tiếp trên file trên đĩa.
+      audioDurationSeconds: (f) => probeAudioDurationSeconds(join(mediaDir, f)),
+    }),
     exam_id: examId,
     created_by: teacherId,
   }
-  for (const a of payload.audio_parts) {
-    console.log(`  Part ${a.part}: ${a.duration_seconds}s`)
+  // In tổng độ dài băng theo part: đó là con số quyết định deadline Listening, và GV
+  // cần thấy nó để đối chiếu với sách ("Part 3 dài 17 phút" nghe đúng hay sai).
+  const byPart = new Map<number, { files: number; seconds: number }>()
+  for (const g of payload.groups) {
+    if (g.audio_duration_seconds === null) continue
+    const cur = byPart.get(g.part) ?? { files: 0, seconds: 0 }
+    byPart.set(g.part, {
+      files: cur.files + 1,
+      seconds: cur.seconds + g.audio_duration_seconds,
+    })
+  }
+  for (const [part, v] of [...byPart.entries()].sort(([a], [b]) => a - b)) {
+    console.log(`  Part ${part}: ${v.files} file · ${v.seconds}s`)
   }
 
   const { data, error } = await supabase.rpc('import_exam', { payload })

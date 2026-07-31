@@ -69,7 +69,7 @@ create temp table _before as
 select (select count(*) from exams)           as exams,
        (select count(*) from question_groups) as groups,
        (select count(*) from questions)       as questions,
-       (select count(*) from exam_audio_parts) as audio;
+       (select count(*) from question_groups where audio_url is not null) as audio;
 
 -- Khuôn payload hợp lệ. Các phép thử dưới đây `jsonb_set` lên nó để đổi ĐÚNG MỘT
 -- thứ — nếu mỗi phép thử tự viết payload riêng thì không biết nó fail vì thứ đang
@@ -79,12 +79,15 @@ create or replace function pg_temp.base_payload() returns jsonb as $f$
     'created_by', 'cccccccc-0000-4000-8000-00000000000c',
     'title', '[ATOMICITY] De mau',
     'duration_listening', 2700, 'duration_reading', 4500,
-    'audio_parts', jsonb_build_array(
-      jsonb_build_object('part', 1, 'audio_url', 'x/part1.mp3', 'duration_seconds', 10)
-    ),
+    -- Audio nằm TRÊN GROUP từ migration `20260731160000` (một file mỗi group). Group
+    -- Part 2 dưới đây là group Listening duy nhất của khuôn payload này.
     'groups', jsonb_build_array(
       jsonb_build_object('group_key','G1','part',5,'order_index',0,
-                         'image_url',null,'passages','[]'::jsonb,'transcript',null)
+                         'image_url',null,'passages','[]'::jsonb,'transcript',null,
+                         'audio_url',null,'audio_duration_seconds',null),
+      jsonb_build_object('group_key','GA','part',2,'order_index',0,
+                         'image_url',null,'passages','[]'::jsonb,'transcript',null,
+                         'audio_url','x/p2-q7.mp3','audio_duration_seconds',10)
     ),
     'questions', jsonb_build_array(
       jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','cau 1',
@@ -117,8 +120,8 @@ select pg_temp.want(
   (select count(*) from questions) = (select questions from _before),
   'số questions không đổi (câu thứ 1 đã insert trước khi lỗi)');
 select pg_temp.want(
-  (select count(*) from exam_audio_parts) = (select audio from _before),
-  'số exam_audio_parts không đổi');
+  (select count(*) from question_groups where audio_url is not null) = (select audio from _before),
+  'số group có audio không đổi');
 
 -- ── Assert nội bộ của hàm (M4/M5/M6) ────────────────────────────────────────
 select pg_temp.want_error($$ select import_exam('{"title":"x","duration_listening":2700,"duration_reading":4500}'::jsonb) $$,
@@ -168,22 +171,28 @@ begin
   perform pg_temp.want(v_id is not null, 'ĐỐI CHỨNG: payload hợp lệ ghi được, trả exam_id');
   perform pg_temp.want((select count(*) from questions where exam_id = v_id) = 1,
     'ĐỐI CHỨNG: đề hợp lệ có đúng 1 câu');
-  perform pg_temp.want((select count(*) from question_groups where exam_id = v_id) = 1,
-    'ĐỐI CHỨNG: đề hợp lệ có đúng 1 group');
-  perform pg_temp.want((select count(*) from exam_audio_parts where exam_id = v_id) = 1,
-    'ĐỐI CHỨNG: đề hợp lệ có đúng 1 hàng audio');
+  perform pg_temp.want((select count(*) from question_groups where exam_id = v_id) = 2,
+    'ĐỐI CHỨNG: đề hợp lệ có đúng 2 group');
+  perform pg_temp.want(
+    (select count(*) from question_groups where exam_id = v_id and audio_url is not null) = 1,
+    'ĐỐI CHỨNG: đề hợp lệ có đúng 1 group mang audio');
 exception when others then
   perform pg_temp.want(false, 'ĐỐI CHỨNG THẤT BẠI — payload hợp lệ bị từ chối: ' || left(sqlerrm, 70));
 end $$;
 
--- Đề Reading-only (0 audio part) VẪN phải ghi được — `audio_parts` rỗng là hợp lệ,
+-- Đề Reading-only (không group nào có audio) VẪN phải ghi được — audio là tuỳ chọn,
 -- không phải payload thiếu. Fixture của phase 05/06 đều dạng này.
 do $$
 declare v_id uuid;
 begin
-  v_id := import_exam(jsonb_set(pg_temp.base_payload(), '{audio_parts}', '[]'::jsonb));
-  perform pg_temp.want((select count(*) from exam_audio_parts where exam_id = v_id) = 0,
-    'ĐỐI CHỨNG: đề Reading-only (0 audio part) vẫn ghi được');
+  v_id := import_exam(jsonb_set(pg_temp.base_payload(), '{groups}', jsonb_build_array(
+    jsonb_build_object('group_key','G1','part',5,'order_index',0,
+                       'image_url',null,'passages','[]'::jsonb,'transcript',null,
+                       'audio_url',null,'audio_duration_seconds',null)
+  )));
+  perform pg_temp.want(
+    (select count(*) from question_groups where exam_id = v_id and audio_url is not null) = 0,
+    'ĐỐI CHỨNG: đề Reading-only vẫn ghi được');
 exception when others then
   perform pg_temp.want(false, 'đề Reading-only bị từ chối: ' || left(sqlerrm, 70));
 end $$;

@@ -4,53 +4,40 @@
  * Chỉ gọi sau khi `validateExam` trả về 0 lỗi — hàm này giả định mọi bất biến
  * đã đúng (số câu đủ, part khớp, audio mỗi part một file) và sẽ throw nếu không.
  */
-import { join } from 'node:path'
 import {
   DURATION_LISTENING_SECONDS,
   DURATION_READING_SECONDS,
-  LISTENING_PARTS,
   partForQuestionNo,
 } from '../../../src/lib/toeic-constants.ts'
 import type { ExamImportPayload, ParsedWorkbook } from './exam-import-types.ts'
-import { probeAudioDurationSeconds } from './probe-audio-duration.ts'
 
 export class PayloadBuildError extends Error {}
 
 export type BuildPayloadOptions = {
   title: string
-  mediaDir: string
   /** tên file trong Excel → đường dẫn trong bucket */
   pathByFileName: Map<string, string>
+  /**
+   * Độ dài audio của một part, theo giây.
+   *
+   * Tham số chứ không phải gọi ffprobe trực tiếp: CLI có ffprobe, Edge Function thì
+   * KHÔNG (không có process nào để spawn). Web đo bằng chính bộ giải mã audio của
+   * browser trên đúng file đó — cùng phép đo, khác công cụ.
+   *
+   * Con số này quyết định deadline phần Nghe (`effectiveListeningSeconds`), nên nó
+   * phải là độ dài THẬT của file, không phải một hằng số cấu hình.
+   */
+  audioDurationSeconds: (fileName: string) => number
 }
 
 export function buildImportPayload(
   wb: ParsedWorkbook,
-  { title, mediaDir, pathByFileName }: BuildPayloadOptions,
+  { title, pathByFileName, audioDurationSeconds }: BuildPayloadOptions,
 ): ExamImportPayload {
   const resolve = (fileName: string): string => {
     const path = pathByFileName.get(fileName)
     if (!path) throw new PayloadBuildError(`Chưa upload "${fileName}" — thiếu trong pathByFileName`)
     return path
-  }
-
-  // ── Audio: đúng 1 file mỗi Listening part (validator đã bảo đảm) ──────────
-  const audio_parts: ExamImportPayload['audio_parts'] = []
-  for (const part of LISTENING_PARTS) {
-    const files = new Set(
-      wb.groups.filter((g) => g.part === part && g.audioFile !== null).map((g) => g.audioFile as string),
-    )
-    if (files.size !== 1) {
-      throw new PayloadBuildError(
-        `Part ${part} phải có đúng 1 file audio, tìm thấy ${files.size}. ` +
-          'Đáng ra validateExam đã chặn — có phải đã bỏ qua bước validate?',
-      )
-    }
-    const fileName = [...files][0]
-    audio_parts.push({
-      part,
-      audio_url: resolve(fileName),
-      duration_seconds: probeAudioDurationSeconds(join(mediaDir, fileName)),
-    })
   }
 
   // ── Groups ────────────────────────────────────────────────────────────────
@@ -63,6 +50,11 @@ export function buildImportPayload(
       part: g.part,
       order_index: g.order,
       image_url: g.imageFile !== null ? resolve(g.imageFile) : null,
+      // Một file mỗi group. Validator đã bảo đảm mọi group Listening có audio và
+      // không group nào dùng lại file của group khác.
+      audio_url: g.audioFile !== null ? resolve(g.audioFile) : null,
+      audio_duration_seconds:
+        g.audioFile !== null ? audioDurationSeconds(g.audioFile) : null,
       // Gộp ở đây, không gộp ở parser: validator cần thấy khoảng trống để bắt
       // lỗi nhập lệch ô. Tới bước này thì mảng đặc mới là dạng đúng cho jsonb.
       passages: g.passageCells.filter((p): p is string => p !== null),
@@ -98,7 +90,6 @@ export function buildImportPayload(
     title,
     duration_listening: DURATION_LISTENING_SECONDS,
     duration_reading: DURATION_READING_SECONDS,
-    audio_parts,
     groups,
     questions,
   }

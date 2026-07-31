@@ -222,10 +222,12 @@ select pg_temp.expect_true(
     join pg_class c on c.oid = p.polrelid
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
+      -- `exam_audio_parts` đã bị bỏ ở migration `20260731160000` — audio giờ là hai
+      -- cột trên `question_groups`, bảng đã có trong danh sách này.
       and c.relname in ('questions', 'question_groups', 'attempt_answers',
-                        'score_conversion', 'exam_audio_parts')
+                        'score_conversion')
   ),
-  'RLS: 5 bảng cấm không có policy nào (deny-all)');
+  'RLS: 4 bảng cấm không có policy nào (deny-all)');
 
 -- ── DEFAULT PRIVILEGES: chặn lỗi TRUNCATE ở gốc, không phải chờ bắt sau ──────
 --

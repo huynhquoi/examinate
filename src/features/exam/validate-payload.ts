@@ -37,7 +37,7 @@ export function assertValidSession(json: unknown): StartAttemptResult {
     typeof p.attemptId === 'string' ? null : 'attemptId',
     Array.isArray(p.questions) ? null : 'questions',
     Array.isArray(p.groups) ? null : 'groups',
-    Array.isArray(p.audioParts) ? null : 'audioParts',
+    Array.isArray(p.audioSegments) ? null : 'audioSegments',
     p.timing !== null && typeof p.timing === 'object' ? null : 'timing',
     p.exam !== null && typeof p.exam === 'object' ? null : 'exam',
     // `savedAnswers` rỗng là hợp lệ, nhưng nó phải là object.

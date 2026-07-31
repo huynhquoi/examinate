@@ -95,7 +95,8 @@ exams
 
 question_groups          -- MỌI part đều đi qua bảng này, kể cả group 1 câu
   id, exam_id, part (1-7), order_index
-  audio_url, image_url   -- nullable
+  audio_url, audio_duration_seconds  -- MỘT FILE MỖI GROUP Listening (§6). NULL với Part 5-7
+  image_url              -- nullable
   passages JSONB         -- array, đủ cho Part 7 double/triple passage
   transcript             -- nullable, chỉ lộ sau khi GV mở review
 
@@ -132,6 +133,8 @@ score_conversion
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
+
+**Lý do `audio_url` nằm trên `question_groups`:** một file mỗi group Listening (§6). Part 1/2 mỗi group đúng 1 câu nên đó cũng là một-file-một-câu; Part 3/4 mỗi group 3 câu nên là một-file-một-đoạn-hội-thoại. Group là ĐỘ MỊN ĐÚNG — không có gì lặp, nên không có gì để không nhất quán. `audio_duration_seconds` bắt buộc khi có `audio_url` (CHECK ở DB): thiếu nó thì không tính được offset lúc resume.
 
 **Lý do `review_unlocked_at` nằm ở `exam_attempts` chứ không phải `exams`:** cờ trên `exams` là bẫy — dùng lại đề cho lớp sau mà quên tắt là lộ đáp án ngay từ câu đầu. Đặt ở attempt thì GV bulk-update các attempt đã nộp, không có đường sai.
 
@@ -178,25 +181,39 @@ Lý do: chứng minh toàn bộ luồng thi chạy được trước, rồi mớ
 
 ## 6. Audio
 
-### Chuẩn bị
-Cắt file CD thành **4 file theo part** (Part 1/2/3/4), không phải 1 file 45 phút.
-Lý do: nguồn đề phát hành theo part, và preload được từng khúc thay vì chờ trọn 21 MB trước khi bắt đầu.
+### Chuẩn bị — MỘT FILE MỖI GROUP LISTENING
+Cắt file CD thành **một file cho mỗi group**, không phải 4 file theo part và không phải 1 file 45 phút:
+
+| Part | Group | File | Nội dung mỗi file |
+|------|-------|------|-------------------|
+| 1 | 6 | 6 | 1 câu |
+| 2 | 25 | 25 | 1 câu |
+| 3 | 13 | 13 | 1 đoạn hội thoại (3 câu) |
+| 4 | 10 | 10 | 1 đoạn độc thoại (3 câu) |
+| | **54** | **54** | |
+
+**Khoảng nghỉ để trả lời nằm TRONG file.** Cắt kèm cả đoạn im lặng, đúng như băng gốc. Không có hằng số "nghỉ N giây" ở đâu trong code — một con số như vậy phải đoán đúng cho cả 4 part, và đoán sai thì lệch dồn tới cuối bài.
 
 ```bash
 ffmpeg -i input.mp3 -ac 1 -b:a 64k output.mp3
 ```
 Mono 64kbps ≈ 21 MB / đề. Thừa sức cho speech.
 
-### Phát — LIỀN MẠCH 45 PHÚT
-Học sinh bấm **Bắt đầu một lần duy nhất**. Bốn file Part 1→4 nối tiếp tự động, không nghỉ giữa. Giống băng thi thật.
+**Vì sao không phải 4 file theo part:** với một dòng liền, app chỉ biết một con số offset — nó KHÔNG biết khi nào chuyển sang câu kế tiếp, nên phải hiện cả 100 câu và để học sinh tự dò theo băng. Mất chỗ là mất luôn, giữa bài thi. Một file mỗi group thì biên giữa các câu nằm trong DỮ LIỆU: hết file là hết nhóm câu đó.
 
-- **Không có nút start riêng cho từng part.** Không có `current_part` / `part_started_at` trong schema — chỉ cần `listening_started_at`.
+### Phát — LIỀN MẠCH, HIỆN TỪNG NHÓM CÂU
+Học sinh bấm **Bắt đầu một lần duy nhất**. 54 file nối tiếp tự động. Giống băng thi thật.
+
+- **Chỉ hiện nhóm câu của đoạn ĐANG PHÁT** — 1 câu ở Part 1/2, 3 câu ở Part 3/4. Hết đoạn thì tự sang nhóm kế tiếp.
+- **Không có nút start riêng cho từng part hay từng câu.** Không có `current_part` / `part_started_at` trong schema — chỉ cần `listening_started_at`.
 - Nút "Bắt đầu" chính là user gesture để qua autoplay policy của trình duyệt. **Đừng để logic nào tự `play()` trước khi học sinh bấm.**
-- Preload file part kế tiếp trong lúc đang phát part trước.
-- Không tua, không tạm dừng. Ẩn hẳn native controls.
+- Preload đoạn kế tiếp trong lúc đang phát đoạn trước. Màn hình chờ chỉ chờ đoạn ĐẦU (vài chục KB), không chờ 21 MB.
+- Không tua, không tạm dừng. Ẩn hẳn native controls. (Trang **xem lại** thì ngược lại — bật `controls`, xem §8.)
 
 ### Resume sau reload
-Server tính offset = `now - listening_started_at`, client seek tới đó. Không quay lại được.
+Server tính offset = `now - listening_started_at`, client suy ra **đang ở đoạn nào, giây nào** bằng cách cộng dồn độ dài các đoạn theo thứ tự `(part, order_index)`, rồi seek tới đó. Không quay lại được.
+
+Vẫn CHỈ MỘT con số: khoảng nghỉ nằm trong file nên timeline là phép nối thuần — không cần thêm cột nào.
 Vì audio neo theo wall-clock server, mạng chập chờn làm học sinh mất thời gian oan → dùng **stall credit**:
 
 - Client bắn sự kiện `stalled` khi audio buffer đói.
@@ -205,7 +222,7 @@ Vì audio neo theo wall-clock server, mạng chập chờn làm học sinh mất
 
 ### Signed URL
 - **TTL 3 giờ** (full test 2 tiếng, cần dư)
-- **Sinh cả 4 URL một lần duy nhất lúc `start-attempt`**, giữ trong session state.
+- **Sinh cả 54 URL trong MỘT lời gọi `createSignedUrls`** lúc `start-attempt` (chung với ảnh), giữ trong session state.
   Sinh lại mỗi render → query string đổi → cache bust → tải lại từ đầu.
 
 ### Chi phí (quy mô hiện tại)

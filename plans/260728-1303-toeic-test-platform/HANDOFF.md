@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-07-31 · Commit cuối: `0942890`
 
-Phase 01–09 **XONG — v1 hoàn tất.**
+Phase 01–09 **XONG**. Sau đó: **audio đổi sang MỘT FILE MỖI GROUP** (mục 4.50) — rework §6.
 `npm run verify:all` → exit 0, **31 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
@@ -149,7 +149,7 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 
 ## 4. Đã lệch khỏi CLAUDE.md — đã áp dụng, đừng "sửa lại"
 
-1. **`exam_audio_parts`** (PK `exam_id, part`) thay cho `audio_url` trên `question_groups`. §6 cắt audio theo part, không theo group. Đã bỏ 2 cột khỏi `question_groups`.
+1. ~~**`exam_audio_parts`** (PK `exam_id, part`) thay cho `audio_url` trên `question_groups`.~~ **ĐÃ ĐẢO NGƯỢC** — xem mục 4.50. Bảng đó đã bị bỏ; audio trở lại `question_groups` vì cấu trúc giờ là một file mỗi group.
 2. **`questions` có `exam_id` + `part`** ràng buộc bằng composite FK → biến "trùng số câu" và "sai dải part" thành điều không thể ở tầng DB.
 3. **Cột `answer_check`** trong Excel — nhập đáp án lần 2 độc lập. Biện pháp DUY NHẤT bắt được lỗi sai đáp án.
 4. **`grade_attempt` là plpgsql**, không viết trong Edge Function — `submit-attempt` và cron cùng gọi một hàm (phase 06).
@@ -197,6 +197,13 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 47. **`Blob.text()` BỎ BOM theo spec.** Kiểm "CSV có BOM" bằng `.text()` sẽ luôn FAIL dù BOM có thật trong bytes. Phải đọc `arrayBuffer()` và so 3 byte đầu `EF BB BF`. Cũng đừng dán ký tự U+FEFF thật vào source — nó vô hình, `no-irregular-whitespace` báo lỗi, và người đọc diff không thấy nó ở đâu; viết `'\uFEFF'`.
 48. **`AttemptRow` sống ở `attempt-row.ts` (chỉ type, không import gì).** `export-results-csv.ts` là hàm thuần có suite chạy bằng `tsx` từ Node, mà `use-attempts.ts` import `@/lib/supabase-client` — alias `@` không có trong tsconfig của `scripts/`, và module đó ném lỗi lúc import nếu thiếu biến môi trường Vite. Cùng lý do, `safeLocalStorage` phải ở file React (`use-answer-store.ts`) chứ KHÔNG ở `answer-storage.ts`: file đó compile bằng tsconfig Node, không có lib DOM.
 49. **KHÔNG có trang "chi tiết bài của một HS" cho GV.** Đường đó đã tồn tại: GV mở chính link của em đó sau khi mở review. Thêm một trang GV riêng là thêm một đường thứ hai cho `correct_answer` đi ra — đúng cái §8 muốn thu về một cửa.
+50. **AUDIO LÀ MỘT FILE MỖI GROUP LISTENING — không phải 4 file theo part.** 54 file cho đề đầy đủ (Part 1: 6, Part 2: 25, Part 3: 13, Part 4: 10). Migration `20260731160000` đảo ngược `20260728120300`: `audio_url` + `audio_duration_seconds` trở lại `question_groups`, bảng `exam_audio_parts` bị DROP. Tiền đề cũ ("54 group trỏ vào 4 file → lặp → không nhất quán") không còn đúng: mỗi group một file riêng, `checkAudioConsistentPerPart` đổi thành `checkAudioUniquePerGroup` (bất biến NGƯỢC lại — hai group dùng chung một file mới là lỗi).
+    · **Vì sao đổi:** với băng liền 45 phút, app chỉ có một con số offset nên KHÔNG biết khi nào chuyển câu → phải hiện cả 100 câu và để học sinh tự dò. Một file mỗi group thì biên nằm trong dữ liệu; UI hiện đúng nhóm câu đang được đọc.
+    · **Khoảng nghỉ nằm TRONG file** GV cắt. Không có hằng số "nghỉ N giây" ở đâu — timeline là phép nối thuần.
+    · **Toán deadline KHÔNG đổi.** `effectiveListeningSeconds = min(duration_listening, tổng băng)` giữ nguyên; chỉ NGUỒN của tổng đổi sang `sum(question_groups.audio_duration_seconds)`. `attempt-state.ts` không sửa một dòng.
+51. **`audioSegments` là mảng RIÊNG trong payload, không nằm trong `groups`.** Ở `not_started`, `filterToParts` bỏ HẾT group (chưa được xem câu nào) — nếu audio nằm trên group thì màn hình Bắt đầu không còn gì để preload. Đã sập một lần đúng như vậy. Mảng này dẫn xuất từ `examData.groups` ngay trong `session-payload.ts` mỗi lời gọi, nên không phải hai nguồn sự thật.
+52. **Sửa `_shared/*` thì PHẢI `docker restart supabase_edge_runtime_examinate`, và lỗi import hiện ra dạng HTTP 503 + `InvalidWorkerCreation`** trong `docker logs`, KHÔNG phải 500. Đổi tên một export (`signImageUrls` → `signMediaPaths`) mà quên một caller làm mọi function dùng file đó chết cùng lúc — 25 phép thử FAIL với 503, trông y như edge runtime bị OOM. Đọc log trước khi nghi container.
+53. **Sinh lại thân hàm plpgsql bằng phép THAY THẾ VĂN BẢN từ migration gốc, đừng chép tay.** `grade_attempt` dài 130 dòng với bốn nhánh clamp; bản chép tay của tôi lệch mất mấy điều kiện và chỉ phát hiện được vì đối chiếu lại với file gốc. Script đọc file cũ, `assert old in s`, replace, ghi ra migration mới — mọi thứ ngoài chỗ định sửa là byte-identical.
 
 ## 5. Đang CHẶN — cần user
 

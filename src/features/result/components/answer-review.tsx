@@ -138,6 +138,20 @@ export function AnswerReview({
             />
           )}
 
+          {/*
+            Xem lại thì CHO PHÉP tua và phát lại — ngược hẳn với lúc thi. Bài đã chốt,
+            điểm đã có; giữ `controls` tắt ở đây chỉ làm mất công dụng duy nhất của việc
+            xem lại phần Nghe.
+          */}
+          {group.audio_path !== null && (
+            <audio
+              src={mediaUrl(group.audio_path)}
+              controls
+              preload="none"
+              className="w-full"
+            />
+          )}
+
           {group.passages.map((text, i) => (
             <p key={i} className="bg-muted/40 p-3 text-sm leading-relaxed whitespace-pre-wrap">
               {text}

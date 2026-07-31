@@ -7,7 +7,7 @@
  *
  * Chạy: npm run verify:exam-validator
  */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
@@ -25,6 +25,8 @@ for (const f of buildValidExamFixture().mediaFiles) {
 // Đuôi ngoài allow-list, nhưng TỒN TẠI trên đĩa — để case H4 kiểm đúng luật đuôi
 // file chứ không vô tình pass vì luật "file không tồn tại".
 writeFileSync(join(mediaDir, 'part3.wav'), 'x')
+
+const mediaProbe = { exists: (f: string) => existsSync(join(mediaDir, f)), where: `${mediaDir}/` }
 
 type Case = {
   name: string
@@ -132,12 +134,14 @@ const CASES: Case[] = [
     },
     expect: 'không có câu hỏi nào trỏ tới' },
 
-  { name: 'Part 3 khai 2 file audio khác nhau',
+  // Luật ĐẢO CHIỀU so với bản trước: audio là một file mỗi group, nên hai group dùng
+  // chung một file mới là lỗi. Lỗi thực tế: GV copy `p1-q1.mp3` xuống cả 6 dòng Part 1.
+  { name: 'hai group Listening dùng CHUNG một file audio',
     break: (wb) => {
       const p3 = wb.groups.filter((g) => g.part === 3)
-      p3[5].audioFile = 'part3-phan-hai.mp3'
+      p3[5].audioFile = p3[0].audioFile
     },
-    expect: 'file audio khác nhau' },
+    expect: 'phải có file audio RIÊNG' },
 
   { name: 'sai số group một part',
     break: (wb) => {
@@ -178,7 +182,7 @@ for (const c of CASES) {
   const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
   c.break?.(wb)
 
-  const issues = validateExam(wb, { mediaDir })
+  const issues = validateExam(wb, { media: mediaProbe })
   const messages = issues.map((i) => i.message).join(' | ')
 
   if (c.expect === null) {
@@ -190,6 +194,59 @@ for (const c of CASES) {
       messages.includes(c.expect) ? '' : `KHÔNG thấy "${c.expect}" — nhận: ${messages.slice(0, 150) || '(0 lỗi)'}`,
     )
   }
+}
+
+// ── Chế độ KHÔNG có đĩa (Edge Function của trang Nhập đề) ──────────────────
+//
+// `media: null` nghĩa là không kiểm được file tồn tại. Phải BỎ RIÊNG phép thử đó, và
+// GIỮ mọi luật còn lại — bỏ luôn cả nhóm là trang web nhận được đề thiếu media.
+console.log('\n══ media: null (không có đĩa) ══')
+{
+  const base = buildValidExamFixture()
+  const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
+  wb.groups.find((g) => g.part === 3)!.audioFile = 'khong-co-tren-dia.mp3'
+  const messages = validateExam(wb, { media: null })
+    .map((i) => i.message)
+    .join(' | ')
+  h.want(!messages.includes('không tồn tại'), 'KHÔNG báo "file không tồn tại"', messages.slice(0, 90))
+}
+{
+  // Đuôi file là luật về TÊN — kiểm được mà không cần đĩa.
+  const base = buildValidExamFixture()
+  const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
+  wb.groups.find((g) => g.part === 3)!.audioFile = 'part3.wav'
+  const messages = validateExam(wb, { media: null }).map((i) => i.message).join(' | ')
+  h.want(messages.includes('không được phép'), 'VẪN bắt đuôi file sai', messages.slice(0, 90))
+}
+{
+  // "Part nào cần media" cũng là luật về khai báo — vẫn phải chạy. Đây chính là thứ
+  // làm trang web từ chối đề có Listening: không có audio_file là lỗi.
+  const base = buildValidExamFixture()
+  const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
+  wb.groups.find((g) => g.part === 1)!.imageFile = null
+  const messages = validateExam(wb, { media: null }).map((i) => i.message).join(' | ')
+  h.want(messages.includes('Part 1 bắt buộc có image_file'), 'VẪN bắt part thiếu media')
+}
+{
+  // ĐỐI CHỨNG: đề Reading-only KHÔNG media thì `media: null` phải cho qua sạch — đó là
+  // đúng cái trang web nhập được.
+  const readingOnly: ParsedWorkbook = (() => {
+    const base = buildValidExamFixture()
+    const groups = base.groups
+      .filter((g) => g.part !== null && g.part >= 5)
+      .map((g) => ({ ...g, imageFile: null }))
+    const keys = new Set(groups.map((g) => g.groupKey))
+    return { groups, questions: base.questions.filter((q) => keys.has(q.groupKey)) }
+  })()
+  const messages = validateExam(readingOnly, { media: null })
+    .map((i) => i.message)
+    .join(' | ')
+  // Vẫn còn lỗi "thiếu câu 1-100" vì đề bị cắt — chỉ kiểm là KHÔNG có lỗi về media.
+  h.want(
+    !/audio_file|image_file|không tồn tại/.test(messages),
+    'ĐỐI CHỨNG: đề Reading-only không có lỗi media nào',
+    messages.slice(0, 90),
+  )
 }
 
 console.log('\n══ harness tự kiểm ══')

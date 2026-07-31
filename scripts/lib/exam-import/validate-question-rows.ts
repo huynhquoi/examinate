@@ -3,11 +3,25 @@
  *
  * Luật cấu trúc đề nằm ở validate-exam-structure.ts.
  */
-import { existsSync } from 'node:fs'
-import { extname, join } from 'node:path'
 import { PART_SPEC, partForQuestionNo, validAnswersForPart } from '../../../src/lib/toeic-constants.ts'
 import type { GroupRow, QuestionRow, ValidationIssue } from './exam-import-types.ts'
-import { ALLOWED_MEDIA_EXTS } from './upload-media.ts'
+import { ALLOWED_MEDIA_EXTS } from './media-extensions.ts'
+
+/**
+ * Cách kiểm file media có tồn tại. `null` = KHÔNG kiểm được.
+ *
+ * CLI truyền một closure đọc đĩa. Edge Function truyền `null` — nó không có đĩa, và
+ * file media không đi qua đường web (xem `import-exam/index.ts`). Không kiểm được thì
+ * BỎ RIÊNG phép thử tồn tại; các luật khác (part nào cần media, đuôi file) VẪN chạy.
+ *
+ * Cố ý là tham số chứ không phải cờ boolean: một cờ `skipFileChecks` phải nhớ truyền
+ * đúng chiều, còn thứ này thì "không có hàm kiểm" = "không kiểm được", tự hiển nhiên.
+ */
+export type MediaProbe = {
+  exists: (fileName: string) => boolean
+  /** Chỉ để in vào thông báo lỗi. */
+  where: string
+} | null
 
 /**
  * Đáp án: có mặt, hợp lệ với part, và KHỚP cột nhập lần 2.
@@ -90,7 +104,7 @@ export function checkOptions(questions: QuestionRow[]): ValidationIssue[] {
  * validator, in "✓ không lỗi nào", rồi chết giữa lúc upload — sau khi đã có file
  * lên bucket. Ở đây nó thành một lỗi có SỐ DÒNG EXCEL, đúng trước khi chạm mạng.
  */
-export function checkMedia(groups: GroupRow[], mediaDir: string): ValidationIssue[] {
+export function checkMedia(groups: GroupRow[], probe: MediaProbe): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const g of groups) {
     const at = { sheet: 'Groups' as const, row: g.excelRow }
@@ -121,11 +135,12 @@ export function checkMedia(groups: GroupRow[], mediaDir: string): ValidationIssu
 
     for (const [col, file] of [['audio_file', g.audioFile], ['image_file', g.imageFile]] as const) {
       if (file === null) continue
-      if (!existsSync(join(mediaDir, file))) {
-        issues.push({ ...at, message: `${col} "${file}" không tồn tại trong ${mediaDir}/` })
+      if (probe !== null && !probe.exists(file)) {
+        issues.push({ ...at, message: `${col} "${file}" không tồn tại trong ${probe.where}` })
         continue
       }
-      const ext = extname(file).toLowerCase()
+      // Đuôi file kiểm ĐƯỢC mà không cần đĩa — đó là luật về TÊN, không về nội dung.
+      const ext = (file.match(/\.[^.]*$/)?.[0] ?? '').toLowerCase()
       if (!ALLOWED_MEDIA_EXTS.includes(ext)) {
         issues.push({
           ...at,
@@ -140,37 +155,37 @@ export function checkMedia(groups: GroupRow[], mediaDir: string): ValidationIssu
 }
 
 /**
- * Mọi group trong cùng một Listening part phải trỏ về CÙNG một file audio.
+ * Mỗi group Listening phải có audio RIÊNG — không group nào dùng lại file của group khác.
  *
- * Vì sao bắt buộc: audio được cắt thành 4 file theo part (CLAUDE.md §6) và lưu ở
- * `exam_audio_parts` với PK (exam_id, part) — mỗi part đúng một hàng. Excel lại
- * khai audio theo từng group, nên nếu 13 group Part 3 khai 2 file khác nhau thì
- * importer không có cách nào chọn đúng. Luật này là điều kiện để phép chuẩn hoá
- * đó an toàn.
+ * ─── ĐÂY LÀ BẤT BIẾN NGƯỢC VỚI BẢN TRƯỚC ───────────────────────────────────
+ *
+ * Bản trước (`checkAudioConsistentPerPart`) đòi mọi group cùng part phải trỏ CÙNG một
+ * file, vì §6 cắt audio thành 4 file theo part. Cấu trúc đã đổi: một file mỗi group
+ * (migration `20260731160000`), nên yêu cầu ngược lại.
+ *
+ * Vì sao vẫn cần một luật ở đây: lỗi thực tế là GV copy `part1.mp3` xuống cả 6 dòng
+ * Part 1. Không luật nào chặn thì đề vào DB với 6 group cùng một file → học sinh nghe
+ * lại câu 1 sáu lần, và tổng độ dài băng bị đếm gấp 6 nên deadline sai luôn.
  */
-export function checkAudioConsistentPerPart(groups: GroupRow[]): ValidationIssue[] {
+export function checkAudioUniquePerGroup(groups: GroupRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
-  const byPart = new Map<number, Map<string, number[]>>()
+  const rowsByFile = new Map<string, number[]>()
 
   for (const g of groups) {
-    if (g.part === null || g.audioFile === null) continue
-    if (!PART_SPEC[g.part as keyof typeof PART_SPEC]?.needsAudio) continue
-    const files = byPart.get(g.part) ?? new Map<string, number[]>()
-    files.set(g.audioFile, [...(files.get(g.audioFile) ?? []), g.excelRow])
-    byPart.set(g.part, files)
+    if (g.audioFile === null) continue
+    rowsByFile.set(g.audioFile, [...(rowsByFile.get(g.audioFile) ?? []), g.excelRow])
   }
 
-  for (const [part, files] of byPart) {
-    if (files.size <= 1) continue
-    const detail = [...files.entries()]
-      .map(([file, rows]) => `"${file}" (dòng ${rows.join(', ')})`)
-      .join(' và ')
+  for (const [file, rows] of rowsByFile) {
+    if (rows.length <= 1) continue
     issues.push({
       sheet: 'Groups',
-      row: files.values().next().value?.[0] ?? null,
+      row: rows[1],
       message:
-        `Part ${part} khai ${files.size} file audio khác nhau: ${detail}. ` +
-        'Mỗi part phải là MỘT file duy nhất (§6) — audio phát liền mạch theo part.',
+        `audio_file "${file}" dùng ở ${rows.length} group (dòng ${rows.join(', ')}). ` +
+        'Mỗi group Listening phải có file audio RIÊNG — copy cùng một file xuống nhiều ' +
+        'dòng làm học sinh nghe lại một câu nhiều lần, và tổng độ dài băng bị đếm trùng ' +
+        'nên deadline sai theo.',
     })
   }
   return issues

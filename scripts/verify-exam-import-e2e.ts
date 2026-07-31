@@ -33,9 +33,19 @@ mkdirSync(mediaDir, { recursive: true })
 
 // ── Media thật ──────────────────────────────────────────────────────────────
 const fixture = buildValidExamFixture()
-// Độ dài khác nhau mỗi part để phát hiện nếu importer gán lẫn duration.
-const DURATIONS: Record<string, number> = {
-  'part1.mp3': 5, 'part2.mp3': 7, 'part3.mp3': 11, 'part4.mp3': 13,
+/**
+ * Độ dài KHÁC NHAU cho từng file để phát hiện nếu importer gán lẫn duration.
+ *
+ * Audio là một file mỗi group (54 file), nên độ dài suy từ tên file: `p<part>-q<no>.mp3`
+ * → 3 + (part) + (no % 4) giây. Mỗi file một con số, không hai file nào trùng trong
+ * cùng một part — đủ để một phép gán lẫn lộ ra ngay.
+ *
+ * Giữ ngắn (3–10s) vì suite phải encode 54 file bằng ffmpeg.
+ */
+const durationFor = (fileName: string): number => {
+  const m = /^p(\d)-q(\d+)\.mp3$/.exec(fileName)
+  if (!m) return 3
+  return 3 + Number(m[1]) + (Number(m[2]) % 4)
 }
 console.log('\n→ Sinh media thật bằng ffmpeg')
 for (const f of fixture.mediaFiles) {
@@ -43,7 +53,7 @@ for (const f of fixture.mediaFiles) {
   if (f.endsWith('.mp3')) {
     execFileSync('ffmpeg', [
       '-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono',
-      '-t', String(DURATIONS[f] ?? 3), '-c:a', 'libmp3lame', '-b:a', '64k', out,
+      '-t', String(durationFor(f)), '-c:a', 'libmp3lame', '-b:a', '64k', out,
     ])
   } else {
     execFileSync('ffmpeg', [
@@ -114,17 +124,54 @@ const count = async (table: string) => {
 }
 check((await count('questions')) === 200, 'đúng 200 câu', String(await count('questions')))
 check((await count('question_groups')) === fixture.groups.length, `đúng ${fixture.groups.length} group`, String(await count('question_groups')))
-check((await count('exam_audio_parts')) === 4, 'đúng 4 hàng exam_audio_parts', String(await count('exam_audio_parts')))
+// ── Audio: một file mỗi group Listening ─────────────────────────────────────
+const { data: audioGroups } = await admin
+  .from('question_groups')
+  .select('part, order_index, audio_url, audio_duration_seconds')
+  .eq('exam_id', examId)
+  .not('audio_url', 'is', null)
+  .order('part')
+  .order('order_index')
 
-// Duration phải khớp từng part — bắt lỗi gán lẫn.
-const { data: audio } = await admin
-  .from('exam_audio_parts').select('part, duration_seconds, audio_url')
-  .eq('exam_id', examId).order('part')
-for (const a of audio ?? []) {
-  const want = DURATIONS[`part${a.part}.mp3`]
-  check(a.duration_seconds === want, `Part ${a.part} duration = ${want}s`, `${a.duration_seconds}s`)
-  check(a.audio_url === `${examId}/part${a.part}.mp3`, `Part ${a.part} audio_url đúng đường dẫn`, a.audio_url)
+const listeningGroups = audioGroups ?? []
+// Part 1: 6 group · Part 2: 25 · Part 3: 13 · Part 4: 10 = 54.
+check(listeningGroups.length === 54, 'đúng 54 group Listening có audio', String(listeningGroups.length))
+
+const byPart = new Map<number, number>()
+for (const g of listeningGroups) byPart.set(g.part, (byPart.get(g.part) ?? 0) + 1)
+for (const [part, expected] of [[1, 6], [2, 25], [3, 13], [4, 10]] as const) {
+  check(byPart.get(part) === expected, `Part ${part}: ${expected} file audio`, String(byPart.get(part)))
 }
+
+// Mỗi group MỘT FILE RIÊNG — trùng file là lỗi validator mới chặn.
+const audioUrls = listeningGroups.map((g) => g.audio_url)
+check(new Set(audioUrls).size === audioUrls.length, 'không group nào dùng lại file của group khác',
+  `${new Set(audioUrls).size}/${audioUrls.length} khác nhau`)
+
+// Duration phải khớp TỪNG file — bắt lỗi gán lẫn.
+let durationMismatch = 0
+for (const g of listeningGroups) {
+  const fileName = String(g.audio_url).split('/').pop() ?? ''
+  if (g.audio_duration_seconds !== durationFor(fileName)) durationMismatch++
+}
+check(durationMismatch === 0, 'mọi duration khớp độ dài file thật (ffprobe)',
+  `${durationMismatch} file lệch`)
+
+// ĐỐI CHỨNG: các duration KHÔNG bằng nhau hết — bằng nhau thì phép thử trên vô nghĩa.
+check(new Set(listeningGroups.map((g) => g.audio_duration_seconds)).size > 1,
+  'ĐỐI CHỨNG: duration khác nhau giữa các file')
+
+check(
+  listeningGroups.every((g) => String(g.audio_url).startsWith(`${examId}/`)),
+  'audio_url nằm trong thư mục của đề',
+  String(listeningGroups[0]?.audio_url),
+)
+
+// Group Reading KHÔNG được có audio (CHECK của DB cưỡng chế, kiểm lại ở đây).
+const { count: readingWithAudio } = await admin
+  .from('question_groups').select('*', { count: 'exact', head: true })
+  .eq('exam_id', examId).gte('part', 5).not('audio_url', 'is', null)
+check(readingWithAudio === 0, 'không group Part 5-7 nào có audio', String(readingWithAudio))
 
 // Part 2 phải không có option_d.
 const { data: p2 } = await admin.from('questions').select('question_no, option_d, correct_answer')

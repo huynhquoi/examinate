@@ -72,10 +72,17 @@ try {
       title: '[LISTENING-TEST] Part 2 + Part 5',
       duration_listening: 2700,
       duration_reading: 4500,
-      audio_parts: [{ part: 2, audio_url: objectPath, duration_seconds: AUDIO_SECONDS }],
+      // Audio nằm TRÊN group Listening (migration `20260731160000`) — một file mỗi group.
       groups: [
-        { group_key: 'G1', part: 2, order_index: 0, image_url: null, passages: [], transcript: 'TRANSCRIPT BÍ MẬT' },
-        { group_key: 'G2', part: 5, order_index: 0, image_url: null, passages: [], transcript: null },
+        {
+          group_key: 'G1', part: 2, order_index: 0, image_url: null, passages: [],
+          transcript: 'TRANSCRIPT BÍ MẬT',
+          audio_url: objectPath, audio_duration_seconds: AUDIO_SECONDS,
+        },
+        {
+          group_key: 'G2', part: 5, order_index: 0, image_url: null, passages: [],
+          transcript: null, audio_url: null, audio_duration_seconds: null,
+        },
       ],
       questions: [
         {
@@ -128,8 +135,11 @@ cleanups.push(() => admin.from('exams').delete().eq('id', examId))
     check(stamp?.listening_started_at === null, 'listening_started_at VẪN NULL — đồng hồ chưa chạy', String(stamp?.listening_started_at))
 
     // Audio về sớm để preload được; nó không phải nội dung đề.
-    const parts = before.json?.audioParts as unknown[] | undefined
-    check(parts?.length === 1, 'CÓ audioParts để preload', String(parts?.length))
+    // `audioSegments` do server dựng từ groups CHƯA LỌC, nên nó CÓ ngay ở
+    // `not_started` — màn hình Bắt đầu cần nó để preload đoạn đầu (§6).
+    const segments = before.json?.audioSegments as unknown[] | undefined
+    check(segments?.length === 1, 'CÓ audioSegments để preload dù chưa bắt đầu',
+      String(segments?.length))
 
     // Chưa bấm thì đồng hồ chưa chạy → đọc trước là đọc VÔ THỜI HẠN.
     const qs = before.json?.questions as unknown[] | undefined
@@ -194,7 +204,7 @@ cleanups.push(() => admin.from('exams').delete().eq('id', examId))
   // ── Signed URL phải tải được thật ───────────────────────────────────────────
   console.log('\n══ signed path ══')
   {
-    const path = (started.json?.audioParts as { path?: string }[] | undefined)?.[0]?.path
+    const path = (started.json?.audioSegments as { path?: string }[] | undefined)?.[0]?.path
     check(typeof path === 'string' && path.startsWith('/'), 'là đường dẫn TƯƠNG ĐỐI', path?.slice(0, 40))
     check(!(path ?? '').includes('kong'), 'KHÔNG chứa hostname nội bộ "kong"')
     if (path) {
@@ -202,7 +212,8 @@ cleanups.push(() => admin.from('exams').delete().eq('id', examId))
       check(res.status === 200, 'tải được audio, KHÔNG cần apikey', String(res.status))
       check((await res.arrayBuffer()).byteLength > 1000, 'nhận đủ bytes audio')
     }
-    const dur = (started.json?.audioParts as { durationSeconds?: number }[] | undefined)?.[0]?.durationSeconds
+    const dur = (started.json?.audioSegments as { durationSeconds?: number }[] | undefined)?.[0]
+      ?.durationSeconds
     check(dur === AUDIO_SECONDS, `durationSeconds = ${AUDIO_SECONDS} (cần để tính đang ở part nào)`, String(dur))
   }
 

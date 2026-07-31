@@ -38,7 +38,8 @@ type FnResponse = {
   phase?: string
   message?: string
   questions?: unknown[]
-  audioParts?: unknown[]
+  groups?: unknown[]
+  audioSegments?: unknown[]
   timing?: {
     listeningDeadline: string | null
     secondsRemaining: number
@@ -146,7 +147,12 @@ await resetAttempt()
 {
   const { json } = await callFn(SEED_TOKEN)
   check(json?.phase === 'reading', 'vào thẳng Reading, không phải Listening', json?.phase)
-  check(json?.audioParts?.length === 0, 'audioParts rỗng', String(json?.audioParts?.length))
+  // Đề Reading-only → dòng Listening rỗng. `audioSegments` do server dựng từ những
+  // group CÓ audio; đề này không có group nào như vậy.
+  check(json?.audioSegments?.length === 0, 'audioSegments rỗng (đề Reading-only)',
+    String(json?.audioSegments?.length))
+  // ĐỐI CHỨNG: field CÓ trong payload, không phải `undefined` vì server bỏ sót.
+  check(Array.isArray(json?.audioSegments), 'ĐỐI CHỨNG: audioSegments là mảng, không undefined')
   check(json?.timing?.listeningDeadline === null, 'không có listeningDeadline')
   check(json?.timing?.secondsRemaining === 4500, 'còn 4500s', String(json?.timing?.secondsRemaining))
 }

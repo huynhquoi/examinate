@@ -78,7 +78,6 @@ export async function buildExam(
       title,
       duration_listening: 2700,
       duration_reading: 4500,
-      audio_parts: [],
       groups: [
         { group_key: 'G1', part: 5, order_index: 0, image_url: null, passages: [], transcript: null },
         { group_key: 'G2', part: 2, order_index: 0, image_url: null, passages: [], transcript: null },

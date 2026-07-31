@@ -15,6 +15,7 @@
 import { readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { ALLOWED_MEDIA_EXTS } from './media-extensions.ts'
 
 export const BUCKET = 'exam-media'
 
@@ -28,15 +29,15 @@ const MIME_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
 }
 
-/**
- * Allow-list đuôi file, để VALIDATOR dùng chung.
- *
- * Trước đây danh sách này chỉ được kiểm lúc upload, nên một file `.wav` tồn tại
- * trên đĩa đi qua hết validator, in "✓ không lỗi nào", rồi chết giữa lúc upload —
- * trái đúng nguyên tắc của pipeline ("validate TRƯỚC upload"). Một nguồn sự thật,
- * hai nơi dùng.
- */
-export const ALLOWED_MEDIA_EXTS = Object.keys(MIME_BY_EXT)
+// Allow-list sống ở `media-extensions.ts` (file lá) để Edge Function import được —
+// xem ghi chú trong file đó. Re-export để caller cũ không phải đổi.
+export { ALLOWED_MEDIA_EXTS } from './media-extensions.ts'
+
+// Danh sách MIME phải phủ ĐÚNG allow-list. Lệch nhau thì một đuôi được validator cho
+// qua rồi chết ở `upload` vì không có content type — đúng lỗi H4 đã sửa.
+for (const ext of ALLOWED_MEDIA_EXTS) {
+  if (!MIME_BY_EXT[ext]) throw new Error(`MIME_BY_EXT thiếu ${ext} (có trong ALLOWED_MEDIA_EXTS)`)
+}
 
 export class MediaUploadError extends Error {
   /** File đã lên bucket TRƯỚC khi lỗi — caller phải dọn. */

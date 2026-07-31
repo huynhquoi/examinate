@@ -19,21 +19,22 @@ import {
 } from './validate-exam-structure.ts'
 import {
   checkAnswers,
-  checkAudioConsistentPerPart,
+  checkAudioUniquePerGroup,
   checkMedia,
   checkOptions,
   checkPassages,
+  type MediaProbe,
 } from './validate-question-rows.ts'
 
 export type ValidateOptions = {
-  /** Thư mục chứa audio/ảnh được tham chiếu. */
-  mediaDir: string
+  /**
+   * Cách kiểm file media có tồn tại. `null` = không kiểm được (Edge Function không
+   * có đĩa) — xem `MediaProbe`.
+   */
+  media: MediaProbe
 }
 
-export function validateExam(
-  wb: ParsedWorkbook,
-  { mediaDir }: ValidateOptions,
-): ValidationIssue[] {
+export function validateExam(wb: ParsedWorkbook, { media }: ValidateOptions): ValidationIssue[] {
   const { groups, questions } = wb
 
   const issues = [
@@ -45,8 +46,8 @@ export function validateExam(
     ...checkOrderIndex(groups),
     ...checkAnswers(questions),
     ...checkOptions(questions),
-    ...checkMedia(groups, mediaDir),
-    ...checkAudioConsistentPerPart(groups),
+    ...checkMedia(groups, media),
+    ...checkAudioUniquePerGroup(groups),
     ...checkPassages(groups),
   ]
 

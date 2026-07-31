@@ -77,12 +77,15 @@ export async function putAnswerAt(
 }
 
 /**
- * Gắn một part audio cho đề → biến nó thành đề CÓ Listening.
+ * Gắn audio cho đề → biến nó thành đề CÓ Listening.
  *
- * `grade_attempt` chỉ kiểm sự TỒN TẠI của hàng trong `exam_audio_parts` để quyết
- * định có tính điểm Listening hay không; nó không đụng tới Storage. Nên test không
- * cần file mp3 thật — dựng file thật chỉ làm suite chậm mà không kiểm thêm điều gì
- * (nhánh signed URL đã có `verify:listening-payload` lo).
+ * Audio là MỘT FILE MỖI GROUP (§6, migration `20260731160000`), nên hàm này tạo một
+ * group Listening rồi gắn audio lên chính nó.
+ *
+ * `grade_attempt` chỉ kiểm SỰ TỒN TẠI của group có `audio_url` để quyết định có tính
+ * điểm Listening hay không; nó không đụng tới Storage. Nên test không cần file mp3
+ * thật — dựng file thật chỉ làm suite chậm mà không kiểm thêm gì (nhánh signed URL đã
+ * có `verify:listening-payload` lo).
  */
 export async function addAudioPart(
   admin: SupabaseClient,
@@ -90,11 +93,13 @@ export async function addAudioPart(
   part = 1,
   durationSeconds = 600,
 ): Promise<void> {
-  const { error } = await admin.from('exam_audio_parts').insert({
+  // `order_index` cao để không đụng group nào fixture khác đã tạo cho part này.
+  const { error } = await admin.from('question_groups').insert({
     exam_id: examId,
     part,
-    audio_url: `${examId}/part${part}.mp3`,
-    duration_seconds: durationSeconds,
+    order_index: 900 + part,
+    audio_url: `${examId}/p${part}-audio.mp3`,
+    audio_duration_seconds: durationSeconds,
   })
   if (error) throw new Error(`addAudioPart thất bại: ${error.message}`)
 }

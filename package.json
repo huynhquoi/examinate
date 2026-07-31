@@ -22,7 +22,7 @@
     "verify:lockdown:remote": "tsx scripts/verify-client-key-lockdown.ts .env.remote",
     "verify:rls": "tsx scripts/verify-rls.ts",
     "verify:student-bundle": "npm run build && tsx scripts/verify-student-bundle.ts",
-    "verify:all": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:score-conversion && npm run verify:student-parse && npm run verify:results-csv && npm run verify:student-bundle && npm run test:schema && npm run test:rls-teacher && npm run test:token-generation && npm run test:question-stats && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import && npm run verify:import-cleanup && npm run verify:delete-exam && npm run verify:no-answer-leak && npm run verify:listening-payload && npm run verify:report-stall && npm run verify:sync-answers && npm run verify:sync-answers-guards && npm run verify:deadline-parity && npm run verify:grade-attempt && npm run verify:grade-cron && npm run verify:submit-attempt && npm run verify:get-result",
+    "verify:all": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:listening-timeline && npm run verify:exam-validator && npm run verify:score-conversion && npm run verify:student-parse && npm run verify:results-csv && npm run verify:student-bundle && npm run test:schema && npm run test:rls-teacher && npm run test:token-generation && npm run test:question-stats && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import && npm run verify:import-cleanup && npm run verify:delete-exam && npm run verify:no-answer-leak && npm run verify:listening-payload && npm run verify:report-stall && npm run verify:sync-answers && npm run verify:sync-answers-guards && npm run verify:deadline-parity && npm run verify:grade-attempt && npm run verify:grade-cron && npm run verify:submit-attempt && npm run verify:get-result",
     "test:schema:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/schema-invariants.sql",
     "test:rls-teacher": "bash scripts/run-sql-tests.sh local supabase/tests/rls-teacher-policies.sql",
     "test:rls-teacher:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/rls-teacher-policies.sql",
@@ -44,7 +44,6 @@
     "verify:grade-cron": "tsx scripts/verify-grade-cron.ts",
     "verify:deadline-parity": "tsx scripts/verify-deadline-parity.ts",
     "verify:submit-attempt": "tsx scripts/verify-submit-attempt.ts",
-    "verify:audio-part-map": "tsx scripts/verify-audio-part-map.ts",
     "verify:report-stall": "tsx scripts/verify-report-stall.ts",
     "verify:student-parse": "tsx scripts/verify-student-parse.ts",
     "test:token-generation": "bash scripts/run-sql-tests.sh local supabase/tests/attempt-token-generation.sql",
@@ -54,11 +53,12 @@
     "verify:delete-exam": "tsx scripts/verify-delete-exam.ts",
     "verify:client-guards": "tsx scripts/verify-client-regression-guards.ts",
     "verify:score-conversion": "tsx scripts/verify-score-conversion.ts",
-    "verify:offline": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:score-conversion && npm run verify:student-parse && npm run verify:results-csv && npm run verify:student-bundle",
+    "verify:offline": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:listening-timeline && npm run verify:exam-validator && npm run verify:score-conversion && npm run verify:student-parse && npm run verify:results-csv && npm run verify:student-bundle",
     "verify:get-result": "tsx scripts/verify-get-result.ts",
     "test:question-stats": "bash scripts/run-sql-tests.sh local supabase/tests/exam-question-stats.sql",
     "test:question-stats:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/exam-question-stats.sql",
-    "verify:results-csv": "tsx scripts/verify-results-csv.ts"
+    "verify:results-csv": "tsx scripts/verify-results-csv.ts",
+    "verify:listening-timeline": "tsx scripts/verify-listening-timeline.ts"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",

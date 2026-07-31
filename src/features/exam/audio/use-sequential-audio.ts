@@ -1,11 +1,14 @@
 /**
- * Phát 4 file audio như MỘT dòng liền 45 phút. CLAUDE.md §6.
+ * Phát các đoạn audio như MỘT dòng liền. CLAUDE.md §6.
+ *
+ * Một file mỗi group Listening (54 đoạn với đề đầy đủ) — xem `listening-timeline.ts`.
  *
  * ─── HAI ELEMENT, KHÔNG PHẢI MỘT ────────────────────────────────────────────
  *
  * Đổi `src` trên một element rồi `play()` thì browser phải mở kết nối, buffer lại
- * từ đầu — khe hở nghe rõ giữa các part. Hai element luân phiên: đang phát A thì B
- * đã preload xong part kế tiếp, `ended` chỉ là một lệnh `play()` trên thứ đã sẵn sàng.
+ * từ đầu — khe hở nghe rõ giữa các đoạn. Với 54 đoạn thì khe hở đó xuất hiện 54 lần.
+ * Hai element luân phiên: đang phát A thì B đã preload xong đoạn kế tiếp, `ended` chỉ
+ * là một lệnh `play()` trên thứ đã sẵn sàng.
  *
  * ─── NEO WALL-CLOCK, KHÔNG NEO PLAYBACK ─────────────────────────────────────
  *
@@ -19,7 +22,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mediaUrl } from '../exam-api'
-import { inPlayOrder, positionAt, totalDuration, type AudioPart } from './audio-part-map'
+import { inPlayOrder, positionAt, totalDuration, type AudioSegment } from './listening-timeline'
 
 /** Lệch quá ngưỡng này so với vị trí mong đợi → coi là tua, kéo về. */
 const SEEK_TOLERANCE_SECONDS = 1.5
@@ -27,7 +30,14 @@ const SEEK_TOLERANCE_SECONDS = 1.5
 export type SequentialAudioApi = {
   /** Part TOEIC đang phát. `null` = chưa bắt đầu hoặc đã hết audio. */
   currentPart: number | null
-  /** Đã phát hết 4 file → caller chuyển sang Reading. */
+  /**
+   * `question_groups.id` của đoạn đang phát. `null` = chưa bắt đầu / đã hết.
+   *
+   * Đây là thứ UI dùng để hiện ĐÚNG nhóm câu đang được đọc — lý do chính của việc đổi
+   * sang một-file-mỗi-group.
+   */
+  currentGroupId: string | null
+  /** Đã phát hết mọi đoạn → caller chuyển sang Reading. */
   finished: boolean
   /** Gắn vào 2 `<audio>` trong JSX. */
   refs: [React.RefObject<HTMLAudioElement>, React.RefObject<HTMLAudioElement>]
@@ -36,23 +46,23 @@ export type SequentialAudioApi = {
 }
 
 /**
- * @param parts   4 file kèm duration, thứ tự phát tự sắp lại
+ * @param segments các đoạn kèm duration; thứ tự phát tự sắp lại theo (part, order)
  * @param offsetAt hàm trả offset ĐÚNG hiện tại theo giờ server (giây trong dòng 45').
  *                 Là hàm chứ không phải số: nó thay đổi mỗi giây, và hook cần đọc
  *                 giá trị mới nhất từ trong listener mà không phải gắn lại listener.
  */
 export function useSequentialAudio(
-  parts: AudioPart[],
+  segments: AudioSegment[],
   offsetAt: () => number,
 ): SequentialAudioApi {
-  const ordered = inPlayOrder(parts)
+  const ordered = inPlayOrder(segments)
   const total = totalDuration(ordered)
 
   const a = useRef<HTMLAudioElement>(null)
   const b = useRef<HTMLAudioElement>(null)
   /** Element đang phát: 0 = a, 1 = b. */
   const activeRef = useRef<0 | 1>(0)
-  const [currentPart, setCurrentPart] = useState<number | null>(null)
+  const [current, setCurrent] = useState<{ part: number; groupId: string } | null>(null)
   const [finished, setFinished] = useState(false)
 
   const offsetRef = useRef(offsetAt)
@@ -63,21 +73,21 @@ export function useSequentialAudio(
     [],
   )
 
-  /** Nạp `index` vào element `slot` và seek tới `offsetInPart`. */
+  /** Nạp `index` vào element `slot` và seek tới `offsetInSegment`. */
   const load = useCallback(
-    (slot: 0 | 1, index: number, offsetInPart: number) => {
+    (slot: 0 | 1, index: number, offsetInSegment: number) => {
       const el = elements()[slot]
-      const part = ordered[index]
-      if (!el || !part) return
-      const src = mediaUrl(part.path)
+      const segment = ordered[index]
+      if (!el || !segment) return
+      const src = mediaUrl(segment.path)
       // Chỉ set `src` khi khác — set lại cùng URL là buffer lại từ đầu.
       if (el.src !== src) el.src = src
-      el.currentTime = offsetInPart
+      el.currentTime = offsetInSegment
     },
     [elements, ordered],
   )
 
-  /** Nạp trước part kế tiếp vào element rảnh, để `ended` không phải chờ mạng. */
+  /** Nạp trước đoạn kế tiếp vào element rảnh, để `ended` không phải chờ mạng. */
   const preloadNext = useCallback(
     (index: number) => {
       const next = index + 1
@@ -95,8 +105,8 @@ export function useSequentialAudio(
       return
     }
     activeRef.current = 0
-    load(0, pos.index, pos.offsetInPart)
-    setCurrentPart(ordered[pos.index].part)
+    load(0, pos.index, pos.offsetInSegment)
+    setCurrent({ part: ordered[pos.index].part, groupId: ordered[pos.index].groupId })
     preloadNext(pos.index)
     // `await` để lỗi autoplay nổi lên caller thay vì thành unhandled rejection.
     await elements()[0]?.play()
@@ -108,18 +118,18 @@ export function useSequentialAudio(
     if (!ea || !eb) return
 
     const onEnded = () => {
-      // Tính từ offset SERVER, không phải "part hiện tại + 1": nếu tab bị treo lâu
-      // thì có thể đã trôi qua vài part, và cộng dồn sẽ phát sai part.
+      // Tính từ offset SERVER, không phải "đoạn hiện tại + 1": nếu tab bị treo lâu thì
+      // có thể đã trôi qua vài đoạn, và cộng dồn sẽ phát sai đoạn.
       const pos = positionAt(ordered, offsetRef.current())
       if (pos === null) {
         setFinished(true)
-        setCurrentPart(null)
+        setCurrent(null)
         return
       }
       const nextSlot: 0 | 1 = activeRef.current === 0 ? 1 : 0
       activeRef.current = nextSlot
-      load(nextSlot, pos.index, pos.offsetInPart)
-      setCurrentPart(ordered[pos.index].part)
+      load(nextSlot, pos.index, pos.offsetInSegment)
+      setCurrent({ part: ordered[pos.index].part, groupId: ordered[pos.index].groupId })
       preloadNext(pos.index)
       void elements()[nextSlot]?.play()
     }
@@ -141,27 +151,34 @@ export function useSequentialAudio(
   // (buffer, độ chính xác của decoder). Ngưỡng 0 sẽ giật liên tục ngay cả khi
   // không ai tua.
   useEffect(() => {
-    if (currentPart === null || finished) return
+    if (current === null || finished) return
 
     const id = window.setInterval(() => {
       const pos = positionAt(ordered, offsetRef.current())
       if (pos === null) return
       const el = elements()[activeRef.current]
       if (!el || el.paused) return
-      // Chỉ sửa khi vẫn đang ở đúng file — sai file là việc của `onEnded`.
-      if (ordered[pos.index].part !== currentPart) return
-      if (Math.abs(el.currentTime - pos.offsetInPart) > SEEK_TOLERANCE_SECONDS) {
-        el.currentTime = pos.offsetInPart
+      // Chỉ sửa khi vẫn đang ở đúng ĐOẠN — sai đoạn là việc của `onEnded`. So theo
+      // `groupId`, không theo `part`: 25 đoạn Part 2 đều cùng part.
+      if (ordered[pos.index].groupId !== current.groupId) return
+      if (Math.abs(el.currentTime - pos.offsetInSegment) > SEEK_TOLERANCE_SECONDS) {
+        el.currentTime = pos.offsetInSegment
       }
     }, 1000)
 
     return () => window.clearInterval(id)
-  }, [currentPart, elements, finished, ordered])
+  }, [current, elements, finished, ordered])
 
   // Offset vượt tổng độ dài (ví dụ mở lại sau khi audio đã hết) → không có gì để phát.
   useEffect(() => {
     if (total > 0 && offsetRef.current() >= total) setFinished(true)
   }, [total])
 
-  return { currentPart, finished, refs: [a, b], start }
+  return {
+    currentPart: current?.part ?? null,
+    currentGroupId: current?.groupId ?? null,
+    finished,
+    refs: [a, b],
+    start,
+  }
 }

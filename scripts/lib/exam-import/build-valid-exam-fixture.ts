@@ -38,7 +38,9 @@ export function buildValidExamFixture(): Fixture {
 
     for (const size of sizes) {
       const key = nextKey()
-      const audioFile = spec.needsAudio ? `part${part}.mp3` : null
+      // MỘT FILE MỖI GROUP (§6, migration 20260731160000). Tên mang cả part và số câu
+      // đầu để người đọc log biết ngay file nào của đoạn nào.
+      const audioFile = spec.needsAudio ? `p${part}-q${questionNo}.mp3` : null
       const imageFile = spec.needsImage ? `q${questionNo}.png` : null
       if (audioFile) mediaFiles.add(audioFile)
       if (imageFile) mediaFiles.add(imageFile)

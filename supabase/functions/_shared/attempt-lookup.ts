@@ -60,23 +60,30 @@ export async function lookupAttempt(
   // với token sai.
   if (!exam || !exam.is_published) return { ok: false, reason: 'invalid' }
 
-  // Đọc cả `duration_seconds` chứ không chỉ đếm: tổng độ dài băng quyết định
-  // deadline Listening (§6 — phần Nghe hết khi băng hết, xem
-  // `effectiveListeningSeconds`), nên một phép `count` là không đủ.
+  // Tổng độ dài băng quyết định deadline Listening (§6 — phần Nghe hết khi băng hết,
+  // xem `effectiveListeningSeconds`), nên phải đọc `audio_duration_seconds`, không chỉ
+  // đếm số group.
+  //
+  // Audio là MỘT FILE MỖI GROUP từ migration `20260731160000` — trước đây đọc từ bảng
+  // audio-theo-part.
   const { data: audio, error: audioError } = await supabase
-    .from('exam_audio_parts')
-    .select('duration_seconds')
+    .from('question_groups')
+    .select('audio_duration_seconds')
     .eq('exam_id', attempt.exam_id)
+    .not('audio_url', 'is', null)
 
   // FAIL-CLOSED. Query này quyết định học sinh vào Listening hay vào thẳng Reading,
   // và quyết định đó bị đóng dấu VĨNH VIỄN. Nuốt lỗi ở đây = một blip mạng xoá sạch
   // 45 phút Listening của một học sinh, không có đường hồi phục.
   if (audioError) return { ok: false, reason: 'server_error' }
 
-  const parts = audio ?? []
+  const segments = audio ?? []
   const examRecord = {
     ...(exam as Omit<ExamRecord, 'listening_audio_seconds'>),
-    listening_audio_seconds: parts.reduce((sum, p) => sum + (p.duration_seconds ?? 0), 0),
+    listening_audio_seconds: segments.reduce(
+      (sum, g) => sum + (g.audio_duration_seconds ?? 0),
+      0,
+    ),
   } as ExamRecord
 
   return {
@@ -84,7 +91,7 @@ export async function lookupAttempt(
     attempt: attempt as AttemptRecord,
     exam: examRecord,
     state: computeAttemptState(attempt as AttemptTiming, examRecord, now),
-    hasListening: parts.length > 0,
+    hasListening: segments.length > 0,
   }
 }
 

@@ -37,9 +37,19 @@ export type ClientGroup = {
   passages: string[]
 }
 
-export type SignedAudioPart = {
+/**
+ * Một đoạn audio trong dòng Listening. MỘT FILE MỖI GROUP (§6).
+ *
+ * Server gửi mảng này Ở MỌI PHASE, kể cả `not_started`: màn hình Bắt đầu phải preload
+ * được đoạn đầu trước khi đồng hồ chạy. Nó chỉ chứa đường dẫn + độ dài + `groupId` —
+ * không câu hỏi, không đáp án — nên gửi sớm không lộ gì.
+ */
+export type AudioSegment = {
+  /** `question_groups.id` — để biết hiện nhóm câu nào. */
+  groupId: string
   part: number
-  /** Tương đối, như `image_path`. Dùng ở phase 07. */
+  orderIndex: number
+  /** Tương đối kèm token, như `image_path`. */
   path: string
   durationSeconds: number
 }
@@ -77,7 +87,7 @@ export type ExamSession = {
   exam: { id: string; title: string; duration_listening: number; duration_reading: number }
   groups: ClientGroup[]
   questions: ClientQuestion[]
-  audioParts: SignedAudioPart[]
+  audioSegments: AudioSegment[]
   timing: ExamTiming
   savedAnswers: AnswerMap
 }

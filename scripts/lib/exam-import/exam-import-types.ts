@@ -60,15 +60,6 @@ export type ExamImportPayload = {
   title: string
   duration_listening: number
   duration_reading: number
-  /**
-   * Audio Listening: ĐÚNG 4 hàng (Part 1-4), suy ra từ cột audio_file của Groups.
-   * Không nằm trên group vì audio cắt theo part, không theo group (§6).
-   */
-  audio_parts: {
-    part: number
-    audio_url: string
-    duration_seconds: number
-  }[]
   groups: {
     group_key: string
     part: number
@@ -76,6 +67,14 @@ export type ExamImportPayload = {
     image_url: string | null
     passages: string[]
     transcript: string | null
+    /**
+     * Audio của group. MỘT FILE MỖI GROUP Listening (§6, migration 20260731160000):
+     * Part 1/2 mỗi group 1 câu nên là một-file-một-câu; Part 3/4 mỗi group 3 câu nên
+     * là một-file-một-đoạn-hội-thoại. `null` với Part 5–7.
+     */
+    audio_url: string | null
+    /** Bắt buộc khi có `audio_url` — thiếu nó thì không resume được. */
+    audio_duration_seconds: number | null
   }[]
   questions: {
     group_key: string

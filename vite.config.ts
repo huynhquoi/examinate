@@ -1,7 +1,60 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import ExcelJS from 'exceljs'
 import path from 'node:path'
+import { buildTemplateWorkbook } from './scripts/lib/exam-import/build-template-workbook.ts'
+
+const TEMPLATE_FILE = 'exam-template.xlsx'
+
+/**
+ * File Excel mẫu, SINH LÚC BUILD, phát ra như file tĩnh ở `/exam-template.xlsx`.
+ *
+ * ─── VÌ SAO KHÔNG ĐẶT SẴN TRONG `public/` ───────────────────────────────────
+ *
+ * `.gitignore` chặn `*.xlsx` (CLAUDE.md §9, NEVER #6 — để không có đường nào nội dung
+ * đề lọt vào git history). File trong `public/` mà không được commit thì Vercel deploy
+ * lên là 404. Bỏ ngoại lệ cho đúng một đường dẫn thì rule "không .xlsx trong git" mất
+ * cái làm nó hữu dụng: nó không còn ngoại lệ nào để phải nhớ.
+ *
+ * Thêm nữa, một binary commit vào repo sẽ ÂM THẦM lệch khỏi `GROUPS_HEADER` /
+ * `QUESTIONS_HEADER` — và không ai review được diff của file .xlsx. Sinh từ chính hằng
+ * số mà `parse-workbook.ts` dùng để KIỂM header thì nó không thể lệch.
+ *
+ * ─── VÌ SAO KHÔNG QUA EDGE FUNCTION ────────────────────────────────────────
+ *
+ * File tĩnh thì tải về không cần auth, không tốn một lần gọi function, và không có gì
+ * để lỗi. Nội dung là header + 4 dòng mẫu bịa — không có nội dung đề thật, nên việc nó
+ * public không đụng tới điều gì (§12: thứ phải đóng là bucket media và repo).
+ *
+ * `configureServer` để `npm run dev` phát cùng file đó — bằng không nút tải chỉ chạy ở
+ * production, tức là lỗi chỉ lộ sau khi deploy.
+ */
+function examTemplatePlugin(): Plugin {
+  const render = async (): Promise<Buffer> => {
+    const wb = buildTemplateWorkbook(ExcelJS.Workbook)
+    return (await wb.xlsx.writeBuffer()) as Buffer
+  }
+
+  return {
+    name: 'examinate-exam-template',
+    async generateBundle() {
+      this.emitFile({ type: 'asset', fileName: TEMPLATE_FILE, source: await render() })
+    },
+    configureServer(server) {
+      server.middlewares.use(`/${TEMPLATE_FILE}`, (_req, res) => {
+        void render().then((buf) => {
+          res.setHeader(
+            'Content-Type',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          )
+          res.setHeader('Content-Disposition', `attachment; filename="${TEMPLATE_FILE}"`)
+          res.end(buf)
+        })
+      })
+    },
+  }
+}
 
 /**
  * Content-Security-Policy, chèn vào `index.html` CHỈ KHI BUILD.
@@ -66,7 +119,7 @@ function cspPlugin(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), cspPlugin(mode)],
+  plugins: [react(), tailwindcss(), cspPlugin(mode), examTemplatePlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

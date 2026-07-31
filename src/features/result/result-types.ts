@@ -33,6 +33,14 @@ export type ReviewGroup = {
   image_path: string | null
   passages: string[]
   transcript: string | null
+  /**
+   * Audio của group, đã sign. `null` với Part 5–7.
+   *
+   * Nghe lại đoạn mình làm sai là phần có giá trị nhất của việc xem lại phần Nghe —
+   * transcript nói cho biết họ nói GÌ, audio nói cho biết vì sao mình nghe không ra.
+   */
+  audio_path: string | null
+  audio_duration_seconds: number | null
 }
 
 export type ReviewQuestion = {

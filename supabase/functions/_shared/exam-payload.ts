@@ -30,7 +30,8 @@ const SAFE_QUESTION_COLUMNS =
  * Cột của group được phép gửi. KHÔNG có `transcript` — nó chỉ lộ khi GV mở
  * review (CLAUDE.md §8), qua `fetchExamForReview` bên dưới.
  */
-const SAFE_GROUP_COLUMNS = 'id, part, order_index, image_url, passages'
+const SAFE_GROUP_COLUMNS =
+  'id, part, order_index, image_url, passages, audio_url, audio_duration_seconds'
 
 /**
  * ════════════════════════════════════════════════════════════════════════════
@@ -52,7 +53,8 @@ const REVIEW_QUESTION_COLUMNS =
   'id, group_id, part, question_no, question_text, ' +
   'option_a, option_b, option_c, option_d, correct_answer, explanation'
 
-const REVIEW_GROUP_COLUMNS = 'id, part, order_index, image_url, passages, transcript'
+const REVIEW_GROUP_COLUMNS =
+  'id, part, order_index, image_url, passages, transcript, audio_url, audio_duration_seconds'
 
 export type ClientQuestion = {
   id: string
@@ -72,6 +74,12 @@ export type ClientGroup = {
   order_index: number
   image_url: string | null
   passages: string[]
+  /**
+   * Audio của group này. Một file mỗi group Listening (§6, migration 20260731160000).
+   * `null` với Part 5–7.
+   */
+  audio_url: string | null
+  audio_duration_seconds: number | null
 }
 
 export type ClientExam = {
@@ -81,17 +89,10 @@ export type ClientExam = {
   duration_reading: number
 }
 
-export type AudioPart = {
-  part: number
-  audio_url: string
-  duration_seconds: number
-}
-
 export type ExamForClient = {
   exam: ClientExam
   groups: ClientGroup[]
   questions: ClientQuestion[]
-  audioParts: AudioPart[]
 }
 
 /**
@@ -103,7 +104,7 @@ export async function fetchExamForClient(
   supabase: SupabaseClient,
   examId: string,
 ): Promise<ExamForClient> {
-  const [examRes, groupsRes, questionsRes, audioRes] = await Promise.all([
+  const [examRes, groupsRes, questionsRes] = await Promise.all([
     supabase
       .from('exams')
       .select('id, title, duration_listening, duration_reading')
@@ -120,18 +121,12 @@ export async function fetchExamForClient(
       .select(SAFE_QUESTION_COLUMNS)
       .eq('exam_id', examId)
       .order('question_no'),
-    supabase
-      .from('exam_audio_parts')
-      .select('part, audio_url, duration_seconds')
-      .eq('exam_id', examId)
-      .order('part'),
   ])
 
   for (const [what, res] of [
     ['exam', examRes],
     ['question_groups', groupsRes],
     ['questions', questionsRes],
-    ['exam_audio_parts', audioRes],
   ] as const) {
     if (res.error) throw new Error(`Đọc ${what} thất bại: ${res.error.message}`)
   }
@@ -140,7 +135,6 @@ export async function fetchExamForClient(
     exam: examRes.data as ClientExam,
     groups: (groupsRes.data ?? []) as ClientGroup[],
     questions: (questionsRes.data ?? []) as ClientQuestion[],
-    audioParts: (audioRes.data ?? []) as AudioPart[],
   }
 }
 

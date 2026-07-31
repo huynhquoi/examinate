@@ -8,7 +8,10 @@
  * Ô rỗng luôn thành `null`, không thành `''`. Phân biệt "không có" với "chuỗi
  * rỗng" là điều kiện để kiểm `option_d` phải NULL ở Part 2.
  */
-import ExcelJS from 'exceljs'
+// `import type` — bị XOÁ hoàn toàn lúc compile. Đó là điều kiện để Edge Function
+// (Deno, dùng `npm:exceljs@4`) import được file này: nếu đây là import giá trị thì
+// Deno phải resolve bare specifier `exceljs` và sẽ vỡ.
+import type ExcelJS from 'exceljs'
 import type { GroupRow, ParsedWorkbook, QuestionRow } from './exam-import-types.ts'
 
 /** Header bắt buộc, đúng thứ tự. Lệch là từ chối ngay — đọc lệch cột thì mọi luật sau đều vô nghĩa. */
@@ -74,7 +77,7 @@ function assertHeader(
       `Sheet "${sheetName}" sai header ở cột ${mismatch + 1}: ` +
         `cần "${expected[mismatch]}", nhận "${actual[mismatch] || '(rỗng)'}".\n` +
         `Header đúng: ${expected.join(', ')}\n` +
-        `Dùng templates/exam-template.xlsx (sinh bằng: npm run gen:template).`,
+        `Tải file mẫu ở trang Nhập đề, hoặc sinh bằng: npm run gen:template.`,
     )
   }
 }
@@ -87,10 +90,15 @@ function isBlankRow(row: ExcelJS.Row, colCount: number): boolean {
   return true
 }
 
-export async function parseWorkbook(filePath: string): Promise<ParsedWorkbook> {
-  const wb = new ExcelJS.Workbook()
-  await wb.xlsx.readFile(filePath)
-
+/**
+ * Đọc một Workbook ĐÃ MỞ. Caller lo việc mở file.
+ *
+ * Vì sao không nhận đường dẫn: cùng hàm này chạy ở CLI (đọc từ đĩa) và ở Edge
+ * Function (đọc từ bytes upload). Nhận Workbook thì hai đường đi dùng ĐÚNG một
+ * parser — trang web không thể đọc lệch cột so với CLI, mà đó là loại lệch mọi
+ * luật sau đều vô nghĩa.
+ */
+export function parseWorkbook(wb: ExcelJS.Workbook): ParsedWorkbook {
   const groupsSheet = wb.getWorksheet('Groups')
   const questionsSheet = wb.getWorksheet('Questions')
   if (!groupsSheet || !questionsSheet) {

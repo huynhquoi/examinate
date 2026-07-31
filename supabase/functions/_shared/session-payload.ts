@@ -11,7 +11,7 @@ import type { AttemptState } from './attempt-state.ts'
 import { assertNoSecretsInPayload } from './assert-no-secrets.ts'
 import { fetchExamForClient } from './exam-payload.ts'
 import { filterToParts, partsForPhase } from './exam-sections.ts'
-import { signAudioParts, signImageUrls } from './signed-urls.ts'
+import { signMediaPaths } from './signed-urls.ts'
 
 type AttemptRow = { id: string; exam_id: string; stall_credit_seconds: number }
 
@@ -29,25 +29,54 @@ export async function buildSessionPayload(
   const visible = filterToParts(examData, partsForPhase(state.phase))
 
   // Audio luôn gửi kèm, kể cả ở `not_started`: màn hình Bắt đầu phải preload được
-  // Part 1 TRƯỚC khi đồng hồ chạy. Signed URL không phải nội dung đề — không có
+  // group đầu TRƯỚC khi đồng hồ chạy. Signed URL không phải nội dung đề — không có
   // câu hỏi, không có đáp án — nên gửi sớm không lộ gì.
   //
   // Sinh MỘT LẦN mỗi lời gọi, client giữ trong state: sinh lại mỗi render thì query
-  // string đổi → browser coi là URL khác → tải lại 5 MB giữa lúc đang thi (§6).
-  const [signedAudio, signedImages] = await Promise.all([
-    signAudioParts(supabase, examData.audioParts),
-    signImageUrls(
-      supabase,
-      visible.groups.map((g) => g.image_url).filter((u): u is string => u !== null),
-    ),
-  ])
+  // string đổi → browser coi là URL khác → tải lại giữa lúc đang thi (§6).
+  //
+  // Audio và ảnh sign CHUNG một lời gọi: từ khi audio là một-file-mỗi-group thì cả hai
+  // chỉ là "đường dẫn trong bucket cần token", và ~61 path trong một round-trip thay
+  // vì hai là thứ học sinh đang chờ.
+  // Audio lấy từ groups CHƯA LỌC. Ở `not_started` thì `filterToParts` bỏ hết group
+  // (chưa được xem câu nào), nhưng màn hình Bắt đầu vẫn phải preload được đoạn đầu —
+  // đó là lý do timeline là một mảng riêng chứ không nằm trong `groups`.
+  //
+  // Nó vẫn KHÔNG phải hai nguồn sự thật: mảng này dẫn xuất từ `examData.groups` ngay
+  // tại đây, mỗi lời gọi, nên không có bản nào để trôi khỏi bản kia.
+  const listeningGroups = examData.groups
+    .filter((g) => g.audio_url !== null && g.audio_duration_seconds !== null)
+    .sort((x, y) => x.part - y.part || x.order_index - y.order_index)
 
-  // `image_path` chứ không phải `image_url`: giá trị là đường dẫn TƯƠNG ĐỐI kèm
-  // token, client phải ghép base URL của mình. Đổi tên để không ai lỡ gán thẳng
-  // vào `<img src>`.
-  const groups = visible.groups.map(({ image_url, ...rest }) => ({
+  const mediaPaths = [
+    ...visible.groups.map((g) => g.image_url),
+    ...listeningGroups.map((g) => g.audio_url),
+  ].filter((u): u is string => u !== null)
+  const signed = await signMediaPaths(supabase, mediaPaths)
+
+  // `*_path` chứ không phải `*_url`: giá trị là đường dẫn TƯƠNG ĐỐI kèm token, client
+  // phải ghép base URL của mình. Đổi tên để không ai lỡ gán thẳng vào `<img src>` /
+  // `<audio src>`.
+  const groups = visible.groups.map(({ image_url, audio_url: _audio, ...rest }) => ({
     ...rest,
-    image_path: image_url !== null ? signedImages.get(image_url) ?? null : null,
+    image_path: image_url !== null ? signed.get(image_url) ?? null : null,
+  }))
+
+  /**
+   * Dòng Listening: các đoạn audio theo thứ tự phát.
+   *
+   * Chỉ có đường dẫn signed + độ dài + `groupId` — KHÔNG có câu hỏi, KHÔNG có đáp án.
+   * Nên gửi nó ở `not_started` không lộ gì, và màn hình Bắt đầu preload được đoạn đầu
+   * trước khi đồng hồ chạy (§6).
+   *
+   * `groupId` là thứ client dùng để hiện ĐÚNG nhóm câu đang được đọc.
+   */
+  const audioSegments = listeningGroups.map((g) => ({
+    groupId: g.id,
+    part: g.part,
+    orderIndex: g.order_index,
+    path: signed.get(g.audio_url as string) ?? '',
+    durationSeconds: g.audio_duration_seconds as number,
   }))
 
   // Đáp án đã sync trước đó, để resume trên máy khác.
@@ -62,7 +91,7 @@ export async function buildSessionPayload(
     exam: examData.exam,
     groups,
     questions: visible.questions,
-    audioParts: signedAudio,
+    audioSegments,
     timing: {
       serverNow: new Date().toISOString(),
       listeningDeadline: state.listeningDeadline,
