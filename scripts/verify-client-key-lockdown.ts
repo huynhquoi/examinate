@@ -16,6 +16,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const DENIED = ['questions', 'question_groups', 'attempt_answers', 'score_conversion'] as const
 const TEACHER_ONLY = ['exams', 'students', 'exam_attempts'] as const
@@ -45,11 +46,8 @@ console.log(`\nMôi trường: ${isRemote ? 'REMOTE' : 'LOCAL'}  ·  ${url}\n`)
 
 const anon = createClient(url, key, { auth: { persistSession: false } })
 
-let failed = 0
-const check = (ok: boolean, label: string, detail = '') => {
-  if (!ok) failed++
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  — ${detail}` : ''}`)
-}
+const h = makeHarness()
+const check = h.want
 
 // ── 1. Bảng cấm: phải TỪ CHỐI QUYỀN, không phải "rỗng" ──────────────────────
 console.log('══ anon trên 4 bảng cấm: phải 42501, KHÔNG được là mảng rỗng ══')
@@ -156,9 +154,8 @@ console.log('\n══ Storage: anon không đọc được (KHÔNG kết luận 
   }
 }
 
-console.log(
-  failed
-    ? `\n✗ ${failed} phép thử FAIL — KHÔNG được dùng môi trường này để thi\n`
-    : `\n✓ anon bị khoá đúng mức trên ${isRemote ? 'REMOTE' : 'LOCAL'}\n`,
-)
-process.exit(failed ? 1 : 0)
+console.log('\n══ harness tự kiểm ══')
+check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
+if (h.failedCount() > 0) console.log('\n  KHÔNG được dùng môi trường này để thi.')
+process.exit(h.summary(`anon bị khoá đúng mức trên ${isRemote ? 'REMOTE' : 'LOCAL'}`))

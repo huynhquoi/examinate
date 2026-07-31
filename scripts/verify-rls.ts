@@ -10,6 +10,7 @@
  */
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const DENIED_TABLES = [
   'questions',
@@ -24,139 +25,163 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
 
-let failed = 0
-const check = (ok: boolean, label: string, detail = '') => {
-  if (!ok) failed++
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  — ${detail}` : ''}`)
-}
+const h = makeHarness()
+const check = h.want
 
-// ── Seed dữ liệu thật ────────────────────────────────────────────────────────
-const email = `gv-verify-${Date.now()}@examinate.local`
-const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
-  email,
-  password: 'verify-only-not-a-real-account',
-  email_confirm: true,
-})
-if (userErr) throw new Error(`Không tạo được user GV test: ${userErr.message}`)
-const teacherId = userRes.user.id
+/**
+ * Dọn theo NGĂN XẾP, chạy trong `finally` — finding M12.
+ *
+ * Bản trước dọn tuần tự ở CUỐI file: setup ném giữa đường (một insert lỗi, mạng
+ * chập) là bỏ lại nguyên đống fixture. Tệ nhất là hàng `score_conversion` — bảng
+ * đó CỐ Ý để rỗng (NEVER #9), nên một dòng sót lại làm phiên sau test chấm điểm
+ * ra số sai mà tin là đúng.
+ *
+ * Ngăn xếp đảo chiều khi dọn: attempt xoá trước đề, vì `exam_attempts.exam_id`
+ * là `on delete restrict`.
+ */
+const cleanups: Array<() => PromiseLike<unknown>> = []
 
-const { data: exam } = await admin
-  .from('exams')
-  .insert({ title: 'Đề verify RLS', created_by: teacherId })
-  .select('id')
-  .single()
-if (!exam) throw new Error('Không insert được exam')
-
-const { data: group } = await admin
-  .from('question_groups')
-  .insert({ exam_id: exam.id, part: 5, order_index: 0 })
-  .select('id')
-  .single()
-if (!group) throw new Error('Không insert được question_group')
-
-const { data: question, error: qErr } = await admin
-  .from('questions')
-  .insert({
-    group_id: group.id,
-    exam_id: exam.id,
-    part: 5,
-    question_no: 101,
-    question_text: 'Câu hỏi mồi để kiểm RLS.',
-    option_a: 'A',
-    option_b: 'B',
-    option_c: 'C',
-    option_d: 'D',
-    correct_answer: 'B',
-    explanation: 'GIẢI THÍCH BÍ MẬT — không được lộ.',
+try {
+  // ── Seed dữ liệu thật ────────────────────────────────────────────────────────
+  const email = `gv-verify-${Date.now()}@examinate.local`
+  const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
+    email,
+    password: 'verify-only-not-a-real-account',
+    email_confirm: true,
   })
-  .select('id')
-  .single()
-if (qErr || !question) throw new Error(`Không insert được question: ${qErr?.message}`)
+  if (userErr) throw new Error(`Không tạo được user GV test: ${userErr.message}`)
+  const teacherId = userRes.user.id
+  cleanups.push(() => admin.auth.admin.deleteUser(teacherId))
 
-// Chuỗi student → attempt → answer, để phép thử "service_role đọc được" trên
-// attempt_answers có ý nghĩa. Bảng rỗng thì phép thử đó vô giá trị.
-const { data: student } = await admin
-  .from('students')
-  .insert({ full_name: 'HS verify RLS', created_by: teacherId })
-  .select('id')
-  .single()
-if (!student) throw new Error('Không insert được student')
+  const { data: exam } = await admin
+    .from('exams')
+    .insert({ title: 'Đề verify RLS', created_by: teacherId })
+    .select('id')
+    .single()
+  if (!exam) throw new Error('Không insert được exam')
+  cleanups.push(() => admin.from('exams').delete().eq('id', exam.id))
 
-const { data: attempt } = await admin
-  .from('exam_attempts')
-  .insert({
-    exam_id: exam.id,
-    student_id: student.id,
-    expires_at: new Date(Date.now() + 3600_000).toISOString(),
-  })
-  .select('id')
-  .single()
-if (!attempt) throw new Error('Không insert được exam_attempt')
+  const { data: group } = await admin
+    .from('question_groups')
+    .insert({ exam_id: exam.id, part: 5, order_index: 0 })
+    .select('id')
+    .single()
+  if (!group) throw new Error('Không insert được question_group')
 
-const { error: aErr } = await admin
-  .from('attempt_answers')
-  .insert({ attempt_id: attempt.id, question_id: question.id, selected: 'B' })
-if (aErr) throw new Error(`Không insert được attempt_answer: ${aErr.message}`)
+  const { data: question, error: qErr } = await admin
+    .from('questions')
+    .insert({
+      group_id: group.id,
+      exam_id: exam.id,
+      part: 5,
+      question_no: 101,
+      question_text: 'Câu hỏi mồi để kiểm RLS.',
+      option_a: 'A',
+      option_b: 'B',
+      option_c: 'C',
+      option_d: 'D',
+      correct_answer: 'B',
+      explanation: 'GIẢI THÍCH BÍ MẬT — không được lộ.',
+    })
+    .select('id')
+    .single()
+  if (qErr || !question) throw new Error(`Không insert được question: ${qErr?.message}`)
 
-await admin
-  .from('score_conversion')
-  .insert({ section: 'reading', raw_correct: 100, scaled: 495 })
+  // Chuỗi student → attempt → answer, để phép thử "service_role đọc được" trên
+  // attempt_answers có ý nghĩa. Bảng rỗng thì phép thử đó vô giá trị.
+  const { data: student } = await admin
+    .from('students')
+    .insert({ full_name: 'HS verify RLS', created_by: teacherId })
+    .select('id')
+    .single()
+  if (!student) throw new Error('Không insert được student')
+  cleanups.push(() => admin.from('students').delete().eq('id', student.id))
 
-console.log('\n══ anon PHẢI bị chặn trên 4 bảng cấm ══')
-for (const table of DENIED_TABLES) {
-  const { data, error } = await anon.from(table).select('*').limit(5)
-  const blocked = !!error || (data?.length ?? 0) === 0
-  check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
-}
+  const { data: attempt } = await admin
+    .from('exam_attempts')
+    .insert({
+      exam_id: exam.id,
+      student_id: student.id,
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    })
+    .select('id')
+    .single()
+  if (!attempt) throw new Error('Không insert được exam_attempt')
+  cleanups.push(() => admin.from('exam_attempts').delete().eq('id', attempt.id))
 
-console.log('\n══ service_role PHẢI đọc được (chứng minh dữ liệu có thật) ══')
-for (const table of DENIED_TABLES) {
-  const { data, error } = await admin.from(table).select('*').limit(5)
-  const n = data?.length ?? 0
-  check(!error && n > 0, `service_role → ${table.padEnd(17)}`, error ? error.message : `${n} dòng`)
-}
-
-console.log('\n══ anon KHÔNG được thấy correct_answer / explanation ══')
-{
-  const { data, error } = await anon.from('questions').select('correct_answer, explanation')
-  const body = JSON.stringify({ data, error })
-  check(!data?.length, 'anon select thẳng 2 cột bí mật', error ? `lỗi: ${error.code}` : 'trả về dữ liệu!')
-  check(!/GIẢI THÍCH BÍ MẬT/.test(body), 'response không chứa nội dung explanation')
-}
-
-console.log('\n══ anon PHẢI bị chặn ghi ══')
-{
-  const { error } = await anon.from('attempt_answers').insert({
-    attempt_id: attempt.id,
-    question_id: question.id,
-    selected: 'A',
-  })
-  check(!!error, 'anon insert attempt_answers', error ? `lỗi: ${error.code}` : 'GHI ĐƯỢC!')
-}
-{
-  // Sửa đáp án của người khác — thử bằng UPDATE thay vì INSERT.
-  const { error } = await anon
+  const { error: aErr } = await admin
     .from('attempt_answers')
-    .update({ selected: 'A' })
-    .eq('attempt_id', attempt.id)
-  check(!!error, 'anon update attempt_answers', error ? `lỗi: ${error.code}` : 'SỬA ĐƯỢC!')
+    .insert({ attempt_id: attempt.id, question_id: question.id, selected: 'B' })
+  if (aErr) throw new Error(`Không insert được attempt_answer: ${aErr.message}`)
+
+  await admin
+    .from('score_conversion')
+    .insert({ section: 'reading', raw_correct: 100, scaled: 495 })
+  cleanups.push(() =>
+    admin.from('score_conversion').delete().eq('section', 'reading').eq('raw_correct', 100),
+  )
+
+  console.log('\n══ anon PHẢI bị chặn trên 4 bảng cấm ══')
+  for (const table of DENIED_TABLES) {
+    const { data, error } = await anon.from(table).select('*').limit(5)
+    const blocked = !!error || (data?.length ?? 0) === 0
+    check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
+  }
+
+  console.log('\n══ service_role PHẢI đọc được (chứng minh dữ liệu có thật) ══')
+  for (const table of DENIED_TABLES) {
+    const { data, error } = await admin.from(table).select('*').limit(5)
+    const n = data?.length ?? 0
+    check(!error && n > 0, `service_role → ${table.padEnd(17)}`, error ? error.message : `${n} dòng`)
+  }
+
+  console.log('\n══ anon KHÔNG được thấy correct_answer / explanation ══')
+  {
+    const { data, error } = await anon.from('questions').select('correct_answer, explanation')
+    const body = JSON.stringify({ data, error })
+    check(!data?.length, 'anon select thẳng 2 cột bí mật', error ? `lỗi: ${error.code}` : 'trả về dữ liệu!')
+    check(!/GIẢI THÍCH BÍ MẬT/.test(body), 'response không chứa nội dung explanation')
+  }
+
+  console.log('\n══ anon PHẢI bị chặn ghi ══')
+  {
+    const { error } = await anon.from('attempt_answers').insert({
+      attempt_id: attempt.id,
+      question_id: question.id,
+      selected: 'A',
+    })
+    check(!!error, 'anon insert attempt_answers', error ? `lỗi: ${error.code}` : 'GHI ĐƯỢC!')
+  }
+  {
+    // Sửa đáp án của người khác — thử bằng UPDATE thay vì INSERT.
+    const { error } = await anon
+      .from('attempt_answers')
+      .update({ selected: 'A' })
+      .eq('attempt_id', attempt.id)
+    check(!!error, 'anon update attempt_answers', error ? `lỗi: ${error.code}` : 'SỬA ĐƯỢC!')
+  }
+
+  console.log('\n══ anon với bảng GV: bị chặn khi chưa đăng nhập ══')
+  for (const table of ['exams', 'students', 'exam_attempts'] as const) {
+    const { data, error } = await anon.from(table).select('*').limit(5)
+    const blocked = !!error || (data?.length ?? 0) === 0
+    check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
+  }
+
+} finally {
+  for (const undo of cleanups.reverse()) {
+    // KHÔNG throw: dọn thất bại không được che mất lỗi thật của bài test. Nhưng
+    // im lặng thì rác đọng lại — nên nói ra.
+    try {
+      const result = (await undo()) as { error?: { message: string } | null }
+      if (result?.error) console.warn(`  ⚠ dọn thất bại: ${result.error.message}`)
+    } catch (err) {
+      console.warn(`  ⚠ dọn thất bại: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
 }
 
-console.log('\n══ anon với bảng GV: bị chặn khi chưa đăng nhập ══')
-for (const table of ['exams', 'students', 'exam_attempts'] as const) {
-  const { data, error } = await anon.from(table).select('*').limit(5)
-  const blocked = !!error || (data?.length ?? 0) === 0
-  check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
-}
+console.log('\n══ harness tự kiểm ══')
+check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
-// ── Dọn ─────────────────────────────────────────────────────────────────────
-// exam_attempts.exam_id là ON DELETE RESTRICT (cố ý: xoá đề mà mất điểm học
-// sinh là không chấp nhận được), nên phải xoá attempt trước.
-await admin.from('exam_attempts').delete().eq('id', attempt.id)
-await admin.from('students').delete().eq('id', student.id)
-await admin.from('exams').delete().eq('id', exam.id)
-await admin.from('score_conversion').delete().eq('section', 'reading').eq('raw_correct', 100)
-await admin.auth.admin.deleteUser(teacherId)
-
-console.log(failed ? `\n✗ ${failed} phép thử FAIL` : '\n✓ toàn bộ phép thử RLS đúng')
-process.exit(failed ? 1 : 0)
+process.exit(h.summary('toàn bộ phép thử RLS đúng'))

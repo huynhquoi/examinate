@@ -17,6 +17,7 @@
  */
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const env = readLocalSupabaseEnv()
 const FN = `${env.apiUrl}/functions/v1/start-attempt`
@@ -29,11 +30,8 @@ const SEED_TOKEN = '00000000-0000-4000-8000-0000000000ff'
 const SEED_ATTEMPT = '00000000-0000-4000-8000-000000000041'
 const SEED_EXAM = '00000000-0000-4000-8000-000000000021'
 
-let failed = 0
-const check = (ok: boolean, label: string, detail = '') => {
-  if (!ok) failed++
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  — ${detail}` : ''}`)
-}
+const h = makeHarness()
+const check = h.want
 
 /** Chỉ những field script này thật sự đọc — không cần mô tả cả payload. */
 type FnResponse = {
@@ -178,5 +176,8 @@ await admin.from('exams').update({ is_published: false }).eq('id', SEED_EXAM)
 }
 
 await resetAttempt()
-console.log(failed ? `\n✗ ${failed} phép thử FAIL\n` : '\n✓ start-attempt không lộ đáp án\n')
-process.exit(failed ? 1 : 0)
+
+console.log('\n══ harness tự kiểm ══')
+check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
+process.exit(h.summary('start-attempt không lộ đáp án'))

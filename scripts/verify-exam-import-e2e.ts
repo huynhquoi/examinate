@@ -19,16 +19,14 @@ import { createClient } from '@supabase/supabase-js'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { GROUPS_HEADER, QUESTIONS_HEADER } from './lib/exam-import/parse-workbook.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const work = join(tmpdir(), `examinate-e2e-${process.pid}`)
 const mediaDir = join(work, 'media')
 const xlsxPath = join(work, 'de-test.xlsx')
 
-let failed = 0
-const check = (ok: boolean, label: string, detail = '') => {
-  if (!ok) failed++
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  — ${detail}` : ''}`)
-}
+const h = makeHarness()
+const check = h.want
 
 rmSync(work, { recursive: true, force: true })
 mkdirSync(mediaDir, { recursive: true })
@@ -145,5 +143,7 @@ await admin.storage.from('exam-media').remove((files ?? []).map((f) => `${examId
 await admin.from('exams').delete().eq('id', examId)
 rmSync(work, { recursive: true, force: true })
 
-console.log(failed ? `\n✗ ${failed} phép thử FAIL\n` : '\n✓ luồng nhập đề end-to-end đúng\n')
-process.exit(failed ? 1 : 0)
+console.log('\n══ harness tự kiểm ══')
+check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
+process.exit(h.summary('luồng nhập đề end-to-end đúng'))

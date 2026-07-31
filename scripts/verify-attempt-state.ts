@@ -11,6 +11,7 @@ import {
   computeAttemptState,
   type AttemptTiming,
 } from '../supabase/functions/_shared/attempt-state.ts'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const EXAM = { duration_listening: 2700, duration_reading: 4500, listening_audio_seconds: 0 } // 45' / 75'
 
@@ -26,11 +27,8 @@ const base: AttemptTiming = {
   stall_credit_seconds: 0,
 }
 
-let failed = 0
-const want = (cond: boolean, label: string, detail = '') => {
-  if (!cond) failed++
-  console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}${detail ? `  — ${detail}` : ''}`)
-}
+const h = makeHarness()
+const want = h.want
 
 // ── pending / expired ───────────────────────────────────────────────────────
 console.log('\n══ chưa bắt đầu / hết hạn ══')
@@ -197,5 +195,7 @@ console.log('\n══ đề Reading-only ══')
   want(s.secondsRemaining === 4440, 'còn 4440s', String(s.secondsRemaining))
 }
 
-console.log(failed ? `\n✗ ${failed} phép thử FAIL\n` : '\n✓ toàn bộ phép thử attempt-state đúng\n')
-process.exit(failed ? 1 : 0)
+console.log('\n══ harness tự kiểm ══')
+want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
+process.exit(h.summary('toàn bộ phép thử attempt-state đúng'))

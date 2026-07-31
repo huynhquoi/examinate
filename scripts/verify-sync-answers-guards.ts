@@ -114,6 +114,9 @@ console.log('\n══ sendBeacon: hợp đồng phía client ══')
    */
   const src = await readFile(new URL('../src/features/exam/exam-api.ts', import.meta.url), 'utf8')
   const beaconFn = src.slice(src.indexOf('export function syncAnswersBeacon'))
+  check(beaconFn.length > 0, 'tìm được syncAnswersBeacon trong exam-api.ts (mốc grep còn đúng)')
+  // Hằng số tách ra ngoài lời gọi `new Blob` sẽ làm regex này miss. Miss thì phép thử
+  // dưới FAIL (vì `undefined`), không phải pass — fail-closed có chủ đích.
   const blobType = /new Blob\(\[[^\]]*\],\s*\{\s*type:\s*'([^']+)'/.exec(beaconFn)?.[1]
   const CORS_SAFELISTED = ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']
   check(
@@ -176,7 +179,15 @@ console.log('\n══ đã nộp: tab cũ không ghi đè được ══')
     new URL('../src/features/exam/use-answer-sync.ts', import.meta.url),
     'utf8',
   )
-  const catchBlock = hook.slice(hook.indexOf('} catch (err)'), hook.indexOf('} finally {'))
+  // Kiểm MỐC trước khi cắt (finding M13). Đổi tên `err` thành `error` làm `indexOf`
+  // trả -1, `slice(-1, N)` ra chuỗi gần như rỗng, và phép thử "KHÔNG gọi markSynced"
+  // pass vì chẳng có gì để đọc. Đối chứng ở dưới có bắt được, nhưng nó báo sai lý do —
+  // người đọc log sẽ đi tìm bug trong `use-answer-sync.ts` chứ không nghĩ tới cái grep.
+  const catchAt = /\}\s*catch\s*\(\s*\w+/.exec(hook)?.index ?? -1
+  const finallyAt = hook.indexOf('} finally {')
+  check(catchAt !== -1, 'tìm được khối catch trong use-answer-sync.ts (mốc grep còn đúng)')
+  check(finallyAt > catchAt, 'tìm được khối finally sau catch', `catch @${catchAt}, finally @${finallyAt}`)
+  const catchBlock = catchAt !== -1 && finallyAt > catchAt ? hook.slice(catchAt, finallyAt) : ''
   // Bỏ COMMENT trước khi grep: chính khối catch có comment "CỐ Ý KHÔNG gọi
   // markSynced", và grep trên text thô khớp vào đó rồi báo FAIL oan. Nhìn CODE.
   const code = catchBlock.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')

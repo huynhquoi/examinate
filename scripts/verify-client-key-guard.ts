@@ -15,6 +15,9 @@
  * thật do Supabase phát ra.
  */
 import { assertClientSafeKey } from '../src/lib/assert-client-safe-key.ts'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const b64url = (obj: unknown) => Buffer.from(JSON.stringify(obj)).toString('base64url')
 
@@ -44,7 +47,8 @@ const cases: Case[] = [
   { name: 'chuỗi rỗng', key: '', shouldThrow: false },
 ]
 
-let failed = 0
+const h = makeHarness()
+
 for (const c of cases) {
   let threw = false
   try {
@@ -52,17 +56,41 @@ for (const c of cases) {
   } catch {
     threw = true
   }
-  const ok = threw === c.shouldThrow
-  if (!ok) failed++
-  console.log(
-    `  ${ok ? 'PASS' : 'FAIL'}  ${c.name.padEnd(34)} ${threw ? 'CHẶN' : 'cho qua'}` +
-      `${ok ? '' : `  ← đáng ra phải ${c.shouldThrow ? 'CHẶN' : 'cho qua'}`}`,
+  h.want(
+    threw === c.shouldThrow,
+    `${c.name.padEnd(34)} ${threw ? 'CHẶN' : 'cho qua'}`,
+    threw === c.shouldThrow ? '' : `đáng ra phải ${c.shouldThrow ? 'CHẶN' : 'cho qua'}`,
   )
 }
 
-console.log(
-  failed
-    ? `\n✗ ${failed}/${cases.length} case FAIL`
-    : `\n✓ ${cases.length}/${cases.length} case đúng`,
-)
-process.exit(failed ? 1 : 0)
+// ── Hàm đúng mà KHÔNG AI GỌI thì chẳng chặn được gì (finding M14) ────────────
+//
+// Phần trên chỉ test hàm thuần. Cả NEVER #7 lại nằm ở CALL SITE: nếu ai đó xoá
+// dòng `assertClientSafeKey(key)` trong `supabase-client.ts` — hoặc chuyển nó
+// xuống SAU `createClient` — thì mọi case trên vẫn xanh trong khi service_role
+// key đi thẳng vào bundle trình duyệt.
+console.log('\n══ call site trong supabase-client.ts ══')
+{
+  const src = readFileSync(
+    join(import.meta.dirname, '..', 'src', 'lib', 'supabase-client.ts'),
+    'utf8',
+  )
+  // Bỏ comment trước khi grep: comment giải thích tên hàm sẽ khớp và báo PASS oan.
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+  const callAt = code.indexOf('assertClientSafeKey(key)')
+  const createAt = code.indexOf('createClient(')
+  h.want(callAt !== -1, 'supabase-client.ts CÓ gọi assertClientSafeKey(key)')
+  h.want(
+    callAt !== -1 && createAt !== -1 && callAt < createAt,
+    'gọi TRƯỚC createClient (chặn được thì phải chặn trước khi client tồn tại)',
+    `assert @${callAt}, createClient @${createAt}`,
+  )
+  // ĐỐI CHỨNG: phép grep trên đọc được code thật, không phải chuỗi rỗng.
+  h.want(/export const supabase/.test(code), 'ĐỐI CHỨNG: đọc được đúng file (có export supabase)')
+}
+
+console.log('\n══ harness tự kiểm ══')
+h.want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
+process.exit(h.summary(`${cases.length} case + call site đúng`))

@@ -22,7 +22,7 @@
     "verify:lockdown:remote": "tsx scripts/verify-client-key-lockdown.ts .env.remote",
     "verify:rls": "tsx scripts/verify-rls.ts",
     "verify:student-bundle": "npm run build && tsx scripts/verify-student-bundle.ts",
-    "verify:all": "npm run verify:client-key && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:student-parse && npm run verify:student-bundle && npm run test:schema && npm run test:rls-teacher && npm run test:token-generation && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import && npm run verify:import-cleanup && npm run verify:no-answer-leak && npm run verify:listening-payload && npm run verify:report-stall && npm run verify:sync-answers && npm run verify:sync-answers-guards && npm run verify:deadline-parity && npm run verify:grade-attempt && npm run verify:grade-cron && npm run verify:submit-attempt",
+    "verify:all": "npm run verify:client-key && npm run verify:client-guards && npm run verify:attempt-state && npm run verify:answer-storage && npm run verify:timer-math && npm run verify:audio-part-map && npm run verify:exam-validator && npm run verify:student-parse && npm run verify:student-bundle && npm run test:schema && npm run test:rls-teacher && npm run test:token-generation && npm run test:import-atomicity && npm run verify:rls && npm run verify:lockdown && npm run verify:exam-import && npm run verify:import-cleanup && npm run verify:delete-exam && npm run verify:no-answer-leak && npm run verify:listening-payload && npm run verify:report-stall && npm run verify:sync-answers && npm run verify:sync-answers-guards && npm run verify:deadline-parity && npm run verify:grade-attempt && npm run verify:grade-cron && npm run verify:submit-attempt",
     "test:schema:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/schema-invariants.sql",
     "test:rls-teacher": "bash scripts/run-sql-tests.sh local supabase/tests/rls-teacher-policies.sql",
     "test:rls-teacher:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/rls-teacher-policies.sql",
@@ -49,7 +49,10 @@
     "verify:student-parse": "tsx scripts/verify-student-parse.ts",
     "test:token-generation": "bash scripts/run-sql-tests.sh local supabase/tests/attempt-token-generation.sql",
     "test:token-generation:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/attempt-token-generation.sql",
-    "verify:import-cleanup": "tsx scripts/verify-import-cleanup.ts"
+    "verify:import-cleanup": "tsx scripts/verify-import-cleanup.ts",
+    "delete:exam": "tsx scripts/delete-exam.ts",
+    "verify:delete-exam": "tsx scripts/verify-delete-exam.ts",
+    "verify:client-guards": "tsx scripts/verify-client-regression-guards.ts"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",
