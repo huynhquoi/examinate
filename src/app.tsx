@@ -1,24 +1,34 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { TakeExam } from './routes/take-exam'
 
 /**
- * Bộ khung route. Mỗi route dưới đây sẽ được thay bằng màn hình thật ở các
- * phase sau — cấu trúc dựng sẵn ở đây để cưỡng chế CLAUDE.md NEVER #8 ngay từ
- * đầu: KHÔNG có route public.
+ * Bộ khung route. Cưỡng chế CLAUDE.md NEVER #8: KHÔNG có route public.
  *
- * - `/`              → redirect sang login GV. Không landing page.
- * - `/t/:token`      → route DUY NHẤT không cần auth. Cổng vào của học sinh.
- * - `/teacher/*`     → yêu cầu auth GV. QueryClientProvider sẽ bọc riêng
- *                      subtree này ở phase 08, KHÔNG bọc ở app root
- *                      (CLAUDE.md §7 — rào cấu trúc cho localStorage-first).
+ * - `/`          → redirect sang login GV. Không landing page.
+ * - `/t/:token`  → route DUY NHẤT không cần auth. Cổng vào của học sinh.
+ * - `/teacher/*` → yêu cầu auth GV. Lazy-load — xem ghi chú dưới.
+ *
+ * ─── VÌ SAO `/teacher/*` PHẢI LÀ `React.lazy` ───────────────────────────────
+ *
+ * `QueryClientProvider` nằm trong `TeacherApp` (CLAUDE.md §7) để route thi về mặt
+ * cấu trúc không chạm được TanStack Query. Nhưng `manualChunks` trong
+ * `vite.config.ts` MỘT MÌNH không giữ được thư viện khỏi bundle trang thi: import
+ * TĨNH được Rollup resolve eager, nên chunk vẫn tải ở initial load của MỌI route,
+ * kể cả `/t/:token`.
+ *
+ * Đây là finding M15 của bản review phase 01–05. Học sinh thi tại nhà trên mạng yếu
+ * không có lý do gì tải hộ code trang giáo viên.
  */
-function Placeholder({ label, phase }: { label: string; phase: string }) {
+const TeacherApp = lazy(() => import('./routes/teacher/teacher-app'))
+
+function ExamNotFound() {
   return (
     <div className="flex min-h-svh items-center justify-center p-8">
       <div className="max-w-md space-y-2 text-center">
-        <p className="text-lg font-semibold">{label}</p>
-        <p className="text-muted-foreground text-sm">Sẽ triển khai ở {phase}</p>
+        <p className="text-lg font-semibold">Không tìm thấy trang</p>
+        {/* Không tiết lộ gì về cấu trúc route. */}
       </div>
     </div>
   )
@@ -36,32 +46,25 @@ export function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/teacher/login" replace />} />
 
-          {/* Reading xong ở phase 05. Nhánh Listening của màn hình này là phase 07. */}
+          {/* Reading (phase 05) + Listening (phase 07). */}
           <Route path="/t/:token" element={<TakeExam />} />
 
           <Route
-            path="/teacher/login"
-            element={<Placeholder label="Đăng nhập giáo viên" phase="phase 08" />}
-          />
-          <Route
-            path="/teacher/students"
-            element={<Placeholder label="Quản lý học sinh" phase="phase 08" />}
-          />
-          <Route
-            path="/teacher/exams"
-            element={<Placeholder label="Danh sách đề" phase="phase 08" />}
-          />
-          <Route
-            path="/teacher/exams/:examId/attempts"
-            element={<Placeholder label="Sinh token & theo dõi" phase="phase 08" />}
-          />
-          <Route
-            path="/teacher/results"
-            element={<Placeholder label="Bảng điểm" phase="phase 09" />}
+            path="/teacher/*"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-svh items-center justify-center p-8">
+                    <p className="text-muted-foreground text-sm">Đang tải…</p>
+                  </div>
+                }
+              >
+                <TeacherApp />
+              </Suspense>
+            }
           />
 
-          {/* Không tiết lộ gì về cấu trúc route. */}
-          <Route path="*" element={<Placeholder label="Không tìm thấy trang" phase="—" />} />
+          <Route path="*" element={<ExamNotFound />} />
         </Routes>
       </ErrorBoundary>
     </BrowserRouter>

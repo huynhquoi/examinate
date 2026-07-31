@@ -30,7 +30,7 @@ Stack: React 18 + Vite · Tailwind + shadcn/ui · Supabase (Postgres/Storage/Edg
 | 05 | [UI Reading + đồng bộ đáp án](phase-05-reading-ui-and-answer-sync.md) | 🟢 xong | L | 04 |
 | 06 | [Chấm điểm + clamp + cron](phase-06-submit-grading-and-cron.md) | 🟢 xong | M | 05 |
 | 07 | [Audio layer Listening](phase-07-listening-audio-layer.md) | 🟢 xong | L | 06, **03 (duration)** |
-| 08 | [Trang GV: students + tokens](phase-08-teacher-students-and-tokens.md) | ⬜ pending | M | 02 |
+| 08 | [Trang GV: students + tokens](phase-08-teacher-students-and-tokens.md) | 🟢 xong | M | 02 |
 | 09 | [Kết quả + xem lại bài](phase-09-results-and-review.md) | ⬜ pending | M | 06 |
 
 **Mốc ship thật nằm ở cuối phase 06** — lúc đó đã có bài thi Reading-only hoàn chỉnh, chấm được điểm, tổ chức thi thật với lớp được ngay. Phase 07 (audio) là phần phức tạp nhất và được đẩy xuống sau mốc đó có chủ đích.

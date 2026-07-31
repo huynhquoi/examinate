@@ -15,6 +15,7 @@
 -- ── Tài khoản GV ────────────────────────────────────────────────────────────
 -- Đăng ký tự do đã tắt (config.toml), nên tài khoản phải chèn trực tiếp.
 -- Đăng nhập local: gv@examinate.local / examinate-dev
+-- (còn một tài khoản test nữa ở cuối file: test@gmail.com / 123456)
 --
 -- CÁC CỘT TOKEN PHẢI LÀ CHUỖI RỖNG, KHÔNG ĐƯỢC NULL.
 -- Postgres cho phép NULL ở những cột này, nhưng gotrue (Go) scan chúng vào
@@ -99,6 +100,93 @@ insert into exam_attempts (id, exam_id, student_id, token, status, expires_at) v
    '00000000-0000-4000-8000-000000000021',
    '00000000-0000-4000-8000-000000000011',
    '00000000-0000-4000-8000-0000000000ff',
+   'pending',
+   now() + interval '30 days')
+on conflict (id) do nothing;
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- Tài khoản GV THỨ HAI — để bấm thử trang GV cho nhanh.
+--     test@gmail.com / 123456
+--
+-- Có bộ dữ liệu RIÊNG (đề + học sinh + attempt) chứ không dùng chung với
+-- gv@examinate.local. Lý do: RLS lọc theo `created_by = auth.uid()` (§4), nên tài
+-- khoản không có đề của mình thì đăng nhập vào chỉ thấy danh sách rỗng — trông như
+-- app hỏng. Kèm luôn cái lợi phụ: đăng nhập chéo hai tài khoản là thấy ngay cách
+-- ly giữa hai GV bằng mắt, không cần chạy test.
+--
+-- CHỈ LOCAL. `seed.sql` không chạy trong `supabase db push` — mật khẩu 6 số này
+-- không bao giờ tồn tại trên remote. Nếu có ngày cần tài khoản thật trên remote
+-- thì chèn tay với mật khẩu thật, KHÔNG copy khối này lên.
+-- ════════════════════════════════════════════════════════════════════════════
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token,
+  email_change, email_change_token_current, email_change_token_new,
+  email_change_confirm_status,
+  phone_change, phone_change_token, reauthentication_token
+) values (
+  '00000000-0000-4000-8000-000000000002',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated',
+  'test@gmail.com',
+  extensions.crypt('123456', extensions.gen_salt('bf')),
+  now(), now(), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{}'::jsonb,
+  '', '',
+  '', '', '',
+  0,
+  '', '', ''
+) on conflict (id) do nothing;
+
+insert into auth.identities (
+  id, user_id, provider_id, provider, identity_data, created_at, updated_at
+) values (
+  '00000000-0000-4000-8000-000000000002',
+  '00000000-0000-4000-8000-000000000002',
+  '00000000-0000-4000-8000-000000000002',
+  'email',
+  '{"sub":"00000000-0000-4000-8000-000000000002","email":"test@gmail.com","email_verified":true}'::jsonb,
+  now(), now()
+) on conflict (provider_id, provider) do nothing;
+
+insert into students (id, full_name, student_code, class_label, created_by) values
+  ('00000000-0000-4000-8000-000000000012', 'Phạm Thị D', 'HS101', 'TOEIC-TEST',
+   '00000000-0000-4000-8000-000000000002')
+on conflict (id) do nothing;
+
+insert into exams (id, title, created_by, is_published) values
+  ('00000000-0000-4000-8000-000000000022', '[TEST] Đề mẫu 2 câu Part 5',
+   '00000000-0000-4000-8000-000000000002', true)
+on conflict (id) do nothing;
+
+insert into question_groups (id, exam_id, part, order_index) values
+  ('00000000-0000-4000-8000-000000000034', '00000000-0000-4000-8000-000000000022', 5, 0),
+  ('00000000-0000-4000-8000-000000000035', '00000000-0000-4000-8000-000000000022', 5, 1)
+on conflict (id) do nothing;
+
+insert into questions
+  (group_id, exam_id, part, question_no, question_text,
+   option_a, option_b, option_c, option_d, correct_answer, explanation)
+values
+  ('00000000-0000-4000-8000-000000000034', '00000000-0000-4000-8000-000000000022', 5, 101,
+   'All employees ______ attend the safety briefing.',
+   'must', 'musts', 'musting', 'to must', 'A',
+   'Động từ khiếm khuyết đứng trước động từ nguyên mẫu, không chia.'),
+  ('00000000-0000-4000-8000-000000000035', '00000000-0000-4000-8000-000000000022', 5, 102,
+   'The shipment arrived ______ than expected.',
+   'early', 'earlier', 'earliest', 'earliness', 'B',
+   'So sánh hơn vì có "than".')
+on conflict (exam_id, question_no) do nothing;
+
+-- Mở thử: http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000000000fe
+insert into exam_attempts (id, exam_id, student_id, token, status, expires_at) values
+  ('00000000-0000-4000-8000-000000000042',
+   '00000000-0000-4000-8000-000000000022',
+   '00000000-0000-4000-8000-000000000012',
+   '00000000-0000-4000-8000-0000000000fe',
    'pending',
    now() + interval '30 days')
 on conflict (id) do nothing;

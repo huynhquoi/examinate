@@ -10,10 +10,16 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-/** Tài khoản GV đầu tiên — seed.sql tạo sẵn sau `npm run db:reset`. */
+/** Email của GV chính trong `seed.sql`. Fixture phải neo vào đây, không phải vào
+ *  "user đầu tiên": local có nhiều tài khoản test, và thứ tự `listUsers` trả về
+ *  không phải hợp đồng ta kiểm soát — một suite chấm điểm dựng đề cho GV này rồi
+ *  đọc lại bằng GV kia là loại lỗi mất buổi để tìm. */
+const SEED_TEACHER_EMAIL = 'gv@examinate.local'
+
+/** GV chính — `seed.sql` tạo sẵn sau `npm run db:reset`. */
 export async function getTeacherId(admin: SupabaseClient): Promise<string> {
-  const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1 })
-  const id = data.users[0]?.id
+  const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 100 })
+  const id = data.users.find((u) => u.email === SEED_TEACHER_EMAIL)?.id ?? data.users[0]?.id
   if (!id) throw new Error('Không có tài khoản GV nào — chạy npm run db:reset')
   return id
 }
@@ -153,9 +159,21 @@ export async function readAnswerRows(admin: SupabaseClient, attemptId: string) {
   return data ?? []
 }
 
-/** `attempt_answers` xoá theo cascade của `exam_attempts`. */
+/**
+ * `attempt_answers` xoá theo cascade của `exam_attempts`.
+ *
+ * Phải hạ `status` trước: trigger `protect_submitted_attempt` chặn xoá bài đã nộp,
+ * và nó chặn CẢ `service_role` (đó là mục đích — xem migration). Nhiều suite kết
+ * thúc với attempt ở `submitted`, nên nếu xoá thẳng thì fixture để lại rác âm thầm
+ * — `.delete()` của supabase-js không throw. Phải khai ý định tường minh, đúng như
+ * `hint` của trigger nói.
+ */
 export async function cleanupAttempt(admin: SupabaseClient, a: BuiltAttempt): Promise<void> {
-  await admin.from('exam_attempts').delete().eq('id', a.attemptId)
+  await admin.from('exam_attempts').update({ status: 'expired' }).eq('id', a.attemptId)
+  const { error } = await admin.from('exam_attempts').delete().eq('id', a.attemptId)
+  // Không throw: cleanup thường nằm trong `finally`, throw ở đây che mất lỗi thật
+  // của bài test. Nhưng im lặng thì rác đọng lại trên DB remote.
+  if (error) console.warn(`  ⚠ dọn attempt ${a.attemptId} thất bại: ${error.message}`)
   await admin.from('students').delete().eq('id', a.studentId)
 }
 

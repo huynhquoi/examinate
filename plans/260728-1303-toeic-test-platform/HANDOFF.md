@@ -1,9 +1,9 @@
 # HANDOFF — đọc file này trước khi làm gì
 
-Cập nhật: 2026-07-31 · Commit cuối: `cb1de59`
+Cập nhật: 2026-07-31 · Commit cuối: `b65622b` + phase 08 (chưa commit lúc viết dòng này)
 
-Phase 01–07 **XONG**. Tiếp theo: **phase 08** (trang GV: students + tokens).
-`npm run verify:all` → exit 0, **21 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+Phase 01–08 **XONG**. Tiếp theo: **phase 09** (trang kết quả + xem lại bài).
+`npm run verify:all` → exit 0, **25 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -121,9 +121,9 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 
 ```bash
 npm run db:start          # OrbStack phải chạy trước
-npm run db:reset          # migration + seed.sql (GV: gv@examinate.local / examinate-dev)
-npm run verify:all        # 21 suite, PHẢI exit 0
-npm run verify:all:remote # 4 suite chạy được trên remote
+npm run db:reset          # migration + seed.sql
+npm run verify:all        # 25 suite, PHẢI exit 0
+npm run verify:all:remote # 5 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
 npm run dev:remote        # → .env.remote
@@ -132,8 +132,19 @@ npm run gen:template      # sinh templates/exam-template.xlsx (không commit, *.
 npm run import:exam -- de.xlsx --media <dir> --title "..."
 ```
 
-Attempt test cố định sau `db:reset`: token `00000000-0000-4000-8000-0000000000ff`
-→ `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000000000ff` (đề Reading-only 3 câu Part 5)
+**Tài khoản GV sau `db:reset`** (chỉ local — `seed.sql` không chạy trong `db push`):
+
+| Email | Mật khẩu | Dữ liệu của riêng nó |
+|---|---|---|
+| `gv@examinate.local` | `examinate-dev` | `[DEV] Đề mẫu 3 câu Part 5` · HS "Nguyễn Văn A" · token `…00ff` |
+| `test@gmail.com` | `123456` | `[TEST] Đề mẫu 2 câu Part 5` · HS "Phạm Thị D" · token `…00fe` |
+
+Mỗi tài khoản CHỈ thấy dữ liệu của mình (RLS `created_by = auth.uid()`) — đăng nhập chéo là cách
+kiểm cách ly GV bằng mắt, không cần chạy test. Fixture của suite neo vào `gv@examinate.local`
+(`getTeacherId`), đừng đổi email đó.
+
+Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000000000ff`
+(đề Reading-only 3 câu Part 5)
 
 ## 4. Đã lệch khỏi CLAUDE.md — đã áp dụng, đừng "sửa lại"
 
@@ -167,6 +178,10 @@ Attempt test cố định sau `db:reset`: token `00000000-0000-4000-8000-0000000
 29. **`listeningOffsetSeconds` đã TRỪ `stall_credit_seconds`.** `đã nghe = đã trôi − đã đứng`. Không trừ thì reload sau một lần nghẽn 60s seek vượt 60 giây chưa từng nghe. Client nhận thêm `timing.stallCreditSeconds` để tự chỉnh khi credit tăng giữa phiên.
 30. **`add_stall_credit` là SQL function, cap 180 trong SQL.** Read-modify-write ở Edge Function làm mất bản cập nhật khi hai báo cáo stall gối nhau (cùng đọc 40, cùng ghi 70 thay vì 100).
 31. **`flush()` trả `FlushResult`, không phải `boolean`, và CHỜ request đang bay.** `boolean` gộp "đang bận" với "token chết" với "mạng lỗi", nên caller buộc phải hiện cùng một thông điệp cho cả ba. `doSubmit` KHÔNG `flush()` trước nữa: `submit-attempt` tự ghi đáp án trước khi chấm.
+32. **`manualChunks` cho `@tanstack/react-query` đã bị XOÁ khỏi `vite.config.ts` — ĐỪNG THÊM LẠI.** Nó làm đúng ngược lại mục đích: manifest ghi `index.html → static: ['_teacher-vendor-*.js']`, tức chunk entry mà MỌI route tải (kể cả `/t/:token`) import TĨNH cái chunk 43 kB chỉ gồm TanStack. Tách thủ công một thư viện ra chunk riêng thì Rollup phải neo chunk đó vào đâu đó, và nó neo vào entry — `React.lazy` không cứu được nữa. Bỏ đi thì Rollup tự đặt TanStack vào chunk `teacher-app`, chỉ đến được qua import ĐỘNG; chunk trang thi 271 kB → 235 kB. **`React.lazy` MỘT MÌNH là đủ.** `verify:student-bundle` chốt lại (đã chứng minh nó FAIL khi bật `manualChunks` trở lại). Ghi chú M15 trong HANDOFF §7 cũ nói ngược điều này — đó là suy đoán, dòng này là số đo.
+33. **`status` trong DB KHÔNG tự đổi thành `expired`.** Không ai chạy `UPDATE` cho việc đó, và `grade_expired_attempts` chỉ chấm bài quá hạn ĐÃ bắt đầu. Nên "hết hạn" phải SUY RA lúc hiển thị (`attempt-display-status.ts`): `pending` + quá `expires_at` = em này không kịp mở link. Đọc thẳng `status` thì bảng theo dõi hiện "Chưa mở link" và GV ngồi chờ một em không bao giờ vào được nữa.
+34. **Bài đã nộp KHÔNG xoá được — trigger `protect_submitted_attempt`, không phải policy RLS.** `service_role` bypass RLS nên policy chỉ chặn đúng đường đi ít nguy hiểm nhất; trigger áp cho MỌI role. `attempt_answers` cascade theo `exam_attempts`, nên một `.delete()` gọi tay là mất cả điểm lẫn toàn bộ đáp án đã sync. **Hệ quả cho fixture:** muốn xoá attempt đã nộp thì phải hạ `status` trước (`cleanupAttempt` đã làm) — bằng không `.delete()` của supabase-js thất bại ÂM THẦM (nó không throw) và để lại rác, kể cả trên remote.
+35. **Client KHÔNG sinh `token`.** `useCreateAttempts` để trống `token` và `status`, cả hai là DEFAULT của DB (`gen_random_uuid()` / `'pending'`). `crypto.randomUUID()` phía trình duyệt phụ thuộc môi trường ta không kiểm soát, và một client bị sửa có thể chọn token trùng ý muốn.
 
 ## 5. Đang CHẶN — cần user
 
@@ -197,21 +212,24 @@ Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — 
   typecheck, lint và 13 suite. Chrome có sẵn ở `/Applications/Google Chrome.app`; dùng
   `puppeteer-core` (không tải Chromium) cài trong thư mục tạm, đừng thêm vào `package.json`.
 
-## 7. Việc tiếp theo: phase 08 — Trang GV (students + tokens)
+## 7. Việc tiếp theo: phase 09 — Kết quả + xem lại bài
 
-Đọc [phase-08-teacher-students-and-tokens.md](phase-08-teacher-students-and-tokens.md).
-Phase 08 **chỉ cần phase 02**, nên nó độc lập với mọi thứ vừa làm.
+Đọc [phase-09-results-and-review.md](phase-09-results-and-review.md). Phase 09 cần phase 06
+(chấm điểm) — đã xong.
 
-Điều quan trọng nhất khi bắt đầu phase 08:
+Điều quan trọng nhất khi bắt đầu phase 09:
 
-- **`QueryClientProvider` đặt TRONG subtree `/teacher`, KHÔNG ở app root** (§7). Đó là rào
-  CẤU TRÚC giữ TanStack Query khỏi route thi — không phải quy ước.
-- **Chuyển route `/teacher/*` sang `React.lazy`.** `manualChunks` trong `vite.config.ts` một
-  mình KHÔNG giữ được TanStack Query khỏi bundle HS: `app.tsx` import tĩnh mọi route nên chunk
-  vẫn tải ở initial load. Đây là finding M15 của bản review phase 01–05, và phase 08 là lúc nó
-  thành thật.
-- Sinh token hàng loạt: 30 token, mỗi token dùng đúng 1 lần. Không ràng buộc UNIQUE
-  `(student, exam)` ở DB — gặp sự cố thì GV bấm sinh attempt mới, có dấu vết (§4).
+- **`review_unlocked_at` nằm ở `exam_attempts`, KHÔNG ở `exams`** (§4). GV bulk-update các attempt
+  đã nộp. Cờ trên `exams` là bẫy: dùng lại đề cho lớp sau mà quên tắt là lộ đáp án từ câu đầu.
+- **`correct_answer` / `explanation` / `transcript` chỉ được rời server khi `review_unlocked_at`
+  KHÁC NULL.** `status = 'submitted'` một mình KHÔNG đủ — em nộp sớm sẽ có đáp án đầy đủ trong tay
+  khi lớp còn đang thi (§8). Đây là NEVER #1 ở đường đi mới, và nó cần một suite riêng như
+  `verify:no-answer-leak` của phase 04.
+- **Trang GV đã có nền sẵn**: `teacher-app.tsx` (QueryClientProvider + routes), `TeacherShell`
+  (nav), `RequireAuth`. Thêm route mới là thêm một `<Route>` trong `teacher-app.tsx` — đừng dựng
+  provider thứ hai.
+- **Đề Reading-only → `total_score = NULL`** (mục 4.21). Trang kết quả phải hiện điểm theo TỪNG
+  section; khoá vào `total` thì bài đã chấm xong vẫn hiện "đang chờ chấm".
 
 **Còn nợ từ bản review phase 01–05** (xem
 [báo cáo](../reports/reviewer-260731-0837-phase-01-05-audit.md), mục "CÒN LẠI") — theo thoả
@@ -221,7 +239,8 @@ thuận, làm sau khi đi hết dự án:
   đề thật ~54 file media, xác suất gặp một file sai đuôi là cao, và hiện tại upload chết giữa
   đường sẽ để lại rác vĩnh viễn trong bucket mà không truy vết được về đề nào.
 - H10 (harness cho 8 suite cũ), H11 (guard cho bug StrictMode), và toàn bộ Medium/Low.
-- H1 và M2 đã XONG ở phase 07 (mục 4.27 và 4.29).
+- H1 và M2 đã XONG ở phase 07 (mục 4.27 và 4.29). **M15 đã XONG ở phase 08** — nhưng cách sửa
+  NGƯỢC với thứ finding đề xuất, xem mục 4.32.
 
 ## 8. Kiểm phase 07 bằng tay
 
@@ -233,3 +252,21 @@ hết trong ~30 giây.
 Script browser (`puppeteer-core` + Chrome của máy) sống ở thư mục tạm, KHÔNG trong repo — xem
 §6 dòng cuối. Ba script đã dùng: màn hình chờ → phát liền mạch → chuyển section; reload giữa
 Part 3; và nộp bài.
+
+## 9. Kiểm phase 08 bằng tay
+
+`npm run dev` → `http://localhost:5173/teacher/login` → đăng nhập (bảng tài khoản ở §3).
+
+1. **Học sinh** → dán vào textarea (mỗi dòng một em, `Họ tên` hoặc `Họ tên, mã HS, lớp`; dán từ
+   Excel ra tab cũng được) → preview phải hiện đúng số hàng TRƯỚC khi bấm.
+2. **Đề thi** → `Sinh link & theo dõi` → `Chọn N em chưa có lượt` → `Sinh N link`.
+   Hạn mặc định là 1 giờ, cố ý — GV phải chủ động chọn dài hơn.
+3. Mở một link trong tab khác → bảng theo dõi chuyển em đó sang "Đang làm" (tự cập nhật 30s, hoặc
+   F5 cho nhanh).
+4. Đăng nhập bằng tài khoản còn lại → phải KHÔNG thấy đề và học sinh của tài khoản kia.
+
+Hai script browser đã dùng (thư mục tạm): `drive-teacher.mjs` (34 phép thử: guard route → dán 30
+HS → sinh 30 token → mở link → status đổi) và `drive-second-teacher.mjs` (11 phép thử: cách ly
+giữa hai GV). `drive-teacher.mjs` ghi 30 học sinh vào DB local và KHÔNG tự dọn — chạy xong thì
+`npm run db:reset`, hoặc xoá tay bằng `delete from students where full_name like 'Lớp <STAMP> HS %'`
+(kèm xoá attempt của các em đó trước, vì FK `restrict`).
