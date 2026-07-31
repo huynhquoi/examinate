@@ -8,11 +8,31 @@
  * Ô rỗng luôn thành `null`, không thành `''`. Phân biệt "không có" với "chuỗi
  * rỗng" là điều kiện để kiểm `option_d` phải NULL ở Part 2.
  */
-// `import type` — bị XOÁ hoàn toàn lúc compile. Đó là điều kiện để Edge Function
-// (Deno, dùng `npm:exceljs@4`) import được file này: nếu đây là import giá trị thì
-// Deno phải resolve bare specifier `exceljs` và sẽ vỡ.
-import type ExcelJS from 'exceljs'
 import type { GroupRow, ParsedWorkbook, QuestionRow } from './exam-import-types.ts'
+
+/**
+ * Chỉ phần API của ExcelJS mà file này dùng. Hẹp CÓ CHỦ ĐÍCH.
+ *
+ * ─── VÌ SAO KHÔNG `import type ExcelJS from 'exceljs'` ─────────────────────
+ *
+ * Edge Function (Deno) import file này. Deno resolve CẢ type import khi dựng module
+ * graph — `import type` KHÔNG được xoá đủ sớm — nên bare specifier `exceljs` làm worker
+ * chết ngay lúc boot: `Failed resolving types. Relative import path "exceljs" not
+ * prefixed with /`. Triệu chứng là HTTP 503, không phải lỗi compile.
+ *
+ * Khai theo CẤU TRÚC thì cả hai bên truyền workbook thật của mình vào mà không ai phải
+ * resolve thư viện: CLI dùng `exceljs`, Edge Function dùng `npm:exceljs@4`.
+ */
+type Cell = { value: unknown }
+type Row = { getCell: (col: number) => Cell }
+type Worksheet = {
+  getRow: (row: number) => Row
+  eachRow: (cb: (row: Row, rowNumber: number) => void) => void
+}
+export type WorkbookLike = {
+  getWorksheet: (name: string) => Worksheet | undefined
+  worksheets: { name: string }[]
+}
 
 /** Header bắt buộc, đúng thứ tự. Lệch là từ chối ngay — đọc lệch cột thì mọi luật sau đều vô nghĩa. */
 export const GROUPS_HEADER = [
@@ -29,7 +49,7 @@ export const QUESTIONS_HEADER = [
 export class WorkbookFormatError extends Error {}
 
 /** Ô → string đã trim, hoặc null. ExcelJS trả nhiều kiểu tuỳ nội dung ô. */
-function cellText(cell: ExcelJS.Cell | undefined): string | null {
+function cellText(cell: Cell | undefined): string | null {
   if (!cell) return null
   const v = cell.value
   if (v === null || v === undefined) return null
@@ -56,7 +76,7 @@ function cellTextFromPrimitive(v: unknown): string | null {
 }
 
 /** Ô → số nguyên, hoặc null nếu rỗng/không phải số. */
-function cellInt(cell: ExcelJS.Cell | undefined): number | null {
+function cellInt(cell: Cell | undefined): number | null {
   const s = cellText(cell)
   if (s === null) return null
   const n = Number(s)
@@ -64,7 +84,7 @@ function cellInt(cell: ExcelJS.Cell | undefined): number | null {
 }
 
 function assertHeader(
-  sheet: ExcelJS.Worksheet,
+  sheet: Worksheet,
   expected: readonly string[],
   sheetName: string,
 ): void {
@@ -83,7 +103,7 @@ function assertHeader(
 }
 
 /** Hàng trống hoàn toàn thì bỏ qua — Excel hay để lại hàng rỗng ở cuối. */
-function isBlankRow(row: ExcelJS.Row, colCount: number): boolean {
+function isBlankRow(row: Row, colCount: number): boolean {
   for (let c = 1; c <= colCount; c++) {
     if (cellText(row.getCell(c)) !== null) return false
   }
@@ -98,7 +118,7 @@ function isBlankRow(row: ExcelJS.Row, colCount: number): boolean {
  * parser — trang web không thể đọc lệch cột so với CLI, mà đó là loại lệch mọi
  * luật sau đều vô nghĩa.
  */
-export function parseWorkbook(wb: ExcelJS.Workbook): ParsedWorkbook {
+export function parseWorkbook(wb: WorkbookLike): ParsedWorkbook {
   const groupsSheet = wb.getWorksheet('Groups')
   const questionsSheet = wb.getWorksheet('Questions')
   if (!groupsSheet || !questionsSheet) {

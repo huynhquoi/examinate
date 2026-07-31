@@ -1,9 +1,11 @@
 /**
  * Danh sách đề đã import.
  *
- * KHÔNG có nút "tạo đề" ở đây: đề vào bằng importer Excel
- * (`npm run import:exam`, phase 03) vì một đề là 200 câu + media — không phải thứ
- * gõ trong form. Trang này chỉ để chọn đề rồi đi sinh token.
+ * Có nút "Nhập đề" dẫn sang trang đọc file Excel — KHÔNG phải form gõ 200 câu. Excel
+ * vẫn là công cụ soạn đề (§5); trang kia làm ba việc Excel không làm được: đối chiếu với
+ * hằng số TOEIC, báo lỗi kèm số dòng, và đưa media lên bucket.
+ *
+ * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
  */
 import { Link } from 'react-router-dom'
 import { useExams } from '@/features/teacher/use-attempts'
@@ -13,7 +15,15 @@ export function TeacherExams() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">Đề thi</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-lg font-semibold">Đề thi</h1>
+        <Link
+          to="/teacher/exams/new"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-1.5 text-sm font-semibold"
+        >
+          Nhập đề
+        </Link>
+      </div>
 
       {exams.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
       {exams.isError && (
@@ -26,8 +36,9 @@ export function TeacherExams() {
         <div className="border-border bg-card space-y-2 rounded-xl border p-6 text-center">
           <p className="text-sm font-medium">Chưa có đề nào</p>
           <p className="text-muted-foreground text-xs">
-            Đề nhập bằng dòng lệnh, không nhập qua trang web:
+            Bấm <strong>Nhập đề</strong> ở trên: tải file mẫu, điền, rồi tải lên.
             <br />
+            Hoặc bằng dòng lệnh:{' '}
             <code className="mt-1 inline-block">
               npm run import:exam -- de.xlsx --media &lt;dir&gt; --title "..."
             </code>

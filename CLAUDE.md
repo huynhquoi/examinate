@@ -154,6 +154,12 @@ PDF sách → AI extract từng trang → Excel (2 sheet) → validator → impo
 **Phạm vi v1: nhập tay 1 đề vào Excel. Chỉ xây validator + importer, KHÔNG xây AI extract.**
 Lý do: chứng minh toàn bộ luồng thi chạy được trước, rồi mới tự động hoá phần tốn công (~3–6h người/đề). Đừng xây tool cho một quy trình chưa biết đúng hay sai. Phần "Quy tắc extract" bên dưới là ghi chú cho v2.
 
+**Hai đường nhập, cùng một parser + validator:**
+- **Trang web** `/teacher/exams/new` — tải file mẫu, chọn .xlsx + thư mục media, đối chiếu với hằng số §3, báo lỗi kèm số dòng Excel, rồi ghi. File Excel KHÔNG được lưu ở đâu cả; chỉ media lên bucket.
+- **Dòng lệnh** `npm run import:exam` — vẫn là đường đi cho remote (`--remote`), và là đường duy nhất chạy `ffprobe`. Trang web đo độ dài audio bằng bộ giải mã của trình duyệt, cùng phép làm tròn LÊN.
+
+Trang web KHÔNG phải form gõ 200 câu: Excel là công cụ soạn đề. Việc của trang đó là ba thứ Excel không làm được — đối chiếu hằng số, báo lỗi có số dòng, và đưa media lên bucket. Sửa nội dung thì sửa trong Excel rồi đọc lại.
+
 ### Template Excel
 
 **Sheet `Groups`:** `group_key, part, order, audio_file, image_file, passage_1, passage_2, passage_3, transcript`

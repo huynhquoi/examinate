@@ -2,8 +2,8 @@
 
 Cập nhật: 2026-07-31 · Commit cuối: `0942890`
 
-Phase 01–09 **XONG**. Sau đó: **audio đổi sang MỘT FILE MỖI GROUP** (mục 4.50) — rework §6.
-`npm run verify:all` → exit 0, **31 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
+`npm run verify:all` → exit 0, **32 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -122,7 +122,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 31 suite, PHẢI exit 0
+npm run verify:all        # 32 suite, PHẢI exit 0
 npm run verify:offline    # 10 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 6 suite chạy được trên remote
 
@@ -204,6 +204,12 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 51. **`audioSegments` là mảng RIÊNG trong payload, không nằm trong `groups`.** Ở `not_started`, `filterToParts` bỏ HẾT group (chưa được xem câu nào) — nếu audio nằm trên group thì màn hình Bắt đầu không còn gì để preload. Đã sập một lần đúng như vậy. Mảng này dẫn xuất từ `examData.groups` ngay trong `session-payload.ts` mỗi lời gọi, nên không phải hai nguồn sự thật.
 52. **Sửa `_shared/*` thì PHẢI `docker restart supabase_edge_runtime_examinate`, và lỗi import hiện ra dạng HTTP 503 + `InvalidWorkerCreation`** trong `docker logs`, KHÔNG phải 500. Đổi tên một export (`signImageUrls` → `signMediaPaths`) mà quên một caller làm mọi function dùng file đó chết cùng lúc — 25 phép thử FAIL với 503, trông y như edge runtime bị OOM. Đọc log trước khi nghi container.
 53. **Sinh lại thân hàm plpgsql bằng phép THAY THẾ VĂN BẢN từ migration gốc, đừng chép tay.** `grade_attempt` dài 130 dòng với bốn nhánh clamp; bản chép tay của tôi lệch mất mấy điều kiện và chỉ phát hiện được vì đối chiếu lại với file gốc. Script đọc file cũ, `assert old in s`, replace, ghi ra migration mới — mọi thứ ngoài chỗ định sửa là byte-identical.
+54. **Trang nhập đề `/teacher/exams/new` — Excel parse Ở SERVER, không ở browser.** `import_exam` chỉ cấp EXECUTE cho `service_role` và `questions`/`question_groups` deny-all với `authenticated`, nên đường nào cũng phải qua Edge Function `import-exam`. Parse ở đó thì dùng ĐÚNG `parse-workbook.ts` + `validate-exam.ts` mà CLI dùng — 26 case test đang bảo vệ chúng; parse ở browser là bản thứ hai của cùng luật và bản trôi đi sẽ là bản không ai test. Ba action: `read` (multipart, trả rows + lỗi + summary), `upload` (cấp signed upload URL), `import` (validate lại rồi ghi).
+55. **`import-exam` là function DUY NHẤT yêu cầu JWT** — nó không có entry trong `config.toml` nên giữ mặc định `verify_jwt = true`. Sáu function kia là của học sinh (`verify_jwt = false`, token UUID trong body). `created_by` đọc từ JWT qua `auth.getUser()`, KHÔNG từ body.
+56. **Mọi `mediaPaths` phải nằm dưới `examId` mà `action=upload` vừa sinh** — và `examId` do SERVER sinh, không nhận từ client. Không kiểm thì client sửa path trỏ sang thư mục đề của GV khác, và signed URL lúc thi (do server sinh theo đường dẫn trong DB) sẽ phát audio của người ta trong đề này.
+57. **`import type X from 'bare-specifier'` KHÔNG an toàn cho file mà Edge Function import.** Deno resolve CẢ type import khi dựng module graph: `import type ExcelJS from 'exceljs'` làm worker chết lúc boot với `Failed resolving types` → HTTP **503**, không phải lỗi compile. `parse-workbook.ts` giờ khai kiểu theo CẤU TRÚC (`WorkbookLike`), nên CLI truyền `exceljs` và Edge Function truyền `npm:exceljs@4` mà không ai phải resolve gì. Cùng lý do, `build-template-workbook.ts` NHẬN `ExcelJS` làm tham số.
+58. **Media upload đi TRỰC TIẾP browser → Storage bằng signed upload URL.** 61 file / ~21 MB qua một Edge Function là đường sai (giới hạn body). `authenticated` vẫn KHÔNG có policy nào trên bucket — quyền nằm trong token, dùng một lần, một path.
+59. **Sau khi ghi xong PHẢI `invalidateQueries(['teacher','exams'])` TRƯỚC khi điều hướng.** `useExams` có `staleTime: 30_000`; không invalidate thì GV nhập đề xong, quay về trang Đề thi và KHÔNG THẤY đề mình vừa nhập trong 30 giây — rồi bấm nhập lại. Đã quan sát trực tiếp trên browser.
 
 ## 5. Đang CHẶN — cần user
 
@@ -248,7 +254,10 @@ Và ba việc theo thứ tự:
 
 3. Nạp `score_conversion` thật: `npx tsx scripts/import-score-conversion.ts <csv> [--remote]`.
    Validator từ chối bảng tuyến tính `raw × 5` (mục 4.41) nên phải là bảng thật từ sách.
-4. Nhập một đề THẬT: `npm run import:exam -- de.xlsx --media <dir> --title "..."`.
+4. Nhập một đề THẬT — hai đường, cùng parser + validator:
+   · **Web:** Đề thi → Nhập đề (tải file mẫu, chọn .xlsx + thư mục media). Xem §10.
+   · **CLI:** `npm run import:exam -- de.xlsx --media <dir> --title "..."` — đường duy nhất
+     chạy được với `--remote`, và đường duy nhất dùng `ffprobe`.
    Sai thì `npm run delete:exam <exam_id>` rồi nhập lại.
 5. Deploy Edge Function (6 function) + `supabase config push`. Xem phase-01.
 
@@ -291,7 +300,19 @@ giữa hai GV). `drive-teacher.mjs` ghi 30 học sinh vào DB local và KHÔNG t
 `npm run db:reset`, hoặc xoá tay bằng `delete from students where full_name like 'Lớp <STAMP> HS %'`
 (kèm xoá attempt của các em đó trước, vì FK `restrict`).
 
-## 10. Kiểm phase 09 bằng tay
+## 10. Kiểm trang nhập đề bằng tay
+
+`npm run dev` → đăng nhập → **Đề thi** → **Nhập đề**.
+
+1. **Tải file mẫu** → mở bằng Excel. Có 4 dòng mẫu ở mỗi sheet + sheet Hướng dẫn, và ghi chú hover trên các header khó đoán (`order`, `audio_file`, `opt_d`, `answer_check`).
+2. Xoá dòng mẫu, điền đề thật, lưu.
+3. Chọn file .xlsx → bảng đối chiếu hiện ngay: số câu / group / file audio từng part so với hằng số §3. Lỗi nào cũng kèm **số dòng Excel**.
+4. Chọn cả thư mục media → trình duyệt tự đo độ dài từng file audio. Panel nói rõ thiếu file nào, và file nào chọn mà đề không dùng (thường là tên trong Excel gõ sai).
+5. Bấm **Nhập đề** → upload media rồi ghi. Đề mới ở trạng thái CHƯA mở.
+
+Script browser: `drive-import-page.mjs` (thư mục tạm) + `tmp-seed-import-fixture.ts` sinh đề 200 câu với 60 file media thật.
+
+## 11. Kiểm phase 09 bằng tay
 
 Cần `score_conversion` có dữ liệu, bằng không `submit-attempt` trả 503 `score_table_missing`
 (đúng thiết kế — xem mục 4.22). Bảng giả để thử local:
