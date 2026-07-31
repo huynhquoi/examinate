@@ -196,13 +196,19 @@ export function checkDeclaredPartMatchesQuestions(
   return issues
 }
 
-/** `order` phải có và không trùng trong cùng một part. */
+/** `order` phải có, không âm, và không trùng trong cùng một part. */
 export function checkOrderIndex(groups: GroupRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const seen = new Map<string, number>()
   for (const g of groups) {
     if (g.order === null) {
       issues.push({ sheet: 'Groups', row: g.excelRow, message: 'order rỗng hoặc không phải số nguyên' })
+      continue
+    }
+    // DB có `check (order_index >= 0)`. Không kiểm ở đây thì lỗi rơi xuống Postgres
+    // và GV nhận một message không có số dòng Excel — không sửa được.
+    if (g.order < 0) {
+      issues.push({ sheet: 'Groups', row: g.excelRow, message: `order = ${g.order}, phải >= 0` })
       continue
     }
     const k = `${g.part}:${g.order}`

@@ -140,9 +140,10 @@ update exam_attempts set status = 'submitted', submitted_at = now()
 -- Một đáp án đã sync, để kiểm cascade KHÔNG chạy.
 insert into question_groups (id, exam_id, part, order_index) values
   ('a3000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 5, 0);
-insert into questions (id, group_id, exam_id, part, question_no, correct_answer)
+insert into questions (id, group_id, exam_id, part, question_no,
+                       option_a, option_b, option_c, option_d, correct_answer)
 values ('a4000000-0000-4000-8000-00000000000a', 'a3000000-0000-4000-8000-00000000000a',
-        'a0000000-0000-4000-8000-00000000000a', 5, 101, 'B');
+        'a0000000-0000-4000-8000-00000000000a', 5, 101, 'a', 'b', 'c', 'd', 'B');
 insert into attempt_answers (attempt_id, question_id, selected, server_synced_at)
 values ('a2000000-0000-4000-8000-00000000000a', 'a4000000-0000-4000-8000-00000000000a',
         'B', now());

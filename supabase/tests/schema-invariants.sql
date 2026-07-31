@@ -83,21 +83,23 @@ insert into question_groups (id, exam_id, part, order_index) values
   ('33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222', 5, 0),
   ('44444444-4444-4444-4444-444444444444', '22222222-2222-2222-2222-222222222222', 2, 0);
 
-insert into questions (group_id, exam_id, part, question_no, correct_answer) values
-  ('33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222', 5, 101, 'A');
+insert into questions (group_id, exam_id, part, question_no,
+                       option_a, option_b, option_c, option_d, correct_answer) values
+  ('33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222', 5, 101,
+   'a', 'b', 'c', 'd', 'A');
 
 insert into students (id, full_name, created_by) values
   ('66666666-6666-6666-6666-666666666666', 'HS test', '11111111-1111-1111-1111-111111111111');
 
 -- ── Bất biến ────────────────────────────────────────────────────────────────
 select pg_temp.expect_error($$
-  insert into questions (group_id, exam_id, part, question_no, correct_answer)
-  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,101,'B')
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,101,'a','b','c','d','B')
 $$, 'trùng số câu trong cùng đề', '23505');
 
 select pg_temp.expect_error($$
-  insert into questions (group_id, exam_id, part, question_no, correct_answer)
-  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',3,101,'B')
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',3,101,'a','b','c','d','B')
 $$, 'question_no 101 gán vào part 3 (sai dải §3)', '23514');
 
 select pg_temp.expect_error($$
@@ -111,13 +113,13 @@ select pg_temp.expect_error($$
 $$, 'Part 2 đáp án là D', '23514');
 
 select pg_temp.expect_error($$
-  insert into questions (group_id, exam_id, part, question_no, correct_answer)
-  values ('33333333-3333-3333-3333-333333333333','55555555-5555-5555-5555-555555555555',5,102,'A')
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','55555555-5555-5555-5555-555555555555',5,102,'a','b','c','d','A')
 $$, 'exam_id lệch group cha (composite FK)', '23503');
 
 select pg_temp.expect_error($$
-  insert into questions (group_id, exam_id, part, question_no, correct_answer)
-  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',6,131,'A')
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',6,131,'a','b','c','d','A')
 $$, 'part lệch group cha (composite FK)', '23503');
 
 select pg_temp.expect_error($$
@@ -126,8 +128,8 @@ select pg_temp.expect_error($$
 $$, 'stall_credit_seconds vượt 180', '23514');
 
 select pg_temp.expect_error($$
-  insert into questions (group_id, exam_id, part, question_no, correct_answer)
-  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,201,'A')
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,201,'a','b','c','d','A')
 $$, 'question_no ngoài dải 1-200', '23514');
 
 select pg_temp.expect_error($$
@@ -140,11 +142,33 @@ select pg_temp.expect_error($$
   values ('22222222-2222-2222-2222-222222222222', 7, 0, '"khong-phai-array"'::jsonb)
 $$, 'passages không phải array', '23514');
 
+-- `correct_answer` trỏ tới option RỖNG: câu không ai làm đúng được, mà mọi luật
+-- đếm/format đều thấy hợp lệ. Miễn cho Part 1–2 (options nằm trong audio, §3).
+select pg_temp.expect_error($$
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,103,'a','b','c','D')
+$$, 'Part 5 đáp án D nhưng option_d rỗng', '23514');
+
 -- Chiều ngược lại: dữ liệu hợp lệ PHẢI vào được.
 select pg_temp.expect_ok($$
   insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, correct_answer)
   values ('44444444-4444-4444-4444-444444444444','22222222-2222-2222-2222-222222222222',2,7,'a','b','c','C')
 $$, 'HỢP LỆ: Part 2, 3 options, đáp án C');
+
+-- ĐỐI CHỨNG cho phép thử trên: đủ 4 option thì đáp án D vào được.
+select pg_temp.expect_ok($$
+  insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
+  values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,104,'a','b','c','d','D')
+$$, 'HỢP LỆ: Part 5 đủ 4 option, đáp án D');
+
+-- Part 1: 4 đáp án nhưng CẢ 4 ô option đều rỗng — nội dung nằm trong audio (§3).
+-- Constraint mới KHÔNG được chặn oan trường hợp này.
+select pg_temp.expect_ok($$
+  insert into question_groups (id, exam_id, part, order_index)
+  values ('77777777-7777-7777-7777-777777777777','22222222-2222-2222-2222-222222222222',1,0);
+  insert into questions (group_id, exam_id, part, question_no, correct_answer)
+  values ('77777777-7777-7777-7777-777777777777','22222222-2222-2222-2222-222222222222',1,1,'D')
+$$, 'HỢP LỆ: Part 1 không có option text, đáp án D (§3)');
 
 select pg_temp.expect_ok($$
   insert into exam_attempts (exam_id, student_id, expires_at, stall_credit_seconds)

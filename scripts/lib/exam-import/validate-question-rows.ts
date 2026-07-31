@@ -4,9 +4,10 @@
  * Luật cấu trúc đề nằm ở validate-exam-structure.ts.
  */
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import { PART_SPEC, partForQuestionNo, validAnswersForPart } from '../../../src/lib/toeic-constants.ts'
 import type { GroupRow, QuestionRow, ValidationIssue } from './exam-import-types.ts'
+import { ALLOWED_MEDIA_EXTS } from './upload-media.ts'
 
 /**
  * Đáp án: có mặt, hợp lệ với part, và KHỚP cột nhập lần 2.
@@ -82,7 +83,13 @@ export function checkOptions(questions: QuestionRow[]): ValidationIssue[] {
   return issues
 }
 
-/** Media: part nào cần audio/ảnh, và file có tồn tại trên đĩa. */
+/**
+ * Media: part nào cần audio/ảnh, file có tồn tại trên đĩa, và ĐUÔI có được phép.
+ *
+ * Kiểm đuôi ở ĐÂY chứ không chỉ lúc upload: `.wav` tồn tại trên đĩa thì đi qua hết
+ * validator, in "✓ không lỗi nào", rồi chết giữa lúc upload — sau khi đã có file
+ * lên bucket. Ở đây nó thành một lỗi có SỐ DÒNG EXCEL, đúng trước khi chạm mạng.
+ */
 export function checkMedia(groups: GroupRow[], mediaDir: string): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const g of groups) {
@@ -102,11 +109,30 @@ export function checkMedia(groups: GroupRow[], mediaDir: string): ValidationIssu
         message: `Part ${g.part} không dùng audio nhưng audio_file = "${g.audioFile}" — nhập lẫn dòng?`,
       })
     }
+    // Kiểm ngược cho ẢNH cũng vậy. Trước đây chỉ audio có chiều này, nên một
+    // image_file đặt vào dòng Part 5 (part không có ảnh) đi qua im lặng rồi trở
+    // thành một file upload lên bucket mà không có gì tham chiếu tới.
+    if (!spec.needsImage && g.part !== 7 && g.imageFile !== null) {
+      issues.push({
+        ...at,
+        message: `Part ${g.part} không dùng ảnh nhưng image_file = "${g.imageFile}" — nhập lẫn dòng?`,
+      })
+    }
 
     for (const [col, file] of [['audio_file', g.audioFile], ['image_file', g.imageFile]] as const) {
       if (file === null) continue
       if (!existsSync(join(mediaDir, file))) {
         issues.push({ ...at, message: `${col} "${file}" không tồn tại trong ${mediaDir}/` })
+        continue
+      }
+      const ext = extname(file).toLowerCase()
+      if (!ALLOWED_MEDIA_EXTS.includes(ext)) {
+        issues.push({
+          ...at,
+          message:
+            `${col} "${file}" có đuôi ${ext || '(không có)'} không được phép. ` +
+            `Bucket chỉ nhận ${ALLOWED_MEDIA_EXTS.join(', ')} — chuyển đổi file trước khi import.`,
+        })
       }
     }
   }

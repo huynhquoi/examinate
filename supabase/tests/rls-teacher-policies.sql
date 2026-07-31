@@ -94,9 +94,10 @@ insert into exam_attempts (id, exam_id, student_id, expires_at) values
 
 insert into question_groups (id, exam_id, part, order_index) values
   ('a3000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 5, 0);
-insert into questions (group_id, exam_id, part, question_no, correct_answer, explanation)
+insert into questions (group_id, exam_id, part, question_no,
+                       option_a, option_b, option_c, option_d, correct_answer, explanation)
 values ('a3000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a',
-        5, 101, 'B', 'BÍ MẬT');
+        5, 101, 'a', 'b', 'c', 'd', 'B', 'BÍ MẬT');
 
 -- Ẩn output của các câu `select pg_temp.want(...)`.
 \o /dev/null

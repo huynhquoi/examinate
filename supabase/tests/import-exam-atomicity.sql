@@ -1,4 +1,4 @@
--- Test tính all-or-nothing của `import_exam(jsonb)`.
+-- Test tính all-or-nothing của `import_exam(jsonb)` + các assert nội bộ của nó.
 --
 -- Đây là LÝ DO TỒN TẠI của hàm plpgsql đó. supabase-js không có transaction
 -- nhiều câu lệnh; ghi 1 exam + 103 group + 200 câu bằng 300 lời gọi riêng lẻ
@@ -19,6 +19,41 @@ create temp table _r (label text, passed boolean);
 create or replace function pg_temp.want(cond boolean, label text) returns void as $f$
 begin insert into _r values (label, coalesce(cond, false)); end $f$ language plpgsql;
 
+-- Kỳ vọng lỗi — VÀ PHẢI LỖI VÌ ĐÚNG LÝ DO.
+--
+-- Bản trước của file này dùng `exception when others` trong các khối `do $$` rời:
+-- mọi exception đều ghi PASS, nên một assert mới làm hàm chết vì lý do hoàn toàn
+-- khác vẫn "PASS". Cùng khuôn với `rls-teacher-policies.sql` và `schema-invariants.sql`.
+--
+-- `P0001` = `raise exception` không kèm errcode (mọi assert trong `import_exam`).
+-- `23505` = unique_violation.
+create or replace function pg_temp.want_error(sql text, label text, expected_sqlstate text)
+  returns void as $f$
+declare actual text; msg text;
+begin
+  begin
+    execute sql;
+    insert into _r values (label || ' [KHÔNG lỗi — không có gì chặn]', false);
+  exception when others then
+    actual := sqlstate; msg := sqlerrm;
+    if left(actual, length(expected_sqlstate)) <> expected_sqlstate then
+      insert into _r values (
+        label || format(' [LỖI SAI LÝ DO: chờ %s, gặp %s — %s]', expected_sqlstate, actual, msg),
+        false);
+      return;
+    end if;
+    -- Message PHẢI là ASCII thuần: PostgREST 14.15 không serialize được ký tự ngoài
+    -- ASCII trong `raise exception` — nó trả text/plain "Something went wrong" và
+    -- mất sạch code/message/hint. Nghĩa là đúng lúc assert bắt được lỗi thì importer
+    -- lại không đọc được lỗi đó. Xem HANDOFF §2.
+    if msg ~ '[^[:ascii:]]' then
+      insert into _r values (label || format(' [MESSAGE KHÔNG ASCII: %s]', msg), false);
+      return;
+    end if;
+    insert into _r values (label, true);
+  end;
+end $f$ language plpgsql;
+
 -- GV để gán created_by.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
                         email_confirmed_at, created_at, updated_at,
@@ -36,48 +71,45 @@ select (select count(*) from exams)           as exams,
        (select count(*) from questions)       as questions,
        (select count(*) from exam_audio_parts) as audio;
 
+-- Khuôn payload hợp lệ. Các phép thử dưới đây `jsonb_set` lên nó để đổi ĐÚNG MỘT
+-- thứ — nếu mỗi phép thử tự viết payload riêng thì không biết nó fail vì thứ đang
+-- test hay vì một field khác chép thiếu.
+create or replace function pg_temp.base_payload() returns jsonb as $f$
+  select jsonb_build_object(
+    'created_by', 'cccccccc-0000-4000-8000-00000000000c',
+    'title', '[ATOMICITY] De mau',
+    'duration_listening', 2700, 'duration_reading', 4500,
+    'audio_parts', jsonb_build_array(
+      jsonb_build_object('part', 1, 'audio_url', 'x/part1.mp3', 'duration_seconds', 10)
+    ),
+    'groups', jsonb_build_array(
+      jsonb_build_object('group_key','G1','part',5,'order_index',0,
+                         'image_url',null,'passages','[]'::jsonb,'transcript',null)
+    ),
+    'questions', jsonb_build_array(
+      jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','cau 1',
+        'option_a','a','option_b','b','option_c','c','option_d','d',
+        'correct_answer','A','explanation',null)
+    )
+  );
+$f$ language sql;
+
 \o /dev/null
 
--- ── Payload lỗi: 2 câu TRÙNG question_no, lỗi xảy ra ở câu thứ 2 ────────────
--- Nghĩa là exam + group + câu thứ 1 ĐÃ được insert trước khi gặp lỗi.
-do $$
-declare v_err text;
-begin
-  begin
-    perform import_exam(jsonb_build_object(
-      'created_by', 'cccccccc-0000-4000-8000-00000000000c',
-      'title', '[ATOMICITY] Đề phải rollback',
-      'duration_listening', 2700, 'duration_reading', 4500,
-      'audio_parts', jsonb_build_array(
-        jsonb_build_object('part', 1, 'audio_url', 'x/part1.mp3', 'duration_seconds', 10)
-      ),
-      'groups', jsonb_build_array(
-        jsonb_build_object('group_key','G1','part',5,'order_index',0,
-                           'image_url',null,'passages','[]'::jsonb,'transcript',null)
-      ),
-      'questions', jsonb_build_array(
-        jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','câu 1',
-          'option_a','a','option_b','b','option_c','c','option_d','d',
-          'correct_answer','A','explanation',null),
-        jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','câu 2 TRÙNG',
-          'option_a','a','option_b','b','option_c','c','option_d','d',
-          'correct_answer','B','explanation',null)
-      )
-    ));
-    perform pg_temp.want(false, 'payload trùng question_no phải RAISE');
-  exception when others then
-    v_err := sqlerrm;
-    perform pg_temp.want(true, 'payload trùng question_no → raise: ' || left(v_err, 45));
-  end;
-end $$;
+-- ── Lỗi ở GIỮA vòng lặp insert → rollback trọn ──────────────────────────────
+-- 2 câu trùng `question_no`: exam + group + câu thứ 1 ĐÃ insert trước khi lỗi.
+select pg_temp.want_error($$
+  select import_exam(jsonb_set(pg_temp.base_payload(), '{questions}', jsonb_build_array(
+    jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','cau 1',
+      'option_a','a','option_b','b','option_c','c','option_d','d','correct_answer','A','explanation',null),
+    jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','cau 2 TRUNG',
+      'option_a','a','option_b','b','option_c','c','option_d','d','correct_answer','B','explanation',null)
+  )))
+$$, 'trùng question_no → unique_violation', '23505');
 
--- ── Không được sót gì ───────────────────────────────────────────────────────
 select pg_temp.want(
-  (select count(*) from exams where title = '[ATOMICITY] Đề phải rollback') = 0,
+  (select count(*) from exams where title like '[ATOMICITY]%') = 0,
   'KHÔNG sót hàng exams (dù nó được insert TRƯỚC khi lỗi)');
-select pg_temp.want(
-  (select count(*) from exams) = (select exams from _before),
-  'số exams không đổi');
 select pg_temp.want(
   (select count(*) from question_groups) = (select groups from _before),
   'số question_groups không đổi (group đã insert trước khi lỗi)');
@@ -88,48 +120,87 @@ select pg_temp.want(
   (select count(*) from exam_audio_parts) = (select audio from _before),
   'số exam_audio_parts không đổi');
 
--- ── Chiều ngược lại: payload hợp lệ PHẢI ghi được ───────────────────────────
+-- ── Assert nội bộ của hàm (M4/M5/M6) ────────────────────────────────────────
+select pg_temp.want_error($$ select import_exam('{"title":"x","duration_listening":2700,"duration_reading":4500}'::jsonb) $$,
+  'thiếu created_by → chặn', 'P0001');
+
+-- M4: `jsonb_array_elements(NULL)` trả 0 row và KHÔNG lỗi — bản trước tạo ra một
+-- đề "trông như thật" với 0 câu.
+select pg_temp.want_error($$
+  select import_exam(pg_temp.base_payload() - 'questions')
+$$, 'thiếu hẳn key questions → chặn (không tạo đề 0 câu)', 'P0001');
+select pg_temp.want_error($$
+  select import_exam(pg_temp.base_payload() - 'groups')
+$$, 'thiếu hẳn key groups → chặn', 'P0001');
+select pg_temp.want_error($$
+  select import_exam(jsonb_set(pg_temp.base_payload(), '{questions}', '[]'::jsonb))
+$$, 'questions rỗng → chặn', 'P0001');
+select pg_temp.want_error($$
+  select import_exam(jsonb_set(pg_temp.base_payload(), '{questions}', '"khong-phai-array"'::jsonb))
+$$, 'questions không phải array → chặn', 'P0001');
+
+-- M6: trùng `group_key` — bản trước `jsonb_set` ghi đè nên câu của group đầu bị
+-- gắn sang group cuối, KHÔNG lỗi gì.
+select pg_temp.want_error($$
+  select import_exam(jsonb_set(pg_temp.base_payload(), '{groups}', jsonb_build_array(
+    jsonb_build_object('group_key','G1','part',5,'order_index',0,
+                       'image_url',null,'passages','[]'::jsonb,'transcript',null),
+    jsonb_build_object('group_key','G1','part',5,'order_index',1,
+                       'image_url',null,'passages','[]'::jsonb,'transcript',null)
+  )))
+$$, 'group_key TRÙNG → chặn (không ghi đè im lặng)', 'P0001');
+
+-- M5: bao duration. Ghi chú thẳng: bao này KHÔNG bắt lỗi gõ lệch 10 lần (270 thay
+-- vì 2700) — control cho việc đó là hằng số hardcode ở `build-import-payload.ts`.
+select pg_temp.want_error($$
+  select import_exam(jsonb_set(pg_temp.base_payload(), '{duration_reading}', '0'::jsonb))
+$$, 'duration_reading = 0 → chặn', 'P0001');
+select pg_temp.want_error($$
+  select import_exam(pg_temp.base_payload() - 'duration_listening')
+$$, 'thiếu duration_listening → chặn', 'P0001');
+
+-- ── ĐỐI CHỨNG: payload hợp lệ PHẢI ghi được ─────────────────────────────────
+-- Không có khối này thì mọi phép thử trên vẫn PASS khi `import_exam` chặn TẤT CẢ.
 do $$
 declare v_id uuid;
 begin
-  v_id := import_exam(jsonb_build_object(
-    'created_by', 'cccccccc-0000-4000-8000-00000000000c',
-    'title', '[ATOMICITY] Đề hợp lệ',
-    'duration_listening', 2700, 'duration_reading', 4500,
-    'audio_parts', jsonb_build_array(
-      jsonb_build_object('part', 1, 'audio_url', 'x/part1.mp3', 'duration_seconds', 10)
-    ),
-    'groups', jsonb_build_array(
-      jsonb_build_object('group_key','G1','part',5,'order_index',0,
-                         'image_url',null,'passages','[]'::jsonb,'transcript',null)
-    ),
-    'questions', jsonb_build_array(
-      jsonb_build_object('group_key','G1','question_no',101,'part',5,'question_text','câu 1',
-        'option_a','a','option_b','b','option_c','c','option_d','d',
-        'correct_answer','A','explanation',null)
-    )
-  ));
-  perform pg_temp.want(v_id is not null, 'payload hợp lệ → ghi được, trả về exam_id');
-  perform pg_temp.want(
-    (select count(*) from questions where exam_id = v_id) = 1,
-    'đề hợp lệ có đúng 1 câu');
-  perform pg_temp.want(
-    (select count(*) from exam_audio_parts where exam_id = v_id) = 1,
-    'đề hợp lệ có đúng 1 hàng audio');
+  v_id := import_exam(pg_temp.base_payload());
+  perform pg_temp.want(v_id is not null, 'ĐỐI CHỨNG: payload hợp lệ ghi được, trả exam_id');
+  perform pg_temp.want((select count(*) from questions where exam_id = v_id) = 1,
+    'ĐỐI CHỨNG: đề hợp lệ có đúng 1 câu');
+  perform pg_temp.want((select count(*) from question_groups where exam_id = v_id) = 1,
+    'ĐỐI CHỨNG: đề hợp lệ có đúng 1 group');
+  perform pg_temp.want((select count(*) from exam_audio_parts where exam_id = v_id) = 1,
+    'ĐỐI CHỨNG: đề hợp lệ có đúng 1 hàng audio');
 exception when others then
-  perform pg_temp.want(false, 'payload hợp lệ bị từ chối: ' || left(sqlerrm, 60));
+  perform pg_temp.want(false, 'ĐỐI CHỨNG THẤT BẠI — payload hợp lệ bị từ chối: ' || left(sqlerrm, 70));
 end $$;
 
--- ── payload thiếu created_by phải bị chặn ───────────────────────────────────
+-- Đề Reading-only (0 audio part) VẪN phải ghi được — `audio_parts` rỗng là hợp lệ,
+-- không phải payload thiếu. Fixture của phase 05/06 đều dạng này.
 do $$
+declare v_id uuid;
 begin
-  begin
-    perform import_exam('{"title":"x","duration_listening":2700,"duration_reading":4500}'::jsonb);
-    perform pg_temp.want(false, 'payload thiếu created_by phải RAISE');
-  exception when others then
-    perform pg_temp.want(true, 'payload thiếu created_by → raise');
-  end;
+  v_id := import_exam(jsonb_set(pg_temp.base_payload(), '{audio_parts}', '[]'::jsonb));
+  perform pg_temp.want((select count(*) from exam_audio_parts where exam_id = v_id) = 0,
+    'ĐỐI CHỨNG: đề Reading-only (0 audio part) vẫn ghi được');
+exception when others then
+  perform pg_temp.want(false, 'đề Reading-only bị từ chối: ' || left(sqlerrm, 70));
 end $$;
+
+-- ── Tự kiểm bộ đo ───────────────────────────────────────────────────────────
+-- Nhãn không chứa `_` vì `_` là ký tự đại diện của LIKE.
+select pg_temp.want(false, 'PROBE-want');
+select pg_temp.want_error($$ select 1/0 $$, 'PROBE-code', 'P0001');        -- thật ra 22012
+select pg_temp.want_error($$ select import_exam('{}'::jsonb) $$, 'PROBE-ok-path', '99999');
+
+select pg_temp.want((select not passed from _r where label = 'PROBE-want'),
+  'TỰ KIỂM: want ĐẾM FAIL khi điều kiện sai');
+select pg_temp.want((select bool_and(not passed) from _r where label like 'PROBE-code%'),
+  'TỰ KIỂM: want_error ĐẾM FAIL khi SQLSTATE lệch');
+select pg_temp.want((select bool_and(not passed) from _r where label like 'PROBE-ok-path%'),
+  'TỰ KIỂM: SQLSTATE không tồn tại thì không lọt được');
+delete from _r where label like 'PROBE%';
 
 \o
 

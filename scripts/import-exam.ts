@@ -5,7 +5,7 @@
  *
  * THỨ TỰ CÓ CHỦ ĐÍCH:
  *   1. parse       — đọc Excel, giữ số dòng gốc
- *   2. validate    — 23 luật. Fail thì DỪNG, chưa chạm mạng
+ *   2. validate    — mọi luật ở validate-exam.ts. Fail thì DỪNG, chưa chạm mạng
  *   3. upload      — media lên bucket private
  *   4. ghi DB      — một lời gọi import_exam() = một transaction
  *   5. dọn         — upload lỗi ở bước 4 thì xoá file đã lên
@@ -24,7 +24,12 @@ import {
   buildImportPayload,
   collectMediaFileNames,
 } from './lib/exam-import/build-import-payload.ts'
-import { deleteUploaded, uploadMedia } from './lib/exam-import/upload-media.ts'
+import {
+  BUCKET,
+  deleteUploaded,
+  MediaUploadError,
+  uploadMedia,
+} from './lib/exam-import/upload-media.ts'
 import { isFfprobeAvailable } from './lib/exam-import/probe-audio-duration.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { readRemoteServiceEnv } from './lib/remote-service-env.ts'
@@ -82,7 +87,9 @@ if (issues.length > 0) {
   console.error('')
   process.exit(1)
 }
-console.log('  ✓ 23 luật đều đúng')
+// Không in số luật: con số đó lệch mỗi lần thêm luật, và một dòng "✓ 23 luật"
+// trong khi validator có 26 luật là dòng log nói dối.
+console.log('  ✓ không lỗi nào')
 
 // ── 3. Kết nối ──────────────────────────────────────────────────────────────
 const env = useRemote ? readRemoteServiceEnv() : readLocalSupabaseEnv()
@@ -103,18 +110,25 @@ async function firstTeacherId(): Promise<string> {
 }
 console.log(`  GV sở hữu đề: ${teacherId}`)
 
-// ── 4. Upload media ─────────────────────────────────────────────────────────
+// ── 4 + 5. Upload media rồi ghi DB — MỘT khối try/catch ─────────────────────
+//
+// Hai bước phải nằm CÙNG một try: bản trước để `uploadMedia` ngoài try, nên một
+// file sai đuôi ở giữa danh sách làm process chết vì unhandled rejection và những
+// file đã lên bucket thành rác VĨNH VIỄN — chưa có hàng `exams` nào để truy vết
+// chúng về đâu. Đề thật ~54 file thì đó không phải tình huống hiếm.
 const examId = crypto.randomUUID()
 const mediaFiles = collectMediaFileNames(wb)
-console.log(`\n→ Upload ${mediaFiles.length} file media`)
-const { pathByFileName, uploadedPaths } = await uploadMedia(supabase, examId, mediaDir, mediaFiles)
-console.log(`  ✓ ${uploadedPaths.length} file vào bucket exam-media/${examId}/`)
+let uploadedPaths: string[] = []
 
-// ── 5. Ghi DB (một transaction) ─────────────────────────────────────────────
-console.log('\n→ Ghi DB')
 try {
+  console.log(`\n→ Upload ${mediaFiles.length} file media`)
+  const uploaded = await uploadMedia(supabase, examId, mediaDir, mediaFiles)
+  uploadedPaths = uploaded.uploadedPaths
+  console.log(`  ✓ ${uploadedPaths.length} file vào bucket exam-media/${examId}/`)
+
+  console.log('\n→ Ghi DB')
   const payload = {
-    ...buildImportPayload(wb, { title: examTitle, mediaDir, pathByFileName }),
+    ...buildImportPayload(wb, { title: examTitle, mediaDir, pathByFileName: uploaded.pathByFileName }),
     exam_id: examId,
     created_by: teacherId,
   }
@@ -128,9 +142,28 @@ try {
   console.log(`\n✓ Nhập xong. exam_id = ${data}`)
   console.log(`  ${wb.questions.length} câu · ${wb.groups.length} group · ${uploadedPaths.length} file media\n`)
 } catch (err) {
-  console.error(`\n✗ Ghi DB thất bại: ${err instanceof Error ? err.message : String(err)}`)
-  console.error('  Đang dọn file đã upload…')
-  await deleteUploaded(supabase, uploadedPaths)
-  console.error('  ✓ đã dọn. DB không bị ghi gì (transaction rollback).\n')
+  console.error(`\n✗ Thất bại: ${err instanceof Error ? err.message : String(err)}`)
+
+  // Lỗi từ `uploadMedia` mang theo danh sách file đã lên trước khi nó chết —
+  // `uploadedPaths` ở scope này còn rỗng trong đúng trường hợp đó.
+  const orphans = err instanceof MediaUploadError ? err.uploadedPaths : uploadedPaths
+
+  if (orphans.length === 0) {
+    console.error('  Chưa có file nào lên bucket. DB không bị ghi gì (transaction rollback).\n')
+    process.exit(1)
+  }
+
+  console.error(`  Đang dọn ${orphans.length} file đã upload…`)
+  const cleanup = await deleteUploaded(supabase, orphans)
+  if (cleanup.failedPaths.length === 0) {
+    console.error(`  ✓ đã dọn ${cleanup.removed} file. DB không bị ghi gì (transaction rollback).\n`)
+  } else {
+    // KHÔNG in "đã dọn" khi chưa dọn được. GV tin câu đó và sẽ không đi kiểm bucket.
+    console.error(`  ⚠ dọn KHÔNG hết: ${cleanup.removed} xoá được, ${cleanup.failedPaths.length} còn lại`)
+    if (cleanup.message !== null) console.error(`    Storage nói: ${cleanup.message}`)
+    console.error(`    Rác cần xoá tay trong bucket ${BUCKET}:`)
+    for (const p of cleanup.failedPaths) console.error(`      ${p}`)
+    console.error('  DB không bị ghi gì (transaction rollback).\n')
+  }
   process.exit(1)
 }

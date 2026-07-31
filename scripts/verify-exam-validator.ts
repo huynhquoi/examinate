@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { validateExam } from './lib/exam-import/validate-exam.ts'
 import type { ParsedWorkbook } from './lib/exam-import/exam-import-types.ts'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 // ── Thư mục media giả ───────────────────────────────────────────────────────
 const mediaDir = join(tmpdir(), `examinate-validator-test-${process.pid}`)
@@ -21,6 +22,9 @@ mkdirSync(mediaDir, { recursive: true })
 for (const f of buildValidExamFixture().mediaFiles) {
   writeFileSync(join(mediaDir, f), 'x')
 }
+// Đuôi ngoài allow-list, nhưng TỒN TẠI trên đĩa — để case H4 kiểm đúng luật đuôi
+// file chứ không vô tình pass vì luật "file không tồn tại".
+writeFileSync(join(mediaDir, 'part3.wav'), 'x')
 
 type Case = {
   name: string
@@ -144,10 +148,31 @@ const CASES: Case[] = [
       wb.groups = wb.groups.filter((g) => g.groupKey !== drop)
     },
     expect: 'group, cần 13' },
+
+  // ── Ba luật thêm sau bản review 01–05 ────────────────────────────────────
+  //
+  // H4: đuôi file phải bị bắt Ở ĐÂY, không phải lúc upload. File `.wav` TỒN TẠI
+  // trên đĩa (xem setup) — nếu không thì case này pass vì "không tồn tại" và
+  // chẳng kiểm gì về đuôi.
+  { name: 'H4: đuôi file ngoài allow-list (file CÓ tồn tại)',
+    break: (wb) => { wb.groups.find((g) => g.part === 3)!.audioFile = 'part3.wav' },
+    expect: 'không được phép' },
+
+  // M10: DB có `check (order_index >= 0)`. Không kiểm ở validator thì lỗi rơi
+  // xuống Postgres và mất số dòng Excel.
+  { name: 'M10: order âm',
+    break: (wb) => { wb.groups.find((g) => g.part === 5)!.order = -1 },
+    expect: 'phải >= 0' },
+
+  // M9: trước đây chỉ audio có chiều kiểm ngược này, ảnh thì không.
+  { name: 'M9: image_file ở part không dùng ảnh',
+    break: (wb) => { wb.groups.find((g) => g.part === 5)!.imageFile = 'part1-q1.png' },
+    expect: 'không dùng ảnh nhưng image_file' },
 ]
 
 // ── Chạy ────────────────────────────────────────────────────────────────────
-let failed = 0
+const h = makeHarness()
+
 for (const c of CASES) {
   const base = buildValidExamFixture()
   const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
@@ -156,20 +181,19 @@ for (const c of CASES) {
   const issues = validateExam(wb, { mediaDir })
   const messages = issues.map((i) => i.message).join(' | ')
 
-  let ok: boolean
-  let detail: string
   if (c.expect === null) {
-    ok = issues.length === 0
-    detail = ok ? '0 lỗi' : `${issues.length} lỗi: ${messages.slice(0, 150)}`
+    h.want(issues.length === 0, c.name, issues.length === 0 ? '0 lỗi' : messages.slice(0, 150))
   } else {
-    ok = messages.includes(c.expect)
-    detail = ok ? `bắt đúng: "${c.expect}"` : `KHÔNG thấy "${c.expect}" — nhận: ${messages.slice(0, 150) || '(0 lỗi)'}`
+    h.want(
+      messages.includes(c.expect),
+      c.name,
+      messages.includes(c.expect) ? '' : `KHÔNG thấy "${c.expect}" — nhận: ${messages.slice(0, 150) || '(0 lỗi)'}`,
+    )
   }
-  if (!ok) failed++
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${c.name}`)
-  if (!ok) console.log(`        ${detail}`)
 }
 
+console.log('\n══ harness tự kiểm ══')
+h.want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
 rmSync(mediaDir, { recursive: true, force: true })
-console.log(failed ? `\n✗ ${failed}/${CASES.length} case FAIL\n` : `\n✓ ${CASES.length}/${CASES.length} case đúng\n`)
-process.exit(failed ? 1 : 0)
+process.exit(h.summary(`${CASES.length} case validator đúng`))
