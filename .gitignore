@@ -40,6 +40,9 @@ supabase/.env
 *.swp
 *.swo
 
+# Trạng thái nội bộ của công cụ AI assistant, không phải mã nguồn dự án.
+.claude/
+
 # === Logs ===
 npm-debug.log*
 yarn-debug.log*

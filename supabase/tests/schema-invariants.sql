@@ -14,14 +14,43 @@ set client_min_messages to notice;
 
 create temp table _result (label text, passed boolean);
 
--- Chạy `sql`, kỳ vọng NÓ PHẢI LỖI.
-create or replace function pg_temp.expect_error(sql text, label text) returns void as $fn$
+-- Chạy `sql`, kỳ vọng NÓ PHẢI LỖI — **VÀ PHẢI LỖI VÌ ĐÚNG LÝ DO**.
+--
+-- `expected_sqlstate`: mã đầy đủ (`23514`) hoặc tiền tố class (`23`).
+--   23505 unique_violation · 23503 foreign_key_violation · 23514 check_violation
+--
+-- ─── VÌ SAO PHẢI SO MÃ LỖI, KHÔNG CHỈ `when others` ────────────────────────
+--
+-- Bản trước bắt `when others` rồi ghi PASS cho MỌI exception. Đã chứng minh bằng
+-- thực nghiệm: assertion viết sai tên cột (42703 undefined_column) và cả SQL vô
+-- nghĩa hoàn toàn (42601 syntax_error) đều được ghi PASS.
+--
+-- Nghĩa là: một migration sau đổi tên `question_no` mà quên sửa file này sẽ làm
+-- 10 bất biến dưới đây IM LẶNG NGỪNG KIỂM, trong khi suite vẫn in
+-- "✓ N/N bất biến đúng" và exit 0. Đúng loại "suite luôn-xanh còn tệ hơn không có
+-- suite" mà HANDOFF §6 tồn tại để diệt.
+--
+-- Lỗi sai lý do giờ in ra cả mã gặp được và `sqlerrm`, để người sửa biết ngay là
+-- test hỏng chứ không phải bất biến hỏng.
+create or replace function pg_temp.expect_error(sql text, label text, expected_sqlstate text)
+  returns void as $fn$
+declare
+  actual text;
+  msg    text;
 begin
   begin
     execute sql;
-    insert into _result values (label, false);
+    insert into _result values (label || ' [KHÔNG lỗi — bất biến KHÔNG được cưỡng chế]', false);
   exception when others then
-    insert into _result values (label, true);
+    actual := sqlstate;
+    msg    := sqlerrm;
+    if left(actual, length(expected_sqlstate)) = expected_sqlstate then
+      insert into _result values (label, true);
+    else
+      insert into _result values (
+        label || format(' [LỖI SAI LÝ DO: chờ %s, gặp %s — %s]', expected_sqlstate, actual, msg),
+        false);
+    end if;
   end;
 end $fn$ language plpgsql;
 
@@ -64,52 +93,52 @@ insert into students (id, full_name, created_by) values
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, correct_answer)
   values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,101,'B')
-$$, 'trùng số câu trong cùng đề');
+$$, 'trùng số câu trong cùng đề', '23505');
 
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, correct_answer)
   values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',3,101,'B')
-$$, 'question_no 101 gán vào part 3 (sai dải §3)');
+$$, 'question_no 101 gán vào part 3 (sai dải §3)', '23514');
 
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, option_d, correct_answer)
   values ('44444444-4444-4444-4444-444444444444','22222222-2222-2222-2222-222222222222',2,7,'D thừa','A')
-$$, 'Part 2 có option_d');
+$$, 'Part 2 có option_d', '23514');
 
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, correct_answer)
   values ('44444444-4444-4444-4444-444444444444','22222222-2222-2222-2222-222222222222',2,8,'D')
-$$, 'Part 2 đáp án là D');
+$$, 'Part 2 đáp án là D', '23514');
 
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, correct_answer)
   values ('33333333-3333-3333-3333-333333333333','55555555-5555-5555-5555-555555555555',5,102,'A')
-$$, 'exam_id lệch group cha (composite FK)');
+$$, 'exam_id lệch group cha (composite FK)', '23503');
 
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, correct_answer)
   values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',6,131,'A')
-$$, 'part lệch group cha (composite FK)');
+$$, 'part lệch group cha (composite FK)', '23503');
 
 select pg_temp.expect_error($$
   insert into exam_attempts (exam_id, student_id, expires_at, stall_credit_seconds)
   values ('22222222-2222-2222-2222-222222222222','66666666-6666-6666-6666-666666666666',now()+interval '1h',181)
-$$, 'stall_credit_seconds vượt 180');
+$$, 'stall_credit_seconds vượt 180', '23514');
 
 select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, correct_answer)
   values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,201,'A')
-$$, 'question_no ngoài dải 1-200');
+$$, 'question_no ngoài dải 1-200', '23514');
 
 select pg_temp.expect_error($$
   insert into score_conversion (section, raw_correct, scaled)
   values ('listening', 100, 500)
-$$, 'scaled vượt 495');
+$$, 'scaled vượt 495', '23514');
 
 select pg_temp.expect_error($$
   insert into question_groups (exam_id, part, order_index, passages)
   values ('22222222-2222-2222-2222-222222222222', 7, 0, '"khong-phai-array"'::jsonb)
-$$, 'passages không phải array');
+$$, 'passages không phải array', '23514');
 
 -- Chiều ngược lại: dữ liệu hợp lệ PHẢI vào được.
 select pg_temp.expect_ok($$
@@ -169,9 +198,51 @@ select pg_temp.expect_true(
     join pg_class c on c.oid = p.polrelid
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
-      and c.relname in ('questions', 'question_groups', 'attempt_answers', 'score_conversion')
+      and c.relname in ('questions', 'question_groups', 'attempt_answers',
+                        'score_conversion', 'exam_audio_parts')
   ),
-  'RLS: 4 bảng cấm không có policy nào (deny-all)');
+  'RLS: 5 bảng cấm không có policy nào (deny-all)');
+
+-- ── DEFAULT PRIVILEGES: chặn lỗi TRUNCATE ở gốc, không phải chờ bắt sau ──────
+--
+-- Ba assert trên chỉ soi các bảng ĐANG CÓ. Cái tạo ra lỗi TRUNCATE hai lần là
+-- default privileges: bảng MỚI tự động được cấp `Dxtm` (D = TRUNCATE) cho ba role
+-- Data API. Migration 20260731090000 đã thu hồi ở tầng default; các assert dưới
+-- đây giữ cho nó không quay lại.
+select pg_temp.expect_true(
+  not exists (
+    select 1
+    from pg_default_acl d
+    join pg_namespace n on n.oid = d.defaclnamespace,
+         aclexplode(d.defaclacl) a
+    where n.nspname = 'public'
+      and a.grantee::regrole::text in ('anon', 'authenticated', 'service_role')
+      and d.defaclrole = 'postgres'::regrole
+  ),
+  'DEFAULT PRIVILEGES: bảng/sequence/function MỚI không tự được cấp quyền nào');
+
+-- `role_table_grants` KHÔNG phủ sequence — một `anon=w` trên sequence tương lai
+-- sẽ lọt hết ba assert GRANT ở trên. Hôm nay schema chưa có sequence nào (PK đều
+-- là uuid), nên assert này canh cho tương lai.
+select pg_temp.expect_true(
+  not exists (
+    select 1 from information_schema.role_usage_grants
+    where object_schema = 'public'
+      and grantee in ('anon', 'authenticated')
+  ),
+  'GRANT: anon/authenticated không có quyền trên sequence nào');
+
+-- Phase 06 thêm `grade_attempt` — hàm SECURITY DEFINER ĐẦU TIÊN của dự án, và nó
+-- đọc `correct_answer`. Rò EXECUTE hàm đó là NEVER #1 sụp qua đường gián tiếp.
+-- Dự án này đã sai hai lần với đúng loại quyền ngầm định, nên nó cần test hồi quy
+-- chứ không phải một dòng nhắc trong plan.
+select pg_temp.expect_true(
+  not exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee in ('anon', 'authenticated')
+  ),
+  'GRANT: anon/authenticated không EXECUTE được function nào trong public');
 
 -- ── Báo cáo ─────────────────────────────────────────────────────────────────
 \set QUIET off

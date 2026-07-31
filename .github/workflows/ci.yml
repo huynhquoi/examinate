@@ -1,0 +1,61 @@
+# Backstop độc lập với máy của người commit.
+#
+# VÌ SAO CẦN: cho tới trước workflow này, MỌI bảo đảm của dự án đều dựa vào việc
+# một người nhớ chạy `npm run verify:all` và nhớ bật hook gitleaks. Hook lại nằm ở
+# `core.hooksPath` — config PER-CLONE, không nằm trong repo — nên một máy mới hoặc
+# một clone mới sẽ commit mà không có lớp quét secret nào (CLAUDE.md NEVER #6/#7).
+# `npm ci` giờ tự bật hook qua script `prepare`, còn job này là lớp không phụ thuộc
+# vào việc đó.
+#
+# CỐ Ý KHÔNG chạy `verify:all` ở đây: 11/15 suite cần một stack Supabase thật
+# (Postgres + Storage + Edge runtime). Dựng nó trong CI là việc riêng, đáng làm sau
+# khi phase 06 xong. Job này chỉ bắt những gì bắt được mà không cần DB — nhưng
+# chúng là những thứ chặn được lỗi nghiêm trọng nhất: secret vào history.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Đẩy một commit mới lên cùng nhánh thì huỷ lượt chạy cũ.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # gitleaks quét cả history, không chỉ diff — cần full clone.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # Cài binary trực tiếp thay vì dùng gitleaks-action: action đó đòi license
+      # key cho tài khoản tổ chức, còn binary thì không ràng buộc gì.
+      - name: Cài gitleaks
+        run: |
+          VERSION=8.21.2
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      # Quét TOÀN BỘ history, không chỉ commit mới. Secret lọt vào từ commit cũ
+      # vẫn là secret đã lộ — xoá file ở commit sau không cứu được.
+      - name: gitleaks (toàn bộ history)
+        run: gitleaks git --redact --verbose --config .gitleaks.toml

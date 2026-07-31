@@ -29,10 +29,34 @@ grant all on _r to authenticated;
 create or replace function pg_temp.want(cond boolean, label text) returns void as $f$
 begin insert into _r values (label, coalesce(cond, false)); end $f$ language plpgsql;
 
-create or replace function pg_temp.want_error(sql text, label text) returns void as $f$
+-- Kỳ vọng lỗi — VÀ PHẢI LỖI VÌ ĐÚNG LÝ DO. `expected_sqlstate`: mã đầy đủ hoặc
+-- tiền tố class. Ở file này luôn là `42501` insufficient_privilege (RLS WITH CHECK
+-- từ chối, hoặc bảng không có GRANT cho `authenticated`).
+--
+-- Bản trước bắt `when others` nên ghi PASS cho MỌI exception: một assertion viết
+-- sai tên bảng (42P01) hay vi phạm NOT NULL không liên quan (23502) đều "PASS",
+-- trong khi policy RLS thật sự KHÔNG được kiểm. Xem ghi chú dài trong
+-- `schema-invariants.sql`.
+create or replace function pg_temp.want_error(sql text, label text, expected_sqlstate text)
+  returns void as $f$
+declare
+  actual text;
+  msg    text;
 begin
-  begin execute sql; insert into _r values (label, false);
-  exception when others then insert into _r values (label, true); end;
+  begin
+    execute sql;
+    insert into _r values (label || ' [KHÔNG lỗi — policy KHÔNG chặn]', false);
+  exception when others then
+    actual := sqlstate;
+    msg    := sqlerrm;
+    if left(actual, length(expected_sqlstate)) = expected_sqlstate then
+      insert into _r values (label, true);
+    else
+      insert into _r values (
+        label || format(' [LỖI SAI LÝ DO: chờ %s, gặp %s — %s]', expected_sqlstate, actual, msg),
+        false);
+    end if;
+  end;
 end $f$ language plpgsql;
 
 create or replace function pg_temp.want_ok(sql text, label text) returns void as $f$
@@ -102,7 +126,7 @@ update exams set title = 'BỊ CHIẾM' where id = 'b0000000-0000-4000-8000-0000
 select pg_temp.want_error($$
   insert into exams (title, created_by)
   values ('Mượn tên B', 'bbbbbbbb-0000-4000-8000-00000000000b')
-$$, 'A KHÔNG tạo được đề mang tên B (WITH CHECK)');
+$$, 'A KHÔNG tạo được đề mang tên B (WITH CHECK)', '42501');
 
 select pg_temp.want_ok($$
   insert into exams (id, title, created_by)
@@ -113,13 +137,13 @@ select pg_temp.want((select count(*) from exams) = 2, 'A thấy 2 đề sau khi 
 
 -- ĐIỂM QUAN TRỌNG NHẤT: GV đã đăng nhập vẫn không chạm được đề/đáp án.
 select pg_temp.want_error($$ select count(*) from questions $$,
-  'A KHÔNG đọc được questions — NEVER #2 đứng cả với session hợp lệ');
+  'A KHÔNG đọc được questions — NEVER #2 đứng cả với session hợp lệ', '42501');
 select pg_temp.want_error($$ select count(*) from question_groups $$,
-  'A KHÔNG đọc được question_groups');
+  'A KHÔNG đọc được question_groups', '42501');
 select pg_temp.want_error($$ select count(*) from attempt_answers $$,
-  'A KHÔNG đọc được attempt_answers');
+  'A KHÔNG đọc được attempt_answers', '42501');
 select pg_temp.want_error($$ select count(*) from score_conversion $$,
-  'A KHÔNG đọc được score_conversion');
+  'A KHÔNG đọc được score_conversion', '42501');
 
 -- ── Đóng vai GV B: đối xứng ─────────────────────────────────────────────────
 set local "request.jwt.claims" = '{"sub":"bbbbbbbb-0000-4000-8000-00000000000b","role":"authenticated"}';
