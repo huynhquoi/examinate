@@ -9,7 +9,7 @@
  *
  * Chạy: npm run verify:score-conversion
  */
-import { parseScoreConversionCsv } from './lib/validate-score-conversion.ts'
+import { parseScoreConversionCsv } from '../src/lib/validate-score-conversion.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()

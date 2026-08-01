@@ -38,46 +38,15 @@ const SCALED_MAX = 495
 /** Bước nhảy lớn hơn mức này gần như chắc chắn là thiếu dòng hoặc lệch cột. */
 const MAX_PLAUSIBLE_STEP = 25
 
-export function parseScoreConversionCsv(text: string): ScoreCsvResult {
+/**
+ * Kiểm CẤU TRÚC của một bảng đã có sẵn dạng row. Không đụng tới CSV.
+ *
+ * Tách ra để trang sửa bảng trên web (`score-conversion` Edge Function) dùng ĐÚNG
+ * bộ luật mà importer CSV dùng. Hai bộ luật song song thì bộ ít người chạy sẽ trôi,
+ * và bảng sai là loại lỗi im lặng — không có ai để phát hiện giùm.
+ */
+export function validateScoreRows(rows: ScoreRow[]): string[] {
   const errors: string[] = []
-  const rows: ScoreRow[] = []
-
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#'))
-
-  const header = lines.shift()?.toLowerCase().replace(/\s/g, '')
-  if (header !== 'section,raw_correct,scaled') {
-    return {
-      rows: [],
-      errors: [`Header sai. Cần: section,raw_correct,scaled — nhận: ${header ?? '(file rỗng)'}`],
-    }
-  }
-
-  lines.forEach((line, i) => {
-    const lineNo = i + 2 // +1 cho header, +1 vì người đếm từ 1
-    const [rawSection, rawCorrect, rawScaled] = line.split(',').map((s) => s.trim())
-
-    const section = rawSection?.toLowerCase()
-    if (section !== 'listening' && section !== 'reading') {
-      errors.push(`dòng ${lineNo}: section phải là listening|reading, nhận "${rawSection}"`)
-      return
-    }
-    const raw = Number(rawCorrect)
-    const scaled = Number(rawScaled)
-    if (!Number.isInteger(raw) || raw < 0 || raw > 100) {
-      errors.push(`dòng ${lineNo}: raw_correct phải là số nguyên 0-100, nhận "${rawCorrect}"`)
-      return
-    }
-    if (!Number.isInteger(scaled) || scaled < SCALED_MIN || scaled > SCALED_MAX) {
-      errors.push(
-        `dòng ${lineNo}: scaled phải là số nguyên ${SCALED_MIN}-${SCALED_MAX}, nhận "${rawScaled}"`,
-      )
-      return
-    }
-    rows.push({ section, raw_correct: raw, scaled })
-  })
 
   for (const section of SECTIONS) {
     const sub = rows
@@ -95,6 +64,15 @@ export function parseScoreConversionCsv(text: string): ScoreCsvResult {
     }
     for (let raw = 0; raw <= 100; raw++) {
       if (!seen.has(raw)) errors.push(`${section}: thiếu raw_correct = ${raw}`)
+    }
+
+    for (const r of sub) {
+      if (!Number.isInteger(r.scaled) || r.scaled < SCALED_MIN || r.scaled > SCALED_MAX) {
+        errors.push(
+          `${section} raw ${r.raw_correct}: scaled phải là số nguyên ` +
+            `${SCALED_MIN}-${SCALED_MAX}, nhận "${r.scaled}"`,
+        )
+      }
     }
 
     // Đơn điệu không-giảm + bước nhảy hợp lý.
@@ -142,6 +120,52 @@ export function parseScoreConversionCsv(text: string): ScoreCsvResult {
       )
     }
   }
+
+  return errors
+}
+
+export function parseScoreConversionCsv(text: string): ScoreCsvResult {
+  const errors: string[] = []
+  const rows: ScoreRow[] = []
+
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))
+
+  const header = lines.shift()?.toLowerCase().replace(/\s/g, '')
+  if (header !== 'section,raw_correct,scaled') {
+    return {
+      rows: [],
+      errors: [`Header sai. Cần: section,raw_correct,scaled — nhận: ${header ?? '(file rỗng)'}`],
+    }
+  }
+
+  lines.forEach((line, i) => {
+    const lineNo = i + 2 // +1 cho header, +1 vì người đếm từ 1
+    const [rawSection, rawCorrect, rawScaled] = line.split(',').map((s) => s.trim())
+
+    const section = rawSection?.toLowerCase()
+    if (section !== 'listening' && section !== 'reading') {
+      errors.push(`dòng ${lineNo}: section phải là listening|reading, nhận "${rawSection}"`)
+      return
+    }
+    const raw = Number(rawCorrect)
+    const scaled = Number(rawScaled)
+    if (!Number.isInteger(raw) || raw < 0 || raw > 100) {
+      errors.push(`dòng ${lineNo}: raw_correct phải là số nguyên 0-100, nhận "${rawCorrect}"`)
+      return
+    }
+    if (!Number.isInteger(scaled) || scaled < SCALED_MIN || scaled > SCALED_MAX) {
+      errors.push(
+        `dòng ${lineNo}: scaled phải là số nguyên ${SCALED_MIN}-${SCALED_MAX}, nhận "${rawScaled}"`,
+      )
+      return
+    }
+    rows.push({ section, raw_correct: raw, scaled })
+  })
+
+  errors.push(...validateScoreRows(rows))
 
   return { rows, errors }
 }

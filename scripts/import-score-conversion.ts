@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
-import { parseScoreConversionCsv } from './lib/validate-score-conversion.ts'
+import { parseScoreConversionCsv } from '../src/lib/validate-score-conversion.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { readRemoteServiceEnv } from './lib/remote-service-env.ts'
 

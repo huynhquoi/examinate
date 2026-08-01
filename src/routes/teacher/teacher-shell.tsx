@@ -1,8 +1,8 @@
 /**
  * Khung chung của các trang GV: nav + đăng xuất.
  *
- * Chỉ hai mục nav — Đề và Học sinh. Không có dashboard, không có trang tổng quan:
- * GV này dạy một lớp, mở trang lên là để làm đúng một việc (YAGNI).
+ * Ba mục nav — Đề, Học sinh, Bảng quy đổi điểm. Không có dashboard, không có trang
+ * tổng quan: GV này dạy một lớp, mở trang lên là để làm đúng một việc (YAGNI).
  */
 import { NavLink, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,7 @@ import { signOut, useTeacherSession } from '@/features/teacher/use-teacher-sessi
 const NAV = [
   { to: '/teacher/exams', label: 'Đề thi' },
   { to: '/teacher/students', label: 'Học sinh' },
+  { to: '/teacher/scores', label: 'Bảng điểm' },
 ]
 
 export function TeacherShell() {

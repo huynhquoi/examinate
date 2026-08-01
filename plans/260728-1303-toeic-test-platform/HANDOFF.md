@@ -3,7 +3,7 @@
 Cập nhật: 2026-08-01 · Commit cuối: `736650b`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
-`npm run verify:all` → exit 0, **32 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **33 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -122,7 +122,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 32 suite, PHẢI exit 0
+npm run verify:all        # 33 suite, PHẢI exit 0
 npm run verify:offline    # 10 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 6 suite chạy được trên remote
 
@@ -212,6 +212,9 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 59. **Sau khi ghi xong PHẢI `invalidateQueries(['teacher','exams'])` TRƯỚC khi điều hướng.** `useExams` có `staleTime: 30_000`; không invalidate thì GV nhập đề xong, quay về trang Đề thi và KHÔNG THẤY đề mình vừa nhập trong 30 giây — rồi bấm nhập lại. Đã quan sát trực tiếp trên browser.
 60. **Dọn `score_conversion` trong test = TRẢ LẠI NGUYÊN TRẠNG, không phải xoá sạch.** Từ 2026-08-01 bảng mang SỐ THẬT, nên `cleanupScoreConversion` cũ (xoá trắng) nuốt mất bảng sau đúng một lần `verify:all` — triệu chứng chỉ hiện ở lần nộp bài kế tiếp dưới dạng `P0002 score_conversion missing`, cách nguyên nhân hàng giờ. Giờ: `snapshotScoreConversion()` gọi TRƯỚC `try`, `cleanupScoreConversion(admin, snapshot)` trong `finally`. Tham số snapshot **bắt buộc, không có mặc định** — để TypeScript ép mọi call site phải nghĩ, thay vì một chỗ quên truyền là lặng lẽ mất dữ liệu.
 61. **Ba khối test "chưa nạp score_conversion" từng ăn theo việc bảng LUÔN RỖNG.** `verify-grade-attempt` (nằm sau `finally`), `verify-grade-cron` và `verify-submit-attempt` (nằm trước `seed`) đều không tự làm rỗng bảng — chúng chỉ đứng đúng chỗ. Khi bảng có số thật, cả ba **xanh giả hoặc đỏ oan**. Giờ mỗi khối tự `delete` rồi tự khôi phục: nói ra ý định thay vì dựa vào trùng hợp về thứ tự. Và `verify-rls` chỉ dựng dòng `reading/100` tạm khi bảng CHƯA có nó — trước đây nó insert vô điều kiện rồi xoá vô điều kiện, tức là xoá mất một dòng thật.
+62. **Trang `/teacher/scores` đi qua Edge Function, KHÔNG qua RLS policy.** Migration RLS ghi thẳng: "đừng thêm policy nào cho 4 bảng trên — thứ cần là một Edge Function". Và `authenticated` không được `grant` gì trên `score_conversion` nên policy cũng vô dụng. Function `score-conversion` yêu cầu JWT (không có entry `config.toml`), là function thứ HAI như vậy sau `import-exam`.
+63. **Lưu bảng là CHẤM LẠI, trong cùng một lời gọi.** `save` chạy `remap_scaled_scores()` ngay sau khi ghi. Bảng đổi mà điểm cũ ở lại là hai nguồn sự thật mâu thuẫn, và vài tuần sau không ai biết bên nào đúng. Hàm chỉ ánh xạ lại raw → scaled cho attempt đã `submitted` — KHÔNG đếm lại câu đúng, KHÔNG clamp lại: bài làm không đổi, chỉ phép quy đổi đổi. (Gọi lại `grade_attempt` còn không làm gì cả — nó `return` sớm với attempt đã nộp.)
+64. **`validate-score-conversion.ts` chuyển từ `scripts/lib/` sang `src/lib/`.** `tsconfig.app.json` chỉ `include: ["src"]` nên browser không import được từ `scripts/`. Đặt ở `src/lib/` thì CẢ BA chỗ dùng chung một bộ luật: importer CSV, Edge Function, và ô nhập trên trang GV (báo lỗi ngay lúc gõ). Cùng lý do `toeic-constants.ts` đã nằm ở đó.
 
 ## 5. Đang CHẶN — cần user
 
@@ -223,6 +226,7 @@ Deploy Edge Function | Cần PAT — xem phase-01 → "Deploy Edge Function KHÔ
 
 **Bảng `score_conversion` ĐÃ NẠP SỐ THẬT** (2026-08-01, GV cung cấp) — 202 dòng, ở LOCAL.
 Nguồn: `seed/score-conversion.csv` (gitignore, không commit). Nạp lại: `npm run seed:scores`.
+Sửa sau đó: trang GV **Bảng điểm** (`/teacher/scores`) — lưu là chấm lại điểm đã chấm luôn.
 REMOTE **chưa nạp** — chạy `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` trước lần thi thật.
 
 Bất biến CŨ "bảng cố ý để rỗng" **đã hết hiệu lực**. Đừng khôi phục nó: xem mục 4.60.

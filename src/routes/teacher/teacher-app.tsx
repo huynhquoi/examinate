@@ -30,6 +30,7 @@ import { TeacherExams } from './exams'
 import { TeacherImportExam } from './import-exam'
 import { TeacherExamAttempts } from './exam-attempts'
 import { TeacherResults } from './results'
+import { TeacherScores } from './scores'
 
 /**
  * Một instance cho cả subtree, tạo ở module scope.
@@ -67,6 +68,7 @@ export default function TeacherApp() {
           <Route path="exams/new" element={<TeacherImportExam />} />
           <Route path="exams/:examId/attempts" element={<TeacherExamAttempts />} />
           <Route path="exams/:examId/results" element={<TeacherResults />} />
+          <Route path="scores" element={<TeacherScores />} />
         </Route>
 
         {/* `/teacher` trần → vào danh sách đề. Không có trang tổng quan riêng (YAGNI). */}

@@ -10,28 +10,9 @@
  * cho những mutation thật (xem `use-import-exam.ts`).
  */
 import { supabase } from '@/lib/supabase-client'
+import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from './media-bucket'
 import type { ImportReadResult, ParsedGroup, ParsedQuestion } from './import-types'
-
-class ImportError extends Error {}
-
-/** Bóc `{ error, message }` của Edge Function thành một Error đọc được. */
-async function unwrap<T>(
-  promise: PromiseLike<{ data: unknown; error: unknown }>,
-): Promise<T> {
-  const { data, error } = await promise
-  if (error) {
-    // `FunctionsHttpError` giữ response trong `context` — thông điệp thật nằm ở body,
-    // không ở `error.message` (nó chỉ nói "non-2xx status code").
-    const ctx = (error as { context?: Response }).context
-    if (ctx && typeof ctx.json === 'function') {
-      const body = await ctx.json().catch(() => null)
-      if (body?.message) throw new ImportError(String(body.message))
-    }
-    throw new ImportError(error instanceof Error ? error.message : String(error))
-  }
-  return data as T
-}
 
 /**
  * Đọc file Excel. KHÔNG lưu file — server parse rồi bỏ.
