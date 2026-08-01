@@ -59,7 +59,8 @@
     "test:question-stats:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/exam-question-stats.sql",
     "verify:results-csv": "tsx scripts/verify-results-csv.ts",
     "verify:listening-timeline": "tsx scripts/verify-listening-timeline.ts",
-    "verify:import-exam-web": "tsx scripts/verify-import-exam-web.ts"
+    "verify:import-exam-web": "tsx scripts/verify-import-exam-web.ts",
+    "seed:scores": "tsx scripts/import-score-conversion.ts seed/score-conversion.csv"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",

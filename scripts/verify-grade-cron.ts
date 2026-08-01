@@ -18,8 +18,13 @@ import {
   buildAttempt, buildExam, cleanupAttempt, cleanupExam, getTeacherId,
 } from './lib/exam-fixtures.ts'
 import {
-  addAudioPart, cleanupScoreConversion, putAnswerAt, readAttemptScore,
-  seedScoreConversion, setAttemptTiming,
+  addAudioPart,
+  cleanupScoreConversion,
+  putAnswerAt,
+  readAttemptScore,
+  seedScoreConversion,
+  setAttemptTiming,
+  snapshotScoreConversion,
 } from './lib/grading-fixtures.ts'
 
 const env = readLocalSupabaseEnv()
@@ -39,9 +44,19 @@ const qid = (no: number) => exam.byNo.get(no)!
 const EXPIRED_AGO = 4500 + 300 + 120
 const IN_TIME_AGO = 60
 
+// Bảng quy đổi có thể đang mang SỐ THẬT (GV đã nạp) — chụp lại trước khi đụng vào,
+// và trả lại nguyên trạng trong `finally`. Xoá trắng là làm mất bảng thật.
+const scoresBefore = await snapshotScoreConversion(admin)
+
 // ── Bảng quy đổi rỗng: một attempt lỗi KHÔNG được làm sập cả lượt quét ───────
+//
+// Khối này CỐ Ý làm rỗng bảng. Trước đây nó chỉ cần đứng trước `seedScoreConversion`
+// là bảng tự rỗng — đúng vì bảng luôn rỗng. Từ khi có số thật, phải nói ra ý định,
+// bằng không sweep chấm được và phép thử xanh giả.
 console.log('\n══ chưa nạp score_conversion ══')
-{
+try {
+  await admin.from('score_conversion').delete().gte('raw_correct', 0)
+
   const a = await buildAttempt(admin, teacherId, exam.examId, EXPIRED_AGO)
   await putAnswerAt(admin, a.attemptId, qid(101), 'A', new Date())
 
@@ -53,6 +68,8 @@ console.log('\n══ chưa nạp score_conversion ══')
   const s = await readAttemptScore(admin, a.attemptId)
   check(s?.status === 'in_progress', 'attempt ở lại in_progress để lượt sau thử lại', s?.status)
   await cleanupAttempt(admin, a)
+} finally {
+  await cleanupScoreConversion(admin, scoresBefore)
 }
 
 try {
@@ -117,7 +134,7 @@ try {
     await cleanupExam(admin, full.examId)
   }
 } finally {
-  await cleanupScoreConversion(admin)
+  await cleanupScoreConversion(admin, scoresBefore)
 }
 
 // ── Job đã đăng ký với pg_cron ──────────────────────────────────────────────

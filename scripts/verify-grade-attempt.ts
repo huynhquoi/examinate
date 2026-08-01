@@ -13,8 +13,14 @@ import {
   buildAttempt, buildExam, cleanupAttempt, cleanupExam, getTeacherId, readAnswerRows,
 } from './lib/exam-fixtures.ts'
 import {
-  addAudioPart, callGradeAttempt, cleanupScoreConversion, fakeScaled,
-  putAnswerAt, readAttemptScore, seedScoreConversion,
+  addAudioPart,
+  callGradeAttempt,
+  cleanupScoreConversion,
+  fakeScaled,
+  putAnswerAt,
+  readAttemptScore,
+  seedScoreConversion,
+  snapshotScoreConversion,
 } from './lib/grading-fixtures.ts'
 
 const env = readLocalSupabaseEnv()
@@ -39,7 +45,10 @@ const readingStart = (agoSeconds: number) => new Date(Date.now() - agoSeconds * 
 const gradingDeadline = (agoSeconds: number) =>
   new Date(readingStart(agoSeconds).getTime() + (READING_SECONDS + 30) * 1000)
 
-// Bảng quy đổi là bảng THẬT, production cố ý để rỗng → phải dọn dù test có ném.
+// Bảng quy đổi có thể đang mang SỐ THẬT (GV đã nạp) — chụp lại trước khi đè bảng giả,
+// và trả lại nguyên trạng trong `finally`. Xoá trắng là làm mất bảng thật.
+const scoresBefore = await snapshotScoreConversion(admin)
+
 try {
   await seedScoreConversion(admin)
 
@@ -164,12 +173,19 @@ try {
     await cleanupExam(admin, full.examId)
   }
 } finally {
-  await cleanupScoreConversion(admin)
+  await cleanupScoreConversion(admin, scoresBefore)
 }
 
 // ── score_conversion RỖNG: raise, KHÔNG im lặng trả NULL ────────────────────
+//
+// Khối này CỐ Ý làm rỗng bảng rồi khôi phục. Trước đây nó dựa vào việc `finally` ở
+// trên "dọn = xoá sạch", nên chỉ cần đứng sau là bảng tự rỗng. Từ khi dọn nghĩa là
+// TRẢ LẠI NGUYÊN TRẠNG, sự trùng hợp đó mất — và nếu bảng đang mang số thật thì
+// grade_attempt chấm được, phép thử này xanh giả.
 console.log('\n══ chưa nạp bảng quy đổi ══')
-{
+try {
+  await admin.from('score_conversion').delete().gte('raw_correct', 0)
+
   const a = await buildAttempt(admin, teacherId, exam.examId, 60)
   await putAnswerAt(admin, a.attemptId, qid(101), rightAnswer(101), new Date())
 
@@ -182,6 +198,8 @@ console.log('\n══ chưa nạp bảng quy đổi ══')
   check(s?.status === 'in_progress', 'attempt ở lại in_progress', s?.status)
   check(s?.scaled_reading === null, 'không ghi điểm nửa vời', String(s?.scaled_reading))
   await cleanupAttempt(admin, a)
+} finally {
+  await cleanupScoreConversion(admin, scoresBefore)
 }
 
 // Quyền EXECUTE trên grade_attempt / grade_expired_attempts / attempt_deadlines:

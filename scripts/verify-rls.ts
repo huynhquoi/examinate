@@ -114,12 +114,24 @@ try {
     .insert({ attempt_id: attempt.id, question_id: question.id, selected: 'B' })
   if (aErr) throw new Error(`Không insert được attempt_answer: ${aErr.message}`)
 
-  await admin
+  // Cần MỘT dòng trong `score_conversion` để phép đối chứng "service_role đọc được"
+  // có thứ để đọc. Nhưng bảng có thể ĐANG MANG SỐ THẬT (GV đã nạp) — khi đó insert
+  // đụng PK, và cái `cleanups` vô điều kiện bên dưới sẽ xoá mất một dòng thật.
+  // Chỉ dựng dòng tạm khi bảng CHƯA có nó, và chỉ dọn đúng dòng mình dựng.
+  const { data: rowExists } = await admin
     .from('score_conversion')
-    .insert({ section: 'reading', raw_correct: 100, scaled: 495 })
-  cleanups.push(() =>
-    admin.from('score_conversion').delete().eq('section', 'reading').eq('raw_correct', 100),
-  )
+    .select('section')
+    .eq('section', 'reading')
+    .eq('raw_correct', 100)
+    .maybeSingle()
+  if (!rowExists) {
+    await admin
+      .from('score_conversion')
+      .insert({ section: 'reading', raw_correct: 100, scaled: 495 })
+    cleanups.push(() =>
+      admin.from('score_conversion').delete().eq('section', 'reading').eq('raw_correct', 100),
+    )
+  }
 
   console.log('\n══ anon PHẢI bị chặn trên 4 bảng cấm ══')
   for (const table of DENIED_TABLES) {

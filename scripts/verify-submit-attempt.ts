@@ -17,7 +17,11 @@ import {
   postFunction, readAnswerRows,
 } from './lib/exam-fixtures.ts'
 import {
-  cleanupScoreConversion, fakeScaled, readAttemptScore, seedScoreConversion,
+  cleanupScoreConversion,
+  fakeScaled,
+  readAttemptScore,
+  seedScoreConversion,
+  snapshotScoreConversion,
 } from './lib/grading-fixtures.ts'
 
 const env = readLocalSupabaseEnv()
@@ -59,9 +63,19 @@ console.log('\n══ token không dùng được ══')
   await cleanupAttempt(admin, a)
 }
 
+// Bảng quy đổi có thể đang mang SỐ THẬT (GV đã nạp) — chụp lại trước khi đụng vào,
+// và trả lại nguyên trạng trong `finally`. Xoá trắng là làm mất bảng thật.
+const scoresBefore = await snapshotScoreConversion(admin)
+
 // ── chưa nạp bảng quy đổi: 503 riêng, bài VẪN được lưu ──────────────────────
+//
+// Khối này CỐ Ý làm rỗng bảng. Trước đây nó chỉ cần đứng trước `seedScoreConversion`
+// là bảng tự rỗng — đúng vì bảng luôn rỗng. Từ khi có số thật, phải nói ra ý định,
+// bằng không submit trả 200 và phép thử xanh giả.
 console.log('\n══ chưa nạp score_conversion ══')
-{
+try {
+  await admin.from('score_conversion').delete().gte('raw_correct', 0)
+
   const a = await buildAttempt(admin, teacherId, exam.examId, 60)
   const r = await submit({ token: a.token, answers: correctFor(3) })
 
@@ -74,6 +88,8 @@ console.log('\n══ chưa nạp score_conversion ══')
   const s = await readAttemptScore(admin, a.attemptId)
   check(s?.status === 'in_progress', 'ở lại in_progress → cron chấm sau khi nạp CSV', s?.status)
   await cleanupAttempt(admin, a)
+} finally {
+  await cleanupScoreConversion(admin, scoresBefore)
 }
 
 try {
@@ -163,7 +179,7 @@ try {
     await cleanupAttempt(admin, a)
   }
 } finally {
-  await cleanupScoreConversion(admin)
+  await cleanupScoreConversion(admin, scoresBefore)
 }
 
 console.log('\n══ harness tự kiểm ══')

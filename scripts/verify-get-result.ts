@@ -29,6 +29,7 @@ import {
   cleanupScoreConversion,
   fakeScaled,
   seedScoreConversion,
+  snapshotScoreConversion,
 } from './lib/grading-fixtures.ts'
 
 const env = readLocalSupabaseEnv()
@@ -61,6 +62,10 @@ const teacherId = await getTeacherId(admin)
 const exam = await buildExam(admin, teacherId, '[RESULT-TEST] De xem lai', 5)
 const qid = (no: number) => exam.byNo.get(no)!
 const right = (no: number) => exam.answerByNo.get(no)!
+
+// Bảng quy đổi có thể đang mang SỐ THẬT (GV đã nạp) — chụp lại trước khi đè bảng giả,
+// và trả lại nguyên trạng trong `finally`. Xoá trắng là làm mất bảng thật.
+const scoresBefore = await snapshotScoreConversion(admin)
 
 try {
   await seedScoreConversion(admin)
@@ -216,7 +221,7 @@ try {
   console.log('\n══ harness tự kiểm ══')
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
-  await cleanupScoreConversion(admin)
+  await cleanupScoreConversion(admin, scoresBefore)
   await cleanupExam(admin, exam.examId)
 }
 

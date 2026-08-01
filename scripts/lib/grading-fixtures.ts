@@ -25,15 +25,38 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const fakeScaled = (raw: number): number =>
   5 + Math.round(490 * Math.pow(raw / 100, 1.3))
 
+export type ScoreConversionRow = { section: string; raw_correct: number; scaled: number }
+
 /**
- * Nạp bảng quy đổi giả (101 dòng × 2 section).
+ * Chụp bảng quy đổi ĐANG CÓ. Gọi TRƯỚC `try`, kết quả đưa vào `cleanupScoreConversion`.
  *
- * `score_conversion` là bảng THẬT và CỐ Ý để rỗng trong production (HANDOFF §5:
- * "Đừng seed số bịa — phiên sau sẽ có người test chấm điểm và tưởng kết quả đúng").
- * Nên mọi caller BẮT BUỘC dọn trong `finally`, kể cả khi test ném lỗi.
+ * ─── VÌ SAO KHÔNG CÒN "DỌN = XOÁ SẠCH" ─────────────────────────────────────
+ *
+ * Trước đây `cleanupScoreConversion` xoá trắng bảng, vì bất biến khi đó là "bảng
+ * rỗng cho tới khi có số thật". Từ lúc GV nạp bảng thật vào, bất biến đó SAI: chạy
+ * `verify:all` một lần là bảng thật biến mất, và triệu chứng chỉ hiện ra ở lần nộp
+ * bài kế tiếp dưới dạng `P0002 score_conversion missing`. Đã xảy ra một lần.
+ *
+ * Nên dọn = TRẢ LẠI ĐÚNG THỨ ĐANG CÓ. Bảng rỗng thì trả về rỗng (y như cũ), có số
+ * thật thì trả lại số thật. Test vẫn chạy trên bảng giả phi tuyến như trước.
+ */
+export async function snapshotScoreConversion(
+  admin: SupabaseClient,
+): Promise<ScoreConversionRow[]> {
+  const { data, error } = await admin
+    .from('score_conversion')
+    .select('section, raw_correct, scaled')
+  if (error) throw new Error(`đọc score_conversion thất bại: ${error.message}`)
+  return data ?? []
+}
+
+/**
+ * Nạp bảng quy đổi giả (101 dòng × 2 section), ĐÈ lên bảng đang có.
+ *
+ * Mọi caller BẮT BUỘC dọn trong `finally`, kể cả khi test ném lỗi.
  */
 export async function seedScoreConversion(admin: SupabaseClient): Promise<void> {
-  const rows: { section: string; raw_correct: number; scaled: number }[] = []
+  const rows: ScoreConversionRow[] = []
   for (const section of ['listening', 'reading']) {
     for (let raw = 0; raw <= 100; raw++) {
       rows.push({ section, raw_correct: raw, scaled: fakeScaled(raw) })
@@ -45,9 +68,31 @@ export async function seedScoreConversion(admin: SupabaseClient): Promise<void> 
   if (error) throw new Error(`seed score_conversion thất bại: ${error.message}`)
 }
 
-/** Trả bảng về trạng thái RỖNG — bất biến của production. */
-export async function cleanupScoreConversion(admin: SupabaseClient): Promise<void> {
+/**
+ * Trả bảng về đúng trạng thái lúc `snapshotScoreConversion` chụp.
+ *
+ * `snapshot` là tham số BẮT BUỘC — không có mặc định. Bỏ mặc định thì TypeScript
+ * bắt mọi call site phải nghĩ về nó; để mặc định `[]` thì một call site quên truyền
+ * sẽ lặng lẽ xoá mất bảng thật, đúng cái bug này.
+ */
+export async function cleanupScoreConversion(
+  admin: SupabaseClient,
+  snapshot: ScoreConversionRow[],
+): Promise<void> {
   await admin.from('score_conversion').delete().gte('raw_correct', 0)
+  if (snapshot.length === 0) return
+
+  const { error } = await admin
+    .from('score_conversion')
+    .upsert(snapshot, { onConflict: 'section,raw_correct' })
+  // Ném thật: tới đây bảng thật đã bị xoá, khôi phục hỏng nghĩa là MẤT DỮ LIỆU.
+  // Im lặng ở đây thì lần nộp bài sau mới lộ, lúc đó không ai nối được nguyên nhân.
+  if (error) {
+    throw new Error(
+      `KHÔI PHỤC score_conversion THẤT BẠI (${snapshot.length} dòng đã mất): ${error.message}\n` +
+        'Nạp lại: npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv',
+    )
+  }
 }
 
 /**

@@ -190,7 +190,7 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 40. **`import_exam` tự đếm lại số row đã ghi.** `jsonb_array_elements` trên giá trị không-phải-array bỏ qua trong IM LẶNG, nên payload thiếu key `questions` từng tạo ra một hàng `exams` "trông như thật" với 0 câu. Và `group_key` trùng thì RAISE, không `jsonb_set` ghi đè — ghi đè là gắn câu sang group khác mà không lỗi gì.
 41. **Bảng `score_conversion` bị chặn nếu TUYẾN TÍNH.** `validate-score-conversion.ts` từ chối bảng mà ≥90/99 dòng giữa đúng bằng `raw × 5` — đó là NEVER #9 dưới dạng dữ liệu, và là đúng thứ người ta điền khi không tìm được bảng gốc. Kèm neo hai đầu (raw 0→5, raw 100→495) để bắt bảng lệch đều, và bước nhảy ≤ 25 để bắt thiếu dòng.
 42. **CSP chèn lúc BUILD, đọc origin từ `VITE_SUPABASE_URL`** (`cspPlugin` trong `vite.config.ts`), không phải header ở `vercel.json`. Dev server cần WebSocket cho HMR nên CSP chỉ áp ở `apply: 'build'`. Đổi CSP thì PHẢI kiểm trên bản build (`npm run preview`) — dev server không có meta tag đó, nên hỏng CSP là loại lỗi chỉ lộ ở production.
-43. **Suite dọn fixture theo NGĂN XẾP trong `finally`**, đăng ký ngay sau mỗi lần tạo. Dọn tuần tự ở cuối file nghĩa là setup ném giữa đường sẽ bỏ lại nguyên đống — tệ nhất là một hàng `score_conversion`, vì bảng đó CỐ Ý để rỗng và một dòng sót làm phiên sau test chấm điểm ra số sai mà tin là đúng.
+43. **Suite dọn fixture theo NGĂN XẾP trong `finally`**, đăng ký ngay sau mỗi lần tạo. Dọn tuần tự ở cuối file nghĩa là setup ném giữa đường sẽ bỏ lại nguyên đống — tệ nhất là một hàng `score_conversion`, vì một dòng lạc làm phiên sau test chấm điểm ra số sai mà tin là đúng.
 44. **`get-result` là LỐI RA DUY NHẤT của `correct_answer`.** Ba điều kiện, thiếu một là vi phạm NEVER #1 hoặc §8: token hợp lệ → đã nộp → `review_unlocked_at` KHÁC NULL. Điều kiện thứ ba KHÔNG suy ra được từ thứ hai (`status = 'submitted'` một mình nghĩa là em nộp sớm có đáp án khi lớp còn đang thi). Rẽ nhánh Ở SERVER — trả hết rồi để React ẩn là không ẩn gì. Nhánh KHOÁ đi qua `assertNoSecretsInPayload`, nhánh MỞ thì KHÔNG (nó cố ý chứa bí mật); sự bất đối xứng đó là chỗ dễ sai nhất và `verify:get-result` kiểm đúng nó. Đã chứng minh: bỏ điều kiện thứ ba → 8 phép thử FAIL.
 45. **`exam_question_stats` là hàm ĐẦU TIÊN và DUY NHẤT `authenticated` được EXECUTE.** Bất biến trong `schema-invariants.sql` giờ là ALLOW-LIST, không còn là "không hàm nào" — thêm hàm mới cho `authenticated` là phải sửa dòng đó, thấy trong diff. Hàm kiểm `exams.created_by = auth.uid()` NGAY DÒNG ĐẦU (SECURITY DEFINER không có ownership check là mọi tài khoản đọc được mọi đề), và output chỉ có `question_no`/`part` + ba con số. `auth.uid()` là NULL khi gọi bằng service_role, nên Edge Function cũng không lách qua — đúng chủ đích.
 46. **Thống kê chỉ đếm attempt `submitted`.** Attempt đang thi có `is_correct` NULL vì chưa chấm; gộp vào là biến "chưa chấm" thành "sai" và bảng thống kê nói dối GIỮA buổi thi.
@@ -210,17 +210,22 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 57. **`import type X from 'bare-specifier'` KHÔNG an toàn cho file mà Edge Function import.** Deno resolve CẢ type import khi dựng module graph: `import type ExcelJS from 'exceljs'` làm worker chết lúc boot với `Failed resolving types` → HTTP **503**, không phải lỗi compile. `parse-workbook.ts` giờ khai kiểu theo CẤU TRÚC (`WorkbookLike`), nên CLI truyền `exceljs` và Edge Function truyền `npm:exceljs@4` mà không ai phải resolve gì. Cùng lý do, `build-template-workbook.ts` NHẬN `ExcelJS` làm tham số.
 58. **Media upload đi TRỰC TIẾP browser → Storage bằng signed upload URL.** 61 file / ~21 MB qua một Edge Function là đường sai (giới hạn body). `authenticated` vẫn KHÔNG có policy nào trên bucket — quyền nằm trong token, dùng một lần, một path.
 59. **Sau khi ghi xong PHẢI `invalidateQueries(['teacher','exams'])` TRƯỚC khi điều hướng.** `useExams` có `staleTime: 30_000`; không invalidate thì GV nhập đề xong, quay về trang Đề thi và KHÔNG THẤY đề mình vừa nhập trong 30 giây — rồi bấm nhập lại. Đã quan sát trực tiếp trên browser.
+60. **Dọn `score_conversion` trong test = TRẢ LẠI NGUYÊN TRẠNG, không phải xoá sạch.** Từ 2026-08-01 bảng mang SỐ THẬT, nên `cleanupScoreConversion` cũ (xoá trắng) nuốt mất bảng sau đúng một lần `verify:all` — triệu chứng chỉ hiện ở lần nộp bài kế tiếp dưới dạng `P0002 score_conversion missing`, cách nguyên nhân hàng giờ. Giờ: `snapshotScoreConversion()` gọi TRƯỚC `try`, `cleanupScoreConversion(admin, snapshot)` trong `finally`. Tham số snapshot **bắt buộc, không có mặc định** — để TypeScript ép mọi call site phải nghĩ, thay vì một chỗ quên truyền là lặng lẽ mất dữ liệu.
+61. **Ba khối test "chưa nạp score_conversion" từng ăn theo việc bảng LUÔN RỖNG.** `verify-grade-attempt` (nằm sau `finally`), `verify-grade-cron` và `verify-submit-attempt` (nằm trước `seed`) đều không tự làm rỗng bảng — chúng chỉ đứng đúng chỗ. Khi bảng có số thật, cả ba **xanh giả hoặc đỏ oan**. Giờ mỗi khối tự `delete` rồi tự khôi phục: nói ra ý định thay vì dựa vào trùng hợp về thứ tự. Và `verify-rls` chỉ dựng dòng `reading/100` tạm khi bảng CHƯA có nó — trước đây nó insert vô điều kiện rồi xoá vô điều kiện, tức là xoá mất một dòng thật.
 
 ## 5. Đang CHẶN — cần user
 
 | Việc | Chặn gì |
 |---|---|
-**CSV `score_conversion`** từ sách nguồn | Phần chấm điểm của phase 06. Nạp: `npx tsx scripts/import-score-conversion.ts <csv>`. Template: `templates/score-conversion-template.csv` |
 Nhập 1 đề THẬT vào Excel | Chỉ để dùng thật; phase 05–07 test được bằng fixture |
 Đổi mật khẩu DB | Sau khi không cần chạy migration nữa |
 Deploy Edge Function | Cần PAT — xem phase-01 → "Deploy Edge Function KHÔNG cần supabase login". **Deploy MỘT LẦN ở cuối**, không phải mỗi phase |
 
-Bảng `score_conversion` **cố ý để rỗng**. Đừng seed số bịa — phiên sau sẽ có người test chấm điểm và tưởng kết quả đúng.
+**Bảng `score_conversion` ĐÃ NẠP SỐ THẬT** (2026-08-01, GV cung cấp) — 202 dòng, ở LOCAL.
+Nguồn: `seed/score-conversion.csv` (gitignore, không commit). Nạp lại: `npm run seed:scores`.
+REMOTE **chưa nạp** — chạy `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` trước lần thi thật.
+
+Bất biến CŨ "bảng cố ý để rỗng" **đã hết hiệu lực**. Đừng khôi phục nó: xem mục 4.60.
 
 ## 6. Nguyên tắc test đã theo suốt dự án
 
@@ -252,8 +257,8 @@ Phase 01–09 hoàn tất. `verify:all` 31 suite, exit 0. Bản review phase 01�
 
 Và ba việc theo thứ tự:
 
-3. Nạp `score_conversion` thật: `npx tsx scripts/import-score-conversion.ts <csv> [--remote]`.
-   Validator từ chối bảng tuyến tính `raw × 5` (mục 4.41) nên phải là bảng thật từ sách.
+3. Nạp `score_conversion` lên REMOTE: `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote`.
+   LOCAL đã nạp rồi. Validator từ chối bảng tuyến tính `raw × 5` (mục 4.41).
 4. Nhập một đề THẬT — hai đường, cùng parser + validator:
    · **Web:** Đề thi → Nhập đề (tải file mẫu, chọn .xlsx + thư mục media). Xem §10.
    · **CLI:** `npm run import:exam -- de.xlsx --media <dir> --title "..."` — đường duy nhất
