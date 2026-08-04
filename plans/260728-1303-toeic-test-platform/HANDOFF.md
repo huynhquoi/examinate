@@ -3,7 +3,7 @@
 Cập nhật: 2026-08-04 · Commit cuối: `19b015e`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
-`npm run verify:all` → exit 0, **37 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **39 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -127,7 +127,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 37 suite, PHẢI exit 0
+npm run verify:all        # 39 suite, PHẢI exit 0
 npm run verify:offline    # 13 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 6 suite chạy được trên remote
 
@@ -236,6 +236,10 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 78. **`is_published` từng CHỈ ĐƯỢC ĐỌC ở client — GV không có cách nào mở đề.** Đề nhập vào luôn `false` (DEFAULT của DB), và cả ba function của học sinh (`start-attempt`, `sync-answers`, `submit-attempt`) từ chối token của đề chưa mở. Nên GV nhập đề, sinh link, rồi bế tắc — phải vào Studio sửa tay. Trang theo dõi CÓ cảnh báo "link sẽ không mở được" nhưng không có lối ra; cảnh báo không kèm lối ra là bug, không phải cảnh báo. `PublishToggle` giờ có ở cả danh sách đề và trang theo dõi. Không cần Edge Function: RLS phase 02 cho `authenticated` update `exams` của mình.
 79. **Mở đề thì bấm là xong, RÚT đề phải xác nhận.** Rút giữa giờ đẩy CẢ LỚP ra ngoài ngay, kể cả em đang làm dở, và phần chưa sync sẽ mất — hộp xác nhận hiện luôn số em đang `in_progress`. Rút KHÔNG xoá dữ liệu: đáp án đã sync vẫn còn (có phép thử).
 80. **Fixture `buildExam` tạo đề ĐÃ MỞ — đừng tin nó khi test cờ `is_published`.** Nó cố ý vậy để mọi luồng học sinh chạy được. Bất biến thật nằm ở DB (`not null default false`), nên phép thử phải insert một đề KHÔNG khai cột đó rồi đọc lại. Bản đầu của `verify:publish-toggle` tin fixture và FAIL oan hai lần.
+81. **BUG PRODUCTION: một file media thiếu trong bucket làm SẬP CẢ ĐỀ.** `createSignedUrls` KHÔNG ném khi path không tồn tại — nó trả hàng đó với `signedUrl: null`. Bản đầu đưa thẳng vào `toRelativePath`, `new URL(null)` ném, nhánh catch gọi `null.startsWith` → `start-attempt` HTTP **500 `server_error`**. Nghĩa là một lần upload lỗi trong 65 file là học sinh không mở được đề, và chỉ thấy "server_error" — không nói file nào. Giờ bỏ qua path thiếu + `console.error` đủ tên file để GV sửa; các chỗ dùng map đều đã chịu được thiếu (`?? null` / `?? ''`). `verify:listening-payload` có guard: trỏ audio sang path không tồn tại → VẪN 200.
+82. **`dev-skip-listening` — lối tắt bỏ qua phần Nghe khi test, BA lớp chốt.** (1) `SUPABASE_URL` phải là local — lớp CỨNG, không phụ thuộc env nào nên không ai cấu hình sai được; trên hosted trả 404 như function không tồn tại. (2) secret `DEV_SHORTCUTS=true` trong `[edge_runtime.secrets]` của `config.toml` — khối đó CHỈ local, `functions deploy` không đẩy lên. (3) nút chỉ render khi `import.meta.env.DEV` + `VITE_DEV_SHORTCUTS`. Lớp 3 mỏng nhất và dễ vô tình phá; lớp 1 là lớp thật sự giữ. `isLocalInstance` ở FILE RIÊNG để suite Node import được mà không kéo `Deno.serve` theo.
+83. **Lối tắt phải dời mốc CHÍNH XÁC, không dời cho xa.** `attempt-state` đóng dấu `reading_started_at` bằng chính hạn Nghe, nên dời `listening_started_at` về quá khứ 45 phút là phần Đọc HẾT GIỜ luôn và nhảy vào `time_up` — lối tắt trông y như một bug. Dời sao cho hạn Nghe rơi vào *ngay bây giờ* (trừ 2 giây). Phép thử chốt: sau khi bỏ qua còn > 4400s phần Đọc.
+84. **`buildAttempt` dựng attempt ĐÃ Ở PHẦN ĐỌC.** Nó sinh cho các test phần Đọc nên `reading_started_at` có sẵn. Test nhánh Listening phải tự `reading_started_at: null` — bản đầu của `verify:dev-skip-listening` quên, và bốn phép thử nhận `undefined` vì lệnh bỏ qua trả "đã ở phần Đọc".
 
 ## 5. Đang CHẶN — cần user
 

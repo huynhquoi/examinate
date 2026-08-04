@@ -262,6 +262,39 @@ cleanups.push(() => admin.from('exams').delete().eq('id', examId))
     check(started.text.includes('Mark your answer'), 'ĐỐI CHỨNG: payload CÓ nội dung Part 2')
   }
 
+  /**
+   * MỘT FILE MEDIA THIẾU KHÔNG ĐƯỢC LÀM SẬP CẢ ĐỀ.
+   *
+   * `createSignedUrls` trả `signedUrl: null` cho path không có trong bucket. Bản đầu
+   * đưa thẳng vào `toRelativePath` → `null.startsWith` → `start-attempt` HTTP 500
+   * `server_error`. Nghĩa là một lần upload lỗi trong 65 file là cả đề không mở được,
+   * và học sinh chỉ thấy "server_error".
+   */
+  console.log('\n══ file media thiếu trong bucket ══')
+  {
+    const { data: g } = await admin
+      .from('question_groups')
+      .select('id, audio_url')
+      .eq('exam_id', examId)
+      .not('audio_url', 'is', null)
+      .limit(1)
+      .single()
+    const original = g?.audio_url as string
+
+    await admin
+      .from('question_groups')
+      .update({ audio_url: `${examId}/khong-ton-tai-trong-bucket.mp3` })
+      .eq('id', g?.id as string)
+
+    const r = await postFunction(fn('start-attempt'), { token })
+    check(r.status === 200, 'VẪN mở được đề → 200, không phải 500', String(r.status))
+    check(r.json?.phase !== undefined, 'và trả về payload thật', String(r.json?.phase))
+
+    await admin.from('question_groups').update({ audio_url: original }).eq('id', g?.id as string)
+    const back = await postFunction(fn('start-attempt'), { token })
+    check(back.status === 200, 'ĐỐI CHỨNG: trả path đúng thì vẫn 200', String(back.status))
+  }
+
   console.log('\n══ harness tự kiểm ══')
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 

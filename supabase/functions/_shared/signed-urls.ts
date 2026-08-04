@@ -63,7 +63,37 @@ export async function signMediaPaths(
 
   if (error) throw new Error(`Sinh signed URL thất bại: ${error.message}`)
 
-  return new Map<string, string>(
-    (data ?? []).map((d) => [d.path ?? '', toRelativePath(d.signedUrl as string)]),
-  )
+  /**
+   * MỘT FILE THIẾU KHÔNG ĐƯỢC LÀM SẬP CẢ ĐỀ.
+   *
+   * `createSignedUrls` không ném khi một path không tồn tại trong bucket — nó trả về
+   * hàng đó với `signedUrl: null`. Bản đầu đưa thẳng giá trị đó vào `toRelativePath`,
+   * nên `new URL(null)` ném, nhánh catch gọi `null.startsWith` và `start-attempt` trả
+   * HTTP 500 `server_error`.
+   *
+   * Hậu quả: một lần upload lỗi trong 65 file media là CẢ ĐỀ không mở được, và học
+   * sinh chỉ thấy "server_error" — không nói file nào, không gợi ý gì. Trong khi các
+   * chỗ dùng map này đều đã chịu được thiếu (`?? null` / `?? ''`): ảnh thiếu thì
+   * `PassagePanel` hiện "Không tải được hình", audio thiếu thì hỏng đúng đoạn đó.
+   *
+   * Nên: bỏ qua path thiếu, ghi log ĐỦ TÊN để GV sửa, và để phần còn lại chạy.
+   */
+  const missing: string[] = []
+  const entries: [string, string][] = []
+  for (const d of data ?? []) {
+    const url = d.signedUrl as string | null | undefined
+    if (typeof url !== 'string' || url === '') {
+      missing.push(d.path ?? '(không rõ path)')
+      continue
+    }
+    entries.push([d.path ?? '', toRelativePath(url)])
+  }
+  if (missing.length > 0) {
+    console.error(
+      `signMediaPaths: ${missing.length}/${unique.length} file KHÔNG có trong bucket ` +
+        `"${BUCKET}" — nhập lại media cho những file này: ${missing.join(', ')}`,
+    )
+  }
+
+  return new Map<string, string>(entries)
 }

@@ -8,6 +8,7 @@
  * cuối phần Đọc.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { DevSkipListeningButton } from './dev-skip-listening-button'
 import { LISTENING_PARTS } from '@/lib/toeic-constants'
 import type { AnswerOption } from './answer-storage'
 import type { ExamSession } from './exam-types'
@@ -189,6 +190,12 @@ export function ListeningExam({ token, session, onSectionEnd }: Props) {
             onSelect={onSelect}
           />
         ))}
+
+        {/*
+          Lối tắt dev. `onSectionEnd` là đúng hàm cần gọi: nó đã có vòng thử lại mỗi 2
+          giây tới khi trang cha đọc lại trạng thái từ server và chuyển sang phần Đọc.
+        */}
+        <DevSkipListeningButton token={token} onSkipped={onSectionEnd} />
 
         {audio.currentPart === null && (
           <p className="text-muted-foreground py-8 text-center text-sm">

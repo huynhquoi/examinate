@@ -187,6 +187,34 @@ want(
   'ĐỐI CHỨNG: marker cắt băng CÓ trong build (bằng không phép thử trên vô nghĩa)',
 )
 
+/**
+ * LỐI TẮT DEV KHÔNG ĐƯỢC CÓ TRONG BẢN BUILD — dù chỉ là chuỗi.
+ *
+ * `dev-skip-listening` dời `listening_started_at`, tức mốc mà việc chấm điểm dựa vào.
+ * Nút gọi nó chỉ render khi `import.meta.env.DEV`, và Vite thay hằng số đó thành `false`
+ * lúc build nên cả component bị tree-shake. Nhưng "bị tree-shake" là điều phải KIỂM,
+ * không phải điều để tin: đổi điều kiện render thành một biến runtime là nó ở lại ngay.
+ *
+ * Đây là lớp chốt thứ ba (lớp mỏng nhất). Hai lớp kia ở phía server — xem khối comment
+ * đầu `supabase/functions/dev-skip-listening/index.ts`.
+ */
+const DEV_MARKER = 'DEV: bỏ qua phần Nghe'
+const devLeaking = allChunks.filter((f) =>
+  readFileSync(join(DIST, 'assets', f), 'utf8').includes(DEV_MARKER),
+)
+want(
+  devLeaking.length === 0,
+  'BUNDLE: KHÔNG chunk nào chứa nút lối tắt dev',
+  devLeaking.join(', '),
+)
+// ĐỐI CHỨNG: marker phải khớp source thật, bằng không phép thử trên vô nghĩa.
+want(
+  readFileSync(join(SRC, 'features/exam/dev-skip-listening-button.tsx'), 'utf8').includes(
+    DEV_MARKER,
+  ),
+  'ĐỐI CHỨNG: marker CÓ trong source (nếu FAIL: đã đổi nhãn nút)',
+)
+
 want(
   carriers.every((f) => !closure.has(`assets/${f}`)),
   'chunk chứa TanStack chỉ đến được qua import ĐỘNG',

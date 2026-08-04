@@ -418,8 +418,17 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# ── Secret cho Edge Function, CHỈ Ở LOCAL ───────────────────────────────────
+#
+# Khối này KHÔNG được `supabase functions deploy` đẩy lên — secret trên remote đặt
+# riêng bằng `supabase secrets set`. Nên đặt `DEV_SHORTCUTS` ở đây là bật lối tắt
+# CHỈ cho máy này.
+#
+# Dù vậy nó không phải lớp bảo vệ duy nhất: `dev-skip-listening` còn kiểm
+# `SUPABASE_URL` phải là instance local — lớp đó không phụ thuộc secret nào nên
+# không ai cấu hình sai được. Xem khối comment đầu function đó.
+[edge_runtime.secrets]
+DEV_SHORTCUTS = "true"
 
 # ── Edge Functions ──────────────────────────────────────────────────────────
 # `start-attempt` KHÔNG yêu cầu JWT: học sinh không có tài khoản (CLAUDE.md §4).
@@ -459,6 +468,17 @@ verify_jwt = false
 # Phase 09. `get-result` cùng lý do — học sinh mở lại link của mình để xem điểm, và
 # em ấy vẫn không có tài khoản. Ba điều kiện bảo vệ nằm trong chính function đó.
 [functions.get-result]
+verify_jwt = false
+
+# ── LỐI TẮT DEV — đọc kỹ trước khi đụng ─────────────────────────────────────
+#
+# `dev-skip-listening` dời `listening_started_at` để bỏ qua phần Nghe khi test.
+# `verify_jwt = false` vì nó đi cùng token học sinh như các function kia.
+#
+# An toàn KHÔNG nằm ở đây: nằm ở chính function, nó từ chối nếu `SUPABASE_URL`
+# không phải local VÀ nếu thiếu secret `DEV_SHORTCUTS`. Đừng deploy function này lên
+# remote — mà kể cả deploy thì lớp kiểm URL vẫn chặn.
+[functions.dev-skip-listening]
 verify_jwt = false
 
 [analytics]
