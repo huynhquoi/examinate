@@ -30,6 +30,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { effectiveListeningSeconds } from '../_shared/attempt-state.ts'
 import { handlePreflight, json } from '../_shared/http.ts'
+import { computeSkipTargetOffset, type SkipMode } from './compute-skip-target.ts'
 import { isLocalInstance } from './is-local-instance.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -59,8 +60,12 @@ Deno.serve(async (req) => {
   }
 
   let token: unknown
+  let mode: SkipMode = 'all'
   try {
-    token = (await req.json())?.token
+    const body = await req.json()
+    token = body?.token
+    // `all` mặc định: nút cũ không gửi `mode`.
+    if (body?.mode === 'segment') mode = 'segment'
   } catch {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
@@ -102,29 +107,47 @@ Deno.serve(async (req) => {
 
   const { data: audio } = await supabase
     .from('question_groups')
-    .select('audio_duration_seconds')
+    .select('id, part, order_index, audio_duration_seconds')
     .eq('exam_id', attempt.exam_id)
     .not('audio_url', 'is', null)
-  const audioSeconds = (audio ?? []).reduce(
-    (n, g) => n + ((g.audio_duration_seconds as number | null) ?? 0),
-    0,
+
+  const segments = (audio ?? []).map((g) => ({
+    groupId: g.id as string,
+    part: g.part as number,
+    orderIndex: g.order_index as number,
+    // Phép tính chỉ cần độ dài; đường dẫn không liên quan tới việc dời mốc.
+    path: '',
+    durationSeconds: (g.audio_duration_seconds as number | null) ?? 0,
+  }))
+  const audioSeconds = segments.reduce((n, g) => n + g.durationSeconds, 0)
+
+  const listeningSeconds = effectiveListeningSeconds({
+    duration_listening: exam.duration_listening as number,
+    duration_reading: exam.duration_reading as number,
+    listening_audio_seconds: audioSeconds,
+  })
+  const stall = (attempt.stall_credit_seconds as number | null) ?? 0
+
+  // Offset hiện tại, tính ĐÚNG như `attempt-state` tính (kẹp trong [0, trần]).
+  const elapsed = Math.floor(
+    (Date.now() - new Date(attempt.listening_started_at as string).getTime()) / 1000,
   )
+  const offsetSeconds = Math.min(listeningSeconds, Math.max(0, elapsed - stall))
+
+  const target = computeSkipTargetOffset(mode, { segments, offsetSeconds, listeningSeconds })
+  if (target === null) {
+    return json({ ok: true, note: 'Đã qua hết audio, không còn đoạn nào để bỏ qua.' })
+  }
 
   /**
-   * Dời sao cho hạn Nghe rơi vào NGAY BÂY GIỜ — không xa hơn.
+   * Đổi offset đích thành mốc thời gian: `offset = elapsed − stall`, nên
+   * `listening_started_at = now − target − stall`.
    *
+   * Với `mode = 'all'`, target vượt trần 2 giây nên hạn Nghe rơi vào quá khứ VỪA ĐỦ.
    * Dời xa hơn là tự bắn vào chân: `attempt-state` đóng dấu `reading_started_at` bằng
-   * chính hạn Nghe, nên hạn đó ở quá khứ 45 phút thì phần Đọc cũng hết giờ luôn và
-   * học sinh nhảy thẳng vào `time_up`. Trừ thêm 2 giây cho chắc là đã QUÁ hạn.
+   * chính hạn Nghe, nên hạn ở quá khứ 45 phút thì phần Đọc hết giờ luôn → `time_up`.
    */
-  const listeningSeconds =
-    effectiveListeningSeconds({
-      duration_listening: exam.duration_listening as number,
-      duration_reading: exam.duration_reading as number,
-      listening_audio_seconds: audioSeconds,
-    }) + ((attempt.stall_credit_seconds as number | null) ?? 0)
-
-  const shifted = new Date(Date.now() - (listeningSeconds + 2) * 1000)
+  const shifted = new Date(Date.now() - (target + stall) * 1000)
   const { error } = await supabase
     .from('exam_attempts')
     .update({ listening_started_at: shifted.toISOString() })
@@ -133,7 +156,10 @@ Deno.serve(async (req) => {
 
   return json({
     ok: true,
+    mode,
     listeningStartedAt: shifted.toISOString(),
-    skippedSeconds: listeningSeconds,
+    offsetBefore: offsetSeconds,
+    offsetAfter: target,
+    skippedSeconds: target - offsetSeconds,
   })
 })

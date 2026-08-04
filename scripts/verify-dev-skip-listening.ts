@@ -27,6 +27,7 @@ import {
 import { addAudioPart } from './lib/grading-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
+import { computeSkipTargetOffset } from '../supabase/functions/dev-skip-listening/compute-skip-target.ts'
 import { isLocalInstance } from '../supabase/functions/dev-skip-listening/is-local-instance.ts'
 
 const env = readLocalSupabaseEnv()
@@ -69,6 +70,47 @@ console.log('\n══ hai lớp có trong source ══')
   check(
     src.indexOf('isLocalInstance(supabaseUrl)') < src.indexOf('req.json()'),
     'kiểm URL đứng TRƯỚC khi đọc body (không xử lý gì trước khi chốt)',
+  )
+}
+
+// ── Phép tính offset đích — hàm thuần, kiểm cả biên ─────────────────────────
+console.log('\n══ tính offset đích ══')
+{
+  const seg = (id: string, order: number, dur: number) => ({
+    groupId: id,
+    part: 1,
+    orderIndex: order,
+    path: '',
+    durationSeconds: dur,
+  })
+  // Ba đoạn: 10s, 20s, 30s → biên ở 10 và 30, hết ở 60.
+  const segments = [seg('a', 0, 10), seg('b', 1, 20), seg('c', 2, 30)]
+  const at = (offset: number) =>
+    computeSkipTargetOffset('segment', { segments, offsetSeconds: offset, listeningSeconds: 60 })
+
+  check(at(0) === 11, 'giữa đoạn 1 (offset 0) → 11 = đầu đoạn 2 + 1', String(at(0)))
+  check(at(5) === 11, 'giữa đoạn 1 (offset 5) → vẫn 11', String(at(5)))
+  check(at(9) === 11, 'sát cuối đoạn 1 (offset 9) → 11', String(at(9)))
+  check(at(10) === 31, 'đầu đoạn 2 (offset 10) → 31 = đầu đoạn 3 + 1', String(at(10)))
+  check(at(30) === 61, 'đầu đoạn 3 → 61 = hết audio + 1', String(at(30)))
+  check(at(60) === null, 'đã qua hết audio → null, không còn gì bỏ qua', String(at(60)))
+
+  // ĐỐI CHỨNG: mỗi lần bỏ qua nhảy ĐÚNG MỘT đoạn, không phải hai.
+  check(
+    at(0) !== 31,
+    'ĐỐI CHỨNG: từ đoạn 1 KHÔNG nhảy thẳng sang đoạn 3',
+    `${at(0)} (đoạn 3 bắt đầu ở 30)`,
+  )
+  // Thứ tự phát do `inPlayOrder` quyết, không phải thứ tự mảng.
+  const shuffled = [seg('c', 2, 30), seg('a', 0, 10), seg('b', 1, 20)]
+  check(
+    computeSkipTargetOffset('segment', { segments: shuffled, offsetSeconds: 0, listeningSeconds: 60 }) === 11,
+    'sắp lại theo (part, order) trước khi tính — mảng vào lộn thứ tự vẫn đúng',
+  )
+
+  check(
+    computeSkipTargetOffset('all', { segments, offsetSeconds: 5, listeningSeconds: 60 }) === 62,
+    "mode 'all' → vượt trần 2 giây",
   )
 }
 
@@ -155,6 +197,44 @@ try {
       String(again.json?.note ?? '').includes('Đã ở phần Đọc'),
       'và nói rõ không cần bỏ qua nữa',
       String(again.json?.note ?? ''),
+    )
+    await cleanupAttempt(admin, a)
+  }
+
+  // ── Bỏ qua TỪNG ĐOẠN qua đường dây thật ───────────────────────────────────
+  console.log('\n══ bỏ qua từng đoạn ══')
+  {
+    const a = await buildAttempt(admin, teacherId, exam.examId, 60)
+    await admin
+      .from('exam_attempts')
+      .update({
+        listening_started_at: new Date().toISOString(),
+        reading_started_at: null,
+        status: 'in_progress',
+      })
+      .eq('id', a.attemptId)
+
+    // Fixture có MỘT đoạn 600s (addAudioPart) → bỏ qua một đoạn là hết audio.
+    const r = await postFunction(SKIP, { token: a.token, mode: 'segment' })
+    check(r.status === 200, 'bỏ qua đoạn → 200', String(r.status))
+    check(r.json?.mode === 'segment', 'server hiểu đúng mode', String(r.json?.mode))
+    check(
+      (r.json?.offsetAfter as number) > (r.json?.offsetBefore as number),
+      'offset TIẾN LÊN',
+      `${r.json?.offsetBefore} → ${r.json?.offsetAfter}`,
+    )
+    check(
+      (r.json?.skippedSeconds as number) <= 601,
+      'chỉ bỏ qua PHẦN CÒN LẠI của đoạn, không nhiều hơn',
+      `${r.json?.skippedSeconds}s cho đoạn 600s`,
+    )
+
+    // Gọi lại: đã qua hết audio (chỉ có 1 đoạn) → nói rõ không còn gì.
+    const again = await postFunction(SKIP, { token: a.token, mode: 'segment' })
+    check(
+      String(again.json?.note ?? '').includes('không còn đoạn nào'),
+      'gọi lại khi đã hết audio → nói rõ, không dời bừa',
+      String(again.json?.note ?? again.json?.mode ?? ''),
     )
     await cleanupAttempt(admin, a)
   }
