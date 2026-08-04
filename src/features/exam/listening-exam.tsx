@@ -176,7 +176,7 @@ export function ListeningExam({ token, session, onSectionEnd }: Props) {
         audioError={audioError}
       />
 
-      <main className="mx-auto max-w-3xl space-y-4 p-3 sm:p-4">
+      <main className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-4">
         {/*
           Chỉ hiện group của đoạn ĐANG PHÁT. Hiện nhiều hơn là mời học sinh đọc trước
           câu của đoạn sau trong lúc đoạn này còn đang chạy.

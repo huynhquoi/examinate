@@ -18,11 +18,9 @@ type Props = {
   questions: ClientQuestion[]
   answers: AnswerMap
   onSelect: (questionId: string, option: AnswerOption) => void
-  /** Để `question-navigator` cuộn tới được. */
-  registerRef?: (questionNo: number, el: HTMLElement | null) => void
 }
 
-export function QuestionGroup({ group, questions, answers, onSelect, registerRef }: Props) {
+export function QuestionGroup({ group, questions, answers, onSelect }: Props) {
   const hasContext = group.passages.length > 0 || group.image_path !== null
 
   return (
@@ -31,27 +29,35 @@ export function QuestionGroup({ group, questions, answers, onSelect, registerRef
       className="border-border bg-card rounded-xl border p-4 sm:p-6"
     >
       {/*
-        Passage bên trên, câu hỏi bên dưới trên mobile; hai cột trên desktop.
-        Part 7 double passage đọc rất mệt nếu phải cuộn qua lại giữa đoạn và câu —
-        hai cột giữ cả hai trong tầm mắt.
+        CÓ passage/ảnh → hai cột trên desktop, xếp dọc trên mobile (< lg).
+        Chia đôi trên điện thoại là hai cột không đọc được gì.
+
+        KHÔNG có → một cột, và tự bó về `max-w-3xl`: câu Part 2 chỉ là "Mark your
+        answer", câu Part 5 là một dòng — kéo dài hết 1152px thì mắt phải quét ngang
+        cả màn hình cho một dòng chữ.
       */}
-      <div className={hasContext ? 'grid gap-6 lg:grid-cols-2' : ''}>
+      <div className={hasContext ? 'grid gap-6 lg:grid-cols-2' : 'max-w-3xl'}>
         {hasContext && (
-          <PassagePanel
-            passages={group.passages}
-            imagePath={group.image_path}
-            part={group.part}
-          />
+          /*
+            DÍNH và tự cuộn: Part 7 double/triple passage dài hơn màn hình, nên nếu
+            passage cuộn theo trang thì học sinh đọc tới câu 3 là đoạn văn đã trôi mất —
+            đúng cái mà chia đôi định giải quyết.
+
+            `top-20` (80px) khớp header dính (~72px) — chừa một khoảng nhỏ để passage
+            không lọt xuống dưới header khi cuộn. `max-h` trừ đúng khoảng đó.
+          */
+          <div className="lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:pr-2">
+            <PassagePanel
+              passages={group.passages}
+              imagePath={group.image_path}
+              part={group.part}
+            />
+          </div>
         )}
 
         <div className="space-y-6">
           {questions.map((q) => (
-            <div
-              key={q.id}
-              ref={(el) => registerRef?.(q.question_no, el)}
-              // `scroll-mt` để header dính không che mất câu vừa nhảy tới.
-              className="scroll-mt-24"
-            >
+            <div key={q.id} className="scroll-mt-24">
               <div className="mb-3 flex items-baseline gap-2">
                 <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-sm font-semibold">
                   {q.question_no}

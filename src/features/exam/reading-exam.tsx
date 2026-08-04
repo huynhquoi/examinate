@@ -11,7 +11,6 @@ import { InvalidTokenError, ScoreTableMissingError, submitAttempt } from './exam
 import type { AttemptScore, ExamSession } from './exam-types'
 import { ExamHeader } from './components/exam-header'
 import { QuestionGroup } from './components/question-group'
-import { QuestionNavigator } from './components/question-navigator'
 import { SubmitConfirm } from './components/submit-confirm'
 import { useAnswerStore } from './use-answer-store'
 import { useAnswerSync } from './use-answer-sync'
@@ -121,16 +120,6 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
     void doSubmit()
   })
 
-  // ── Điều hướng tới câu ────────────────────────────────────────────────────
-  const questionRefs = useRef(new Map<number, HTMLElement>())
-  const registerRef = useCallback((questionNo: number, el: HTMLElement | null) => {
-    if (el) questionRefs.current.set(questionNo, el)
-    else questionRefs.current.delete(questionNo)
-  }, [])
-  const jumpTo = useCallback((questionNo: number) => {
-    questionRefs.current.get(questionNo)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [])
-
   const onSelect = useCallback(
     (questionId: string, option: AnswerOption) => store.select(questionId, option),
     [store],
@@ -150,28 +139,26 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
         submitting={submitting}
       />
 
-      <div className="mx-auto grid max-w-6xl gap-6 p-3 sm:p-4 lg:grid-cols-[1fr_260px]">
-        <main className="space-y-4">
-          {groups.map((g) => (
-            <QuestionGroup
-              key={g.id}
-              group={g}
-              questions={questionsByGroup.get(g.id) ?? []}
-              answers={store.answers}
-              onSelect={onSelect}
-              registerRef={registerRef}
-            />
-          ))}
-        </main>
+      {/*
+        MỘT cột, giống trang Listening. Trước đây có thanh danh sách 100 câu bên phải
+        (260px) để nhảy tới câu chưa làm — nhưng nó ăn mất chỗ của layout chia đôi, và
+        Part 7 double passage cần cả chiều rộng đó hơn. Số câu đã làm vẫn thấy ở header.
 
-        <aside className="border-border bg-card h-fit rounded-xl border p-4 lg:sticky lg:top-24">
-          <QuestionNavigator
-            questions={questions}
+        `max-w-6xl` chứ không `max-w-3xl`: group CÓ passage/ảnh chia thành hai cột nên
+        cần chỗ. Group KHÔNG có thì tự bó lại cho dễ đọc — xem `question-group.tsx`.
+      */}
+      <main className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-4">
+        {groups.map((g) => (
+          <QuestionGroup
+            key={g.id}
+            group={g}
+            questions={questionsByGroup.get(g.id) ?? []}
             answers={store.answers}
-            onJump={jumpTo}
+            onSelect={onSelect}
           />
-        </aside>
-      </div>
+        ))}
+      </main>
+
 
       {confirming && (
         <SubmitConfirm

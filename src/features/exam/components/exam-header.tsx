@@ -76,7 +76,7 @@ export function ExamHeader({
 
   return (
     <header className="bg-background/95 border-border sticky top-0 z-10 border-b backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:p-4">
+      <div className="mx-auto flex max-w-[90vw] flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:p-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{title}</p>
           <p
