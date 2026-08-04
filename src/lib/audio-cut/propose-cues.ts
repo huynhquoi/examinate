@@ -25,6 +25,8 @@ import {
   type ListeningGroup,
   type Silence,
 } from './cue-sheet.ts'
+import { formatTimecode } from './cue-sheet.ts'
+import { mergeSplitSilences } from './merge-split-silences.ts'
 
 /** Group Listening theo đúng thứ tự phát `(part, order)`. */
 function inPlayOrder(groups: ListeningGroup[]): ListeningGroup[] {
@@ -86,6 +88,36 @@ export type Proposal = {
   /** `counted` = suy ra từ cấu trúc, đáng tin. `guessed` = phỏng đoán, phải xem kỹ. */
   method: 'counted' | 'guessed'
   note: string
+  /** Giây đầu băng bị bỏ (directions / ví dụ). Hiện lên UI để GV sửa được. */
+  startSeconds: number
+  /** Số khoảng nghỉ dùng để đếm, SAU khi gộp và bỏ phần đầu. */
+  pauseCount: number
+}
+
+/** Bao nhiêu khoảng nghỉ nằm sau mốc `from`. */
+const countAfter = (silences: Silence[], from: number): number =>
+  silences.filter((s) => s.end > from).length
+
+/**
+ * Tìm mốc bắt đầu của câu 1 — tức bỏ phần directions ở đầu băng.
+ *
+ * KHÔNG phải phỏng đoán: đây là GIẢI một ẩn số theo ràng buộc đã biết. Sau mốc đúng
+ * phải còn lại chính xác 100 khoảng nghỉ. Thử lần lượt 0 rồi cuối từng khoảng lặng đầu
+ * băng, lấy giá trị đầu tiên thoả ràng buộc đó.
+ *
+ * Vì sao cần: băng ETS đọc directions kèm MỘT VÍ DỤ có khoảng nghỉ riêng, nên khoảng
+ * nghỉ đó lọt vào phép đếm và đẩy tổng lên 101. Đo trên `Test_01.mp3`: bỏ 1:05.7 đầu
+ * băng là còn đúng 100.
+ *
+ * Trả `null` nếu không mốc nào thoả — khi đó gọi tên đúng là phỏng đoán.
+ */
+function solveStartSeconds(silences: Silence[]): number | null {
+  if (countAfter(silences, 0) === TOTAL_LISTENING_QUESTIONS) return 0
+  // Chỉ xét vài khoảng lặng đầu: directions nằm ở đầu băng, không rải khắp bài.
+  for (const s of silences.slice(0, 8)) {
+    if (countAfter(silences, s.end) === TOTAL_LISTENING_QUESTIONS) return s.end
+  }
+  return null
 }
 
 /**
@@ -93,51 +125,68 @@ export type Proposal = {
  *
  * ─── ĐƯỜNG CHÍNH: ĐẾM KHOẢNG NGHỈ ─────────────────────────────────────────
  *
- * Băng Listening có đúng 100 khoảng nghỉ trả lời — một cho mỗi câu. Nếu dò được đúng
- * 100 khoảng lặng thì biên là điều xác định, không phải phỏng đoán: khoảng nghỉ thứ
- * `k` là biên khi `k` là câu cuối của một group (xem `lastQuestionOfEachGroup`).
+ * Băng Listening có đúng 100 khoảng nghỉ trả lời — một cho mỗi câu. Có đúng 100 thì
+ * biên là điều xác định, không phải phỏng đoán: khoảng nghỉ thứ `k` là biên khi `k` là
+ * câu cuối của một group (xem `lastQuestionOfEachGroup`).
  *
  * Máy KHÔNG cần biết đang nói gì. Nó chỉ cần đếm.
  *
- * ─── ĐƯỜNG DỰ PHÒNG: 53 KHOẢNG LẶNG DÀI NHẤT ─────────────────────────────
+ * Hai bước làm sạch trước khi đếm, cả hai học từ băng thật:
+ *   1. GỘP khoảng nghỉ bị mẩu "Number 2." chẻ đôi (`merge-split-silences.ts`)
+ *   2. BỎ phần directions đầu băng, giải theo ràng buộc "còn đúng 100"
  *
- * Dò ra số khác 100 nghĩa là ngưỡng chưa khớp băng này (nhạc nền, nhiễu, hoặc
- * directions có khoảng lặng dài). Khi đó KHÔNG giả vờ chắc chắn: rơi về phỏng đoán và
- * NÓI RA là phỏng đoán, để GV biết phải xem từng mốc.
+ * ─── ĐƯỜNG DỰ PHÒNG ──────────────────────────────────────────────────────
+ *
+ * Vẫn không ra 100 thì KHÔNG giả vờ chắc chắn: lấy các khoảng lặng dài nhất và NÓI RA
+ * là phỏng đoán, để GV biết phải xem từng mốc.
  */
 export function proposeCues(
   files: string[],
   groups: ListeningGroup[],
-  silences: Silence[],
+  rawSilences: Silence[],
   totalSeconds: number,
+  /** Mốc câu 1. Bỏ trống để script tự giải theo ràng buộc "còn đúng 100 khoảng nghỉ". */
+  startOverride?: number,
 ): Proposal {
   if (files.length === 0) throw new CueSheetError('Không có file đích nào để cắt.')
+
+  const silences = mergeSplitSilences(rawSilences)
+  const merged = rawSilences.length - silences.length
+
+  const solved = startOverride ?? solveStartSeconds(silences) ?? 0
+  const startSeconds = Math.max(0, Math.min(solved, totalSeconds))
+  const usable = silences.filter((s) => s.end > startSeconds)
 
   const lastOfGroup = lastQuestionOfEachGroup()
   let boundaries: number[]
   let method: Proposal['method']
   let note: string
 
-  if (silences.length === TOTAL_LISTENING_QUESTIONS) {
+  const mergedNote =
+    merged > 0 ? ` Đã gộp ${merged} khoảng nghỉ bị mẩu xướng số chẻ đôi.` : ''
+  const headNote =
+    startSeconds > 0 ? ` Bỏ ${formatTimecode(startSeconds)} đầu băng (directions).` : ''
+
+  if (usable.length === TOTAL_LISTENING_QUESTIONS) {
     // Biên = cuối khoảng nghỉ sau câu cuối mỗi group. Bỏ số cuối (câu 100 = hết băng).
-    boundaries = lastOfGroup.slice(0, -1).map((qNo) => silences[qNo - 1].end)
+    boundaries = lastOfGroup.slice(0, -1).map((qNo) => usable[qNo - 1].end)
     method = 'counted'
     note =
-      `Dò được đúng ${TOTAL_LISTENING_QUESTIONS} khoảng nghỉ = số câu Listening, nên mốc ` +
-      'được SUY RA từ cấu trúc đề (biên = sau câu cuối mỗi nhóm), không phải phỏng đoán. ' +
-      'Vẫn nên nghe thử vài đoạn Part 3/4 để chắc.'
+      `Còn đúng ${TOTAL_LISTENING_QUESTIONS} khoảng nghỉ = số câu Listening, nên mốc được ` +
+      'SUY RA từ cấu trúc đề (biên = sau câu cuối mỗi nhóm), không phải phỏng đoán.' +
+      `${mergedNote}${headNote} Vẫn nên nghe thử vài đoạn Part 3/4 để chắc.`
   } else {
-    boundaries = [...silences]
+    boundaries = [...usable]
       .sort((a, b) => b.duration - a.duration)
       .slice(0, files.length - 1)
       .map((s) => s.end)
       .sort((a, b) => a - b)
     method = 'guessed'
     note =
-      `Dò được ${silences.length} khoảng lặng, KHÁC ${TOTAL_LISTENING_QUESTIONS} câu Listening ` +
-      'nên không suy ra được biên từ cấu trúc. Đã tạm lấy ' +
+      `Còn ${usable.length} khoảng nghỉ, KHÁC ${TOTAL_LISTENING_QUESTIONS} câu Listening nên ` +
+      `không suy ra được biên từ cấu trúc.${mergedNote}${headNote} Đã tạm lấy ` +
       `${files.length - 1} khoảng lặng DÀI NHẤT — đây là PHỎNG ĐOÁN, phải xem lại từng mốc. ` +
-      'Thử đổi --min-silence (mặc định 3s) cho khớp băng này rồi chạy lại.'
+      'Thử sửa mốc "câu 1 bắt đầu từ", hoặc đổi ngưỡng dò khoảng lặng.'
   }
 
   const listening = inPlayOrder(groups)
@@ -146,10 +195,9 @@ export function proposeCues(
     file,
     part: listening[i]?.part ?? 0,
     order: listening[i]?.order ?? i,
-    startSeconds: i === 0 ? 0 : (boundaries[i - 1] ?? 0),
+    startSeconds: i === 0 ? startSeconds : (boundaries[i - 1] ?? startSeconds),
     endSeconds: i === files.length - 1 ? totalSeconds : (boundaries[i] ?? totalSeconds),
   }))
 
-  return { cues, method, note }
+  return { cues, method, note, startSeconds, pauseCount: usable.length }
 }
-

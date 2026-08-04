@@ -24,7 +24,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseWorkbook, WorkbookFormatError } from './lib/exam-import/parse-workbook.ts'
 import { probeAudioDurationSeconds } from './lib/exam-import/probe-audio-duration.ts'
 import { stripXlsxComments } from './lib/exam-import/strip-xlsx-comments.ts'
-import { formatTimecode, parseCueSheet, serializeCueSheet } from '../src/lib/audio-cut/cue-sheet.ts'
+import {
+  formatTimecode,
+  parseCueSheet,
+  parseTimecode,
+  serializeCueSheet,
+} from '../src/lib/audio-cut/cue-sheet.ts'
 import { cutSegments, driftedSegments } from './lib/audio-cut/cut-segments.ts'
 import { DEFAULT_MIN_SILENCE_SECONDS, detectSilences } from './lib/audio-cut/detect-silences.ts'
 import { expectedAudioFiles, proposeCues } from '../src/lib/audio-cut/propose-cues.ts'
@@ -42,6 +47,10 @@ const cuePath = flag('cue')
 const outDir = flag('out')
 const doCut = args.includes('--cut')
 const minSilence = Number(flag('min-silence') ?? DEFAULT_MIN_SILENCE_SECONDS)
+// Mốc câu 1. Bỏ trống thì script tự giải theo ràng buộc "còn đúng 100 khoảng nghỉ";
+// đặt tay khi đoạn đầu còn ôm phần đọc yêu cầu và ví dụ.
+const startFlag = flag('start')
+const startSeconds = startFlag === undefined ? undefined : parseTimecode(startFlag)
 
 if (!inPath || !xlsxPath || !cuePath) {
   console.error(
@@ -50,7 +59,9 @@ if (!inPath || !xlsxPath || !cuePath) {
       '    npx tsx scripts/cut-listening-audio.ts --in bang.mp3 --xlsx de.xlsx --cue cue.tsv\n\n' +
       '  Bước 2 — cắt theo mốc đã xem lại:\n' +
       '    npx tsx scripts/cut-listening-audio.ts --in bang.mp3 --xlsx de.xlsx --cue cue.tsv --cut --out media/\n\n' +
-      '  Tuỳ chọn: --min-silence <giây> (mặc định 3)\n',
+      '  Tuỳ chọn:\n' +
+      '    --min-silence <giây>   ngưỡng dò khoảng lặng (mặc định 3)\n' +
+      '    --start <1:35>         mốc câu 1, khi đoạn đầu còn ôm phần đọc yêu cầu\n',
   )
   process.exit(1)
 }
@@ -93,7 +104,7 @@ console.log(`→ Đề cần ${files.length} file, tên lấy từ cột audio_f
 if (!doCut) {
   console.log(`\n→ Dò khoảng lặng (ngưỡng ${minSilence}s)…`)
   const silences = detectSilences(inPath, undefined, minSilence)
-  const { cues, method, note } = proposeCues(files, wb.groups, silences, totalSeconds)
+  const { cues, method, note } = proposeCues(files, wb.groups, silences, totalSeconds, startSeconds)
 
   writeFileSync(cuePath, serializeCueSheet(cues), 'utf8')
 

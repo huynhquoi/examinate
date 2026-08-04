@@ -6,7 +6,8 @@
  * dựa vào điều kiện "dò đúng 100 khoảng nghỉ", và điều kiện đó phụ thuộc từng băng.
  * Cắt lệch một chỗ ở Part 3 làm mọi câu sau lệch theo, âm thầm, tới lúc thi thật (§6).
  */
-import { formatTimecode, type ListeningGroup } from '@/lib/audio-cut/cue-sheet'
+import { useState } from 'react'
+import { formatTimecode, parseTimecode, type ListeningGroup } from '@/lib/audio-cut/cue-sheet'
 import { useTapeCutter } from '../audio-cut/use-tape-cutter'
 
 type Props = {
@@ -17,8 +18,10 @@ type Props = {
 }
 
 export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
-  const { stage, outcome, error, cut, reset } = useTapeCutter(groups)
+  const { stage, outcome, error, cut, recutFrom, reset } = useTapeCutter(groups)
   const busy = stage.kind !== 'idle'
+  const [startText, setStartText] = useState('')
+  const [startError, setStartError] = useState<string | null>(null)
 
   return (
     <section className="border-border bg-card space-y-3 rounded-xl border p-4">
@@ -82,6 +85,50 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
               </ul>
             </div>
           )}
+
+          {/*
+            Mốc câu 1 — thứ máy KHÔNG suy ra được hết.
+            Nó chỉ biết "sau khoảng nghỉ của directions"; còn bao nhiêu giây directions
+            nữa thì phải nghe mới biết. Đoạn 1 dài bất thường là dấu hiệu nó đang ôm cả
+            phần đọc yêu cầu và ví dụ.
+          */}
+          <div className="border-border bg-muted/30 space-y-2 rounded-lg border p-3">
+            <p className="text-xs font-semibold">Câu 1 bắt đầu từ</p>
+            <p className="text-muted-foreground text-xs">
+              Đang dùng <strong>{formatTimecode(outcome.startSeconds)}</strong>. Nghe đoạn đầu
+              tiên: nếu nó còn đọc yêu cầu / ví dụ thì nhập mốc câu 1 thật vào đây.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={startText}
+                onChange={(e) => {
+                  setStartText(e.target.value)
+                  setStartError(null)
+                }}
+                placeholder={formatTimecode(outcome.startSeconds)}
+                disabled={disabled || busy}
+                className="border-border w-28 rounded-md border bg-transparent px-2 py-1 text-sm tabular-nums disabled:opacity-50"
+              />
+              <button
+                type="button"
+                disabled={disabled || busy || startText.trim() === ''}
+                onClick={() => {
+                  try {
+                    const seconds = parseTimecode(startText)
+                    setStartError(null)
+                    void recutFrom(seconds)
+                  } catch (err) {
+                    setStartError(err instanceof Error ? err.message : String(err))
+                  }
+                }}
+                className="border-border hover:bg-accent rounded-md border px-3 py-1 text-xs font-medium disabled:opacity-50"
+              >
+                Cắt lại từ mốc này
+              </button>
+              <span className="text-muted-foreground text-xs">dạng 1:35 hoặc 95</span>
+            </div>
+            {startError !== null && <p className="text-destructive text-xs">{startError}</p>}
+          </div>
 
           <div className="border-border max-h-80 divide-y overflow-y-auto rounded-lg border">
             {outcome.pieces.map((p) => (

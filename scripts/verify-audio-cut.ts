@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { buildFakeTape, DEFAULT_TAPE } from './lib/audio-cut/build-fake-tape.ts'
+import { buildFakeTape, DEFAULT_TAPE, REALISTIC_TAPE } from './lib/audio-cut/build-fake-tape.ts'
 import {
   EXPECTED_SEGMENTS,
   formatTimecode,
@@ -25,6 +25,7 @@ import {
 } from '../src/lib/audio-cut/cue-sheet.ts'
 import { cutSegments, driftedSegments } from './lib/audio-cut/cut-segments.ts'
 import { detectSilences, parseSilenceLog } from './lib/audio-cut/detect-silences.ts'
+import { mergeSplitSilences } from '../src/lib/audio-cut/merge-split-silences.ts'
 import { expectedAudioFiles, lastQuestionOfEachGroup, proposeCues } from '../src/lib/audio-cut/propose-cues.ts'
 import { validateCueSheet } from '../src/lib/audio-cut/validate-cue-sheet.ts'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
@@ -105,6 +106,74 @@ try {
     `đoạn 1 dài ${firstPause}s = tiếng nói + khoảng nghỉ (nghỉ nằm TRONG file)`,
     proposal.cues[0].endSeconds.toFixed(2),
   )
+
+  // ── Băng GIỐNG THẬT: có directions + xướng số chẻ khoảng nghỉ ─────────────
+  //
+  // Đây là hình dạng băng ETS thật (đo trên Test_01.mp3): dò thô ra 106 khoảng lặng
+  // chứ không phải 100, vì directions có khoảng nghỉ ví dụ và băng xướng "Number 2."
+  // giữa khoảng nghỉ. Không xử lý hai chuyện đó thì rơi hẳn về phỏng đoán.
+  console.log('\n══ băng giống ETS thật ══')
+  {
+    const real = buildFakeTape(REALISTIC_TAPE)
+    const realPath = join(work, 'bang-that.wav')
+    writeFileSync(realPath, real.wav)
+    const raw = detectSilences(realPath)
+
+    check(raw.length > 100, 'dò THÔ ra NHIỀU HƠN 100 (đúng như băng thật)', `${raw.length}`)
+    const merged = mergeSplitSilences(raw)
+    check(
+      merged.length === 101,
+      'gộp mẩu xướng số → còn 101 = 100 câu + 1 nghỉ trong directions',
+      String(merged.length),
+    )
+
+    const p = proposeCues(files, groups, raw, real.totalSeconds)
+    check(p.method === 'counted', 'TỰ GIẢI mốc đầu băng → vẫn SUY RA được từ cấu trúc', p.method)
+    check(p.pauseCount === 100, 'còn đúng 100 khoảng nghỉ sau khi bỏ directions', String(p.pauseCount))
+    /**
+     * Mốc giải ra phải nằm SAU khoảng nghỉ của directions (điều kiện để đếm ra 100) và
+     * KHÔNG được vượt qua chỗ câu 1 bắt đầu (vượt là cắt mất tiếng nói của câu 1).
+     *
+     * Nó KHÔNG cần trùng chỗ câu 1: máy chỉ biết "sau khoảng nghỉ đó", không biết còn
+     * bao nhiêu directions nữa. Phần đó là việc của GV — đúng ca băng thật, nơi máy giải
+     * ra 1:05.7 còn câu 1 ở 1:35.
+     */
+    check(p.startSeconds > 0, 'mốc đầu giải ra > 0 (đã bỏ được directions)', `${p.startSeconds.toFixed(1)}s`)
+    check(
+      p.startSeconds <= real.firstQuestionAt,
+      'và KHÔNG vượt qua chỗ câu 1 (không cắt mất tiếng nói câu 1)',
+      `giải ${p.startSeconds.toFixed(1)}s ≤ câu 1 ở ${real.firstQuestionAt.toFixed(1)}s`,
+    )
+    const worstReal = Math.max(
+      ...p.cues.slice(1).map((c, i) => Math.abs(c.startSeconds - real.boundaries[i])),
+    )
+    check(worstReal < 0.5, 'mọi biên vẫn khớp mốc ĐÚNG', `lệch nhiều nhất ${worstReal.toFixed(3)}s`)
+
+    /**
+     * ĐỐI CHỨNG cho phép gộp: trên danh sách THÔ, KHÔNG mốc đầu nào cho ra 100.
+     *
+     * Kiểm ở tầng hàm thuần chứ không qua `proposeCues` — hàm đó luôn tự gộp bên trong,
+     * nên truyền danh sách "chưa gộp" vào nó không tắt được phép gộp. Phiên bản đầu của
+     * phép thử này làm đúng lỗi đó và PASS oan.
+     */
+    const rawCandidates = [0, ...raw.slice(0, 8).map((x) => x.end)]
+    check(
+      rawCandidates.every((c) => raw.filter((x) => x.end > c).length !== 100),
+      'ĐỐI CHỨNG: chưa gộp thì KHÔNG mốc đầu nào ra được 100 (phép gộp là bắt buộc)',
+      rawCandidates.map((c) => raw.filter((x) => x.end > c).length).join(','),
+    )
+
+    // GV đặt mốc đầu tay: đoạn 1 ngắn lại, không còn ôm directions.
+    const tight = proposeCues(files, groups, raw, real.totalSeconds, real.firstQuestionAt)
+    check(tight.method === 'counted', 'GV đặt mốc tay → vẫn counted', tight.method)
+    check(
+      tight.cues[0].endSeconds - tight.cues[0].startSeconds <
+        p.cues[0].endSeconds - p.cues[0].startSeconds,
+      'đoạn 1 NGẮN HƠN khi GV chỉ đúng chỗ câu 1',
+      `${(tight.cues[0].endSeconds - tight.cues[0].startSeconds).toFixed(1)}s < ` +
+        `${(p.cues[0].endSeconds - p.cues[0].startSeconds).toFixed(1)}s`,
+    )
+  }
 
   console.log('\n══ ĐỐI CHỨNG: dò ra số khác 100 ══')
   {

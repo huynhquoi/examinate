@@ -22,12 +22,47 @@ export type FakeTapeSpec = {
   passageSpeech: number
   /** Giây: khoảng nghỉ trả lời sau MỖI câu. */
   answerPause: number
+  /**
+   * Directions đầu băng: đọc yêu cầu rồi có MỘT khoảng nghỉ ví dụ.
+   *
+   * Băng ETS thật có phần này, và khoảng nghỉ ví dụ đó lọt vào phép đếm làm tổng lên
+   * 101 thay vì 100. Đặt 0 để tắt.
+   */
+  leadInSpeech: number
+  leadInPause: number
+  /**
+   * Mẩu xướng số câu ("Number 2.") chẻ khoảng nghỉ Part 1/2 thành hai.
+   *
+   * Băng thật làm vậy, và mỗi lần chẻ là một khoảng lặng thừa. Đặt 0 để tắt.
+   */
+  announcement: number
 }
 
-export const DEFAULT_TAPE: FakeTapeSpec = { questionSpeech: 3, passageSpeech: 6, answerPause: 5 }
+export const DEFAULT_TAPE: FakeTapeSpec = {
+  questionSpeech: 3,
+  passageSpeech: 6,
+  answerPause: 5,
+  leadInSpeech: 0,
+  leadInPause: 0,
+  announcement: 0,
+}
 
-/** Mốc biên ĐÚNG (cuối khoảng nghỉ sau câu cuối mỗi nhóm), tính bằng giây. */
-export type FakeTape = { wav: Uint8Array; boundaries: number[]; totalSeconds: number }
+/** Băng giống ETS thật: có directions kèm ví dụ, và có xướng số chẻ khoảng nghỉ. */
+export const REALISTIC_TAPE: FakeTapeSpec = {
+  ...DEFAULT_TAPE,
+  leadInSpeech: 20,
+  leadInPause: 4,
+  announcement: 1.6,
+}
+
+export type FakeTape = {
+  wav: Uint8Array
+  /** Mốc biên ĐÚNG (cuối khoảng nghỉ sau câu cuối mỗi nhóm), tính bằng giây. */
+  boundaries: number[]
+  totalSeconds: number
+  /** Mốc câu 1 bắt đầu — sau phần directions. */
+  firstQuestionAt: number
+}
 
 export function buildFakeTape(spec: FakeTapeSpec = DEFAULT_TAPE): FakeTape {
   const pieces: { speech: boolean; seconds: number }[] = []
@@ -38,6 +73,14 @@ export function buildFakeTape(spec: FakeTapeSpec = DEFAULT_TAPE): FakeTape {
     t += seconds
   }
 
+  // Directions + ví dụ trước câu 1.
+  if (spec.leadInSpeech > 0) {
+    push(true, spec.leadInSpeech)
+    push(false, spec.leadInPause)
+    push(true, spec.leadInSpeech)
+  }
+  const firstQuestionAt = t
+
   for (const part of [1, 2, 3, 4] as PartNumber[]) {
     const s = PART_SPEC[part]
     const perGroup = s.perGroup ?? 1
@@ -45,7 +88,14 @@ export function buildFakeTape(spec: FakeTapeSpec = DEFAULT_TAPE): FakeTape {
       if (perGroup > 1) push(true, spec.passageSpeech)
       for (let q = 0; q < perGroup; q++) {
         push(true, spec.questionSpeech)
-        push(false, spec.answerPause)
+        // Xướng số chẻ khoảng nghỉ thành hai nửa — chỉ Part 1/2, như băng thật.
+        if (spec.announcement > 0 && perGroup === 1) {
+          push(false, spec.answerPause)
+          push(true, spec.announcement)
+          push(false, spec.answerPause)
+        } else {
+          push(false, spec.answerPause)
+        }
         // Cuối nhóm → đây là một biên. Mốc = CUỐI khoảng nghỉ (§6).
         if (q === perGroup - 1) boundaries.push(t)
       }
@@ -54,7 +104,7 @@ export function buildFakeTape(spec: FakeTapeSpec = DEFAULT_TAPE): FakeTape {
   push(true, 2) // câu kết, để khoảng lặng cuối đóng lại
   boundaries.pop() // biên cuối không phải mốc cắt — đó là hết băng
 
-  return { wav: renderWav(pieces), boundaries, totalSeconds: t }
+  return { wav: renderWav(pieces), boundaries, totalSeconds: t, firstQuestionAt }
 }
 
 function renderWav(pieces: { speech: boolean; seconds: number }[]): Uint8Array {
