@@ -5,11 +5,13 @@
  * để UI đối chiếu (summary + issues kèm số dòng) VÀ đủ để bước `import` ghi lại (rows).
  */
 import ExcelJS from 'npm:exceljs@4'
+import JSZip from 'npm:jszip@3'
 import type { ParsedWorkbook } from '../../../scripts/lib/exam-import/exam-import-types.ts'
 import {
   parseWorkbook,
   WorkbookFormatError,
 } from '../../../scripts/lib/exam-import/parse-workbook.ts'
+import { stripXlsxComments } from '../../../scripts/lib/exam-import/strip-xlsx-comments.ts'
 import { json } from '../_shared/http.ts'
 import { validateAndSummarise } from './summarise.ts'
 
@@ -52,7 +54,9 @@ export async function handleRead(req: Request): Promise<Response> {
   let wb: ParsedWorkbook
   try {
     const book = new ExcelJS.Workbook()
-    await book.xlsx.load(bytes)
+    // Gỡ comment trước: ExcelJS chết khi đọc comment do editor khác ghi, và file
+    // mẫu của dự án CÓ ghi chú hover nên mọi đề soạn từ nó đều đi qua đây.
+    await book.xlsx.load((await stripXlsxComments(JSZip, bytes)) as never)
     wb = parseWorkbook(book)
   } catch (err) {
     // `WorkbookFormatError` là lỗi GV SỬA ĐƯỢC (sai header, thiếu sheet) — nói nguyên

@@ -15,11 +15,13 @@
  *
  * Script này chạy bằng service_role → CHỈ chạy local trên máy GV, không deploy.
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
 import { parseWorkbook, WorkbookFormatError } from './lib/exam-import/parse-workbook.ts'
+import { stripXlsxComments } from './lib/exam-import/strip-xlsx-comments.ts'
 import { formatIssues, validateExam } from './lib/exam-import/validate-exam.ts'
 import {
   buildImportPayload,
@@ -73,7 +75,8 @@ console.log(`\n→ Đọc ${xlsxPath}`)
 let wb
 try {
   const book = new ExcelJS.Workbook()
-  await book.xlsx.readFile(xlsxPath)
+  // Gỡ comment trước: ExcelJS chết khi đọc comment do editor khác ghi.
+  await book.xlsx.load((await stripXlsxComments(JSZip, readFileSync(xlsxPath))) as never)
   wb = parseWorkbook(book)
 } catch (err) {
   if (err instanceof WorkbookFormatError) {

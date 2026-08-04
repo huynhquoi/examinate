@@ -3,7 +3,7 @@
 Cập nhật: 2026-08-01 · Commit cuối: `5dbeae3`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
-`npm run verify:all` → exit 0, **33 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **34 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -21,6 +21,11 @@ Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **
 Remote project ref: `qufximgmstophbdysilg`
 
 ## 2. BẪY sẽ làm mất thời gian nếu không biết
+
+**THÊM MỚI một FILE mà Edge Function import → cũng phải `db:stop && db:start`.**
+Không chỉ function mới. Thêm `strip-xlsx-comments.ts` rồi `docker restart` thì worker chết với
+`Module not found "file:///.../strip-xlsx-comments.ts"` dù file CÓ trên đĩa — module graph được
+nướng vào container lúc TẠO. Ra HTTP 503 `Worker failed to boot`, đọc `docker logs` là thấy ngay.
 
 **Sửa code trong `supabase/functions/` → PHẢI `docker restart supabase_edge_runtime_examinate`.**
 `per_worker` hot reload không nhận thay đổi đáng tin. Đã mất một lượt debug một bug đã sửa xong.
@@ -122,8 +127,8 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 33 suite, PHẢI exit 0
-npm run verify:offline    # 10 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
+npm run verify:all        # 34 suite, PHẢI exit 0
+npm run verify:offline    # 11 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 6 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -215,6 +220,8 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 62. **Trang `/teacher/scores` đi qua Edge Function, KHÔNG qua RLS policy.** Migration RLS ghi thẳng: "đừng thêm policy nào cho 4 bảng trên — thứ cần là một Edge Function". Và `authenticated` không được `grant` gì trên `score_conversion` nên policy cũng vô dụng. Function `score-conversion` yêu cầu JWT (không có entry `config.toml`), là function thứ HAI như vậy sau `import-exam`.
 63. **Lưu bảng là CHẤM LẠI, trong cùng một lời gọi.** `save` chạy `remap_scaled_scores()` ngay sau khi ghi. Bảng đổi mà điểm cũ ở lại là hai nguồn sự thật mâu thuẫn, và vài tuần sau không ai biết bên nào đúng. Hàm chỉ ánh xạ lại raw → scaled cho attempt đã `submitted` — KHÔNG đếm lại câu đúng, KHÔNG clamp lại: bài làm không đổi, chỉ phép quy đổi đổi. (Gọi lại `grade_attempt` còn không làm gì cả — nó `return` sớm với attempt đã nộp.)
 64. **`validate-score-conversion.ts` chuyển từ `scripts/lib/` sang `src/lib/`.** `tsconfig.app.json` chỉ `include: ["src"]` nên browser không import được từ `scripts/`. Đặt ở `src/lib/` thì CẢ BA chỗ dùng chung một bộ luật: importer CSV, Edge Function, và ô nhập trên trang GV (báo lỗi ngay lúc gõ). Cùng lý do `toeic-constants.ts` đã nằm ở đó.
+65. **ExcelJS ĐỌC KHÔNG ĐƯỢC comment do editor khác ghi → phải gỡ comment trước khi load.** Nó tra `options.comments[rel.Target]`; ExcelJS tự ghi `../comments1.xml` (tra được) còn editor khác ghi `/xl/comments/comment1.xml` (tuyệt đối → MISS → `TypeError: ... reading 'comments'`). Crash trong `reconcile`, `ignoreNodes` KHÔNG cứu được. File mẫu của dự án CÓ ghi chú hover nên mọi đề soạn từ nó rồi lưu bằng editor khác đều rơi vào đây — một đề 200 câu hoàn chỉnh bị từ chối kèm câu chẩn đoán SAI ("Phải là .xlsx thật"). `stripXlsxComments` nhận `JSZip` làm THAM SỐ, cùng lý do `build-template-workbook.ts` nhận `ExcelJS` (bài học 57). `verify:xlsx-comment-strip` có đối chứng: cùng bytes đó, không gỡ thì ExcelJS ném lỗi thật.
+66. **Part 1 và Part 2 ĐƯỢC PHÉP để trống `opt_a..opt_d` và `question_text`.** Đúng §3: nội dung nằm trong audio, trên giấy Part 1 chỉ có ảnh và Part 2 chỉ có dòng "Mark your answer...". CHECK `questions_answer_points_to_real_option` miễn trừ bằng `part < 3`, và validator không có luật nào đòi option text. Cột `answer` thì VẪN phải có — đó là thứ dùng để chấm.
 
 ## 5. Đang CHẶN — cần user
 
