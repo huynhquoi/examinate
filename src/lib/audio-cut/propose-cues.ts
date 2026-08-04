@@ -88,9 +88,20 @@ export type Proposal = {
   /** `counted` = suy ra từ cấu trúc, đáng tin. `guessed` = phỏng đoán, phải xem kỹ. */
   method: 'counted' | 'guessed'
   note: string
-  /** Giây đầu băng bị bỏ (directions / ví dụ). Hiện lên UI để GV sửa được. */
+  /**
+   * Mốc bắt đầu của FILE ĐẦU TIÊN. Mặc định 0 — giữ nguyên phần directions.
+   *
+   * Khác `countFromSeconds`: đây là "file 1 bắt đầu ở đâu", còn cái kia là "đếm khoảng
+   * nghỉ từ đâu". Trộn hai thứ này lại là làm MẤT phần đọc yêu cầu đầu băng.
+   */
   startSeconds: number
-  /** Số khoảng nghỉ dùng để đếm, SAU khi gộp và bỏ phần đầu. */
+  /**
+   * Mốc bắt đầu ĐẾM khoảng nghỉ — bỏ khoảng nghỉ ví dụ trong directions.
+   *
+   * Chỉ ảnh hưởng tới việc tìm biên, KHÔNG cắt mất audio nào.
+   */
+  countFromSeconds: number
+  /** Số khoảng nghỉ dùng để đếm, sau khi gộp và bỏ phần đầu. */
   pauseCount: number
 }
 
@@ -145,7 +156,11 @@ export function proposeCues(
   groups: ListeningGroup[],
   rawSilences: Silence[],
   totalSeconds: number,
-  /** Mốc câu 1. Bỏ trống để script tự giải theo ràng buộc "còn đúng 100 khoảng nghỉ". */
+  /**
+   * Mốc bắt đầu FILE ĐẦU. Bỏ trống → 0, giữ nguyên phần đọc yêu cầu đầu băng.
+   *
+   * Chỉ đặt khi muốn CẮT BỎ phần đó — ví dụ GV tự đọc yêu cầu cho lớp.
+   */
   startOverride?: number,
 ): Proposal {
   if (files.length === 0) throw new CueSheetError('Không có file đích nào để cắt.')
@@ -153,9 +168,21 @@ export function proposeCues(
   const silences = mergeSplitSilences(rawSilences)
   const merged = rawSilences.length - silences.length
 
-  const solved = startOverride ?? solveStartSeconds(silences) ?? 0
-  const startSeconds = Math.max(0, Math.min(solved, totalSeconds))
-  const usable = silences.filter((s) => s.end > startSeconds)
+  /**
+   * Hai mốc KHÁC NHAU, và trộn chúng là bug.
+   *
+   * `countFromSeconds` — bỏ khoảng nghỉ ví dụ trong directions ra khỏi phép ĐẾM, để
+   * còn đúng 100 và suy được biên. Không cắt mất gì.
+   *
+   * `startSeconds` — file 1 bắt đầu ở đâu. MẶC ĐỊNH 0: directions là một phần của băng,
+   * học sinh phải nghe được nó. Y như directions Part 2/3/4 vẫn nằm trong file đầu của
+   * part đó (§6 — băng chạy liền mạch). Bản đầu của hàm này lấy luôn mốc đếm làm mốc
+   * file 1, và thế là mất phần đọc yêu cầu.
+   */
+  const countFromSeconds =
+    startOverride ?? solveStartSeconds(silences) ?? 0
+  const startSeconds = Math.max(0, Math.min(startOverride ?? 0, totalSeconds))
+  const usable = silences.filter((s) => s.end > countFromSeconds)
 
   const lastOfGroup = lastQuestionOfEachGroup()
   let boundaries: number[]
@@ -165,7 +192,12 @@ export function proposeCues(
   const mergedNote =
     merged > 0 ? ` Đã gộp ${merged} khoảng nghỉ bị mẩu xướng số chẻ đôi.` : ''
   const headNote =
-    startSeconds > 0 ? ` Bỏ ${formatTimecode(startSeconds)} đầu băng (directions).` : ''
+    startSeconds > 0
+      ? ` File đầu bắt đầu từ ${formatTimecode(startSeconds)} — đã CẮT BỎ phần trước đó.`
+      : countFromSeconds > 0
+        ? ` Giữ nguyên ${formatTimecode(countFromSeconds)} đọc yêu cầu ở đầu file 1` +
+          ' (chỉ bỏ nó khỏi phép đếm, không cắt mất).'
+        : ''
 
   if (usable.length === TOTAL_LISTENING_QUESTIONS) {
     // Biên = cuối khoảng nghỉ sau câu cuối mỗi group. Bỏ số cuối (câu 100 = hết băng).
@@ -186,7 +218,7 @@ export function proposeCues(
       `Còn ${usable.length} khoảng nghỉ, KHÁC ${TOTAL_LISTENING_QUESTIONS} câu Listening nên ` +
       `không suy ra được biên từ cấu trúc.${mergedNote}${headNote} Đã tạm lấy ` +
       `${files.length - 1} khoảng lặng DÀI NHẤT — đây là PHỎNG ĐOÁN, phải xem lại từng mốc. ` +
-      'Thử sửa mốc "câu 1 bắt đầu từ", hoặc đổi ngưỡng dò khoảng lặng.'
+      'Thử sửa mốc bắt đầu file 1, hoặc đổi ngưỡng dò khoảng lặng.'
   }
 
   const listening = inPlayOrder(groups)
@@ -199,5 +231,5 @@ export function proposeCues(
     endSeconds: i === files.length - 1 ? totalSeconds : (boundaries[i] ?? totalSeconds),
   }))
 
-  return { cues, method, note, startSeconds, pauseCount: usable.length }
+  return { cues, method, note, startSeconds, countFromSeconds, pauseCount: usable.length }
 }

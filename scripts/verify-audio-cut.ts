@@ -131,18 +131,31 @@ try {
     check(p.method === 'counted', 'TỰ GIẢI mốc đầu băng → vẫn SUY RA được từ cấu trúc', p.method)
     check(p.pauseCount === 100, 'còn đúng 100 khoảng nghỉ sau khi bỏ directions', String(p.pauseCount))
     /**
-     * Mốc giải ra phải nằm SAU khoảng nghỉ của directions (điều kiện để đếm ra 100) và
-     * KHÔNG được vượt qua chỗ câu 1 bắt đầu (vượt là cắt mất tiếng nói của câu 1).
+     * Hai mốc KHÁC NHAU và phải không lẫn vào nhau.
      *
-     * Nó KHÔNG cần trùng chỗ câu 1: máy chỉ biết "sau khoảng nghỉ đó", không biết còn
-     * bao nhiêu directions nữa. Phần đó là việc của GV — đúng ca băng thật, nơi máy giải
-     * ra 1:05.7 còn câu 1 ở 1:35.
+     * `countFromSeconds` > 0: đã bỏ khoảng nghỉ ví dụ khỏi phép ĐẾM (điều kiện để ra 100).
+     * `startSeconds` == 0: file 1 vẫn bắt đầu từ đầu băng, GIỮ NGUYÊN phần đọc yêu cầu —
+     * học sinh phải nghe được nó. Bản đầu trộn hai mốc và làm mất phần đó.
      */
-    check(p.startSeconds > 0, 'mốc đầu giải ra > 0 (đã bỏ được directions)', `${p.startSeconds.toFixed(1)}s`)
     check(
-      p.startSeconds <= real.firstQuestionAt,
-      'và KHÔNG vượt qua chỗ câu 1 (không cắt mất tiếng nói câu 1)',
-      `giải ${p.startSeconds.toFixed(1)}s ≤ câu 1 ở ${real.firstQuestionAt.toFixed(1)}s`,
+      p.countFromSeconds > 0,
+      'ĐẾM bắt đầu sau khoảng nghỉ của directions',
+      `${p.countFromSeconds.toFixed(1)}s`,
+    )
+    check(
+      p.startSeconds === 0,
+      'nhưng FILE 1 vẫn từ 0:00 — KHÔNG mất phần đọc yêu cầu',
+      `${p.startSeconds.toFixed(1)}s`,
+    )
+    check(
+      p.cues[0].startSeconds === 0,
+      'ĐỐI CHỨNG: đoạn 1 thật sự bắt đầu ở 0',
+      `${p.cues[0].startSeconds.toFixed(1)}s`,
+    )
+    check(
+      p.cues[0].endSeconds > real.firstQuestionAt,
+      'và đoạn 1 chứa cả directions lẫn câu 1',
+      `0 → ${p.cues[0].endSeconds.toFixed(1)}s, câu 1 ở ${real.firstQuestionAt.toFixed(1)}s`,
     )
     const worstReal = Math.max(
       ...p.cues.slice(1).map((c, i) => Math.abs(c.startSeconds - real.boundaries[i])),
@@ -163,9 +176,11 @@ try {
       rawCandidates.map((c) => raw.filter((x) => x.end > c).length).join(','),
     )
 
-    // GV đặt mốc đầu tay: đoạn 1 ngắn lại, không còn ôm directions.
+    // GV CHỦ ĐỘNG cắt bỏ directions (ví dụ tự đọc yêu cầu cho lớp).
     const tight = proposeCues(files, groups, raw, real.totalSeconds, real.firstQuestionAt)
     check(tight.method === 'counted', 'GV đặt mốc tay → vẫn counted', tight.method)
+    check(tight.startSeconds === real.firstQuestionAt, 'file 1 GIỜ mới bắt đầu ở mốc GV đặt',
+      `${tight.startSeconds.toFixed(1)}s`)
     check(
       tight.cues[0].endSeconds - tight.cues[0].startSeconds <
         p.cues[0].endSeconds - p.cues[0].startSeconds,

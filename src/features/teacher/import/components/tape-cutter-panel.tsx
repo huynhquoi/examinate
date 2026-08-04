@@ -87,16 +87,15 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
           )}
 
           {/*
-            Mốc câu 1 — thứ máy KHÔNG suy ra được hết.
-            Nó chỉ biết "sau khoảng nghỉ của directions"; còn bao nhiêu giây directions
-            nữa thì phải nghe mới biết. Đoạn 1 dài bất thường là dấu hiệu nó đang ôm cả
-            phần đọc yêu cầu và ví dụ.
+            Mặc định file 1 từ 0:00 — GIỮ phần đọc yêu cầu, vì học sinh phải nghe được nó.
+            Ô này chỉ dùng khi GV CHỦ ĐỘNG muốn bỏ phần đó (tự đọc yêu cầu cho lớp).
           */}
           <div className="border-border bg-muted/30 space-y-2 rounded-lg border p-3">
-            <p className="text-xs font-semibold">Câu 1 bắt đầu từ</p>
+            <p className="text-xs font-semibold">File đầu bắt đầu từ</p>
             <p className="text-muted-foreground text-xs">
-              Đang dùng <strong>{formatTimecode(outcome.startSeconds)}</strong>. Nghe đoạn đầu
-              tiên: nếu nó còn đọc yêu cầu / ví dụ thì nhập mốc câu 1 thật vào đây.
+              Đang dùng <strong>{formatTimecode(outcome.startSeconds)}</strong> — mặc định giữ
+              nguyên phần đọc yêu cầu đầu băng để học sinh nghe được. Chỉ nhập mốc khác nếu
+              bạn muốn CẮT BỎ phần đó (ví dụ tự đọc yêu cầu cho lớp).
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <input
