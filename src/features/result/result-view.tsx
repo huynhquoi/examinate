@@ -78,7 +78,7 @@ export function ResultView({ token }: { token: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-3 sm:p-6">
+    <div className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-6">
       <div className="text-center">
         <h1 className="text-lg font-semibold">Bạn đã nộp bài</h1>
         {result.submittedAt !== null && (

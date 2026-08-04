@@ -79,6 +79,23 @@ const teacherId = await getTeacherId(admin)
 const token = await signIn('gv@examinate.local', 'examinate-dev')
 const scoresBefore = await snapshotScoreConversion(admin)
 
+/**
+ * Vân tay điểm của các bài ĐANG CÓ trong DB, chụp TRƯỚC khi test đụng vào gì.
+ *
+ * `action=save` chạy `remap_scaled_scores()` — nó ánh xạ lại điểm MỌI attempt đã nộp,
+ * kể cả bài thật không liên quan. Suite phải trả lại đúng như cũ, và đây là cách chứng
+ * minh nó có làm.
+ */
+const scoreFingerprint = async (): Promise<string> => {
+  const { data } = await admin
+    .from('exam_attempts')
+    .select('id, scaled_listening, scaled_reading, total_score')
+    .eq('status', 'submitted')
+    .order('id')
+  return JSON.stringify(data ?? [])
+}
+const attemptScoresBefore = await scoreFingerprint()
+
 try {
   // ── 1. Không có JWT ────────────────────────────────────────────────────────
   console.log('\n══ không có JWT ══')
@@ -186,6 +203,44 @@ try {
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   await cleanupScoreConversion(admin, scoresBefore)
+  /**
+   * TRẢ LẠI BẢNG LÀ CHƯA ĐỦ — phải CHẤM LẠI.
+   *
+   * `action=save` chạy `remap_scaled_scores()`, và hàm đó ánh xạ lại điểm của MỌI
+   * attempt đã nộp trong DB — kể cả bài thật không liên quan gì tới test. Suite bản đầu
+   * chỉ trả lại bảng, nên bài thật giữ điểm tính theo bảng GIẢ: `fakeScaled + 3`.
+   *
+   * Đã xảy ra thật: một bài 24 câu nghe / 7 câu đọc hiện 85/23 thay vì 130/30, và không
+   * có gì báo — điểm vẫn nằm trong dải hợp lệ.
+   *
+   * Bài học: test gây tác dụng phụ TOÀN CỤC thì phải hoàn tác tác dụng phụ, không chỉ
+   * hoàn tác đầu vào.
+   */
+  const { error: remapErr } = await admin.rpc('remap_scaled_scores')
+  if (remapErr) {
+    console.error(
+      `\n✗ KHÔNG chấm lại được sau khi trả bảng: ${remapErr.message}\n` +
+        '  Điểm các bài đã nộp có thể còn theo bảng GIẢ. Chạy tay:\n' +
+        "  psql \"$SUPABASE_DB_URL\" -c 'select remap_scaled_scores();'\n",
+    )
+  }
+}
+
+/**
+ * ĐIỂM BÀI THẬT PHẢI Y NGUYÊN.
+ *
+ * Chạy SAU `finally` để `remap_scaled_scores()` ở đó đã xong. Không có phép thử này thì
+ * ai bỏ bước chấm lại sẽ để bài thật mang điểm theo bảng GIẢ, và không gì báo — điểm
+ * vẫn nằm trong dải hợp lệ. Đã xảy ra thật: 24 câu nghe hiện 85 thay vì 130.
+ */
+console.log('\n══ điểm bài thật không bị đụng ══')
+{
+  const after = await scoreFingerprint()
+  h.want(
+    after === attemptScoresBefore,
+    'điểm mọi bài đã nộp Y NGUYÊN như trước khi chạy suite',
+    after === attemptScoresBefore ? '' : 'ĐÃ BỊ ĐỔI — thiếu remap sau khi trả bảng?',
+  )
 }
 
 process.exit(h.summary('score-conversion: xem và sửa bảng quy đổi đúng'))
