@@ -3,7 +3,7 @@
 Cập nhật: 2026-08-04 · Commit cuối: `5edfc58`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
-`npm run verify:all` → exit 0, **36 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **37 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -127,7 +127,7 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 36 suite, PHẢI exit 0
+npm run verify:all        # 37 suite, PHẢI exit 0
 npm run verify:offline    # 13 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 6 suite chạy được trên remote
 
@@ -233,6 +233,9 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 75. **Băng ETS thật KHÔNG cho ra 100 khoảng lặng — hai chuyện phải xử lý trước khi đếm.** Đo trên `Test_01.mp3` (45:53, 128kbps): dò thô ra **106**. (a) Băng xướng số câu GIỮA khoảng nghỉ (`nghỉ 5s → "Number 2." 1.6s → nghỉ 5s`), chẻ một khoảng nghỉ thành hai — `mergeSplitSilences` gộp lại khi mẩu nói < 2.5s, an toàn vì câu ngắn nhất (Part 3/4 đọc câu hỏi) cũng mất ~4s; gộp ở 2s/2.5s/3s đều ra CÙNG 101, dấu hiệu ngưỡng đặt đúng chỗ. (b) Directions đầu băng có khoảng nghỉ VÍ DỤ riêng → 101 = 100 + 1. `solveStartSeconds` GIẢI mốc đầu theo ràng buộc "sau mốc còn đúng 100", không phải đoán: thử 0 rồi cuối từng khoảng lặng đầu băng.
 76. **MỐC ĐẾM và MỐC BẮT ĐẦU FILE 1 là HAI thứ — trộn chúng là làm mất phần đọc yêu cầu.** `countFromSeconds` bỏ khoảng nghỉ ví dụ ra khỏi phép ĐẾM (điều kiện để ra 100), KHÔNG cắt audio nào. `startSeconds` là chỗ file 1 bắt đầu, **mặc định 0** — directions là một phần của băng, học sinh phải nghe được, y như directions Part 2/3/4 vẫn nằm trong file đầu của part đó (4.77). Bản đầu lấy luôn mốc đếm làm mốc file 1 nên cắt mất 1:05.7 đầu băng. Ô "File đầu bắt đầu từ" (và `--start` ở CLI) chỉ dùng khi GV CHỦ ĐỘNG muốn bỏ phần đó. Cắt lại chỉ tính lại biên + lát, KHÔNG giải mã lại (giải mã băng 45 phút mất cả chục giây).
 77. **Directions của Part 2/3/4 nằm trong file ĐẦU của part đó — cố ý.** Đoạn `p2-q7` dài 47s còn các câu Part 2 khác 20s, vì nó ôm cả directions Part 2. Đúng §6: băng chạy liền mạch, học sinh nghe directions trước khi part bắt đầu, y như thi thật.
+78. **`is_published` từng CHỈ ĐƯỢC ĐỌC ở client — GV không có cách nào mở đề.** Đề nhập vào luôn `false` (DEFAULT của DB), và cả ba function của học sinh (`start-attempt`, `sync-answers`, `submit-attempt`) từ chối token của đề chưa mở. Nên GV nhập đề, sinh link, rồi bế tắc — phải vào Studio sửa tay. Trang theo dõi CÓ cảnh báo "link sẽ không mở được" nhưng không có lối ra; cảnh báo không kèm lối ra là bug, không phải cảnh báo. `PublishToggle` giờ có ở cả danh sách đề và trang theo dõi. Không cần Edge Function: RLS phase 02 cho `authenticated` update `exams` của mình.
+79. **Mở đề thì bấm là xong, RÚT đề phải xác nhận.** Rút giữa giờ đẩy CẢ LỚP ra ngoài ngay, kể cả em đang làm dở, và phần chưa sync sẽ mất — hộp xác nhận hiện luôn số em đang `in_progress`. Rút KHÔNG xoá dữ liệu: đáp án đã sync vẫn còn (có phép thử).
+80. **Fixture `buildExam` tạo đề ĐÃ MỞ — đừng tin nó khi test cờ `is_published`.** Nó cố ý vậy để mọi luồng học sinh chạy được. Bất biến thật nằm ở DB (`not null default false`), nên phép thử phải insert một đề KHÔNG khai cột đó rồi đọc lại. Bản đầu của `verify:publish-toggle` tin fixture và FAIL oan hai lần.
 
 ## 5. Đang CHẶN — cần user
 

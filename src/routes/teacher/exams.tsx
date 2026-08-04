@@ -8,6 +8,7 @@
  * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
  */
 import { Link } from 'react-router-dom'
+import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { useExams } from '@/features/teacher/use-attempts'
 
 export function TeacherExams() {
@@ -61,10 +62,11 @@ export function TeacherExams() {
                   ) : (
                     // `is_published = false` là cách rút đề sau kỳ thi (§9). Token cũ
                     // thành vô dụng ngay, nên phải thấy được ở đây.
-                    <span className="text-destructive">Đã rút — token không dùng được</span>
+                    <span className="text-destructive">Chưa mở — token không dùng được</span>
                   )}
                 </p>
               </div>
+              <PublishToggle examId={exam.id} published={exam.is_published} />
               <Link
                 to={`/teacher/exams/${exam.id}/attempts`}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-1.5 text-sm font-semibold"

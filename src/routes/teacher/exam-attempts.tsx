@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { AttemptStatusTable } from '@/features/teacher/components/attempt-status-table'
 import { StudentPicker } from '@/features/teacher/components/student-picker'
 import { TokenLinkList } from '@/features/teacher/components/token-link-list'
@@ -58,10 +59,31 @@ export function TeacherExamAttempts() {
         </div>
       </div>
 
+      {/*
+        Cảnh báo kèm LỐI RA. Nói "link sẽ không mở được" mà không cho chỗ mở đề thì GV
+        phải vào Studio sửa tay — đó là bug, không phải cảnh báo.
+      */}
       {exam && !exam.is_published && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-          Đề này đã bị rút (<code>is_published = false</code>). Link sinh ra sẽ không mở được.
-        </p>
+        <div className="bg-destructive/10 space-y-2 rounded-lg p-3">
+          <p className="text-destructive text-sm">
+            Đề này chưa mở (<code>is_published = false</code>) — link sinh ra sẽ không vào được.
+            Đề mới nhập luôn ở trạng thái này.
+          </p>
+          <PublishToggle examId={examId ?? ''} published={false} />
+        </div>
+      )}
+
+      {exam?.is_published === true && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400">Đề đang mở — link dùng được.</p>
+          <PublishToggle
+            examId={examId ?? ''}
+            published
+            inProgressCount={
+              attempts.data?.filter((a) => a.status === 'in_progress').length ?? 0
+            }
+          />
+        </div>
       )}
 
       {students.data && students.data.length === 0 && (

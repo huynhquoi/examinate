@@ -37,6 +37,36 @@ export function useExams() {
 const attemptsKey = (examId: string) => ['teacher', 'attempts', examId] as const
 
 /**
+ * Mở / rút đề (`is_published`).
+ *
+ * ─── VÌ SAO CẦN CÓ TRÊN UI ────────────────────────────────────────────────
+ *
+ * Đề nhập vào luôn ở `is_published = false`, và CẢ BA function của học sinh
+ * (`start-attempt`, `sync-answers`, `submit-attempt`) từ chối token của đề chưa mở.
+ * Không có nút này thì GV nhập đề xong, sinh link, và không cách nào cho lớp vào thi —
+ * phải vào Studio sửa tay. Đã là lỗ thật: `is_published` từng chỉ được ĐỌC ở client.
+ *
+ * Không cần Edge Function: RLS phase 02 cho `authenticated` update `exams` của mình.
+ */
+export function useSetPublished() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { examId: string; published: boolean }): Promise<void> => {
+      const { error } = await supabase
+        .from('exams')
+        .update({ is_published: input.published })
+        .eq('id', input.examId)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: async (_data, input) => {
+      await qc.invalidateQueries({ queryKey: ['teacher', 'exams'] })
+      // Trang theo dõi hiện cảnh báo "đề đã bị rút" — nó cũ ngay khi cờ đổi.
+      await qc.invalidateQueries({ queryKey: attemptsKey(input.examId) })
+    },
+  })
+}
+
+/**
  * Bảng theo dõi. Tự làm mới mỗi 30s.
  *
  * Poll chứ không Realtime: 30 HS × 1 request/30s là con số vụn, và Realtime thêm
