@@ -81,8 +81,29 @@ export function useSequentialAudio(
       if (!el || !segment) return
       const src = mediaUrl(segment.path)
       // Chỉ set `src` khi khác — set lại cùng URL là buffer lại từ đầu.
-      if (el.src !== src) el.src = src
-      el.currentTime = offsetInSegment
+      const changed = el.src !== src
+      if (changed) el.src = src
+
+      /**
+       * Seek phải chờ metadata.
+       *
+       * Ngay sau khi gán `src`, `readyState` là HAVE_NOTHING và element chưa biết độ dài
+       * — gán `currentTime` lúc đó bị bỏ qua, rồi khi metadata về nó đặt lại về 0. Hậu
+       * quả: resume giữa một đoạn thì đoạn đó phát LẠI TỪ ĐẦU (watchdog kéo về sau đó,
+       * nhưng học sinh đã nghe lặp mấy giây).
+       */
+      if (offsetInSegment <= 0) return
+      if (el.readyState >= 1) {
+        el.currentTime = offsetInSegment
+      } else {
+        el.addEventListener(
+          'loadedmetadata',
+          () => {
+            el.currentTime = offsetInSegment
+          },
+          { once: true },
+        )
+      }
     },
     [elements, ordered],
   )
@@ -98,6 +119,12 @@ export function useSequentialAudio(
     [load, ordered.length],
   )
 
+  /**
+   * Bắt đầu / TIẾP TỤC phát từ vị trí server đang tính.
+   *
+   * Gọi lại được bao nhiêu lần cũng được — vị trí luôn lấy từ offset server, nên gọi lại
+   * không phát lặp. Đó là điều kiện để có nút "Nghe tiếp" khi autoplay chặn.
+   */
   const start = useCallback(async () => {
     const pos = positionAt(ordered, offsetRef.current())
     if (pos === null) {

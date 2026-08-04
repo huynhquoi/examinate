@@ -92,9 +92,17 @@ export function ListeningHeader({
         </div>
       </div>
 
+      {/*
+        CHỈ DẪN, KHÔNG PHẢI NÚT.
+        Nguyên nhân thường gặp nhất là autoplay policy sau khi TẢI LẠI TRANG: user gesture
+        nằm ở document trước. `listening-exam` đã bắt cú tương tác kế tiếp ở BẤT KỲ đâu để
+        tự phát lại, nên ở đây chỉ cần nói cho học sinh biết phải làm gì — thêm một cái nút
+        là thêm một thứ để đi tìm.
+      */}
       {audioError && (
         <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-xs">
-          Không phát được audio. <strong>Báo giáo viên ngay</strong> — đồng hồ vẫn đang chạy.
+          Audio đang không phát — <strong>bấm vào đâu cũng được</strong> để nghe tiếp. Vẫn
+          không được thì báo giáo viên ngay, đồng hồ vẫn đang chạy.
         </p>
       )}
 

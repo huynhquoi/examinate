@@ -125,18 +125,56 @@ export function ListeningExam({ token, session, onSectionEnd }: Props) {
     }
   }, [ended, onSectionEnd, sync])
 
-  // ── Bắt đầu phát ──────────────────────────────────────────────────────────
-  //
-  // `session` tới đây nghĩa là server đã đóng dấu `listening_started_at` (qua
-  // `start-listening`, tức đã có user gesture) → `play()` ở đây hợp lệ với autoplay
-  // policy. Chạy MỘT LẦN.
+  /**
+   * ── Bắt đầu phát ─────────────────────────────────────────────────────────
+   *
+   * Tự phát được ở LẦN VÀO ĐẦU: `start-listening` vừa được bấm nên document có user
+   * gesture, `play()` hợp lệ với autoplay policy.
+   *
+   * SAU KHI TẢI LẠI TRANG thì KHÔNG: gesture nằm ở document trước, document mới không có
+   * gesture nào → `play()` bị chặn và reject. Bản đầu chỉ `setAudioError(true)` và dừng
+   * ở đó, nên học sinh F5 giữa phần Nghe là mắc kẹt với một thông báo lỗi không có lối
+   * ra, trong lúc đồng hồ vẫn chạy. Vì thế có nút "Nghe tiếp" ở header — chính cú bấm
+   * đó là gesture còn thiếu.
+   */
   const startedRef = useRef(false)
   const [audioError, setAudioError] = useState(false)
+  const playFromServerPosition = useCallback(() => {
+    void audio
+      .start()
+      .then(() => setAudioError(false))
+      .catch(() => setAudioError(true))
+  }, [audio])
+
   useEffect(() => {
     if (startedRef.current) return
     startedRef.current = true
-    void audio.start().catch(() => setAudioError(true))
-  }, [audio])
+    playFromServerPosition()
+  }, [playFromServerPosition])
+
+  /**
+   * TỰ PHÁT LẠI ở cú tương tác đầu tiên — không cần nút riêng.
+   *
+   * Autoplay policy chặn `play()` khi document chưa có gesture, nhưng nó nhận BẤT KỲ
+   * gesture nào. Nên không cần bắt học sinh đi tìm một cái nút: cú bấm kế tiếp — chọn
+   * một đáp án, gõ một phím, chạm màn hình — đã là gesture đó.
+   *
+   * KHÔNG phải đường cheat: `start()` luôn seek tới vị trí SERVER đang tính, nên gọi
+   * lại không phát lại đoạn đã qua; và không tương tác gì thì chỉ mất thời gian nghe của
+   * chính mình, vì đồng hồ nằm ở server.
+   *
+   * Không dùng `{ once: true }`: nếu `play()` vẫn bị từ chối thì `audioError` giữ nguyên
+   * `true`, effect KHÔNG chạy lại, và `once` đã tháo listener — mất luôn cơ hội thứ hai.
+   */
+  useEffect(() => {
+    if (!audioError) return
+    const resume = () => playFromServerPosition()
+    const events = ['pointerdown', 'keydown', 'touchstart'] as const
+    for (const e of events) document.addEventListener(e, resume)
+    return () => {
+      for (const e of events) document.removeEventListener(e, resume)
+    }
+  }, [audioError, playFromServerPosition])
 
   const onSelect = useCallback(
     (questionId: string, option: AnswerOption) => store.select(questionId, option),
