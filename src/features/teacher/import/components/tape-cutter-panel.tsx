@@ -1,0 +1,125 @@
+/**
+ * Cắt một băng Listening dài thành 54 file, nghe thử, rồi mới đồng ý dùng.
+ *
+ * Không có file nào lên bucket trước khi GV bấm đồng ý — cắt xong chỉ nằm trong RAM
+ * của tab. Vì sao có bước nghe: mốc do máy suy ra từ cấu trúc đề, nhưng phép suy đó
+ * dựa vào điều kiện "dò đúng 100 khoảng nghỉ", và điều kiện đó phụ thuộc từng băng.
+ * Cắt lệch một chỗ ở Part 3 làm mọi câu sau lệch theo, âm thầm, tới lúc thi thật (§6).
+ */
+import { formatTimecode, type ListeningGroup } from '@/lib/audio-cut/cue-sheet'
+import { useTapeCutter } from '../audio-cut/use-tape-cutter'
+
+type Props = {
+  groups: ListeningGroup[] | undefined
+  /** Nhận 54 file đã cắt — trang nhập đề gộp vào danh sách media. */
+  onAccept: (files: File[]) => void
+  disabled: boolean
+}
+
+export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
+  const { stage, outcome, error, cut, reset } = useTapeCutter(groups)
+  const busy = stage.kind !== 'idle'
+
+  return (
+    <section className="border-border bg-card space-y-3 rounded-xl border p-4">
+      <div>
+        <h2 className="text-sm font-semibold">Hoặc: cắt một băng dài thành 54 file</h2>
+        <p className="text-muted-foreground mt-0.5 text-xs">
+          Chọn một file .mp3 chứa cả bài nghe. Máy dò khoảng nghỉ trả lời rồi suy ra biên
+          từng nhóm câu, cắt sẵn cho bạn nghe lại. Chưa có gì được tải lên.
+        </p>
+      </div>
+
+      <input
+        type="file"
+        accept="audio/mpeg,.mp3"
+        disabled={disabled || busy || groups === undefined}
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void cut(f)
+        }}
+        className="border-border w-full rounded-lg border p-2 text-sm disabled:opacity-50"
+      />
+
+      {groups === undefined && (
+        <p className="text-muted-foreground text-xs">Chọn file Excel trước — tên file lấy từ cột audio_file.</p>
+      )}
+
+      {stage.kind === 'decoding' && <p className="text-xs">Đang giải mã băng… (file dài mất một lúc)</p>}
+      {stage.kind === 'detecting' && <p className="text-xs">Đang dò khoảng nghỉ trả lời…</p>}
+      {stage.kind === 'slicing' && (
+        <p className="text-xs">
+          Đang cắt {stage.done}/{stage.total}…
+        </p>
+      )}
+
+      {error !== null && (
+        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
+      )}
+
+      {outcome !== null && (
+        <>
+          <div
+            className={
+              outcome.method === 'counted'
+                ? 'rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-400'
+                : 'bg-amber-500/10 rounded-lg p-3 text-xs text-amber-700 dark:text-amber-400'
+            }
+          >
+            <p className="font-semibold">
+              {outcome.method === 'counted' ? 'Suy ra từ cấu trúc đề' : 'Phỏng đoán — nghe kỹ trước khi dùng'}
+            </p>
+            <p className="mt-0.5">{outcome.note}</p>
+          </div>
+
+          {outcome.issues.length > 0 && (
+            <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-xs">
+              <p className="font-semibold">{outcome.issues.length} chỗ đáng ngờ:</p>
+              <ul className="list-inside list-disc">
+                {outcome.issues.slice(0, 6).map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="border-border max-h-80 divide-y overflow-y-auto rounded-lg border">
+            {outcome.pieces.map((p) => (
+              <div key={p.cue.file} className="flex flex-wrap items-center gap-2 p-2 text-xs">
+                <span className="w-14 shrink-0 font-medium">Part {p.cue.part}</span>
+                <span className="w-40 shrink-0 truncate font-mono">{p.cue.file}</span>
+                <span className="text-muted-foreground w-28 shrink-0 tabular-nums">
+                  {formatTimecode(p.cue.startSeconds)} · {p.seconds.toFixed(1)}s
+                </span>
+                {/* `controls` ở ĐÂY thì được — đây là trang GV, không phải trang thi. */}
+                <audio src={p.previewUrl} controls preload="none" className="h-8 min-w-48 flex-1" />
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onAccept(outcome.pieces.map((p) => p.file))}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              Đồng ý, dùng {outcome.pieces.length} file này
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={reset}
+              className="border-border hover:bg-accent rounded-lg border px-3 py-2 text-sm"
+            >
+              Bỏ, chọn băng khác
+            </button>
+            <p className="text-muted-foreground text-xs">
+              Bấm đồng ý là 54 file này vào danh sách media. Ảnh Part 1/7 vẫn chọn riêng ở trên.
+            </p>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}

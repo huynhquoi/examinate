@@ -1,0 +1,91 @@
+/**
+ * Sinh "băng Listening" giả để test cắt audio. CHỈ DÙNG TRONG TEST.
+ *
+ * Ghi WAV PCM trực tiếp, không cần ffmpeg: xác định hoàn toàn, chạy trong vài chục ms,
+ * và mốc thời gian biết TRƯỚC nên test so được mốc dò ra với mốc đúng.
+ *
+ * Cấu trúc mô phỏng băng thật (§3):
+ *   Part 1/2 — mỗi câu: tiếng nói rồi khoảng nghỉ trả lời
+ *   Part 3/4 — mỗi nhóm: đoạn hội thoại rồi 3 lần (đọc câu + khoảng nghỉ)
+ *   Cuối băng: một câu kết ("This is the end…") để khoảng lặng cuối ĐÓNG lại —
+ *              silencedetect không in `silence_end` cho khoảng lặng chạy tới EOF,
+ *              và thiếu nó thì đếm ra 99 thay vì 100.
+ */
+import { PART_SPEC, type PartNumber } from '../../../src/lib/toeic-constants.ts'
+
+const SAMPLE_RATE = 8000
+
+export type FakeTapeSpec = {
+  /** Giây: đoạn "đang nói" của một câu ở Part 1/2. */
+  questionSpeech: number
+  /** Giây: đoạn hội thoại/độc thoại mở đầu một nhóm Part 3/4. */
+  passageSpeech: number
+  /** Giây: khoảng nghỉ trả lời sau MỖI câu. */
+  answerPause: number
+}
+
+export const DEFAULT_TAPE: FakeTapeSpec = { questionSpeech: 3, passageSpeech: 6, answerPause: 5 }
+
+/** Mốc biên ĐÚNG (cuối khoảng nghỉ sau câu cuối mỗi nhóm), tính bằng giây. */
+export type FakeTape = { wav: Uint8Array; boundaries: number[]; totalSeconds: number }
+
+export function buildFakeTape(spec: FakeTapeSpec = DEFAULT_TAPE): FakeTape {
+  const pieces: { speech: boolean; seconds: number }[] = []
+  const boundaries: number[] = []
+  let t = 0
+  const push = (speech: boolean, seconds: number) => {
+    pieces.push({ speech, seconds })
+    t += seconds
+  }
+
+  for (const part of [1, 2, 3, 4] as PartNumber[]) {
+    const s = PART_SPEC[part]
+    const perGroup = s.perGroup ?? 1
+    for (let g = 0; g < (s.groups ?? 0); g++) {
+      if (perGroup > 1) push(true, spec.passageSpeech)
+      for (let q = 0; q < perGroup; q++) {
+        push(true, spec.questionSpeech)
+        push(false, spec.answerPause)
+        // Cuối nhóm → đây là một biên. Mốc = CUỐI khoảng nghỉ (§6).
+        if (q === perGroup - 1) boundaries.push(t)
+      }
+    }
+  }
+  push(true, 2) // câu kết, để khoảng lặng cuối đóng lại
+  boundaries.pop() // biên cuối không phải mốc cắt — đó là hết băng
+
+  return { wav: renderWav(pieces), boundaries, totalSeconds: t }
+}
+
+function renderWav(pieces: { speech: boolean; seconds: number }[]): Uint8Array {
+  const total = pieces.reduce((n, p) => n + Math.round(p.seconds * SAMPLE_RATE), 0)
+  const bytes = new Uint8Array(44 + total * 2)
+  const view = new DataView(bytes.buffer)
+
+  const ascii = (off: number, text: string) => {
+    for (let i = 0; i < text.length; i++) bytes[off + i] = text.charCodeAt(i)
+  }
+  ascii(0, 'RIFF')
+  view.setUint32(4, 36 + total * 2, true)
+  ascii(8, 'WAVEfmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true) // PCM
+  view.setUint16(22, 1, true) // mono
+  view.setUint32(24, SAMPLE_RATE, true)
+  view.setUint32(28, SAMPLE_RATE * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  ascii(36, 'data')
+  view.setUint32(40, total * 2, true)
+
+  let i = 0
+  for (const piece of pieces) {
+    const n = Math.round(piece.seconds * SAMPLE_RATE)
+    for (let k = 0; k < n; k++, i++) {
+      // Sine 440Hz biên độ lớn cho "đang nói", im tuyệt đối cho khoảng nghỉ.
+      const v = piece.speech ? Math.round(12000 * Math.sin((2 * Math.PI * 440 * k) / SAMPLE_RATE)) : 0
+      view.setInt16(44 + i * 2, v, true)
+    }
+  }
+  return bytes
+}

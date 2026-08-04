@@ -20,6 +20,7 @@ import { Link } from 'react-router-dom'
 import { ImportIssueList } from '@/features/teacher/import/components/import-issue-list'
 import { ImportMediaPanel } from '@/features/teacher/import/components/import-media-panel'
 import { ImportSummaryTable } from '@/features/teacher/import/components/import-summary-table'
+import { TapeCutterPanel } from '@/features/teacher/import/components/tape-cutter-panel'
 import { useExamImport } from '@/features/teacher/import/use-exam-import'
 
 const TEMPLATE_URL = '/exam-template.xlsx'
@@ -35,8 +36,11 @@ export function TeacherImportExam() {
     error,
     working,
     canImport,
+    groups,
     pickXlsx,
     pickMedia,
+    addMedia,
+    clearMedia,
     submit,
   } = useExamImport()
 
@@ -96,8 +100,11 @@ export function TeacherImportExam() {
         durations={durations}
         measuring={busy.kind === 'measuring' ? { done: busy.done, total: busy.total } : null}
         onPick={(files) => void pickMedia(files)}
+        onClear={clearMedia}
         disabled={working}
       />
+
+      <TapeCutterPanel groups={groups} onAccept={(files) => void addMedia(files)} disabled={working} />
 
       {error !== null && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>

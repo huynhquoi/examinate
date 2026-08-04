@@ -3,7 +3,7 @@
 Cập nhật: 2026-08-04 · Commit cuối: `c02ae4c`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
-`npm run verify:all` → exit 0, **34 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **36 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -127,8 +127,8 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 34 suite, PHẢI exit 0
-npm run verify:offline    # 11 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
+npm run verify:all        # 36 suite, PHẢI exit 0
+npm run verify:offline    # 13 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 6 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -224,6 +224,12 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 66. **Part 1 và Part 2 ĐƯỢC PHÉP để trống `opt_a..opt_d` và `question_text`.** Đúng §3: nội dung nằm trong audio, trên giấy Part 1 chỉ có ảnh và Part 2 chỉ có dòng "Mark your answer...". CHECK `questions_answer_points_to_real_option` miễn trừ bằng `part < 3`, và validator không có luật nào đòi option text. Cột `answer` thì VẪN phải có — đó là thứ dùng để chấm.
 67. **ẢNH ĐƯỢC PHÉP Ở MỌI PART; chỉ AUDIO bị giới hạn Part 1–4.** Từng có luật "part không bắt buộc ảnh thì cấm có ảnh", và nó SAI với TOEIC thật: Part 3/4 mấy câu cuối có graphic ("Look at the graphic"), Part 6/7 mà layout email/form/bảng biểu mang nghĩa thì crop ảnh là cách nhập ĐÚNG (§5 — OCR ra text là mất nghĩa). Luật đó từ chối một đề 200 câu hợp lệ. DB chưa bao giờ chặn: chỉ có `question_groups_audio_listening_only`, không có ràng buộc nào cho `image_url`. Đánh đổi đã biết: mất khả năng bắt `image_file` gõ lạc dòng — chấp nhận, vì ảnh lạc chỉ tốn một file trên bucket còn từ chối đề đúng thì GV không nhập được. **Audio giữ nguyên hai chiều** vì vị trí audio quyết định timeline (§6), không chỉ hiển thị. `needsImage` giờ CHỈ có nghĩa "bắt buộc" (đúng Part 1).
 68. **Part 6 nhận ẢNH thay passage, y như Part 7.** Trước đây Part 6 đòi riêng passage. Đoạn văn không lấy được thành text thì crop ảnh — cần MỘT trong hai, không cần cả hai. `verify:exam-validator` có 4 case đối chứng M9a–M9d chặn ai đó thêm lại luật cấm ảnh, và `verify:listening-payload` chốt rằng group LISTENING mang `image_path` tới học sinh (cho phép nhập mà payload không mang thì ảnh không bao giờ hiện, và không có gì báo).
+69. **Tìm biên đoạn audio bằng ĐẾM, không bằng nhận dạng nội dung.** Băng Listening có đúng 100 khoảng nghỉ trả lời — một cho mỗi câu. Biên giữa hai đoạn là khoảng nghỉ SAU CÂU CUỐI của group, suy từ `PART_SPEC` (`lastQuestionOfEachGroup`): Part 1/2 là mọi khoảng nghỉ, Part 3/4 là sau câu 34, 37, 40… Máy KHÔNG cần biết đang nói gì. Dò ra khác 100 → tự nhận `guessed` và nói ra là phỏng đoán, thay vì giả vờ chắc chắn. Ngưỡng dò là 3s (khoảng nghỉ 5–8s, ngắt hơi < 1s); 0.8s dò ra hàng trăm khoảng và làm phép đếm vô dụng.
+70. **Cắt MP3 trên browser bằng cách LÁT FRAME, không encode lại.** Browser không có encoder MP3 (`MediaRecorder` chỉ ra webm/opus). MP3 là chuỗi frame tự mang header nên lát đúng biên frame cho ra MP3 hợp lệ, bytes y nguyên: không mất chất lượng, không thư viện, nhanh. Sai số một frame ≈ 26ms — không đáng kể so với khoảng nghỉ 5–8s. Giải mã chỉ để DÒ, ở 8kHz mono (băng 45 phút ở 44.1kHz stereo float32 chiếm ~950 MB RAM; 8kHz mono còn ~86 MB), và file cắt ra KHÔNG đi qua đường giải mã đó.
+71. **BUG: frame Xing phải BỎ khỏi danh sách frame.** LAME ghi một frame giả ở đầu file chứa TỔNG SỐ FRAME của cả băng. Nó trông y như frame audio, và nếu lọt vào đoạn cắt đầu tiên thì trình phát đọc số đó rồi báo độ dài CẢ BĂNG — đoạn 1 vào DB với `audio_duration_seconds` = 45 phút và timeline vỡ ngay từ câu đầu. `verify:browser-audio-cut` bắt được bằng cách ffprobe lại từng đoạn: phép tính nói 8s, ffprobe nói 940s. Chỉ quét ~40 byte đầu payload tìm `Xing`/`Info`/`VBRI` — quét cả frame thì audio ngẫu nhiên cũng trùng chuỗi.
+72. **Chọn media là GỘP, không thay thế — và phải có nút "Bỏ hết".** Picker thư mục trước đây thay thế cả danh sách, hợp lý khi nó là đường duy nhất. Từ khi có panel cắt băng thì không: nhận 54 file audio rồi chọn thêm thư mục ảnh là mất sạch 54 file, triệu chứng chỉ là "Thiếu 54 file" không rõ vì sao. Đã quan sát trực tiếp trên browser. Không hành động nào được âm thầm phá việc đã làm.
+73. **`tsconfig.node.json` phải khai `paths` cho `@/*`.** Suite `verify:browser-audio-cut` import trực tiếp module phía browser, kéo chúng vào project node — mà project đó không có alias. Triệu chứng lệch nhau: `tsx` chạy được nhưng `npm run typecheck` fail, nên lỗi chỉ hiện lúc build.
+74. **Marker trong `verify:student-bundle` phải là chuỗi browser THẬT SỰ gọi.** Marker đầu tiên tôi chọn cho code cắt băng (`parseTimecode`) chỉ CLI dùng nên đã bị tree-shake — phép thử "bundle sạch" XANH mà chẳng kiểm gì. Đối chứng "marker CÓ trong build" bắt được đúng chuyện đó. Mọi phép thử "không có X" phải kèm "X có ở đâu đó" (§6).
 
 ## 5. Đang CHẶN — cần user
 
@@ -326,9 +332,16 @@ giữa hai GV). `drive-teacher.mjs` ghi 30 học sinh vào DB local và KHÔNG t
 2. Xoá dòng mẫu, điền đề thật, lưu.
 3. Chọn file .xlsx → bảng đối chiếu hiện ngay: số câu / group / file audio từng part so với hằng số §3. Lỗi nào cũng kèm **số dòng Excel**.
 4. Chọn cả thư mục media → trình duyệt tự đo độ dài từng file audio. Panel nói rõ thiếu file nào, và file nào chọn mà đề không dùng (thường là tên trong Excel gõ sai).
-5. Bấm **Nhập đề** → upload media rồi ghi. Đề mới ở trạng thái CHƯA mở.
+5. **Hoặc** dùng panel "cắt một băng dài thành 54 file": chọn một .mp3 chứa cả bài nghe → máy dò khoảng nghỉ, suy ra biên từng nhóm, cắt sẵn 54 file kèm thẻ `<audio>` để nghe lại. Bấm **Đồng ý** thì chúng GỘP vào danh sách media (ảnh vẫn chọn riêng). Chưa có gì lên bucket trước bước đó.
+6. Bấm **Nhập đề** → upload media rồi ghi. Đề mới ở trạng thái CHƯA mở.
 
-Script browser: `drive-import-page.mjs` (thư mục tạm) + `tmp-seed-import-fixture.ts` sinh đề 200 câu với 60 file media thật.
+Cắt bằng dòng lệnh (nhận cả .m4a/.wav, và có bước sửa mốc bằng tay):
+```bash
+npm run cut:audio -- --in bang.mp3 --xlsx de.xlsx --cue cue.tsv          # đề xuất mốc
+npm run cut:audio -- --in bang.mp3 --xlsx de.xlsx --cue cue.tsv --cut --out media/
+```
+
+Script browser: `drive-import-page.mjs` và `drive-tape-cutter.mjs` (thư mục tạm). Fixture băng giả sinh bằng `buildFakeTape()` — WAV PCM viết trực tiếp, cấu trúc đúng §3 nên mốc biên biết TRƯỚC, test so được mốc dò ra với mốc đúng.
 
 Code nằm ở đâu: `import-exam/index.ts` chỉ định tuyến + xác định GV (và giữ `action=upload`, vì nó sinh `examId` mà bước ghi dựa vào); đọc Excel ở `read-workbook-action.ts`; ghi DB ở `write-exam-action.ts`; `summarise.ts` là hàm validate DÙNG CHUNG cho cả `read` và `import` — sửa luật ở một chỗ, hai bước không thể nói khác nhau. Phía client, điều phối ba bước ở `use-exam-import.ts`, route chỉ còn JSX.
 

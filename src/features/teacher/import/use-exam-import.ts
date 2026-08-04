@@ -61,23 +61,51 @@ export function useExamImport() {
     [doRead, mediaNames, title],
   )
 
-  const pickMedia = useCallback(
-    async (files: File[]) => {
-      const next = new Map(files.map((f) => [f.name, f]))
-      setMedia(next)
+  /**
+   * Đặt danh sách media rồi đo lại độ dài audio.
+   *
+   * `merge = true` để GỘP thay vì thay thế: 54 file audio đến từ panel cắt băng, còn
+   * ảnh Part 1/7 GV chọn riêng. Thay thế thì bên nào tới sau xoá sạch bên kia.
+   */
+  const applyMedia = useCallback(
+    async (files: File[], merge: boolean) => {
       setError(null)
+      const next = merge ? new Map(media) : new Map<string, File>()
+      for (const f of files) next.set(f.name, f)
+      setMedia(next)
 
-      const { durations: measured, errors } = await measureAll(files, (done, total) =>
+      // Chỉ đo lại những file CHƯA có số đo — cắt 54 đoạn rồi đo lại từ đầu là chờ vô ích.
+      const toMeasure = [...next.values()].filter((f) => durations[f.name] === undefined)
+      const { durations: measured, errors } = await measureAll(toMeasure, (done, total) =>
         setBusy({ kind: 'measuring', done, total }),
       )
-      setDurations(measured)
+      setDurations((prev) => ({ ...prev, ...measured }))
       setBusy({ kind: 'idle' })
       if (errors.length > 0) setError(errors.slice(0, 3).join(' · '))
 
       if (xlsx) void doRead(xlsx, [...next.keys()])
     },
-    [doRead, xlsx],
+    [doRead, durations, media, xlsx],
   )
+
+  /**
+   * CẢ HAI đường chọn media đều GỘP, không thay thế.
+   *
+   * Trước đây picker thư mục thay thế cả danh sách — hợp lý khi nó là đường duy nhất.
+   * Từ khi có panel cắt băng thì không: GV nhận 54 file audio rồi chọn thêm thư mục ảnh
+   * là mất sạch 54 file đó, và triệu chứng chỉ là "Thiếu 54 file" không rõ vì sao. Đã
+   * quan sát trực tiếp trên browser.
+   *
+   * Muốn xoá thì có nút riêng — không hành động nào âm thầm phá việc đã làm.
+   */
+  const pickMedia = useCallback((files: File[]) => applyMedia(files, true), [applyMedia])
+  const addMedia = pickMedia
+
+  const clearMedia = useCallback(() => {
+    setMedia(new Map())
+    setDurations({})
+    if (xlsx) void doRead(xlsx, [])
+  }, [doRead, xlsx])
 
   const submit = useCallback(async () => {
     if (!xlsx || !read?.groups || !read.questions) return
@@ -142,8 +170,11 @@ export function useExamImport() {
     error,
     working,
     canImport: read?.ok === true && title.trim() !== '' && !working,
+    groups: read?.groups,
     pickXlsx,
     pickMedia,
+    addMedia,
+    clearMedia,
     submit,
   }
 }

@@ -19,6 +19,7 @@ type Props = {
   durations: Record<string, number>
   measuring: { done: number; total: number } | null
   onPick: (files: File[]) => void
+  onClear: () => void
   disabled: boolean
 }
 
@@ -29,6 +30,7 @@ export function ImportMediaPanel({
   durations,
   measuring,
   onPick,
+  onClear,
   disabled,
 }: Props) {
   const chosenSet = new Set(chosen)
@@ -44,6 +46,7 @@ export function ImportMediaPanel({
         <p className="text-muted-foreground mt-0.5 text-xs">
           Đề đầy đủ cần 54 file audio (một file mỗi câu ở Part 1–2, một file mỗi đoạn hội
           thoại ở Part 3–4) cộng ảnh Part 1 và Part 7. Chọn cả thư mục một lần.
+          Chọn nhiều lần thì các file GỘP lại, không thay thế nhau.
         </p>
       </div>
 
@@ -64,7 +67,8 @@ export function ImportMediaPanel({
 
       {chosen.length > 0 && (
         <div className="space-y-1.5 text-sm">
-          <p>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <p>
             Đã chọn <strong>{chosen.length}</strong> file
             {totalSeconds > 0 && (
               <span className="text-muted-foreground">
@@ -72,7 +76,17 @@ export function ImportMediaPanel({
                 · tổng audio {Math.floor(totalSeconds / 60)} phút {totalSeconds % 60} giây
               </span>
             )}
-          </p>
+            </p>
+            {/* Chọn là GỘP, nên phải có đường xoá — bằng không file chọn nhầm không bỏ được. */}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onClear}
+              className="text-muted-foreground text-xs underline disabled:opacity-50"
+            >
+              Bỏ hết
+            </button>
+          </div>
 
           {referenced.length > 0 && missing.length === 0 && (
             <p className="text-emerald-700 dark:text-emerald-400">

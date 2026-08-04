@@ -18,7 +18,15 @@
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true
+    "noUncheckedSideEffectImports": true,
+
+    // Script test import trực tiếp module phía browser (`verify:browser-audio-cut`),
+    // và các module đó dùng alias `@/`. Không khai ở đây thì typecheck của project
+    // node fail trong khi `tsx` vẫn chạy được — lỗi chỉ hiện lúc build.
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["vite.config.ts", "scripts/**/*.ts", "eslint.config.js"]
 }

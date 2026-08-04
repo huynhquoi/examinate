@@ -164,6 +164,29 @@ want(
   `ĐỐI CHỨNG: đúng 1 chunk CÓ marker (${carriers.join(', ') || 'KHÔNG CÓ — marker sai?'})`,
   `${carriers.length} / ${allChunks.length} chunk`,
 )
+/**
+ * Code CẮT BĂNG cũng không được vào bundle trang thi.
+ *
+ * Phép thử NGUỒN ở trên bắt theo đường dẫn `/features/teacher/`, nhưng thuật toán mốc
+ * nằm ở `src/lib/audio-cut/` — thư mục DÙNG CHUNG với CLI. Một phiên sau import nó từ
+ * phía học sinh sẽ lọt qua phép thử đường dẫn. Marker chuỗi thì không lọt.
+ *
+ * Vì sao đáng chặn: cắt băng là việc của GV làm một lần trên máy mình. Học sinh thi tại
+ * nhà trên mạng yếu không tải hộ phần đó.
+ */
+// Chuỗi từ `validateCueSheet` — hàm browser THẬT SỰ gọi. Marker đầu tiên tôi chọn
+// (`parseTimecode`) chỉ CLI dùng nên đã bị tree-shake khỏi bundle, làm phép thử xanh
+// mà không kiểm gì; đối chứng ngay dưới bắt được đúng chuyện đó.
+const CUT_MARKER = 'khúc băng này sẽ mất'
+const cutLeaking = [...closure].filter(
+  (f) => f.endsWith('.js') && readFileSync(join(DIST, f), 'utf8').includes(CUT_MARKER),
+)
+want(cutLeaking.length === 0, 'BUNDLE: trang thi sạch code cắt băng audio', cutLeaking.join(', '))
+want(
+  allChunks.some((f) => readFileSync(join(DIST, 'assets', f), 'utf8').includes(CUT_MARKER)),
+  'ĐỐI CHỨNG: marker cắt băng CÓ trong build (bằng không phép thử trên vô nghĩa)',
+)
+
 want(
   carriers.every((f) => !closure.has(`assets/${f}`)),
   'chunk chứa TanStack chỉ đến được qua import ĐỘNG',
