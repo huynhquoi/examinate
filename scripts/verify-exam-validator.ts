@@ -25,6 +25,8 @@ for (const f of buildValidExamFixture().mediaFiles) {
 // Đuôi ngoài allow-list, nhưng TỒN TẠI trên đĩa — để case H4 kiểm đúng luật đuôi
 // file chứ không vô tình pass vì luật "file không tồn tại".
 writeFileSync(join(mediaDir, 'part3.wav'), 'x')
+// Ảnh dùng cho các case M9a–M9d (ảnh được phép ở mọi part).
+writeFileSync(join(mediaDir, 'p3-graphic.png'), 'x')
 
 const mediaProbe = { exists: (f: string) => existsSync(join(mediaDir, f)), where: `${mediaDir}/` }
 
@@ -116,9 +118,9 @@ const CASES: Case[] = [
     },
     expect: 'nhập lệch ô' },
 
-  { name: 'Part 6 thiếu passage',
+  { name: 'Part 6 không có cả passage lẫn ảnh',
     break: (wb) => { wb.groups.find((g) => g.part === 6)!.passageCells = [null, null, null] },
-    expect: 'Part 6 bắt buộc có passage' },
+    expect: 'Part 6 phải có passage hoặc image_file' },
 
   { name: 'Part 7 không có cả passage lẫn ảnh',
     break: (wb) => {
@@ -168,10 +170,30 @@ const CASES: Case[] = [
     break: (wb) => { wb.groups.find((g) => g.part === 5)!.order = -1 },
     expect: 'phải >= 0' },
 
-  // M9: trước đây chỉ audio có chiều kiểm ngược này, ảnh thì không.
-  { name: 'M9: image_file ở part không dùng ảnh',
-    break: (wb) => { wb.groups.find((g) => g.part === 5)!.imageFile = 'part1-q1.png' },
-    expect: 'không dùng ảnh nhưng image_file' },
+  // ── ẢNH ĐƯỢC PHÉP Ở MỌI PART ──────────────────────────────────────────────
+  //
+  // Từng có luật ngược lại ("part không bắt buộc ảnh thì cấm có ảnh") và nó SAI với
+  // TOEIC thật: Part 3/4 mấy câu cuối có graphic, Part 6/7 layout mang nghĩa thì
+  // crop ảnh. Luật đó từ chối một đề 200 câu HỢP LỆ. Bốn case dưới là đối chứng
+  // chặn ai đó thêm lại nó.
+  { name: 'M9a: ảnh ở Part 3 (câu "Look at the graphic") → HỢP LỆ',
+    break: (wb) => { wb.groups.find((g) => g.part === 3)!.imageFile = 'p3-graphic.png' },
+    expect: null },
+
+  { name: 'M9b: ảnh ở Part 4 → HỢP LỆ',
+    break: (wb) => { wb.groups.find((g) => g.part === 4)!.imageFile = 'p3-graphic.png' },
+    expect: null },
+
+  { name: 'M9c: ảnh ở Part 5 → HỢP LỆ',
+    break: (wb) => { wb.groups.find((g) => g.part === 5)!.imageFile = 'p3-graphic.png' },
+    expect: null },
+
+  { name: 'M9d: Part 6 dùng ẢNH thay passage → HỢP LỆ',
+    break: (wb) => {
+      const g = wb.groups.find((x) => x.part === 6)!
+      g.passageCells = [null, null, null]; g.imageFile = 'p3-graphic.png'
+    },
+    expect: null },
 ]
 
 // ── Chạy ────────────────────────────────────────────────────────────────────

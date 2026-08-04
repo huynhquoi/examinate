@@ -139,12 +139,15 @@ export function buildTemplateWorkbook(ExcelJS: ExcelJSLike) {
   const rows: (string | number)[][] = [
     ['Hằng số TOEIC — validator đối chiếu theo bảng này'],
     [],
-    ['Part', 'Câu', 'Số câu', 'Options', 'Số group', 'Media bắt buộc'],
+    ['Part', 'Câu', 'Số câu', 'Options', 'Số group', 'Media BẮT BUỘC'],
   ]
   for (const part of PART_NUMBERS) {
     const s = PART_SPEC[part]
+    // Ảnh KHÔNG bắt buộc ở đâu ngoài Part 1, nhưng ĐƯỢC PHÉP ở mọi part — nói rõ
+    // cả hai, bằng không GV tưởng Part 3/4 không được đính graphic.
     const media =
-      [s.needsAudio ? 'audio' : null, s.needsImage ? 'ảnh' : null].filter(Boolean).join(' + ') || '—'
+      [s.needsAudio ? 'audio' : null, s.needsImage ? 'ảnh' : null].filter(Boolean).join(' + ') ||
+      '—'
     rows.push([part, `${s.from}–${s.to}`, s.count, s.options, s.groups ?? 'thay đổi', media])
   }
   rows.push(
@@ -156,12 +159,19 @@ export function buildTemplateWorkbook(ExcelJS: ExcelJSLike) {
     ['4.', 'Mỗi group Listening MỘT file audio riêng: Part 1/2 = 1 câu/file, Part 3/4 = 3 câu/file.'],
     ['', 'Khoảng nghỉ để trả lời nằm trong chính file — cắt kèm đoạn im lặng.'],
     ['5.', 'answer_check: nhập lần 2 độc lập. Đừng copy từ answer.'],
-    ['6.', 'Part 7 nên crop thành ảnh — layout email/form/bảng mang nghĩa, OCR ra text là mất.'],
+    ['6.', 'Part 6/7 nên crop thành ảnh — layout email/form/bảng mang nghĩa, OCR ra text là mất.'],
+    ['', 'Có image_file thì passage để TRỐNG được, và ngược lại. Cần một trong hai.'],
     ['7.', 'Chỗ nào không đọc rõ thì để TRỐNG, đừng suy đoán.'],
     [],
+    ['ẢNH ĐƯỢC PHÉP Ở MỌI PART'],
+    ['', 'Cột "Media BẮT BUỘC" chỉ nói thứ KHÔNG THỂ THIẾU. Ảnh thì thêm ở đâu cũng được:'],
+    ['', 'Part 3/4 mấy câu cuối có graphic ("Look at the graphic"), Part 6/7 crop cả đoạn đọc.'],
+    ['', 'Ảnh gắn theo GROUP, nên ở Part 3/4 nó dùng chung cho cả 3 câu của group đó.'],
+    ['', 'Ngược lại, audio CHỈ được ở Part 1–4 — nó quyết định timeline bài nghe.'],
+    [],
     ['ĐỀ CÓ AUDIO/ẢNH'],
-    ['', 'Trang Nhập đề trên web KHÔNG upload được file media.'],
-    ['', 'Dùng dòng lệnh: npm run import:exam -- de.xlsx --media <thư mục> --title "..."'],
+    ['', 'Web: Đề thi → Nhập đề — chọn .xlsx rồi chọn cả thư mục media, upload luôn.'],
+    ['', 'Dòng lệnh: npm run import:exam -- de.xlsx --media <thư mục> --title "..."'],
   )
   rows.forEach((r, i) => (guide.getRow(i + 1).values = r))
   guide.getRow(1).font = { bold: true, size: 13 }

@@ -61,6 +61,23 @@ try {
   if (upErr) throw new Error(`Upload thất bại: ${upErr.message}`)
   cleanups.push(() => admin.storage.from('exam-media').remove([objectPath]))
 
+  /**
+   * Ảnh trên group Listening VÀ group Reading.
+   *
+   * Ảnh được phép ở MỌI part (bài học 4.67) — Part 3/4 có câu graphic, Part 6/7 crop
+   * cả đoạn đọc. Cho phép nhập mà payload không mang `image_path` thì GV nhập xong
+   * ảnh không bao giờ hiện, và không có gì báo.
+   */
+  const imgPath = `${examId}/graphic.png`
+  const { error: imgErr } = await admin.storage
+    .from('exam-media')
+    .upload(imgPath, new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+      contentType: 'image/png',
+      upsert: true,
+    })
+  if (imgErr) throw new Error(`Upload ảnh thất bại: ${imgErr.message}`)
+  cleanups.push(() => admin.storage.from('exam-media').remove([imgPath]))
+
   const { data: teacher } = await admin.auth.admin.listUsers({ page: 1, perPage: 1 })
   const teacherId = teacher.users[0]?.id
   if (!teacherId) throw new Error('Không có tài khoản GV nào — chạy npm run db:reset')
@@ -75,12 +92,12 @@ try {
       // Audio nằm TRÊN group Listening (migration `20260731160000`) — một file mỗi group.
       groups: [
         {
-          group_key: 'G1', part: 2, order_index: 0, image_url: null, passages: [],
+          group_key: 'G1', part: 2, order_index: 0, image_url: imgPath, passages: [],
           transcript: 'TRANSCRIPT BÍ MẬT',
           audio_url: objectPath, audio_duration_seconds: AUDIO_SECONDS,
         },
         {
-          group_key: 'G2', part: 5, order_index: 0, image_url: null, passages: [],
+          group_key: 'G2', part: 5, order_index: 0, image_url: imgPath, passages: [],
           transcript: null, audio_url: null, audio_duration_seconds: null,
         },
       ],
@@ -178,6 +195,20 @@ cleanups.push(() => admin.from('exams').delete().eq('id', examId))
     check(timing?.listeningOffsetSeconds === 0, 'offset = 0 lúc vừa bắt đầu', String(timing?.listeningOffsetSeconds))
     check(timing?.stallCreditSeconds === 0, 'stallCreditSeconds = 0 (client cần để tự chỉnh offset)', String(timing?.stallCreditSeconds))
     check(typeof timing?.serverNow === 'string', 'có serverNow để client hiệu chỉnh lệch giờ máy')
+
+    // Ảnh trên group LISTENING phải tới được học sinh: Part 3/4 có câu graphic.
+    const lg = (started.json?.groups as { part: number; image_path: string | null }[] | undefined) ?? []
+    const listeningGroup = lg.find((g) => g.part === 2)
+    check(
+      typeof listeningGroup?.image_path === 'string' && listeningGroup.image_path.length > 0,
+      'group LISTENING mang image_path (ảnh graphic tới được học sinh)',
+      String(listeningGroup?.image_path).slice(0, 45),
+    )
+    check(
+      !String(listeningGroup?.image_path).startsWith('http'),
+      'và là đường dẫn TƯƠNG ĐỐI, không phải URL đầy đủ',
+      String(listeningGroup?.image_path).slice(0, 30),
+    )
   }
 
   // ── H1: đang nghe thì KHÔNG được thấy Reading ───────────────────────────────

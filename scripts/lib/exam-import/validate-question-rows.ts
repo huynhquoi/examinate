@@ -123,15 +123,15 @@ export function checkMedia(groups: GroupRow[], probe: MediaProbe): ValidationIss
         message: `Part ${g.part} không dùng audio nhưng audio_file = "${g.audioFile}" — nhập lẫn dòng?`,
       })
     }
-    // Kiểm ngược cho ẢNH cũng vậy. Trước đây chỉ audio có chiều này, nên một
-    // image_file đặt vào dòng Part 5 (part không có ảnh) đi qua im lặng rồi trở
-    // thành một file upload lên bucket mà không có gì tham chiếu tới.
-    if (!spec.needsImage && g.part !== 7 && g.imageFile !== null) {
-      issues.push({
-        ...at,
-        message: `Part ${g.part} không dùng ảnh nhưng image_file = "${g.imageFile}" — nhập lẫn dòng?`,
-      })
-    }
+    // ẢNH KHÔNG có chiều kiểm ngược — cố ý.
+    //
+    // Từng có luật "part không bắt buộc ảnh thì cấm có ảnh", và nó SAI với TOEIC
+    // thật: Part 3/4 mấy câu cuối có graphic, Part 6/7 mà layout mang nghĩa thì
+    // crop ảnh là cách nhập đúng. Luật đó từ chối một đề 200 câu hợp lệ.
+    //
+    // Đánh đổi đã biết: mất khả năng bắt một `image_file` gõ lạc dòng. Chấp nhận —
+    // ảnh lạc chỉ tốn một file trên bucket, còn từ chối đề đúng thì GV không nhập
+    // được. Audio VẪN giữ hai chiều vì nó quyết định timeline, không chỉ hiển thị.
 
     for (const [col, file] of [['audio_file', g.audioFile], ['image_file', g.imageFile]] as const) {
       if (file === null) continue
@@ -211,15 +211,15 @@ export function checkPassages(groups: GroupRow[]): ValidationIssue[] {
         })
       }
     }
-    // Part 6 luôn có passage; Part 7 luôn có passage hoặc ảnh.
-    if (g.part === 6 && lastFilled === -1) {
-      issues.push({ sheet: 'Groups', row: g.excelRow, message: 'Part 6 bắt buộc có passage' })
-    }
-    if (g.part === 7 && lastFilled === -1 && g.imageFile === null) {
+    // Part 6 và 7 đều phải có NỘI DUNG ĐỌC — dạng text hoặc dạng ảnh.
+    // Không đòi riêng passage: đoạn văn không lấy được thành text thì crop ảnh.
+    if ((g.part === 6 || g.part === 7) && lastFilled === -1 && g.imageFile === null) {
       issues.push({
         sheet: 'Groups',
         row: g.excelRow,
-        message: 'Part 7 phải có passage hoặc image_file (layout email/form mang nghĩa → nên crop ảnh)',
+        message:
+          `Part ${g.part} phải có passage hoặc image_file ` +
+          '(layout email/form/bảng biểu mang nghĩa → nên crop ảnh)',
       })
     }
   }

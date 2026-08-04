@@ -75,8 +75,16 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 | 3 | 32–70 | 39 | 4 | 3 câu/group → 13 group | audio |
 | 4 | 71–100 | 30 | 4 | 3 câu/group → 10 group | audio |
 | 5 | 101–130 | 30 | 4 | 1 câu/group | — |
-| 6 | 131–146 | 16 | 4 | 4 câu/group → 4 group | passage |
-| 7 | 147–200 | 54 | 4 | thay đổi | passage / ảnh |
+| 6 | 131–146 | 16 | 4 | 4 câu/group → 4 group | passage **hoặc** ảnh |
+| 7 | 147–200 | 54 | 4 | thay đổi | passage **hoặc** ảnh |
+
+Cột Media là thứ **bắt buộc**. **Ảnh được phép ở MỌI part** — Part 3/4 mấy câu cuối có
+graphic ("Look at the graphic"), Part 6/7 mà layout email/form/bảng biểu mang nghĩa thì
+crop ảnh là cách nhập đúng. Ảnh gắn theo GROUP nên ở Part 3/4 nó dùng chung cho cả 3 câu.
+
+Ngược lại **audio CHỈ được ở Part 1–4**, và đó là ràng buộc cứng (CHECK
+`question_groups_audio_listening_only`): vị trí audio quyết định timeline bài nghe (§6),
+không chỉ là hiển thị.
 
 - Listening (Part 1–4): 100 câu, **45 phút** (2700s)
 - Reading (Part 5–7): 100 câu, **75 phút** (4500s)

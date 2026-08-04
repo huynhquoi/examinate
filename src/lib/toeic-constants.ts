@@ -18,9 +18,19 @@ export type PartSpec = {
   groups: number | null
   /** Số câu mỗi group. `null` = thay đổi (Part 7). */
   perGroup: number | null
-  /** Group của part này bắt buộc có audio. */
+  /**
+   * Group của part này BẮT BUỘC có audio — và chỉ part có `needsAudio` mới được
+   * PHÉP có audio. Hai chiều, vì vị trí audio quyết định timeline Listening (§6):
+   * một file audio nằm ở group Reading làm sai `attempt_deadlines`.
+   */
   needsAudio: boolean
-  /** Group của part này bắt buộc có ảnh. */
+  /**
+   * Group của part này BẮT BUỘC có ảnh. Chỉ Part 1 — nội dung câu hỏi NẰM trong ảnh.
+   *
+   * KHÔNG có chiều ngược lại: ảnh được phép ở MỌI part. Part 3/4 mấy câu cuối có
+   * graphic ("Look at the graphic"), Part 6/7 mà layout email/form/bảng biểu mang
+   * nghĩa thì crop ảnh là cách nhập đúng — OCR ra text là mất nghĩa (§5).
+   */
   needsImage: boolean
 }
 
