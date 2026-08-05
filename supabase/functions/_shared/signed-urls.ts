@@ -13,6 +13,31 @@ export const BUCKET = 'exam-media'
 export const SIGNED_URL_TTL_SECONDS = 3 * 60 * 60
 
 /**
+ * Phần mở đầu bài nghe — DÙNG CHUNG MỌI ĐỀ, path cố định, KHÔNG có trong DB.
+ *
+ * ─── VÌ SAO KHÔNG PHẢI CỘT TRÊN `exams` ────────────────────────────────────
+ *
+ * Hai file này gần như không đổi, và giống nhau ở mọi đề. Một cột nullable nhân
+ * cho mỗi đề là lưu đi lưu lại cùng một đường dẫn. Path cố định thì đổi file =
+ * upload đè, không migration, không deploy.
+ *
+ * ─── VÌ SAO KHÔNG NẰM TRONG SOURCE CODE ────────────────────────────────────
+ *
+ * `directions.mp3` là giọng đọc trong đĩa ETS — nội dung sách có bản quyền.
+ * NEVER #6 cấm commit nó vào Git, và lý do là bất đối xứng: history không xoá
+ * được, bucket thì dọn được. `.gitignore` chặn `*.mp3` chính vì việc này.
+ *
+ * ─── THIẾU FILE LÀ HỢP LỆ ──────────────────────────────────────────────────
+ *
+ * `signMediaPaths` bỏ qua path không tồn tại (không ném — xem ghi chú trong hàm),
+ * nên đề chưa upload phần mở đầu vẫn thi được: học sinh vào thẳng câu 1.
+ *
+ * Nạp bằng: `npm run upload:intro -- <volume.mp3> <directions.mp3>`
+ */
+export const INTRO_VOLUME_PATH = '_intro/volume.mp3'
+export const INTRO_DIRECTIONS_PATH = '_intro/directions.mp3'
+
+/**
  * Cắt origin khỏi signed URL, chỉ giữ path + query.
  *
  * VÌ SAO: trong local stack, `SUPABASE_URL` mà Edge Function nhận là hostname

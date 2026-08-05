@@ -464,3 +464,47 @@ thêm `skipped`; trang GV hiện cảnh báo đỏ khi `skipped > 0`.
 **`npm run verify:all | tail -25` che mất exit code** — exit trả về là của `tail`, luôn
 0. Một lần chạy đỏ suýt được báo là xanh. Dùng `set -o pipefail`, hoặc ghi ra file rồi
 đọc, đừng pipe.
+
+## 14. Phần mở đầu bài nghe (chỉnh âm lượng + directions)
+
+Trước khi đồng hồ chạy, học sinh đi qua hai bước: **chỉnh âm lượng** (nghe lại thoải mái)
+→ **directions** (phát một lượt) → **Bắt đầu làm bài**.
+
+**`listening_started_at` KHÔNG dời.** Nó vẫn chỉ đóng dấu ở `start-listening`, tức nút
+CUỐI. Nên timeline (`listening-timeline.ts`), deadline, clamp, `grade_attempt`,
+`stall_credit` đều KHÔNG bị đụng — phần mở đầu nằm hoàn toàn trước mốc đó. F5 giữa
+chừng chỉ đưa về màn hình đầu, không mất giây nào.
+
+**Hai file dùng chung MỌI đề, path CỐ ĐỊNH trong bucket, KHÔNG có trong DB:**
+`_intro/volume.mp3` và `_intro/directions.mp3` (hằng số ở `_shared/signed-urls.ts`).
+
+```bash
+npm run upload:intro -- templates/audio_check.mp3 templates/p1_instruction.mp3
+npm run upload:intro -- <am-luong.mp3> <directions.mp3> --remote
+```
+
+Không cột, không bảng, không migration. Đổi file = upload đè, không deploy lại.
+
+**Vì sao không để hai file trong source code:** `directions.mp3` là giọng đọc trong đĩa
+ETS — nội dung sách có bản quyền (NEVER #6). `.gitignore` chặn `*.mp3` chính vì việc
+này: history không xoá được, bucket thì dọn được. File nguồn để ở `templates/` (đã bị
+gitignore).
+
+**Thiếu file là hợp lệ.** `signMediaPaths` bỏ qua path không tồn tại (không ném), nên
+`intro.volumePath`/`directionsPath` về `null` → client bỏ bước đó. Không có file nào →
+luồng y hệt trước khi có tính năng này.
+
+**Phần mở đầu NGOÀI `audioSegments`.** Nhét vào đó là dịch toàn bộ mốc timeline đi vài
+phút và mọi phép resume/clamp sai theo mà không có gì báo. `verify:listening-payload` có
+phép thử riêng: `audioSegments` không được dài thêm.
+
+**Nút cuối LUÔN bấm được**, không chờ `ended` của directions. File hỏng / mạng đứt /
+trình duyệt từ chối `play()` đều có thật — chờ một sự kiện có thể không bao giờ tới
+nghĩa là học sinh KẸT giữa buổi thi. Đồng hồ chưa chạy nên bấm sớm cũng không lợi gì.
+
+**Nút đầu không còn chờ preload** khi có phần mở đầu: đoạn Part 1 tải nền trong lúc học
+sinh nghe hai đoạn kia.
+
+Kiểm tay: reset attempt (`listening_started_at = null, status = 'pending'`) rồi mở link.
+Script browser: `intro-check.mjs` (thư mục tạm) — 14 phép thử, gồm cả "mốc vẫn NULL ở
+từng bước".

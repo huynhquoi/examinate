@@ -88,6 +88,14 @@ export type ExamSession = {
   groups: ClientGroup[]
   questions: ClientQuestion[]
   audioSegments: AudioSegment[]
+  /**
+   * Phần mở đầu, phát TRƯỚC khi đồng hồ chạy. Ngoài timeline — xem
+   * `session-payload.ts`. `null` = chưa upload → bỏ qua bước đó.
+   *
+   * `*_path` chứ không phải `*_url`: đường dẫn tương đối kèm token, ghép base
+   * bằng `mediaUrl()`.
+   */
+  intro?: { volumePath: string | null; directionsPath: string | null }
   timing: ExamTiming
   savedAnswers: AnswerMap
 }

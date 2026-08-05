@@ -163,6 +163,27 @@ cleanups.push(() => admin.from('exams').delete().eq('id', examId))
     check(qs?.length === 0, 'KHÔNG có câu hỏi nào', `${qs?.length} câu`)
     check((before.json?.groups as unknown[] | undefined)?.length === 0, 'KHÔNG có group nào')
     check(!before.text.includes('Mark your answer'), 'không lộ text câu Part 2')
+
+    // ── Phần mở đầu: có mặt Ở `not_started` để preload, và NGOÀI timeline ──
+    //
+    // Nhét nó vào `audioSegments` sẽ dịch toàn bộ mốc của `listening-timeline.ts` đi
+    // vài phút — mọi phép resume/clamp sai theo mà không có gì báo. Nên phép thử quan
+    // trọng nhất ở đây là `audioSegments` KHÔNG dài thêm.
+    const intro = before.json?.intro as { volumePath?: unknown; directionsPath?: unknown } | undefined
+    check(intro !== undefined, 'payload CÓ khối `intro`')
+    check(
+      segments?.length === 1,
+      'phần mở đầu KHÔNG chui vào audioSegments (timeline giữ nguyên độ dài)',
+      `${segments?.length} đoạn`,
+    )
+    for (const [key, what] of [['volumePath', 'chỉnh âm lượng'], ['directionsPath', 'directions']] as const) {
+      const v = intro?.[key]
+      check(
+        v === null || (typeof v === 'string' && v.startsWith('/')),
+        `intro.${key} là path tương đối hoặc null (${what})`,
+        String(v).slice(0, 50),
+      )
+    }
     check(!before.text.includes('CÂU READING'), 'không lộ text câu Reading')
   }
 

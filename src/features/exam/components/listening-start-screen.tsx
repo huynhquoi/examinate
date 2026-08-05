@@ -13,12 +13,29 @@ import { cn } from '@/lib/utils'
 type Props = {
   examTitle: string
   preload: { ready: boolean; progress: number; failed: boolean }
+  /**
+   * Có phải chờ preload xong mới cho bấm không.
+   *
+   * `false` khi đề có phần mở đầu: học sinh nghe hai đoạn kia trong lúc đoạn Part 1
+   * tải nền, nên chặn ở đây chỉ là bắt chờ hai lần cùng một thứ.
+   */
+  waitForPreload: boolean
+  /** Đổi câu chữ: nút này có phải mốc đồng hồ hay không. */
+  hasIntro: boolean
   starting: boolean
   error: string | null
   onStart: () => void
 }
 
-export function ListeningStartScreen({ examTitle, preload, starting, error, onStart }: Props) {
+export function ListeningStartScreen({
+  examTitle,
+  preload,
+  waitForPreload,
+  hasIntro,
+  starting,
+  error,
+  onStart,
+}: Props) {
   const percent = Math.round(preload.progress * 100)
 
   return (
@@ -47,8 +64,17 @@ export function ListeningStartScreen({ examTitle, preload, starting, error, onSt
           <li className="flex gap-2">
             <span aria-hidden>•</span>
             <span>
-              Đồng hồ bắt đầu chạy <strong>ngay khi bạn bấm</strong>. Tải lại trang cũng không
-              dừng được.
+              {hasIntro ? (
+                <>
+                  Trước khi vào bài có <strong>phần chỉnh âm lượng và hướng dẫn</strong>. Đồng hồ
+                  chỉ chạy khi bạn bấm nút cuối cùng — chưa vội.
+                </>
+              ) : (
+                <>
+                  Đồng hồ bắt đầu chạy <strong>ngay khi bạn bấm</strong>. Tải lại trang cũng không
+                  dừng được.
+                </>
+              )}
             </span>
           </li>
           <li className="flex gap-2">
@@ -58,7 +84,7 @@ export function ListeningStartScreen({ examTitle, preload, starting, error, onSt
         </ul>
 
         {/* Tiến trình preload: học sinh cần biết vì sao nút chưa bấm được. */}
-        {!preload.ready && (
+        {waitForPreload && !preload.ready && (
           <div className="space-y-1.5">
             <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
               <div
@@ -87,7 +113,7 @@ export function ListeningStartScreen({ examTitle, preload, starting, error, onSt
         <button
           type="button"
           onClick={onStart}
-          disabled={!preload.ready || starting}
+          disabled={(waitForPreload && !preload.ready) || starting}
           className={cn(
             'w-full rounded-lg px-4 py-3 text-sm font-semibold',
             'bg-primary text-primary-foreground hover:bg-primary/90',
@@ -95,7 +121,11 @@ export function ListeningStartScreen({ examTitle, preload, starting, error, onSt
             'disabled:opacity-50',
           )}
         >
-          {starting ? 'Đang bắt đầu…' : preload.ready ? 'Bắt đầu phần Nghe' : 'Đang tải audio…'}
+          {starting
+            ? 'Đang bắt đầu…'
+            : waitForPreload && !preload.ready
+              ? 'Đang tải audio…'
+              : 'Bắt đầu phần Nghe'}
         </button>
       </div>
     </div>

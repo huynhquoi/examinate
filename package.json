@@ -71,7 +71,8 @@
     "test:edit-exam-group": "bash scripts/run-sql-tests.sh local supabase/tests/edit-exam-group.sql",
     "test:edit-exam-group:remote": "bash scripts/run-sql-tests.sh remote supabase/tests/edit-exam-group.sql",
     "verify:edit-exam": "tsx scripts/verify-edit-exam.ts",
-    "verify:edit-dirty-state": "tsx scripts/verify-edit-dirty-state.ts"
+    "verify:edit-dirty-state": "tsx scripts/verify-edit-dirty-state.ts",
+    "upload:intro": "tsx scripts/upload-intro-audio.ts"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.5",

@@ -11,7 +11,11 @@ import type { AttemptState } from './attempt-state.ts'
 import { assertNoSecretsInPayload } from './assert-no-secrets.ts'
 import { fetchExamForClient } from './exam-payload.ts'
 import { filterToParts, partsForPhase } from './exam-sections.ts'
-import { signMediaPaths } from './signed-urls.ts'
+import {
+  INTRO_DIRECTIONS_PATH,
+  INTRO_VOLUME_PATH,
+  signMediaPaths,
+} from './signed-urls.ts'
 
 type AttemptRow = { id: string; exam_id: string; stall_credit_seconds: number }
 
@@ -51,6 +55,11 @@ export async function buildSessionPayload(
   const mediaPaths = [
     ...visible.groups.map((g) => g.image_url),
     ...listeningGroups.map((g) => g.audio_url),
+    // Phần mở đầu: path CỐ ĐỊNH, dùng chung mọi đề, không có trong DB. Ký chung
+    // một lời gọi với media của đề — thiếu file thì `signMediaPaths` bỏ qua và
+    // client tự bỏ bước đó.
+    INTRO_VOLUME_PATH,
+    INTRO_DIRECTIONS_PATH,
   ].filter((u): u is string => u !== null)
   const signed = await signMediaPaths(supabase, mediaPaths)
 
@@ -92,6 +101,20 @@ export async function buildSessionPayload(
     groups,
     questions: visible.questions,
     audioSegments,
+    /**
+     * Hai đoạn phát TRƯỚC khi đồng hồ chạy: chỉnh âm lượng, rồi directions.
+     *
+     * Nằm NGOÀI `audioSegments` có chủ đích — `audioSegments` là timeline mà
+     * `listening-timeline.ts` cộng dồn để suy ra "đang ở đoạn nào, giây nào".
+     * Nhét phần mở đầu vào đó là dịch toàn bộ mốc đi vài phút, và mọi phép tính
+     * resume/clamp sẽ sai theo mà không có gì báo.
+     *
+     * `null` = chưa upload file đó → client bỏ qua bước đó.
+     */
+    intro: {
+      volumePath: signed.get(INTRO_VOLUME_PATH) ?? null,
+      directionsPath: signed.get(INTRO_DIRECTIONS_PATH) ?? null,
+    },
     timing: {
       serverNow: new Date().toISOString(),
       listeningDeadline: state.listeningDeadline,
