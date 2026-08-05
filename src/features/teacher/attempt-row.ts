@@ -23,10 +23,20 @@ export type AttemptRow = {
   scaled_reading: number | null
   /** Khác NULL = học sinh thấy được đáp án (§8). */
   review_unlocked_at: string | null
+  /**
+   * Số lần nhập lại họ tên để vào lại bài này.
+   *
+   * Tín hiệu DUY NHẤT mô hình link lớp cho về việc "có người gõ tên em này ở máy
+   * khác" — rủi ro đã chấp nhận khi chọn tên làm credential. Trang thi nhớ token vào
+   * localStorage nên F5 KHÔNG làm số này tăng; tăng nghĩa là có người thật sự gõ tên.
+   */
+  rejoin_count: number
   student: {
     id: string
     full_name: string
     student_code: string | null
     class_label: string | null
   } | null
+  /** Link đã sinh ra lượt thi này. NULL với attempt tạo trước khi có link lớp. */
+  link: { id: string; label: string | null } | null
 }

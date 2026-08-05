@@ -45,8 +45,26 @@ Tách khỏi hook vì cùng lý do `attempt-row.ts`: suite chạy bằng `tsx` t
 |---|---|
 | `useExamLinks(examId)` | list theo `created_at desc` |
 | `useCreateLink(examId)` | insert 1 hàng; `slug` để DB tự sinh |
-| `useRevokeLink(examId)` | `update { revoked_at: now }` |
-| `useDeleteLink(examId)` | `delete`; dịch `23503` → "Link này đã có lượt thi, chỉ rút được chứ không xoá được" |
+| `useBlockLink(examId)` | `update { revoked_at: now }` |
+| `useReopenLink(examId)` | `update { revoked_at: null, expires_at: now + hours }` — xem ghi chú dưới |
+| `useDeleteLink(examId)` | `delete`; dịch `23503` → "Link này đã có lượt thi, chỉ chặn được chứ không xoá được" |
+
+**ĐỔI SAU KHI GV DÙNG THỬ (2026-08-05): "rút" → "chặn", và chặn ĐẢO ĐƯỢC.**
+
+Bản đầu rút là một chiều, và ẩn luôn ô địa chỉ của link đã rút. GV chỉ ra vấn đề thật:
+*"lỡ sau này cần link để gửi lại thì không có"* — cái URL đã phát cho 30 em thành không
+lấy lại được, buộc phải phát URL mới cho cả lớp.
+
+Ba thay đổi:
+- **URL luôn hiện và luôn copy được**, kể cả link đã chặn / hết hạn / hết lượt.
+- **`useReopenLink` gộp gỡ chặn + gia hạn trong MỘT lần ghi.** Chỉ gỡ chặn thì link hết
+  hạn vẫn chết — mà hết hạn là cách link chết phổ biến nhất (mặc định 1 giờ). Hai nút
+  riêng thì GV bấm cái đầu, thấy vẫn không vào được, rồi tưởng nút hỏng.
+- **`canReopen(l) = uses < max_uses`** tắt nút "Mở lại" ở link HẾT LƯỢT: gia hạn không
+  thêm được lượt nào, nên một cái nút ở đó là hứa hão. Hàng đó nói thẳng "cần tạo link mới".
+
+`expires_at` mới KHÔNG cộng giờ làm bài cho ai — hạn link chỉ gác việc VÀO, deadline từng
+section tính từ mốc của chính attempt (`attempt_deadlines`).
 
 `EXPIRY_PRESETS` (1 giờ / 6 giờ / 1 ngày) **chuyển từ `use-attempts.ts` sang đây** — nó là thuộc tính của link, không phải của attempt. Mặc định vẫn NGẮN NHẤT (§9).
 
@@ -54,8 +72,22 @@ Tách khỏi hook vì cùng lý do `attempt-row.ts`: suite chạy bằng `tsx` t
 
 **`components/create-link-form.tsx`** — label (tuỳ chọn) · lớp (select từ `class_label` distinct, hoặc "cả lớp") · hạn (preset) · `max_uses` (auto-fill `suggestMaxUses`, sửa được) · nút Tạo link.
 
-**`components/exam-link-list.tsx`** — mỗi link một hàng: label · lớp · `uses/max_uses` · hạn · trạng thái từ `linkState` · nút Copy (`${origin}/j/${slug}`) · Rút · Xoá.
-Hiện **cả** link đã rút/hết hạn (GV cần biết mình đã phát gì), nhưng làm mờ và bỏ nút Copy.
+**`components/exam-link-list.tsx`** + **`components/exam-link-row.tsx`** — **BẢNG**, cùng khuôn
+`attempt-status-table.tsx`. Cột: Trạng thái · Tên link · Lớp · Lượt (`uses/max_uses`) · Hạn vào ·
+Link gửi học sinh (ô địa chỉ + Copy) · thao tác (Chặn *(link sống)* / chọn hạn + Mở lại *(link
+chết còn lượt)* / Xoá).
+
+**Bảng chứ không phải thẻ xếp dọc** (đổi sau khi GV xem bản đầu): mỗi link ba dòng thì năm link
+đã thành một bức tường. Việc GV làm ở đây là SO SÁNH theo cột — "link nào còn sống, link nào còn
+lượt". Ghi chú giải thích dồn xuống DƯỚI bảng và chỉ hiện khi có link tương ứng; nhắc lại trên
+từng hàng là phá đúng cái làm bảng đáng dùng.
+
+Hiện **cả** link đã chặn/hết hạn/hết lượt, và **giữ nguyên URL của chúng** — đó là thứ GV cần
+để gửi lại. Tách `exam-link-row.tsx` vì mỗi hàng có state riêng (đã copy chưa, chọn hạn nào),
+và vì gộp cả vào một file sẽ vượt 200 dòng.
+
+Cột Hạn vào tự format **ngày trước, giờ sau**: `toLocaleString('vi-VN', {...})` cho ra
+`21:07 05-08` (giờ trước ngày), và trong một cột hạn thì đọc ngược như vậy làm GV nhìn nhầm.
 
 **`exam-attempts.tsx`** — thay khối `StudentPicker` + select hạn + nút "Sinh N link" + `TokenLinkList` bằng `CreateLinkForm` + `ExamLinkList`. Giữ nguyên: `PublishToggle`, cảnh báo chưa mở đề, `AttemptStatusTable`, link Bảng điểm.
 

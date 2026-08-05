@@ -32,7 +32,11 @@ const row = (over: Partial<AttemptRow> = {}): AttemptRow => ({
   scaled_listening: null,
   scaled_reading: 210,
   review_unlocked_at: null,
+  rejoin_count: 0,
   student: { id: crypto.randomUUID(), full_name: 'Nguyễn Văn A', student_code: 'HS001', class_label: 'TOEIC-01' },
+  // Attempt sinh từ link lớp. Fixture để `null` là hình dạng của attempt tạo TRƯỚC
+  // khi có link lớp — CSV phải chịu được cả hai, vì DB có cả hai.
+  link: null,
   ...over,
 })
 

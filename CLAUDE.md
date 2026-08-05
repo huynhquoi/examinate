@@ -57,6 +57,10 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 8. **NEVER tạo route public.**
    Không landing page, không trang liệt kê đề. Mọi route đều yêu cầu auth (GV) hoặc valid token (HS).
+   Có **hai** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp) và
+   `/t/:token` (làm bài). Cả hai gác bằng một UUID không đoán được và không liệt kê được
+   từ đâu cả — đó là loại credential duy nhất mô hình này có, vì học sinh không có tài khoản.
+   Cái NEVER này cấm là trang ai cũng vào được mà không cần biết gì.
 
 9. **NEVER tính điểm bằng `số câu đúng × 5`.**
    TOEIC dùng bảng quy đổi phi tuyến. Tra bảng `score_conversion`.
@@ -115,11 +119,23 @@ questions
   correct_answer, explanation              -- KHÔNG BAO GIỜ gửi về client khi đang thi
 
 students                                   -- GV tạo tay, học sinh không tự đăng ký
-  id, full_name, student_code, class_label
+  id, full_name, student_code, class_label   -- full_name LÀ thứ HS gõ để vào bài
   created_by, created_at
+
+exam_links                                 -- GIẤY VÀO CỬA. Một link cho cả lớp
+  id, exam_id
+  slug UUID UNIQUE                         -- thứ nằm trong URL: /j/:slug
+  label, class_label                       -- class_label set thì chỉ HS lớp đó vào được
+  expires_at                               -- CHỈ gác việc VÀO, không phải hạn làm bài
+  max_uses (1-200), uses                   -- phanh bắt buộc: endpoint ghi mở cho anon
+  revoked_at                               -- CHẶN link (đảo được); KHÔNG xoá, bài đang làm vẫn sống
+  created_at
+  CHECK uses <= max_uses
 
 exam_attempts
   id, exam_id, student_id
+  link_id                                  -- link đã sinh ra lượt này; NULL với attempt cũ
+  rejoin_count                             -- số lần nhập lại họ tên. Tín hiệu gian lận
   token UUID UNIQUE
   status: pending | in_progress | submitted | expired
   expires_at
@@ -148,7 +164,33 @@ score_conversion
 
 **Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `exam_attempts`. Chỉ GV có tài khoản Auth.
 
-**Thi lại:** mặc định mỗi (student, exam) một attempt. Không ràng buộc UNIQUE ở DB — gặp sự cố thì GV bấm sinh attempt mới, có dấu vết. Đừng cho học sinh tự bấm làm lại.
+**Đường vào của học sinh — link là giấy vào cửa, token vẫn là credential phiên thi:**
+
+```
+/j/:slug ──nhập họ tên──> join-exam ──> token attempt ──> /t/:token
+```
+
+Hệ quả: **5 edge function thi, logic giờ, clamp, cron auto-grade và chấm điểm KHÔNG bị đụng.**
+Phiên nào thấy mình đang sửa `start-attempt`/`sync-answers`/`submit-attempt`/`start-listening`/
+`report-stall`/`grade_attempt` vì link lớp là đã đi chệch — dừng lại.
+
+Khớp tên là **chính xác** (hạ chữ thường + gộp khoảng trắng, **KHÔNG bỏ dấu**): `unaccent` làm
+"Hoà" khớp "Hoa", và ghép sai người là lỗi tệ nhất hệ thống này tạo ra được — em A làm bài, điểm
+vào sổ em B, không ai phát hiện. Hai em cùng tên → **LỖI**, không đoán.
+
+Hệ quả bảo mật: **nhập lại đúng tên = vào lại bài cũ, nên tên LÀ credential.** Trang `/j/:slug`
+tuyệt đối KHÔNG liệt kê, gợi ý hay autocomplete tên nào. `rejoin_count` là tín hiệu duy nhất về
+việc có người gõ tên em này ở máy khác.
+
+**Lý do khoá `unique (link_id, student_id)` chứ không phải `(exam_id, student_id)`:** trigger
+`protect_submitted_attempt` chặn xoá bài đã nộp ở **mọi role, kể cả `service_role`**. Khoá theo ĐỀ
+thì em nào nộp rồi là **vĩnh viễn không thi lại được** và GV không có đường cứu. Khoá theo LINK thì
+cho thi lại = tạo link mới. Đây là lý do duy nhất khiến việc bỏ đường "sinh link từng em" không mất
+năng lực nào.
+
+**Thi lại: GV tạo LINK MỚI cho cùng đề.** Em đó nhập tên trên link mới → attempt mới, bài cũ còn
+nguyên. Không có nút "sinh attempt" nào nữa, và đừng dựng lại: hai đường ghi cùng một bảng là hai
+luật `expires_at` sẽ trôi khỏi nhau. Đừng cho học sinh tự bấm làm lại.
 
 ---
 
@@ -311,7 +353,13 @@ GV mở review **sau khi cả lớp đã nộp**. Nếu mở ngay, em nộp sớ
 - [ ] `robots.txt` + `noindex` (lớp phòng thủ phụ, không phải chính)
 - [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public
 - [ ] `service_role` key chỉ nằm trong Supabase Edge Function secrets
-- [ ] Sau kỳ thi: `is_published = false`, signed URL cũ tự chết theo TTL
+- [ ] **Mỗi link lớp phải có `max_uses` và `expires_at`** — đó là hai cái phanh duy nhất của một
+      endpoint ghi mở cho `anon`. Trang GV tự điền `max_uses` theo lớp; đừng nới lên cho "chắc"
+- [ ] Sau kỳ thi: `is_published = false` **VÀ chặn hết link**. Hai công tắc, không phải một — đề
+      đóng lại mà link còn sống thì lần mở đề sau là link cũ vào được ngay.
+      Chặn **đảo được** (nút *Mở lại* gỡ chặn + gia hạn, giữ nguyên slug), nên không có lý do
+      gì để bỏ qua bước này cho tiện: buổi sau dùng lại đúng link đã phát cho lớp
+- [ ] Sau kỳ thi: signed URL cũ tự chết theo TTL
 
 ---
 
@@ -327,9 +375,29 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 | 4 | UI Reading (Part 5–7) + localStorage + `sync-answers` | Làm hết 100 câu, F5 không mất đáp án; kill tab rồi mở máy khác vẫn còn bài tới snapshot gần nhất |
 | 5 | `submit-attempt` + chấm + clamp + cron auto-grade | Giả lập quá giờ → clamp đúng, không mất bài. Giả lập bỏ dở → cron chấm được phần đã sync |
 | 6 | Audio Part 1–4: liền mạch, resume-by-offset, stall credit | Reload giữa Part 3 → resume đúng giây, không tua được |
-| 7 | Trang GV: CRUD `students` + sinh token hàng loạt | 30 token, mỗi token dùng đúng 1 lần |
+| 7 | Trang GV: CRUD `students` + link lớp (tạo/chặn/mở lại/xoá, cap + hạn riêng từng link) | 1 link, 30 em nhập tên vào đồng thời, cap chặn em thứ 31. Chặn giữa buổi → em đang làm vẫn nộp được. Mở lại → **cùng slug** sống lại, không phải link mới |
 | 8 | Trang kết quả + xem lại (review unlock per-attempt) | Đáp án chỉ lộ khi GV bấm mở, không phải chỉ vì `status = submitted` |
 | 9 | Sửa đề đã nhập (`/teacher/exams/:id/edit`) | Đề đang mở → không sửa được, kể cả gọi thẳng function. Đổi đáp án → điểm KHÔNG đổi tới khi GV bấm chấm lại |
+
+### Link lớp — đường "sinh link từng em" ĐÃ BỎ
+
+Bước 7 từng là "chọn N học sinh → sinh N attempt sẵn, mỗi em một link". Đường đó **không còn**, và
+đừng dựng lại: một link `max_uses = 1` làm được đúng việc đó mà không cần một đường ghi thứ hai vào
+`exam_attempts`. `useCreateAttempts` và `EXPIRY_PRESETS` đã rời khỏi `use-attempts.ts` vì vậy.
+
+Lý do đầy đủ ở quyết định #4 và #6 trong
+[biên bản brainstorm](plans/reports/brainstorm-260805-1422-class-join-links.md) — đọc trước khi sửa.
+
+**`join-exam` là function DUY NHẤT `anon` tạo được hàng mới qua.** Phanh KHÔNG nằm ở
+`verify_jwt`: nó nằm ở `max_uses` + `expires_at` + `revoked_at` + `is_published`, tất cả bên trong
+RPC `join_exam_link` — một transaction, `for update` trên hàng link. Function chỉ dịch mã lỗi ASCII
+sang tiếng Việt; **đừng thêm kiểm nghiệp vụ vào nó** (kiểm hai nơi thì hai nơi sẽ lệch, và bản lệch
+sẽ là bản không ai test).
+
+**Thứ tự các bước trong `join_exam_link` LÀ tính đúng, không phải chuyện sắp xếp cho gọn:** resume
+kiểm TRƯỚC cap (bằng không lớp đủ 30/30, một em reload mất localStorage là bị chặn khỏi chính bài
+mình đang làm), và attempt sống của cùng ĐỀ tìm trước attempt của cùng LINK (bằng không rút link
+giữa buổi là cả lớp nhận bài trắng).
 
 ### Sửa đề — hai điều dễ làm sai
 

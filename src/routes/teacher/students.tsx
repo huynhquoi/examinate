@@ -1,21 +1,24 @@
 /**
- * Quản lý học sinh: bảng + thêm một em + dán danh sách.
+ * Quản lý học sinh: bảng + thêm một em + dán danh sách + sửa tại chỗ.
  *
- * Học sinh KHÔNG có tài khoản Auth (§4). Hàng ở đây + token trong `exam_attempts`
- * là toàn bộ định danh của một em.
+ * Học sinh KHÔNG có tài khoản Auth (§4). Hàng ở đây là định danh của một em — và từ
+ * khi có link lớp, `full_name` ở đây LÀ thứ em ấy gõ để vào bài. Nên một cái tên gõ
+ * lệch dấu không còn là chuyện thẩm mỹ: nó chặn em ấy khỏi buổi thi.
  */
 import { useState } from 'react'
 import { StudentBulkImport } from '@/features/teacher/components/student-bulk-import'
+import { StudentRow } from '@/features/teacher/components/student-row'
 import {
   useAddStudent,
   useDeleteStudent,
   useStudents,
-  type Student,
+  useUpdateStudent,
 } from '@/features/teacher/use-students'
 
 export function TeacherStudents() {
   const students = useStudents()
   const addStudent = useAddStudent()
+  const updateStudent = useUpdateStudent()
   const deleteStudent = useDeleteStudent()
   const [form, setForm] = useState({ fullName: '', studentCode: '', classLabel: '' })
 
@@ -79,6 +82,11 @@ export function TeacherStudents() {
           {deleteStudent.error instanceof Error ? deleteStudent.error.message : 'Xoá thất bại.'}
         </p>
       )}
+      {updateStudent.isError && (
+        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+          {updateStudent.error instanceof Error ? updateStudent.error.message : 'Sửa thất bại.'}
+        </p>
+      )}
 
       {students.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
       {students.isError && (
@@ -105,21 +113,14 @@ export function TeacherStudents() {
               </tr>
             </thead>
             <tbody>
-              {students.data.map((s: Student) => (
-                <tr key={s.id} className="border-border border-t">
-                  <td className="p-2">{s.full_name}</td>
-                  <td className="text-muted-foreground p-2">{s.student_code ?? '—'}</td>
-                  <td className="text-muted-foreground p-2">{s.class_label ?? '—'}</td>
-                  <td className="p-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => deleteStudent.mutate(s.id)}
-                      className="text-destructive hover:bg-destructive/10 rounded px-2 py-1 text-xs font-medium"
-                    >
-                      Xoá
-                    </button>
-                  </td>
-                </tr>
+              {students.data.map((s) => (
+                <StudentRow
+                  key={s.id}
+                  student={s}
+                  busy={updateStudent.isPending}
+                  onSave={(edit) => updateStudent.mutate({ id: s.id, ...edit })}
+                  onDelete={() => deleteStudent.mutate(s.id)}
+                />
               ))}
             </tbody>
           </table>

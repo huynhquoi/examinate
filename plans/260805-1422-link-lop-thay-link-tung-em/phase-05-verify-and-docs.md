@@ -36,13 +36,53 @@ Chạy trên stack local, dựng dữ liệu rồi dọn:
 
 ### Browser thật (local, ghi lại kết quả vào plan)
 
-- Tạo link ở trang GV → copy → mở tab ẩn danh → nhập tên → làm vài câu
-- F5 trên `/j/:slug` → vào thẳng bài, **không** hỏi tên
-- Xoá localStorage → mở lại `/j/:slug` → nhập tên → **đúng bài cũ**
-- Bấm Back giữa lúc thi → không về form nhập tên
-- Rút link ở trang GV → tab đang thi **vẫn làm và nộp được**
-- Mở `/j/:slug` đã rút ở tab mới → "Link không dùng được"
-- Xem DOM + tab Network trên trang nhập tên → **không có tên HS nào** ngoài tên tự gõ
+**ĐÃ CHẠY 2026-08-05, 36 phép thử, tất cả PASS.** Script: `check-join-links.mjs`
+(`puppeteer-core` + Chrome của máy, thư mục tạm — không trong repo, xem HANDOFF §6).
+Chạy **headful**: clipboard là một trong ba thứ chỉ browser thật làm được.
+
+| Mục | Kết quả |
+|---|---|
+| Tạo link ở trang GV → copy → tab sạch → nhập tên → làm câu | ✅ `max_uses` tự điền 3, link đúng dạng `/j/<uuid>`, clipboard giữ đúng link |
+| F5 trên `/j/:slug` → vào thẳng bài, không hỏi tên | ✅ về đúng `/t/<token>` cũ |
+| Xoá localStorage → nhập tên lại → đúng bài cũ | ✅ **cùng token**, không phải bài trắng |
+| Bấm Back giữa lúc thi → không về form nhập tên | ✅ ở lại `/t/<token>` (`replace: true` đứng) |
+| Chặn link → tab đang thi vẫn làm và nộp được | ✅ nộp xong thấy "Bạn đã nộp bài" |
+| Link đã chặn vẫn hiện URL + nút Copy + nút "Mở lại" | ✅ chặn là hai chiều, URL không mất |
+| Bảng link đọc được theo cột | ✅ hàng đầu = `["Dùng được","Browser check","cả danh sách","0/3","05-08 21:09",…]` |
+| Mở link đã chặn ở máy khác | ✅ "Link không dùng được", KHÔNG nói rõ lý do nào trong bốn |
+| Bấm "Mở lại" → cùng slug sống lại, HS vào được bằng link cũ | ✅ URL không đổi |
+| DOM + Network trên trang nhập tên | ✅ 0 request trước khi bấm; không tên nào trong DOM/network; không `correct_answer`/`explanation` |
+
+**Một lỗi thật do bước này bắt được:** dòng hướng dẫn bản đầu viết
+*"Ví dụ: Nguyễn Văn An"* — roster thật có em **"Nguyễn Văn A"**, tức chuỗi con. Đặt một
+tên Việt trông như thật lên trang mà tên LÀ credential chính là thứ quyết định #2 cấm.
+Đã bỏ hẳn tên ví dụ, chỉ còn mô tả luật. Không suite nào bắt được loại lỗi này.
+
+### Mục 8 — lối chết mà plan không tính tới (đã bịt)
+
+Phát hiện lúc tự soi lại, KHÔNG có trong plan gốc:
+
+**GV bấm "Xoá lượt" → học sinh bị khoá ngoài buổi thi VĨNH VIỄN.** Em ấy chỉ có
+`/j/:slug` trong Zalo; token nhớ trong localStorage thành vô dụng, mà `/j/:slug` thấy có
+token là chuyển thẳng sang `/t/<token chết>` → màn hình lỗi. Mở lại link bao nhiêu lần
+cũng đi vòng vào đúng chỗ đó, và **không bao giờ gặp lại form nhập tên**.
+
+Đây là hệ quả trực tiếp của localStorage-first (thứ làm `rejoin_count` có nghĩa), nên nó
+là cái giá phải trả kèm lối ra chứ không phải lỗi của thiết kế đó.
+
+**Cách bịt:** `forgetJoinToken(token)` trong `join-token-store.ts`, gọi từ nhánh
+`InvalidTokenError` của `take-exam.tsx` — quét localStorage theo GIÁ TRỊ (trang thi chỉ
+biết token, không biết slug, và không nên biết) rồi xoá mọi khoá join trỏ vào token đó.
+Màn hình lỗi cũng nói thêm *"Mở lại link lớp giáo viên đã gửi"* — cảnh báo không kèm lối
+ra là bug (HANDOFF §4.78).
+
+Hồi phục mất hai bước: lần mở đầu vào màn hình lỗi và quên token, lần sau hỏi tên lại.
+Cố ý không rút xuống một bước — `/j/:slug` mà tự kiểm token thì phải gọi `start-attempt`,
+và hàm đó ĐÓNG DẤU `reading_started_at` với đề Reading-only, tức là tiêu giờ làm bài của
+em ấy chỉ để kiểm tra một cái token.
+
+Sáu phép thử của mục 8 chốt cả chuỗi: token được nhớ → xoá lượt → màn hình lỗi có đường
+ra → token bị quên → mở lại thì hỏi tên → nhận lượt MỚI (không phải token đã xoá).
 
 ### Docs
 

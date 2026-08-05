@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { InvalidTokenError, MalformedPayloadError, startAttempt } from '@/features/exam/exam-api'
+import { forgetJoinToken } from '@/features/exam/join-token-store'
 import { startListening } from '@/features/exam/audio/listening-api'
 import { isSubmitted, type StartAttemptResult } from '@/features/exam/exam-types'
 import { ListeningExam } from '@/features/exam/listening-exam'
@@ -45,14 +46,26 @@ export function TakeExam() {
   const startedRef = useRef(false)
 
   const describe = useCallback((err: unknown): string => {
-    if (err instanceof InvalidTokenError) return err.message
+    if (err instanceof InvalidTokenError) {
+      /*
+       * Token chết → QUÊN nó trong localStorage, bằng không em ấy bị khoá ngoài.
+       *
+       * Học sinh chỉ có `/j/:slug` trong Zalo. Nếu GV xoá lượt thi (nút đó có thật),
+       * token nhớ trong máy thành vô dụng — mà `/j/:slug` thấy có token là chuyển
+       * thẳng sang đây, nên em ấy sẽ đi vòng vào đúng màn hình lỗi này mãi và không
+       * bao giờ gặp lại form nhập tên. Xoá token đi thì lần mở link kế tiếp hỏi tên
+       * như lần đầu, và em ấy vào lại được.
+       */
+      if (token !== undefined) forgetJoinToken(token)
+      return `${err.message} Mở lại link lớp giáo viên đã gửi để vào bằng họ tên.`
+    }
     if (err instanceof MalformedPayloadError) {
       // Lỗi phía server/triển khai, không phải lỗi mạng — bảo học sinh thử lại mãi
       // là vô ích. Nói thẳng để em ấy gọi giáo viên.
       return `${err.message} Báo giáo viên — tải lại trang sẽ không giúp được.`
     }
     return 'Không tải được đề. Kiểm tra kết nối rồi tải lại trang.'
-  }, [])
+  }, [token])
 
   useEffect(() => {
     if (!token || startedRef.current) return

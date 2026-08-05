@@ -34,10 +34,16 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
         <thead className="bg-muted/50 text-muted-foreground">
           <tr>
             <th className="p-2 text-left font-medium">Học sinh</th>
+            <th className="p-2 text-left font-medium">Link</th>
             <th className="p-2 text-left font-medium">Trạng thái</th>
             <th className="p-2 text-left font-medium">Bắt đầu</th>
             <th className="p-2 text-left font-medium">Nộp</th>
             <th className="p-2 text-left font-medium">Điểm</th>
+            {/* Nhập lại tên = vào lại bài. F5 KHÔNG làm số này tăng (trang thi nhớ
+                token), nên > 0 nghĩa là có người thật sự gõ tên ở một máy khác. */}
+            <th className="p-2 text-left font-medium" title="Số lần nhập lại họ tên để vào bài này">
+              Vào lại
+            </th>
             <th className="p-2" />
           </tr>
         </thead>
@@ -55,6 +61,9 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                     </span>
                   )}
                 </td>
+                <td className="text-muted-foreground p-2 text-xs">
+                  {a.link?.label ?? (a.link !== null ? 'Link không tên' : '—')}
+                </td>
                 <td className="p-2">
                   <span className={cn('rounded px-2 py-0.5 text-xs font-medium', TONE[st.tone])}>
                     {st.label}
@@ -71,6 +80,18 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                     <>
                       R <strong>{a.scaled_reading}</strong>
                     </>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </td>
+                <td className="p-2 text-xs">
+                  {a.rejoin_count > 0 ? (
+                    <strong
+                      className="text-amber-700 dark:text-amber-500"
+                      title="Có người nhập lại họ tên để vào bài này — có thể là em ấy đổi máy, có thể là người khác"
+                    >
+                      {a.rejoin_count}×
+                    </strong>
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}

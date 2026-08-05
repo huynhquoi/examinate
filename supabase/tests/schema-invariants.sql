@@ -200,9 +200,11 @@ select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated'
-      and table_name not in ('exams', 'students', 'exam_attempts')
+      -- `exam_links` thêm ở `20260805170000`: GV tạo/rút/xoá link qua PostgREST + RLS,
+      -- không qua Edge Function — cùng lý do như `exam_attempts` (xem `use-attempts.ts`).
+      and table_name not in ('exams', 'students', 'exam_attempts', 'exam_links')
   ),
-  'GRANT: authenticated chỉ chạm 3 bảng của GV');
+  'GRANT: authenticated chỉ chạm 4 bảng của GV');
 
 select pg_temp.expect_true(
   not exists (

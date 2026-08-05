@@ -1,14 +1,26 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
+import { JoinExam } from './routes/join-exam'
 import { TakeExam } from './routes/take-exam'
 
 /**
  * Bộ khung route. Cưỡng chế CLAUDE.md NEVER #8: KHÔNG có route public.
  *
  * - `/`          → redirect sang login GV. Không landing page.
- * - `/t/:token`  → route DUY NHẤT không cần auth. Cổng vào của học sinh.
+ * - `/j/:slug`   → link lớp: nhập họ tên để đổi lấy token. KHÔNG cần auth.
+ * - `/t/:token`  → làm bài. KHÔNG cần auth.
  * - `/teacher/*` → yêu cầu auth GV. Lazy-load — xem ghi chú dưới.
+ *
+ * ─── HAI ROUTE KHÔNG AUTH — VÀ CHÚNG KHÔNG PHẢI ROUTE PUBLIC ────────────────
+ *
+ * Phiên sau sẽ đọc "route không auth" và tưởng đây là lỗ NEVER #8. Không phải: cả
+ * hai gác bằng một UUID không đoán được (2^122) và không liệt kê được từ đâu cả —
+ * `/j/:slug` bằng slug của link lớp, `/t/:token` bằng token attempt. Học sinh không
+ * có tài khoản (§4), nên đó là loại credential duy nhất mô hình này có.
+ *
+ * Cái NEVER #8 cấm là trang ai cũng vào được mà không cần biết gì: landing page,
+ * trang liệt kê đề. Không có route nào như vậy ở đây.
  *
  * ─── VÌ SAO `/teacher/*` PHẢI LÀ `React.lazy` ───────────────────────────────
  *
@@ -45,6 +57,13 @@ export function App() {
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Navigate to="/teacher/login" replace />} />
+
+          {/*
+            Import TĨNH, không `lazy` — cùng lý do như `TakeExam`: đây là màn hình
+            ĐẦU TIÊN học sinh thấy, trên mạng nhà. Thêm một round-trip chunk vào đúng
+            chỗ đó là thêm chờ cho mọi em.
+          */}
+          <Route path="/j/:slug" element={<JoinExam />} />
 
           {/* Reading (phase 05) + Listening (phase 07). */}
           <Route path="/t/:token" element={<TakeExam />} />

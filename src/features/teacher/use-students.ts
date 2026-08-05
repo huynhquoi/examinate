@@ -93,9 +93,42 @@ export function useBulkAddStudents() {
   })
 }
 
-// CỐ Ý KHÔNG có `useUpdateStudent`: UI hiện chỉ có thêm và xoá. Gõ sai tên thì xoá
-// rồi thêm lại. Một hook không ai gọi là code phải đọc mà không bao giờ chạy — thêm
-// khi có màn hình sửa thật.
+/**
+ * Sửa thông tin một HS TẠI CHỖ.
+ *
+ * ─── VÌ SAO KHÔNG CÒN LÀ "XOÁ RỒI THÊM LẠI" ────────────────────────────────
+ *
+ * Ghi chú cũ ở đây nói gõ sai tên thì xoá rồi thêm lại, và điều đó ĐÚNG với em chưa
+ * có lượt thi nào. Nó hỏng khi em đó đã có attempt ở đề trước: FK
+ * `exam_attempts.student_id ... on delete restrict` chặn xoá (cố ý — xoá HS mà mất
+ * điểm là không chấp nhận được). Lớp thi nhiều đề mock là chuyện thường.
+ *
+ * Từ khi có link lớp thì nó thành đường CHẶN: học sinh vào bài bằng cách nhập họ tên
+ * khớp CHÍNH XÁC hàng trong bảng này, nên một cái tên gõ lệch dấu là em ấy đứng ngoài
+ * giữa buổi thi và không có đường nào sửa.
+ */
+export function useUpdateStudent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      id: string
+      fullName: string
+      studentCode: string | null
+      classLabel: string | null
+    }) => {
+      const { error } = await supabase
+        .from('students')
+        .update({
+          full_name: input.fullName,
+          student_code: input.studentCode,
+          class_label: input.classLabel,
+        })
+        .eq('id', input.id)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: STUDENTS_KEY }),
+  })
+}
 
 export function useDeleteStudent() {
   const qc = useQueryClient()

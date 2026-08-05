@@ -176,8 +176,19 @@ export async function cleanupAttempt(admin: SupabaseClient, a: BuiltAttempt): Pr
   await admin.from('students').delete().eq('id', a.studentId)
 }
 
+/**
+ * Xoá đề. Phải dọn `exam_links` TRƯỚC.
+ *
+ * `exam_links.exam_id` là `on delete restrict`, và `.delete()` của supabase-js KHÔNG
+ * throw — nó trả `error` mà chỗ này cố ý bỏ qua (cleanup thường nằm trong `finally`,
+ * throw ở đó che mất lỗi thật của bài test). Nghĩa là một suite tạo link rồi gọi hàm
+ * này sẽ để lại NGUYÊN cả đề trên DB mà không một dòng nào báo. Cùng loại lỗi với
+ * `cleanupAttempt` và trigger `protect_submitted_attempt` (HANDOFF §4.34).
+ */
 export async function cleanupExam(admin: SupabaseClient, examId: string): Promise<void> {
-  await admin.from('exams').delete().eq('id', examId)
+  await admin.from('exam_links').delete().eq('exam_id', examId)
+  const { error } = await admin.from('exams').delete().eq('id', examId)
+  if (error) console.warn(`  ⚠ dọn đề ${examId} thất bại: ${error.message}`)
 }
 
 /** POST tới một Edge Function, trả cả text thô để grep bí mật. */

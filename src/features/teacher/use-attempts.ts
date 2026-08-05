@@ -84,8 +84,9 @@ export function useAttempts(examId: string | null) {
         .select(
           'id, token, status, expires_at, listening_started_at, reading_started_at, ' +
             'submitted_at, raw_listening, raw_reading, total_score, ' +
-            'scaled_listening, scaled_reading, review_unlocked_at, ' +
-            'student:students (id, full_name, student_code, class_label)',
+            'scaled_listening, scaled_reading, review_unlocked_at, rejoin_count, ' +
+            'student:students (id, full_name, student_code, class_label), ' +
+            'link:exam_links (id, label)',
         )
         .eq('exam_id', examId as string)
         .order('created_at', { ascending: false })
@@ -95,36 +96,14 @@ export function useAttempts(examId: string | null) {
   })
 }
 
-/** Preset `expires_at`. Mặc định NGẮN NHẤT — GV phải chủ động chọn dài hơn. */
-export const EXPIRY_PRESETS = [
-  { label: '1 giờ', hours: 1 },
-  { label: '6 giờ', hours: 6 },
-  { label: '1 ngày', hours: 24 },
-] as const
-
-export function useCreateAttempts(examId: string | null) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (input: { studentIds: string[]; hours: number }): Promise<number> => {
-      if (examId === null || input.studentIds.length === 0) return 0
-      const expiresAt = new Date(Date.now() + input.hours * 3600_000).toISOString()
-
-      // MỘT insert cho cả lớp. `token` và `status` để DB tự đặt
-      // (`default gen_random_uuid()` / `'pending'`) — client không sinh token, để
-      // không có đường nào token bị đoán được từ phía client.
-      const { error } = await supabase.from('exam_attempts').insert(
-        input.studentIds.map((student_id) => ({
-          exam_id: examId,
-          student_id,
-          expires_at: expiresAt,
-        })),
-      )
-      if (error) throw new Error(error.message)
-      return input.studentIds.length
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: attemptsKey(examId ?? '') }),
-  })
-}
+// KHÔNG có `useCreateAttempts` nữa, và KHÔNG có `EXPIRY_PRESETS` (chuyển sang
+// `use-exam-links.ts` — hạn là thuộc tính của LINK).
+//
+// Attempt giờ do RPC `join_exam_link` sinh, lúc học sinh nhập họ tên. GV tạo LINK, và
+// một link `max_uses = 1` làm được đúng việc mà "sinh link từng em" từng làm. Hai
+// đường ghi cùng một bảng là hai luật `expires_at` sẽ trôi khỏi nhau; đọc quyết định
+// #4 và #6 trong `plans/reports/brainstorm-260805-1422-class-join-links.md` trước khi
+// dựng lại đường cũ.
 
 const SUBMITTED_IS_FINAL =
   'Bài đã nộp — không xoá được. Điểm đã chấm và đáp án đã lưu là dữ liệu, không phải nháp.'

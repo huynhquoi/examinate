@@ -470,6 +470,15 @@ verify_jwt = false
 [functions.get-result]
 verify_jwt = false
 
+# Link lớp. `join-exam` là cửa vào TRƯỚC khi có token: định danh là (slug, họ tên)
+# trong body, và học sinh vẫn không có tài khoản — cùng lý do như `start-attempt`.
+#
+# ĐÂY LÀ FUNCTION DUY NHẤT `anon` TẠO ĐƯỢC HÀNG MỚI QUA. Phanh không nằm ở
+# `verify_jwt`: nó nằm ở `max_uses` + `expires_at` + `revoked_at` + `is_published`,
+# tất cả bên trong RPC `join_exam_link` (một transaction, `for update` trên hàng link).
+[functions.join-exam]
+verify_jwt = false
+
 # ── LỐI TẮT DEV — đọc kỹ trước khi đụng ─────────────────────────────────────
 #
 # `dev-skip-listening` dời `listening_started_at` để bỏ qua phần Nghe khi test.

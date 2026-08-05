@@ -17,6 +17,11 @@
  * sinh là không chấp nhận được"). Script này KHÔNG lách ràng buộc đó — nó kiểm
  * trước để nói cho GV biết lý do bằng tiếng Việt, thay vì để Postgres trả 23503.
  *
+ * `exam_links.exam_id` cũng là `restrict` (migration `20260805170000`) nhưng KHÔNG
+ * phải rào chặn: link không mang dữ liệu học sinh, nên script xoá chúng tường minh
+ * ngay trước khi xoá đề. Bỏ bước đó thì đề có link sẽ chết ở câu delete cuối — SAU
+ * khi media đã bị xoá, tức là dừng ở đúng chỗ không hoàn tác được.
+ *
  * Chạy bằng service_role → CHỈ chạy local trên máy GV.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -81,13 +86,14 @@ const countFor = async (table: string): Promise<number> => {
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
   return count ?? 0
 }
-const [attempts, groups, questions] = await Promise.all([
+const [attempts, groups, questions, links] = await Promise.all([
   countFor('exam_attempts'), countFor('question_groups'), countFor('questions'),
+  countFor('exam_links'),
 ])
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
 console.log(`  Đề: ${exam.title}`)
-console.log(`  ${groups} group · ${questions} câu · ${attempts} lượt thi`)
+console.log(`  ${groups} group · ${questions} câu · ${attempts} lượt thi · ${links} link lớp`)
 
 if (attempts > 0) {
   console.error(
@@ -128,6 +134,22 @@ if (paths.length === 0) {
     for (const p of cleanup.failedPaths) console.error(`      ${p}`)
     console.error(`    Storage nói: ${cleanup.message ?? '(không có thông điệp)'}`)
     console.error('  DỪNG — chưa xoá DB, để còn truy vết được đống rác trên.\n')
+    process.exit(1)
+  }
+}
+
+// `exam_links` KHÔNG cascade: `exam_links.exam_id` là `on delete restrict`, cùng lý
+// do như `exam_attempts` — xoá đề mà mất dấu vết link đã phát là không chấp nhận được.
+// Nên phải xoá tường minh, và phải xoá TRƯỚC `exams`.
+//
+// An toàn ở đây vì đã chặn `attempts > 0` phía trên: link còn attempt thì FK
+// `exam_attempts.link_id` chặn, và trường hợp đó không tới được dòng này.
+if (links > 0) {
+  console.log(`→ Xoá ${links} link lớp`)
+  const { error: linkError } = await supabase.from('exam_links').delete().eq('exam_id', examId)
+  if (linkError) {
+    console.error(`\n✗ Xoá link thất bại: ${linkError.message}`)
+    console.error('  DỪNG — chưa xoá đề. Media đã xoá, chạy lại import:exam để ghi đè.\n')
     process.exit(1)
   }
 }

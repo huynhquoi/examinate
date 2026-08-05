@@ -1,41 +1,56 @@
 /**
- * Sinh link hàng loạt + theo dõi lớp đang thi.
+ * Quản link lớp + theo dõi lớp đang thi.
  *
- * Đây là màn hình GV dùng nhiều nhất trong một buổi thi: sinh 30 link, dán vào Zalo,
+ * Đây là màn hình GV dùng nhiều nhất trong một buổi thi: tạo một link, dán vào Zalo,
  * rồi ngồi xem bảng tự cập nhật.
+ *
+ * ─── ĐƯỜNG "SINH LINK TỪNG EM" ĐÃ BỎ ───────────────────────────────────────
+ *
+ * Trước đây trang này chọn N học sinh rồi sinh N attempt sẵn, mỗi em một link. Link
+ * `max_uses = 1` làm được đúng việc đó mà không cần một đường code thứ hai. Nếu phiên
+ * sau thấy cần dựng lại, đọc quyết định #4 và #6 trong biên bản brainstorm
+ * `plans/reports/brainstorm-260805-1422-class-join-links.md` trước.
  */
-import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { AttemptStatusTable } from '@/features/teacher/components/attempt-status-table'
-import { StudentPicker } from '@/features/teacher/components/student-picker'
-import { TokenLinkList } from '@/features/teacher/components/token-link-list'
+import { CreateLinkForm } from '@/features/teacher/components/create-link-form'
+import { ExamLinkList } from '@/features/teacher/components/exam-link-list'
+import { useAttempts, useDeleteAttempt, useExams } from '@/features/teacher/use-attempts'
 import {
-  EXPIRY_PRESETS,
-  useAttempts,
-  useCreateAttempts,
-  useDeleteAttempt,
-  useExams,
-} from '@/features/teacher/use-attempts'
+  useBlockLink,
+  useCreateLink,
+  useDeleteLink,
+  useExamLinks,
+  useReopenLink,
+} from '@/features/teacher/use-exam-links'
 import { useStudents } from '@/features/teacher/use-students'
+
+const errorText = (e: unknown, fallback: string) =>
+  e instanceof Error ? e.message : fallback
 
 export function TeacherExamAttempts() {
   const { examId } = useParams<{ examId: string }>()
   const exams = useExams()
   const students = useStudents()
   const attempts = useAttempts(examId ?? null)
-  const createAttempts = useCreateAttempts(examId ?? null)
+  const links = useExamLinks(examId ?? null)
+  const createLink = useCreateLink(examId ?? null)
+  const blockLink = useBlockLink(examId ?? null)
+  const reopenLink = useReopenLink(examId ?? null)
+  const deleteLink = useDeleteLink(examId ?? null)
   const deleteAttempt = useDeleteAttempt(examId ?? null)
 
-  const [selected, setSelected] = useState<Set<string>>(new Set())
-  // Mặc định NGẮN NHẤT (1 giờ). GV phải chủ động chọn dài hơn — §9.
-  const [hours, setHours] = useState<number>(EXPIRY_PRESETS[0].hours)
-
   const exam = exams.data?.find((e) => e.id === examId)
-  const alreadyHave = useMemo(
-    () => new Set((attempts.data ?? []).map((a) => a.student?.id).filter((id): id is string => !!id)),
-    [attempts.data],
-  )
+  const hasRoster = students.data !== undefined && students.data.length > 0
+
+  const failures = [
+    errorOf(createLink.error, createLink.isError, 'Tạo link thất bại.'),
+    errorOf(blockLink.error, blockLink.isError, 'Chặn link thất bại.'),
+    errorOf(reopenLink.error, reopenLink.isError, 'Mở lại link thất bại.'),
+    errorOf(deleteLink.error, deleteLink.isError, 'Xoá link thất bại.'),
+    errorOf(deleteAttempt.error, deleteAttempt.isError, 'Xoá lượt thi thất bại.'),
+  ].filter((m): m is string => m !== null)
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
@@ -66,7 +81,7 @@ export function TeacherExamAttempts() {
       {exam && !exam.is_published && (
         <div className="bg-destructive/10 space-y-2 rounded-lg p-3">
           <p className="text-destructive text-sm">
-            Đề này chưa mở (<code>is_published = false</code>) — link sinh ra sẽ không vào được.
+            Đề này chưa mở (<code>is_published = false</code>) — link tạo ra sẽ không vào được.
             Đề mới nhập luôn ở trạng thái này.
           </p>
           <PublishToggle examId={examId ?? ''} published={false} />
@@ -75,102 +90,79 @@ export function TeacherExamAttempts() {
 
       {exam?.is_published === true && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-emerald-700 dark:text-emerald-400">Đề đang mở — link dùng được.</p>
+          <p className="text-xs text-emerald-700 dark:text-emerald-400">
+            Đề đang mở — link dùng được.
+          </p>
           <PublishToggle
             examId={examId ?? ''}
             published
-            inProgressCount={
-              attempts.data?.filter((a) => a.status === 'in_progress').length ?? 0
-            }
+            inProgressCount={attempts.data?.filter((a) => a.status === 'in_progress').length ?? 0}
           />
         </div>
       )}
 
+      {/*
+        Roster giờ là ĐIỀU KIỆN để join được, không còn là bước tuỳ chọn: học sinh nhập
+        họ tên và tên đó phải khớp một hàng trong `students`. Không có em nào trong danh
+        sách thì link tạo ra không ai vào được.
+      */}
       {students.data && students.data.length === 0 && (
-        <p className="border-border bg-card rounded-xl border p-6 text-center text-sm">
-          Chưa có học sinh nào.{' '}
-          <Link to="/teacher/students" className="underline">
-            Thêm học sinh trước
-          </Link>
-          .
-        </p>
+        <div className="bg-destructive/10 space-y-1 rounded-lg p-3">
+          <p className="text-destructive text-sm font-medium">
+            Chưa có học sinh nào trong danh sách.
+          </p>
+          <p className="text-destructive text-sm">
+            Học sinh vào bài bằng cách nhập họ tên, và tên phải khớp danh sách này — nên link
+            tạo lúc này sẽ không ai vào được.{' '}
+            <Link to="/teacher/students" className="font-medium underline">
+              Thêm học sinh trước
+            </Link>
+            .
+          </p>
+        </div>
       )}
 
-      {students.data && students.data.length > 0 && (
-        <>
-          <StudentPicker
-            students={students.data}
-            alreadyHave={alreadyHave}
-            selected={selected}
-            onChange={setSelected}
-          />
-
-          <section className="border-border bg-card flex flex-wrap items-end gap-3 rounded-xl border p-4">
-            <label className="space-y-1">
-              <span className="block text-xs font-medium">Link hết hạn sau</span>
-              <select
-                value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
-                className="border-border rounded-lg border bg-transparent px-3 py-2 text-sm"
-              >
-                {EXPIRY_PRESETS.map((p) => (
-                  <option key={p.hours} value={p.hours}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              type="button"
-              disabled={selected.size === 0 || createAttempts.isPending}
-              onClick={() =>
-                createAttempts.mutate(
-                  { studentIds: [...selected], hours },
-                  { onSuccess: () => setSelected(new Set()) },
-                )
-              }
-              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {createAttempts.isPending
-                ? 'Đang sinh…'
-                : `Sinh ${selected.size || ''} link`}
-            </button>
-
-            <p className="text-muted-foreground text-xs">
-              Hết hạn chỉ chặn việc MỞ link. Em nào đã bắt đầu thì vẫn làm hết giờ của mình.
-            </p>
-          </section>
-        </>
+      {hasRoster && (
+        <CreateLinkForm
+          students={students.data ?? []}
+          pending={createLink.isPending}
+          onCreate={(input) => createLink.mutate(input)}
+        />
       )}
 
-      {createAttempts.isError && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-          {createAttempts.error instanceof Error ? createAttempts.error.message : 'Sinh link thất bại.'}
+      {failures.map((msg) => (
+        <p key={msg} className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+          {msg}
         </p>
-      )}
-      {deleteAttempt.isError && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-          {deleteAttempt.error instanceof Error ? deleteAttempt.error.message : 'Xoá thất bại.'}
-        </p>
+      ))}
+
+      {links.data && (
+        <ExamLinkList
+          links={links.data}
+          onBlock={(id) => blockLink.mutate(id)}
+          onReopen={(id, hours) => reopenLink.mutate({ linkId: id, hours })}
+          onDelete={(id) => deleteLink.mutate(id)}
+          busy={blockLink.isPending || reopenLink.isPending || deleteLink.isPending}
+        />
       )}
 
       {attempts.data && attempts.data.length > 0 && (
-        <>
-          <TokenLinkList attempts={attempts.data} />
-          <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-sm font-semibold">Theo dõi</h2>
-              <p className="text-muted-foreground text-xs">Tự cập nhật mỗi 30 giây</p>
-            </div>
-            <AttemptStatusTable
-              attempts={attempts.data}
-              onDelete={(a) => deleteAttempt.mutate({ id: a.id, status: a.status })}
-              deleting={deleteAttempt.isPending}
-            />
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold">Theo dõi</h2>
+            <p className="text-muted-foreground text-xs">Tự cập nhật mỗi 30 giây</p>
           </div>
-        </>
+          <AttemptStatusTable
+            attempts={attempts.data}
+            onDelete={(a) => deleteAttempt.mutate({ id: a.id, status: a.status })}
+            deleting={deleteAttempt.isPending}
+          />
+        </div>
       )}
     </div>
   )
+}
+
+function errorOf(error: unknown, isError: boolean, fallback: string): string | null {
+  return isError ? errorText(error, fallback) : null
 }

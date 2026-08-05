@@ -264,6 +264,41 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
 95. **Nút "phát tiếp" KHÔNG phải đường cheat, nhưng tự phát vẫn tốt hơn.** `start()` luôn seek tới vị trí SERVER đang tính nên gọi lại không phát lại đoạn đã qua; không tương tác thì chỉ mất thời gian nghe của chính mình vì đồng hồ ở server. Dù vậy bỏ nút và tự phát ở cú bấm kế tiếp thì học sinh không phải đi tìm gì.
 96. **`load()` phải seek SAU khi có metadata.** Gán `currentTime` ngay sau khi gán `src` thì `readyState` còn HAVE_NOTHING — giá trị bị bỏ qua, rồi metadata về và đặt lại 0. Hậu quả: resume giữa một đoạn phát LẠI TỪ ĐẦU đoạn đó (watchdog kéo về sau, nhưng đã nghe lặp mấy giây). Giờ nếu `readyState < 1` thì seek trong `loadedmetadata` một lần.
 97. **Test browser phải ĐẶT LẠI attempt trước khi chạy.** Attempt dùng lại từ lần trước đã có `listening_started_at` nên vào thẳng phần Nghe, không qua nút "Bắt đầu" — tức không có gesture, và phép thử "lần vào đầu tự phát được" FAIL oan. Và chạy Chrome KHÔNG có `--autoplay-policy=no-user-gesture-required` mới gặp đúng ca của học sinh.
+98. **`exam_links.exam_id` là `on delete restrict` → MỌI đường xoá đề phải dọn link TRƯỚC.**
+    Hai chỗ đã sập vì điều này khi thêm bảng: `scripts/delete-exam.ts` chết ở câu delete cuối
+    **SAU KHI** đã xoá media (tức dừng ở đúng chỗ không hoàn tác được), và `cleanupExam` trong
+    `scripts/lib/exam-fixtures.ts` thất bại **ÂM THẦM** — `.delete()` của supabase-js không
+    throw, nên một suite tạo link rồi gọi nó sẽ để lại NGUYÊN cả đề trên DB mà không dòng nào
+    báo. Cùng loại bẫy với `cleanupAttempt` + trigger `protect_submitted_attempt` (mục 34). Thứ
+    tự dọn đúng: **attempt → link → student → đề**.
+99. **Link lớp là đường ghi thứ hai vào `exam_attempts` — và nó phải là đường DUY NHẤT.**
+    `useCreateAttempts` và `EXPIRY_PRESETS` đã bị xoá khỏi `use-attempts.ts`; attempt giờ chỉ
+    sinh trong RPC `join_exam_link`. Dựng lại đường "GV sinh attempt" là có hai luật
+    `expires_at` sẽ trôi khỏi nhau, và bản trôi sẽ là bản không ai test. Muốn cho một em thi
+    lại thì tạo LINK MỚI (`max_uses = 1` nếu chỉ một em).
+100. **Nhớ token join thì PHẢI có đường quên nó, bằng không GV xoá lượt là khoá em ấy ra
+    ngoài vĩnh viễn.** Học sinh chỉ có `/j/:slug` trong Zalo. Thấy có token trong
+    localStorage là `/j/:slug` chuyển thẳng sang `/t/<token>`, nên khi token chết (GV bấm
+    "Xoá lượt") em ấy đi vòng vào màn hình lỗi MÃI và không bao giờ gặp lại form nhập tên.
+    `forgetJoinToken(token)` (gọi từ nhánh `InvalidTokenError` của `take-exam.tsx`) quét
+    localStorage theo GIÁ TRỊ rồi xoá — trang thi chỉ biết token, không biết slug, và không
+    nên biết. **Đừng "cải thiện" thành kiểm token ngay ở `/j/:slug`:** kiểm nghĩa là gọi
+    `start-attempt`, mà hàm đó ĐÓNG DẤU `reading_started_at` với đề Reading-only — tức tiêu
+    giờ làm bài thật chỉ để kiểm một cái token. Hồi phục hai bước là đúng giá.
+101. **"Chặn link" ĐẢO ĐƯỢC, và nút "Mở lại" phải gộp cả GIA HẠN — đừng tách ra.**
+    GV chỉ ra đúng lỗ của bản đầu: rút link một chiều + ẩn URL của link đã rút = mất luôn cái
+    link đã phát cho 30 em, buộc phát URL mới cho cả lớp. Giờ `revoked_at` là công tắc hai
+    chiều (`useBlockLink` / `useReopenLink`), URL luôn hiện với MỌI trạng thái, và mở lại giữ
+    NGUYÊN slug. Gộp gia hạn vào cùng lần ghi là bắt buộc: gỡ chặn một mình thì link HẾT HẠN
+    vẫn chết, mà hết hạn là cách link chết phổ biến nhất (mặc định 1 giờ, §9) — GV sẽ bấm rồi
+    tưởng nút hỏng. Link `full` thì `canReopen` TẮT nút: gia hạn không thêm được lượt nào, và
+    một cái nút hứa hão còn tệ hơn không có nút. Gia hạn link KHÔNG cộng giờ làm bài cho ai —
+    hạn link chỉ gác việc VÀO, deadline section tính từ mốc của chính attempt.
+102. **Tên ví dụ trên trang nhập tên là RÒ CREDENTIAL.** Bản đầu của `/j/:slug` viết
+    *"Ví dụ: Nguyễn Văn An"*, và roster thật có em **"Nguyễn Văn A"** — chuỗi con. Nhập lại
+    đúng tên là vào lại được bài, nên một cái tên Việt trông như thật ở đó là gợi ý credential,
+    đúng thứ quyết định #2 cấm. Phép thử browser bắt được (`DOM KHÔNG chứa tên trong roster`);
+    typecheck, lint và 46 suite đều xanh với nó. Nói LUẬT, đừng cho ví dụ.
 
 ## 5. Đang CHẶN — cần user
 
@@ -297,6 +332,25 @@ Bất biến CŨ "bảng cố ý để rỗng" **đã hết hiệu lực**. Đ�
 - **Verify UI bằng browser THẬT, không chỉ typecheck.** Bug treo màn hình ở phase 05 sống qua
   typecheck, lint và 13 suite. Chrome có sẵn ở `/Applications/Google Chrome.app`; dùng
   `puppeteer-core` (không tải Chromium) cài trong thư mục tạm, đừng thêm vào `package.json`.
+- **`el.click()` gọi từ `page.evaluate` KHÔNG tạo user activation.** Nó chạy handler React nên
+  trông như bấm thật, nhưng mọi API bị gate bởi cử chỉ người dùng — `clipboard.writeText`,
+  `audio.play()` — vẫn reject. Phép thử sẽ FAIL vì lý do khác hoàn toàn với cái nó định đo. Cần
+  cử chỉ thật thì lấy ElementHandle (`page.$$`) rồi `handle.click()`.
+- **`overridePermissions([..., 'clipboard-write'])` của puppeteer KHÔNG đủ trên Chrome 142.** Nó
+  map sang descriptor `clipboardSanitizedWrite`, và `navigator.permissions.query({name:
+  'clipboard-write'})` vẫn trả `denied` → `writeText` ném `NotAllowedError` kể cả khi có cử chỉ
+  thật. Cấp thẳng qua CDP mới được:
+  ```js
+  const cdp = await browser.target().createCDPSession()
+  await cdp.send('Browser.grantPermissions', {
+    origin: BASE, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+  })
+  ```
+  Đã đo bằng một script dò riêng — đừng đoán giữa "app hỏng" và "quyền thiếu", `permissions.query`
+  trả lời trong một dòng.
+- **`curl http://127.0.0.1:5173` trả 000 dù dev server đang sống.** Vite bind `localhost` (IPv6
+  `::1`) chứ không bind 127.0.0.1, nên vòng chờ "server lên chưa" phải gọi `http://localhost:5173`.
+  Kiểm sai ở đây làm tưởng server chết rồi bật thêm một bản thứ hai ở port 5174.
 
 ## 7. v1 đã xong — việc tiếp theo
 
@@ -317,7 +371,11 @@ Và ba việc theo thứ tự:
    · **CLI:** `npm run import:exam -- de.xlsx --media <dir> --title "..."` — đường duy nhất
      chạy được với `--remote`, và đường duy nhất dùng `ffprobe`.
    Sai thì `npm run delete:exam <exam_id>` rồi nhập lại.
-5. Deploy Edge Function (**9 function** — mọi thư mục trong `supabase/functions/` TRỪ `dev-skip-listening`, xem mục 7 vì sao) + `supabase config push`. Xem phase-01.
+5. Deploy Edge Function (**10 function** — mọi thư mục trong `supabase/functions/` TRỪ
+   `dev-skip-listening`, xem mục 7 vì sao) + `supabase config push`. Xem phase-01.
+   `join-exam` là function thứ 10, thêm 2026-08-05. **`config push` là BẮT BUỘC với nó**:
+   không đẩy `[functions.join-exam] verify_jwt = false` lên thì Kong đòi JWT và học sinh
+   nhận 401 ở đúng cửa vào, trong khi function đã deploy và trông như bình thường.
 
 **Ngoài phạm vi plan này** (CLAUDE.md §5, §12): pipeline AI extract để nhập đề tự động,
 và ngân hàng câu hỏi tự soạn + random hoá đề.
