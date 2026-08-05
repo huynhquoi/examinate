@@ -89,46 +89,104 @@ export type Proposal = {
   method: 'counted' | 'guessed'
   note: string
   /**
-   * Mốc bắt đầu của FILE ĐẦU TIÊN. Mặc định 0 — giữ nguyên phần directions.
+   * Mốc bắt đầu của FILE ĐẦU TIÊN — tức CÂU 1.
    *
-   * Khác `countFromSeconds`: đây là "file 1 bắt đầu ở đâu", còn cái kia là "đếm khoảng
-   * nghỉ từ đâu". Trộn hai thứ này lại là làm MẤT phần đọc yêu cầu đầu băng.
+   * Mặc định là mốc suy ra từ phép đếm ngược, nên phần directions đầu băng bị CẮT BỎ.
+   *
+   * ─── ĐÂY LÀ ĐẢO NGƯỢC SO VỚI BẢN TRƯỚC ────────────────────────────────────
+   *
+   * Bản trước mặc định 0 để GIỮ directions trong file 1, vì lúc đó băng là nơi duy
+   * nhất học sinh nghe được nó. Giờ directions có file riêng phát ở phần mở đầu
+   * (`_intro/directions.mp3`), nên giữ lại trong file 1 nữa là nghe HAI LẦN — và câu 1
+   * dài gấp bốn lần thật.
    */
   startSeconds: number
-  /**
-   * Mốc bắt đầu ĐẾM khoảng nghỉ — bỏ khoảng nghỉ ví dụ trong directions.
-   *
-   * Chỉ ảnh hưởng tới việc tìm biên, KHÔNG cắt mất audio nào.
-   */
-  countFromSeconds: number
-  /** Số khoảng nghỉ dùng để đếm, sau khi gộp và bỏ phần đầu. */
+  /** Số khoảng nghỉ dùng để suy biên. `counted` ⟺ đúng 100. */
   pauseCount: number
+  /** Giây đầu băng KHÔNG vào file nào — phần directions bị bỏ. */
+  droppedHeadSeconds: number
 }
 
-/** Bao nhiêu khoảng nghỉ nằm sau mốc `from`. */
-const countAfter = (silences: Silence[], from: number): number =>
-  silences.filter((s) => s.end > from).length
+/**
+ * Neo từ CUỐI băng: lấy đúng 100 khoảng nghỉ CUỐI CÙNG.
+ *
+ * ─── VÌ SAO ĐẾM NGƯỢC, KHÔNG ĐẾM XUÔI ─────────────────────────────────────
+ *
+ * Hai đầu băng không giống nhau về độ tin cậy:
+ *
+ *   ĐẦU băng — directions, dài ngắn tuỳ đề, và ETS đọc kèm MỘT VÍ DỤ có khoảng nghỉ
+ *   riêng. Số khoảng nghỉ ở đây KHÔNG cố định.
+ *
+ *   CUỐI băng — luôn là câu 100 và khoảng nghỉ trả lời của nó. Không có gì sau đó.
+ *
+ * Neo vào đầu là neo vào thứ hay đổi. Bản trước phải THỬ lần lượt 0 rồi cuối từng
+ * khoảng lặng trong 8 khoảng đầu, tìm mốc nào để lại đúng 100 — một vòng dò với hằng
+ * số 8 rút ra từ đúng một cuộn băng. Đếm ngược thì không cần dò gì: thừa bao nhiêu ở
+ * đầu cũng tự rơi ra ngoài.
+ *
+ * Đo trên `Test_01.mp3`: 101 khoảng nghỉ sau khi gộp, dư đúng 1 ở đầu, và mốc câu 1
+ * suy ra được là 1:05.7 — TRÙNG KHÍT giá trị vòng dò cũ tìm ra, nhưng không cần dò.
+ *
+ * `firstQuestionAt` = cuối khoảng lặng NGAY TRƯỚC khoảng nghỉ đầu tiên trong 100 cái
+ * đó, tức chỗ giọng đọc câu 1 bắt đầu. Không có khoảng nào trước (băng đã cắt sẵn) →
+ * 0.
+ *
+ * Trả `null` khi băng có DƯỚI 100 khoảng nghỉ — khi đó gọi đúng tên là phỏng đoán.
+ */
+function anchorFromEnd(
+  silences: Silence[],
+): { usable: Silence[]; firstQuestionAt: number } | null {
+  if (silences.length < TOTAL_LISTENING_QUESTIONS) return null
+  const from = silences.length - TOTAL_LISTENING_QUESTIONS
+  return {
+    usable: silences.slice(from),
+    firstQuestionAt: from > 0 ? silences[from - 1].end : 0,
+  }
+}
 
 /**
- * Tìm mốc bắt đầu của câu 1 — tức bỏ phần directions ở đầu băng.
+ * Mốc câu 1 — suy từ NHỊP của chính băng, không từ một ngưỡng dò nào.
  *
- * KHÔNG phải phỏng đoán: đây là GIẢI một ẩn số theo ràng buộc đã biết. Sau mốc đúng
- * phải còn lại chính xác 100 khoảng nghỉ. Thử lần lượt 0 rồi cuối từng khoảng lặng đầu
- * băng, lấy giá trị đầu tiên thoả ràng buộc đó.
+ * ─── VÌ SAO `anchorFromEnd` MỘT MÌNH CHƯA ĐỦ ──────────────────────────────
  *
- * Vì sao cần: băng ETS đọc directions kèm MỘT VÍ DỤ có khoảng nghỉ riêng, nên khoảng
- * nghỉ đó lọt vào phép đếm và đẩy tổng lên 101. Đo trên `Test_01.mp3`: bỏ 1:05.7 đầu
- * băng là còn đúng 100.
+ * Nó cho mốc "hết khoảng nghỉ dài cuối cùng trước câu 1" — trên băng thật là 1:05.7,
+ * hết phần nghỉ ví dụ của general directions. Nhưng SAU đó vẫn còn ~30s đọc "Part 1
+ * Directions" rồi mới tới câu 1, và khe hở giữa chúng chỉ ~1.6s — dưới ngưỡng dò 3s
+ * nên không thấy. Đo được: file 1 ra 58.7s trong khi 5 file Part 1 còn lại là
+ * 27.6–34.1s.
  *
- * Trả `null` nếu không mốc nào thoả — khi đó gọi tên đúng là phỏng đoán.
+ * ─── BĂNG TỰ NÓI FILE 1 NÊN DÀI BAO NHIÊU ─────────────────────────────────
+ *
+ * Các câu cùng part có cùng cấu trúc, nên độ dài các file ANH EM là thước đo sẵn có:
+ * `boundaries[0] − (file cùng part DÀI NHẤT)`. Không cần dò lại ở ngưỡng khác, không
+ * cần hằng số nào.
+ *
+ * Kiểm chéo trên `Test_01.mp3`: cách này ra ~90s; lấy trung vị ra 95.8s — trùng đúng
+ * cuối một khoảng lặng dò được ở ngưỡng 1s (94.2→95.8). Hai đường độc lập gặp nhau.
+ *
+ * ─── LẤY DÀI NHẤT, KHÔNG LẤY TRUNG VỊ ──────────────────────────────────────
+ *
+ * Hai chiều sai KHÔNG cân nhau:
+ *   · sớm quá → file 1 ôm thêm ít giây directions. Vô hại, học sinh nghe thừa.
+ *   · muộn quá → CẮT MẤT đầu câu 1. Học sinh mất chữ đầu, giữa bài thi.
+ * Nên lấy file anh em DÀI NHẤT: bảo đảm không bao giờ cắt vào câu 1.
+ *
+ * Không bao giờ trả mốc SỚM hơn `safeAnchor` — quá mốc đó là ôm lại cả phần nghỉ ví dụ.
  */
-function solveStartSeconds(silences: Silence[]): number | null {
-  if (countAfter(silences, 0) === TOTAL_LISTENING_QUESTIONS) return 0
-  // Chỉ xét vài khoảng lặng đầu: directions nằm ở đầu băng, không rải khắp bài.
-  for (const s of silences.slice(0, 8)) {
-    if (countAfter(silences, s.end) === TOTAL_LISTENING_QUESTIONS) return s.end
+function firstFileStart(
+  boundaries: number[],
+  listening: ListeningGroup[],
+  safeAnchor: number,
+): number {
+  const firstPart = listening[0]?.part
+  const siblings: number[] = []
+  for (let i = 1; i < boundaries.length; i++) {
+    if (listening[i]?.part !== firstPart) break
+    siblings.push(boundaries[i] - boundaries[i - 1])
   }
-  return null
+  // Dưới 2 file anh em thì không có nhịp nào để đọc — giữ mốc an toàn.
+  if (siblings.length < 2) return safeAnchor
+  return Math.max(safeAnchor, boundaries[0] - Math.max(...siblings))
 }
 
 /**
@@ -144,7 +202,8 @@ function solveStartSeconds(silences: Silence[]): number | null {
  *
  * Hai bước làm sạch trước khi đếm, cả hai học từ băng thật:
  *   1. GỘP khoảng nghỉ bị mẩu "Number 2." chẻ đôi (`merge-split-silences.ts`)
- *   2. BỎ phần directions đầu băng, giải theo ràng buộc "còn đúng 100"
+ *   2. NEO TỪ CUỐI băng, lấy 100 khoảng nghỉ cuối — thừa bao nhiêu ở đầu tự rơi ra
+ *      ngoài, không cần dò (`anchorFromEnd`)
  *
  * ─── ĐƯỜNG DỰ PHÒNG ──────────────────────────────────────────────────────
  *
@@ -157,9 +216,9 @@ export function proposeCues(
   rawSilences: Silence[],
   totalSeconds: number,
   /**
-   * Mốc bắt đầu FILE ĐẦU. Bỏ trống → 0, giữ nguyên phần đọc yêu cầu đầu băng.
+   * Mốc bắt đầu FILE ĐẦU, GV đặt tay. Bỏ trống → mốc câu 1 suy từ phép đếm ngược.
    *
-   * Chỉ đặt khi muốn CẮT BỎ phần đó — ví dụ GV tự đọc yêu cầu cho lớp.
+   * Chỉ đặt khi phép đếm ngược ra sai — ví dụ băng có lời kết sau câu 100.
    */
   startOverride?: number,
 ): Proposal {
@@ -168,60 +227,61 @@ export function proposeCues(
   const silences = mergeSplitSilences(rawSilences)
   const merged = rawSilences.length - silences.length
 
-  /**
-   * Hai mốc KHÁC NHAU, và trộn chúng là bug.
-   *
-   * `countFromSeconds` — bỏ khoảng nghỉ ví dụ trong directions ra khỏi phép ĐẾM, để
-   * còn đúng 100 và suy được biên. Không cắt mất gì.
-   *
-   * `startSeconds` — file 1 bắt đầu ở đâu. MẶC ĐỊNH 0: directions là một phần của băng,
-   * học sinh phải nghe được nó. Y như directions Part 2/3/4 vẫn nằm trong file đầu của
-   * part đó (§6 — băng chạy liền mạch). Bản đầu của hàm này lấy luôn mốc đếm làm mốc
-   * file 1, và thế là mất phần đọc yêu cầu.
-   */
-  const countFromSeconds =
-    startOverride ?? solveStartSeconds(silences) ?? 0
-  const startSeconds = Math.max(0, Math.min(startOverride ?? 0, totalSeconds))
-  const usable = silences.filter((s) => s.end > countFromSeconds)
-
+  const anchor = anchorFromEnd(silences)
   const lastOfGroup = lastQuestionOfEachGroup()
+  const listening = inPlayOrder(groups)
   let boundaries: number[]
   let method: Proposal['method']
   let note: string
 
   const mergedNote =
     merged > 0 ? ` Đã gộp ${merged} khoảng nghỉ bị mẩu xướng số chẻ đôi.` : ''
-  const headNote =
-    startSeconds > 0
-      ? ` File đầu bắt đầu từ ${formatTimecode(startSeconds)} — đã CẮT BỎ phần trước đó.`
-      : countFromSeconds > 0
-        ? ` Giữ nguyên ${formatTimecode(countFromSeconds)} đọc yêu cầu ở đầu file 1` +
-          ' (chỉ bỏ nó khỏi phép đếm, không cắt mất).'
-        : ''
 
-  if (usable.length === TOTAL_LISTENING_QUESTIONS) {
+  if (anchor) {
+    const { usable } = anchor
     // Biên = cuối khoảng nghỉ sau câu cuối mỗi group. Bỏ số cuối (câu 100 = hết băng).
     boundaries = lastOfGroup.slice(0, -1).map((qNo) => usable[qNo - 1].end)
     method = 'counted'
+    const extra = silences.length - TOTAL_LISTENING_QUESTIONS
     note =
-      `Còn đúng ${TOTAL_LISTENING_QUESTIONS} khoảng nghỉ = số câu Listening, nên mốc được ` +
-      'SUY RA từ cấu trúc đề (biên = sau câu cuối mỗi nhóm), không phải phỏng đoán.' +
-      `${mergedNote}${headNote} Vẫn nên nghe thử vài đoạn Part 3/4 để chắc.`
+      `Đếm NGƯỢC từ cuối băng, lấy đúng ${TOTAL_LISTENING_QUESTIONS} khoảng nghỉ cuối = số câu ` +
+      'Listening, nên mốc được SUY RA từ cấu trúc đề (biên = sau câu cuối mỗi nhóm), không ' +
+      `phải phỏng đoán.${extra > 0 ? ` Bỏ ${extra} khoảng nghỉ dư ở ĐẦU băng (directions).` : ''}` +
+      `${mergedNote}` +
+      ' HEAD_NOTE Vẫn nên nghe thử vài đoạn Part 3/4 để chắc.'
   } else {
-    boundaries = [...usable]
+    boundaries = [...silences]
       .sort((a, b) => b.duration - a.duration)
       .slice(0, files.length - 1)
       .map((s) => s.end)
       .sort((a, b) => a - b)
     method = 'guessed'
     note =
-      `Còn ${usable.length} khoảng nghỉ, KHÁC ${TOTAL_LISTENING_QUESTIONS} câu Listening nên ` +
-      `không suy ra được biên từ cấu trúc.${mergedNote}${headNote} Đã tạm lấy ` +
-      `${files.length - 1} khoảng lặng DÀI NHẤT — đây là PHỎNG ĐOÁN, phải xem lại từng mốc. ` +
-      'Thử sửa mốc bắt đầu file 1, hoặc đổi ngưỡng dò khoảng lặng.'
+      `Băng chỉ có ${silences.length} khoảng nghỉ, ÍT HƠN ${TOTAL_LISTENING_QUESTIONS} câu ` +
+      `Listening nên không đếm ngược được.${mergedNote} Đã tạm lấy ${files.length - 1} khoảng ` +
+      'lặng DÀI NHẤT — đây là PHỎNG ĐOÁN, phải xem lại từng mốc. Thử hạ ngưỡng dò khoảng lặng.'
   }
 
-  const listening = inPlayOrder(groups)
+  /**
+   * Bỏ trống → cắt từ CÂU 1. Directions đầu băng bị bỏ vì nó đã là file riêng ở phần
+   * mở đầu (`_intro/directions.mp3`); giữ lại nữa là học sinh nghe hai lần.
+   *
+   * Tính SAU `boundaries` vì `firstFileStart` đọc nhịp từ chính chúng.
+   */
+  const startSeconds = Math.max(
+    0,
+    Math.min(
+      startOverride ?? (anchor ? firstFileStart(boundaries, listening, anchor.firstQuestionAt) : 0),
+      totalSeconds,
+    ),
+  )
+
+  const headNote =
+    startSeconds > 0
+      ? `File 1 bắt đầu ở ${formatTimecode(startSeconds)} — ĐÃ BỎ phần đọc yêu cầu đầu băng ` +
+        '(nó là file riêng ở phần mở đầu, giữ lại nữa là nghe hai lần).'
+      : 'Không bỏ gì ở đầu băng — file 1 bắt đầu từ 0:00.'
+  note = note.replace('HEAD_NOTE', headNote)
 
   const cues = files.map((file, i) => ({
     file,
@@ -231,5 +291,12 @@ export function proposeCues(
     endSeconds: i === files.length - 1 ? totalSeconds : (boundaries[i] ?? totalSeconds),
   }))
 
-  return { cues, method, note, startSeconds, countFromSeconds, pauseCount: usable.length }
+  return {
+    cues,
+    method,
+    note,
+    startSeconds,
+    pauseCount: anchor?.usable.length ?? silences.length,
+    droppedHeadSeconds: startSeconds,
+  }
 }

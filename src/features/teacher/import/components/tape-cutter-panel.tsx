@@ -87,15 +87,16 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
           )}
 
           {/*
-            Mặc định file 1 từ 0:00 — GIỮ phần đọc yêu cầu, vì học sinh phải nghe được nó.
-            Ô này chỉ dùng khi GV CHỦ ĐỘNG muốn bỏ phần đó (tự đọc yêu cầu cho lớp).
+            Mặc định file 1 bắt đầu ở CÂU 1 — phần đọc yêu cầu đầu băng bị bỏ, vì nó đã là
+            file riêng phát ở phần mở đầu (`_intro/directions.mp3`). Ô này chỉ dùng khi phép
+            đếm ngược ra sai (ví dụ băng có lời kết sau câu 100).
           */}
           <div className="border-border bg-muted/30 space-y-2 rounded-lg border p-3">
             <p className="text-xs font-semibold">File đầu bắt đầu từ</p>
             <p className="text-muted-foreground text-xs">
-              Đang dùng <strong>{formatTimecode(outcome.startSeconds)}</strong> — mặc định giữ
-              nguyên phần đọc yêu cầu đầu băng để học sinh nghe được. Chỉ nhập mốc khác nếu
-              bạn muốn CẮT BỎ phần đó (ví dụ tự đọc yêu cầu cho lớp).
+              Đang dùng <strong>{formatTimecode(outcome.startSeconds)}</strong> — suy ra từ phép
+              đếm ngược, tức chỗ câu 1 bắt đầu. Phần đọc yêu cầu trước đó đã được bỏ (nó là
+              file riêng ở phần mở đầu). Chỉ nhập mốc khác nếu nghe thử thấy lệch.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <input

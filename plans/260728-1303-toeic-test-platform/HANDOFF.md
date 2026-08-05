@@ -508,3 +508,41 @@ sinh nghe hai đoạn kia.
 Kiểm tay: reset attempt (`listening_started_at = null, status = 'pending'`) rồi mở link.
 Script browser: `intro-check.mjs` (thư mục tạm) — 14 phép thử, gồm cả "mốc vẫn NULL ở
 từng bước".
+
+## 15. Cắt băng: neo từ CUỐI, và file 1 bắt đầu ở CÂU 1
+
+**Đảo ngược so với bản trước.** File 1 từng cố ý bắt đầu ở 0:00 để GIỮ phần đọc yêu cầu —
+lúc đó băng là nơi DUY NHẤT học sinh nghe được nó. Từ khi có phần mở đầu (§14), directions
+là file riêng, nên giữ lại trong file 1 nữa là nghe HAI LẦN. Đo trên `Test_01.mp3`: câu 1
+ra **125s** thay vì ~30s.
+
+**Đếm NGƯỢC từ cuối băng.** Hai đầu băng không cân về độ tin cậy: đầu băng có directions
+dài ngắn tuỳ đề và kèm một khoảng nghỉ ví dụ; cuối băng LUÔN là câu 100. Bản trước phải
+THỬ lần lượt 0 rồi cuối từng khoảng lặng trong 8 khoảng đầu để tìm mốc nào còn đúng 100 —
+một vòng dò với hằng số 8 rút ra từ đúng một cuộn băng. `anchorFromEnd` lấy thẳng 100
+khoảng nghỉ CUỐI: thừa bao nhiêu ở đầu tự rơi ra ngoài, không cần dò.
+
+**Nhưng `anchorFromEnd` một mình chưa đủ.** Nó cho mốc "hết khoảng nghỉ dài cuối trước câu
+1" = 1:05.7 trên băng thật — đó mới là hết phần nghỉ VÍ DỤ. Sau đó còn ~30s đọc "Part 1
+Directions", và khe hở giữa chúng chỉ ~1.6s, dưới ngưỡng dò 3s nên không thấy.
+
+**Băng tự nói file 1 nên dài bao nhiêu.** `firstFileStart` lấy
+`boundaries[0] − (file cùng part DÀI NHẤT)`. Không cần dò lại ở ngưỡng khác, không hằng số.
+
+Ba phép đo độc lập hội tụ trên `Test_01.mp3`:
+
+| Cách | Mốc câu 1 |
+|---|---|
+| `boundaries[0]` − trung vị 5 file Part 1 khác (28.6s) | 95.8s |
+| 65.7 + độ dài `p1_instruction.mp3` GV đã cắt (28.3s) | 94.0s |
+| Khoảng lặng dò ở ngưỡng 1s | 94.2 → 95.8s |
+
+**Lấy file anh em DÀI NHẤT, không lấy trung vị** — hai chiều sai không cân nhau: sớm quá
+thì file 1 ôm thêm ít giây directions (vô hại); muộn quá là CẮT MẤT đầu câu 1 (học sinh
+mất chữ đầu giữa bài thi). Kết quả: file 1 = 34.1s, đúng dải anh em 27.6–34.1s.
+
+**Directions của Part 2/3/4 VẪN nằm trong file đầu của part đó** — đó là chủ đích (§6,
+băng chạy liền mạch). Đo được: Part 2 file đầu 46.9s vs file sau 20.5s. Chỉ Part 1 mới bị
+trùng, vì chỉ Part 1 có file directions riêng ở phần mở đầu.
+
+`--start` vẫn có, dùng khi phép suy ra sai (ví dụ băng có lời kết sau câu 100).

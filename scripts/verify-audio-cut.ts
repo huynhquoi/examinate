@@ -128,34 +128,30 @@ try {
     )
 
     const p = proposeCues(files, groups, raw, real.totalSeconds)
-    check(p.method === 'counted', 'TỰ GIẢI mốc đầu băng → vẫn SUY RA được từ cấu trúc', p.method)
-    check(p.pauseCount === 100, 'còn đúng 100 khoảng nghỉ sau khi bỏ directions', String(p.pauseCount))
+    check(p.method === 'counted', 'ĐẾM NGƯỢC từ cuối → SUY RA được từ cấu trúc', p.method)
+    check(p.pauseCount === 100, 'lấy đúng 100 khoảng nghỉ cuối', String(p.pauseCount))
+
     /**
-     * Hai mốc KHÁC NHAU và phải không lẫn vào nhau.
+     * FILE 1 BẮT ĐẦU Ở CÂU 1, KHÔNG PHẢI 0:00 — đảo ngược so với bản trước.
      *
-     * `countFromSeconds` > 0: đã bỏ khoảng nghỉ ví dụ khỏi phép ĐẾM (điều kiện để ra 100).
-     * `startSeconds` == 0: file 1 vẫn bắt đầu từ đầu băng, GIỮ NGUYÊN phần đọc yêu cầu —
-     * học sinh phải nghe được nó. Bản đầu trộn hai mốc và làm mất phần đó.
+     * Trước đây file 1 cố ý ôm cả directions vì băng là nơi DUY NHẤT học sinh nghe được
+     * nó. Giờ directions là file riêng phát ở phần mở đầu, nên giữ lại trong file 1 nữa
+     * là nghe HAI LẦN và câu 1 dài gấp mấy lần thật (đo được: 125s thay vì ~30s).
      */
     check(
-      p.countFromSeconds > 0,
-      'ĐẾM bắt đầu sau khoảng nghỉ của directions',
-      `${p.countFromSeconds.toFixed(1)}s`,
+      Math.abs(p.startSeconds - real.firstQuestionAt) < 0.5,
+      'file 1 bắt đầu Ở CÂU 1 — directions đầu băng đã bị BỎ',
+      `${p.startSeconds.toFixed(1)}s vs mốc đúng ${real.firstQuestionAt.toFixed(1)}s`,
     )
     check(
-      p.startSeconds === 0,
-      'nhưng FILE 1 vẫn từ 0:00 — KHÔNG mất phần đọc yêu cầu',
-      `${p.startSeconds.toFixed(1)}s`,
-    )
-    check(
-      p.cues[0].startSeconds === 0,
-      'ĐỐI CHỨNG: đoạn 1 thật sự bắt đầu ở 0',
+      p.cues[0].startSeconds > 0,
+      'ĐỐI CHỨNG: đoạn 1 KHÔNG còn bắt đầu ở 0',
       `${p.cues[0].startSeconds.toFixed(1)}s`,
     )
     check(
-      p.cues[0].endSeconds > real.firstQuestionAt,
-      'và đoạn 1 chứa cả directions lẫn câu 1',
-      `0 → ${p.cues[0].endSeconds.toFixed(1)}s, câu 1 ở ${real.firstQuestionAt.toFixed(1)}s`,
+      p.droppedHeadSeconds > 0,
+      'nói ra bao nhiêu giây đầu băng bị bỏ',
+      `${p.droppedHeadSeconds.toFixed(1)}s`,
     )
     const worstReal = Math.max(
       ...p.cues.slice(1).map((c, i) => Math.abs(c.startSeconds - real.boundaries[i])),
@@ -163,29 +159,30 @@ try {
     check(worstReal < 0.5, 'mọi biên vẫn khớp mốc ĐÚNG', `lệch nhiều nhất ${worstReal.toFixed(3)}s`)
 
     /**
-     * ĐỐI CHỨNG cho phép gộp: trên danh sách THÔ, KHÔNG mốc đầu nào cho ra 100.
+     * ĐẾM NGƯỢC không cần dò mốc đầu, nhưng vẫn CẦN phép gộp.
      *
      * Kiểm ở tầng hàm thuần chứ không qua `proposeCues` — hàm đó luôn tự gộp bên trong,
-     * nên truyền danh sách "chưa gộp" vào nó không tắt được phép gộp. Phiên bản đầu của
-     * phép thử này làm đúng lỗi đó và PASS oan.
+     * nên truyền danh sách "chưa gộp" vào nó không tắt được phép gộp.
      */
-    const rawCandidates = [0, ...raw.slice(0, 8).map((x) => x.end)]
     check(
-      rawCandidates.every((c) => raw.filter((x) => x.end > c).length !== 100),
-      'ĐỐI CHỨNG: chưa gộp thì KHÔNG mốc đầu nào ra được 100 (phép gộp là bắt buộc)',
-      rawCandidates.map((c) => raw.filter((x) => x.end > c).length).join(','),
+      raw.length > 101,
+      'ĐỐI CHỨNG: chưa gộp thì số khoảng lặng NHIỀU HƠN 101 — 100 cuối sẽ lấy nhầm',
+      `${raw.length} thô vs ${merged.length} đã gộp`,
+    )
+    check(
+      raw.slice(-100)[0].end !== merged.slice(-100)[0].end,
+      'ĐỐI CHỨNG: 100 khoảng cuối của bản THÔ khác bản đã gộp (nên phép gộp là bắt buộc)',
     )
 
-    // GV CHỦ ĐỘNG cắt bỏ directions (ví dụ tự đọc yêu cầu cho lớp).
-    const tight = proposeCues(files, groups, raw, real.totalSeconds, real.firstQuestionAt)
-    check(tight.method === 'counted', 'GV đặt mốc tay → vẫn counted', tight.method)
-    check(tight.startSeconds === real.firstQuestionAt, 'file 1 GIỜ mới bắt đầu ở mốc GV đặt',
-      `${tight.startSeconds.toFixed(1)}s`)
+    // GV đặt mốc tay — dùng khi phép đếm ngược ra sai (băng có lời kết sau câu 100).
+    const manual = proposeCues(files, groups, raw, real.totalSeconds, 0)
+    check(manual.method === 'counted', 'GV đặt mốc tay → vẫn counted', manual.method)
+    check(manual.startSeconds === 0, 'mốc GV đặt THẮNG mốc suy ra', `${manual.startSeconds}s`)
     check(
-      tight.cues[0].endSeconds - tight.cues[0].startSeconds <
+      manual.cues[0].endSeconds - manual.cues[0].startSeconds >
         p.cues[0].endSeconds - p.cues[0].startSeconds,
-      'đoạn 1 NGẮN HƠN khi GV chỉ đúng chỗ câu 1',
-      `${(tight.cues[0].endSeconds - tight.cues[0].startSeconds).toFixed(1)}s < ` +
+      'ĐỐI CHỨNG: đặt tay về 0 thì đoạn 1 DÀI HƠN (ôm lại directions)',
+      `${(manual.cues[0].endSeconds - manual.cues[0].startSeconds).toFixed(1)}s > ` +
         `${(p.cues[0].endSeconds - p.cues[0].startSeconds).toFixed(1)}s`,
     )
   }
