@@ -30,8 +30,10 @@ Stack: React 18 + Vite · Tailwind + shadcn/ui · Supabase (Postgres/Storage/Edg
 | 05 | [UI Reading + đồng bộ đáp án](phase-05-reading-ui-and-answer-sync.md) | 🟢 xong | L | 04 |
 | 06 | [Chấm điểm + clamp + cron](phase-06-submit-grading-and-cron.md) | 🟢 xong | M | 05 |
 | 07 | [Audio layer Listening](phase-07-listening-audio-layer.md) | 🟢 xong | L | 06, **03 (duration)** |
-| 08 | [Trang GV: students + tokens](phase-08-teacher-students-and-tokens.md) | 🟢 xong | M | 02 |
+| 08 | [Trang GV: students + tokens](phase-08-teacher-students-and-tokens.md) | 🟢 xong · ⚠️ phần token bị thay | M | 02 |
 | 09 | [Kết quả + xem lại bài](phase-09-results-and-review.md) | 🟢 xong | M | 06 |
+
+> **Phase 08 — phần "sinh token hàng loạt" đã bị thay.** Plan [260805-1422 link lớp](../260805-1422-link-lop-thay-link-tung-em/plan.md) bỏ hẳn đường sinh một link cho mỗi học sinh, đổi sang link lớp + nhập họ tên. Phần `students` CRUD của phase 08 giữ nguyên và trở thành **bắt buộc** (roster là cửa gác duy nhất). Đọc plan đó trước khi dựng lại bất cứ thứ gì quanh `exam_attempts.token`.
 
 **Mốc ship thật nằm ở cuối phase 06** — lúc đó đã có bài thi Reading-only hoàn chỉnh, chấm được điểm, tổ chức thi thật với lớp được ngay. Phase 07 (audio) là phần phức tạp nhất và được đẩy xuống sau mốc đó có chủ đích.
 
