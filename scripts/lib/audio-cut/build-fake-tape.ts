@@ -31,6 +31,14 @@ export type FakeTapeSpec = {
   leadInSpeech: number
   leadInPause: number
   /**
+   * Khe hở NGẮN giữa "Part 1 Directions" và câu 1.
+   *
+   * Băng thật có (~1.3s trên `Test_01.mp3`), và nó NGẮN HƠN ngưỡng đếm 3s nên lần dò
+   * chính không thấy — đó chính là lý do phải dò lần hai ở ngưỡng mịn. Fixture không có
+   * khe này thì `firstFileStart` không có gì để tìm và phép thử mất hết ý nghĩa.
+   */
+  leadInGap: number
+  /**
    * Mẩu xướng số câu ("Number 2.") chẻ khoảng nghỉ Part 1/2 thành hai.
    *
    * Băng thật làm vậy, và mỗi lần chẻ là một khoảng lặng thừa. Đặt 0 để tắt.
@@ -44,6 +52,7 @@ export const DEFAULT_TAPE: FakeTapeSpec = {
   answerPause: 5,
   leadInSpeech: 0,
   leadInPause: 0,
+  leadInGap: 0,
   announcement: 0,
 }
 
@@ -52,6 +61,7 @@ export const REALISTIC_TAPE: FakeTapeSpec = {
   ...DEFAULT_TAPE,
   leadInSpeech: 20,
   leadInPause: 4,
+  leadInGap: 1.3,
   announcement: 1.6,
 }
 
@@ -75,9 +85,10 @@ export function buildFakeTape(spec: FakeTapeSpec = DEFAULT_TAPE): FakeTape {
 
   // Directions + ví dụ trước câu 1.
   if (spec.leadInSpeech > 0) {
-    push(true, spec.leadInSpeech)
-    push(false, spec.leadInPause)
-    push(true, spec.leadInSpeech)
+    push(true, spec.leadInSpeech) // general directions
+    push(false, spec.leadInPause) // nghỉ VÍ DỤ — dài, lần dò chính thấy được
+    push(true, spec.leadInSpeech) // "Part 1 Directions"
+    push(false, spec.leadInGap) // khe hở NGẮN — chỉ ngưỡng mịn mới thấy
   }
   const firstQuestionAt = t
 

@@ -32,7 +32,11 @@ import {
 } from '../src/lib/audio-cut/cue-sheet.ts'
 import { cutSegments, driftedSegments } from './lib/audio-cut/cut-segments.ts'
 import { DEFAULT_MIN_SILENCE_SECONDS, detectSilences } from './lib/audio-cut/detect-silences.ts'
-import { expectedAudioFiles, proposeCues } from '../src/lib/audio-cut/propose-cues.ts'
+import {
+  expectedAudioFiles,
+  FINE_SILENCE_SECONDS,
+  proposeCues,
+} from '../src/lib/audio-cut/propose-cues.ts'
 import { formatCueIssues, validateCueSheet } from '../src/lib/audio-cut/validate-cue-sheet.ts'
 
 const args = process.argv.slice(2)
@@ -104,7 +108,18 @@ console.log(`→ Đề cần ${files.length} file, tên lấy từ cột audio_f
 if (!doCut) {
   console.log(`\n→ Dò khoảng lặng (ngưỡng ${minSilence}s)…`)
   const silences = detectSilences(inPath, undefined, minSilence)
-  const { cues, method, note } = proposeCues(files, wb.groups, silences, totalSeconds, startSeconds)
+  // Lần hai ở ngưỡng MỊN — chỉ để tìm mốc câu 1. Khe hở trước một câu (~1.3s) ngắn hơn
+  // ngưỡng đếm (3s) nên lần dò kia không thấy; xem `firstFileStart`.
+  console.log(`→ Dò lại ở ngưỡng ${FINE_SILENCE_SECONDS}s để tìm mốc câu 1…`)
+  const fineSilences = detectSilences(inPath, undefined, FINE_SILENCE_SECONDS)
+  const { cues, method, note } = proposeCues(
+    files,
+    wb.groups,
+    silences,
+    totalSeconds,
+    startSeconds,
+    fineSilences,
+  )
 
   writeFileSync(cuePath, serializeCueSheet(cues), 'utf8')
 

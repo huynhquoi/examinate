@@ -11,7 +11,7 @@
  */
 import { useCallback, useRef, useState } from 'react'
 import type { CueRow, ListeningGroup } from '@/lib/audio-cut/cue-sheet'
-import { proposeCues } from '@/lib/audio-cut/propose-cues'
+import { FINE_SILENCE_SECONDS, proposeCues } from '@/lib/audio-cut/propose-cues'
 import { validateCueSheet } from '@/lib/audio-cut/validate-cue-sheet'
 import { expectedAudioFiles } from '@/lib/audio-cut/propose-cues'
 import { decodeForDetection } from './decode-for-detection'
@@ -53,6 +53,8 @@ type LoadedTape = {
   bytes: Uint8Array
   frames: ReturnType<typeof parseMp3Frames>
   silences: ReturnType<typeof detectSilencesInPcm>
+  /** Dò lần hai ở ngưỡng mịn — CHỈ để tìm mốc câu 1 (xem `firstFileStart`). */
+  fineSilences: ReturnType<typeof detectSilencesInPcm>
   tapeSeconds: number
   names: string[]
 }
@@ -82,6 +84,7 @@ export function useTapeCutter(groups: ListeningGroup[] | undefined) {
         tape.silences,
         tape.tapeSeconds,
         startOverride,
+        tape.fineSilences,
       )
       const issues = validateCueSheet(proposal.cues, tape.names, tape.tapeSeconds).map((i) =>
         i.row === null ? i.message : `dòng ${i.row}: ${i.message}`,
@@ -138,8 +141,16 @@ export function useTapeCutter(groups: ListeningGroup[] | undefined) {
 
         setStage({ kind: 'detecting' })
         const silences = detectSilencesInPcm(decoded.samples, decoded.sampleRate)
+        // Lần hai trên CÙNG mảng PCM đã giải mã — chỉ là một lượt quét mảng, không
+        // giải mã lại. Ngưỡng mịn để thấy khe hở ~1.3s ngay trước câu 1.
+        const fineSilences = detectSilencesInPcm(
+          decoded.samples,
+          decoded.sampleRate,
+          undefined,
+          FINE_SILENCE_SECONDS,
+        )
 
-        loaded.current = { bytes, frames, silences, tapeSeconds, names }
+        loaded.current = { bytes, frames, silences, fineSilences, tapeSeconds, names }
         await sliceWith(loaded.current, undefined)
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))

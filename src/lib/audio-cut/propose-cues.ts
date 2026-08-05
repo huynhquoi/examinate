@@ -28,6 +28,14 @@ import {
 import { formatTimecode } from './cue-sheet.ts'
 import { mergeSplitSilences } from './merge-split-silences.ts'
 
+/**
+ * Ngưỡng "khoảng lặng mịn" — chỉ dùng để tìm mốc câu 1, KHÔNG dùng để đếm 100 khoảng nghỉ.
+ *
+ * Đo trên băng thật: khe hở TRƯỚC một câu là 1.3–1.6s, khe hở GIỮA bốn lựa chọn trong
+ * cùng một câu là 0.7–0.9s. 1.2 nằm giữa hai dải đó.
+ */
+export const FINE_SILENCE_SECONDS = 1.2
+
 /** Group Listening theo đúng thứ tự phát `(part, order)`. */
 function inPlayOrder(groups: ListeningGroup[]): ListeningGroup[] {
   return groups
@@ -145,48 +153,45 @@ function anchorFromEnd(
 }
 
 /**
- * Mốc câu 1 — suy từ NHỊP của chính băng, không từ một ngưỡng dò nào.
+ * Mốc câu 1 — KHOẢNG LẶNG cuối cùng trước khoảng nghỉ trả lời của câu 1.
  *
  * ─── VÌ SAO `anchorFromEnd` MỘT MÌNH CHƯA ĐỦ ──────────────────────────────
  *
- * Nó cho mốc "hết khoảng nghỉ dài cuối cùng trước câu 1" — trên băng thật là 1:05.7,
- * hết phần nghỉ ví dụ của general directions. Nhưng SAU đó vẫn còn ~30s đọc "Part 1
- * Directions" rồi mới tới câu 1, và khe hở giữa chúng chỉ ~1.6s — dưới ngưỡng dò 3s
- * nên không thấy. Đo được: file 1 ra 58.7s trong khi 5 file Part 1 còn lại là
- * 27.6–34.1s.
+ * Nó cho mốc "hết khoảng nghỉ DÀI cuối cùng trước câu 1" — trên băng thật là 1:05.7,
+ * mới chỉ hết phần nghỉ VÍ DỤ của general directions. Sau đó còn ~30s đọc "Part 1
+ * Directions" rồi mới tới câu 1, và khe hở giữa chúng chỉ ~1.3s — dưới ngưỡng dò 3s
+ * nên không thấy.
  *
- * ─── BĂNG TỰ NÓI FILE 1 NÊN DÀI BAO NHIÊU ─────────────────────────────────
+ * ─── VÌ SAO KHÔNG SUY TỪ ĐỘ DÀI FILE ANH EM ───────────────────────────────
  *
- * Các câu cùng part có cùng cấu trúc, nên độ dài các file ANH EM là thước đo sẵn có:
- * `boundaries[0] − (file cùng part DÀI NHẤT)`. Không cần dò lại ở ngưỡng khác, không
- * cần hằng số nào.
+ * Đã thử: `boundaries[0] − (file cùng part dài nhất)`. Ra 90.3s, SỚM 8.7s so với mốc
+ * thật 99.0s. Lý do: các file Part 1 chênh nhau tới 6.5s (27.6–34.1s), quá thô để định
+ * vị một mốc. Câu 1 thật ra NGẮN HƠN mọi file anh em (25.4s), nên mọi ước lượng theo
+ * chúng đều sớm.
  *
- * Kiểm chéo trên `Test_01.mp3`: cách này ra ~90s; lấy trung vị ra 95.8s — trùng đúng
- * cuối một khoảng lặng dò được ở ngưỡng 1s (94.2→95.8). Hai đường độc lập gặp nhau.
+ * ─── DÙNG CHÍNH KHOẢNG LẶNG, DÒ Ở NGƯỠNG MỊN HƠN ──────────────────────────
  *
- * ─── LẤY DÀI NHẤT, KHÔNG LẤY TRUNG VỊ ──────────────────────────────────────
+ * Khe hở TRƯỚC một câu (~1.3–1.6s) dài hơn hẳn khe hở GIỮA bốn lựa chọn trong cùng câu
+ * (~0.7–0.9s). Ngưỡng `FINE_SILENCE_SECONDS` nằm giữa hai dải đó, nên khoảng lặng cuối
+ * cùng trước khoảng nghỉ trả lời của câu 1 CHÍNH LÀ chỗ câu 1 bắt đầu.
  *
- * Hai chiều sai KHÔNG cân nhau:
- *   · sớm quá → file 1 ôm thêm ít giây directions. Vô hại, học sinh nghe thừa.
- *   · muộn quá → CẮT MẤT đầu câu 1. Học sinh mất chữ đầu, giữa bài thi.
- * Nên lấy file anh em DÀI NHẤT: bảo đảm không bao giờ cắt vào câu 1.
+ * Đo trên `Test_01.mp3` trong cửa sổ (65.7, 119.3): 68.0–69.0 · 82.5–83.8 · 94.2–95.8 ·
+ * 97.7–99.0. Cái cuối kết thúc ở 99.0 — khớp đúng chỗ GV nghe ra ("1:37 hơn tí"). Và
+ * giữa 99.0 với 119.3 không còn khoảng lặng nào ≥ ngưỡng, nên không có đường cắt nhầm
+ * vào giữa câu.
  *
- * Không bao giờ trả mốc SỚM hơn `safeAnchor` — quá mốc đó là ôm lại cả phần nghỉ ví dụ.
+ * Không có danh sách mịn (caller không truyền) → giữ `safeAnchor`, không đoán.
  */
 function firstFileStart(
-  boundaries: number[],
-  listening: ListeningGroup[],
+  fineSilences: Silence[],
   safeAnchor: number,
+  firstPauseStart: number,
 ): number {
-  const firstPart = listening[0]?.part
-  const siblings: number[] = []
-  for (let i = 1; i < boundaries.length; i++) {
-    if (listening[i]?.part !== firstPart) break
-    siblings.push(boundaries[i] - boundaries[i - 1])
-  }
-  // Dưới 2 file anh em thì không có nhịp nào để đọc — giữ mốc an toàn.
-  if (siblings.length < 2) return safeAnchor
-  return Math.max(safeAnchor, boundaries[0] - Math.max(...siblings))
+  const inWindow = fineSilences.filter(
+    (s) => s.end > safeAnchor && s.end < firstPauseStart && s.duration >= FINE_SILENCE_SECONDS,
+  )
+  const last = inWindow[inWindow.length - 1]
+  return last === undefined ? safeAnchor : last.end
 }
 
 /**
@@ -221,6 +226,14 @@ export function proposeCues(
    * Chỉ đặt khi phép đếm ngược ra sai — ví dụ băng có lời kết sau câu 100.
    */
   startOverride?: number,
+  /**
+   * Khoảng lặng dò ở ngưỡng MỊN (`FINE_SILENCE_SECONDS`) — chỉ để tìm mốc câu 1.
+   *
+   * Tách khỏi `rawSilences` vì hai việc cần hai ngưỡng khác nhau: đếm 100 khoảng nghỉ
+   * TRẢ LỜI cần ngưỡng thô (3s), còn tìm khe hở trước câu 1 cần ngưỡng mịn. Trộn một
+   * ngưỡng cho cả hai thì hoặc đếm ra 163 khoảng, hoặc không thấy khe hở nào.
+   */
+  fineSilences: Silence[] = [],
 ): Proposal {
   if (files.length === 0) throw new CueSheetError('Không có file đích nào để cắt.')
 
@@ -271,7 +284,10 @@ export function proposeCues(
   const startSeconds = Math.max(
     0,
     Math.min(
-      startOverride ?? (anchor ? firstFileStart(boundaries, listening, anchor.firstQuestionAt) : 0),
+      startOverride ??
+        (anchor
+          ? firstFileStart(fineSilences, anchor.firstQuestionAt, anchor.usable[0].start)
+          : 0),
       totalSeconds,
     ),
   )

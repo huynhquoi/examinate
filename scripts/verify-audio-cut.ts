@@ -26,7 +26,12 @@ import {
 import { cutSegments, driftedSegments } from './lib/audio-cut/cut-segments.ts'
 import { detectSilences, parseSilenceLog } from './lib/audio-cut/detect-silences.ts'
 import { mergeSplitSilences } from '../src/lib/audio-cut/merge-split-silences.ts'
-import { expectedAudioFiles, lastQuestionOfEachGroup, proposeCues } from '../src/lib/audio-cut/propose-cues.ts'
+import {
+  expectedAudioFiles,
+  FINE_SILENCE_SECONDS,
+  lastQuestionOfEachGroup,
+  proposeCues,
+} from '../src/lib/audio-cut/propose-cues.ts'
 import { validateCueSheet } from '../src/lib/audio-cut/validate-cue-sheet.ts'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { probeAudioDurationSeconds } from './lib/exam-import/probe-audio-duration.ts'
@@ -127,7 +132,10 @@ try {
       String(merged.length),
     )
 
-    const p = proposeCues(files, groups, raw, real.totalSeconds)
+    // Dò lần hai ở ngưỡng MỊN — chỉ để tìm mốc câu 1. Khe hở trước một câu ngắn hơn
+    // ngưỡng đếm nên lần dò kia không thấy.
+    const fine = detectSilences(realPath, undefined, FINE_SILENCE_SECONDS)
+    const p = proposeCues(files, groups, raw, real.totalSeconds, undefined, fine)
     check(p.method === 'counted', 'ĐẾM NGƯỢC từ cuối → SUY RA được từ cấu trúc', p.method)
     check(p.pauseCount === 100, 'lấy đúng 100 khoảng nghỉ cuối', String(p.pauseCount))
 
@@ -140,7 +148,7 @@ try {
      */
     check(
       Math.abs(p.startSeconds - real.firstQuestionAt) < 0.5,
-      'file 1 bắt đầu Ở CÂU 1 — directions đầu băng đã bị BỎ',
+      'file 1 bắt đầu ĐÚNG chỗ câu 1 (khoảng lặng mịn cuối trước khoảng nghỉ câu 1)',
       `${p.startSeconds.toFixed(1)}s vs mốc đúng ${real.firstQuestionAt.toFixed(1)}s`,
     )
     check(
@@ -174,8 +182,27 @@ try {
       'ĐỐI CHỨNG: 100 khoảng cuối của bản THÔ khác bản đã gộp (nên phép gộp là bắt buộc)',
     )
 
+    /**
+     * ĐỐI CHỨNG: KHÔNG có danh sách mịn → giữ mốc an toàn, KHÔNG đoán.
+     *
+     * Bản trước suy mốc câu 1 từ độ dài file anh em. Sai 8.7s trên băng thật vì các file
+     * Part 1 chênh nhau tới 6.5s — quá thô để định vị. Giờ thiếu dữ liệu thì nói thiếu,
+     * không ước lượng.
+     */
+    const noFine = proposeCues(files, groups, raw, real.totalSeconds)
+    check(
+      noFine.startSeconds < p.startSeconds,
+      'thiếu danh sách mịn → lùi về mốc AN TOÀN, không đoán',
+      `${noFine.startSeconds.toFixed(1)}s < ${p.startSeconds.toFixed(1)}s`,
+    )
+    check(
+      noFine.cues[0].endSeconds - noFine.cues[0].startSeconds >
+        p.cues[0].endSeconds - p.cues[0].startSeconds,
+      'ĐỐI CHỨNG: mốc an toàn cho file 1 DÀI HƠN (ôm thêm directions) — sai về phía vô hại',
+    )
+
     // GV đặt mốc tay — dùng khi phép đếm ngược ra sai (băng có lời kết sau câu 100).
-    const manual = proposeCues(files, groups, raw, real.totalSeconds, 0)
+    const manual = proposeCues(files, groups, raw, real.totalSeconds, 0, fine)
     check(manual.method === 'counted', 'GV đặt mốc tay → vẫn counted', manual.method)
     check(manual.startSeconds === 0, 'mốc GV đặt THẮNG mốc suy ra', `${manual.startSeconds}s`)
     check(

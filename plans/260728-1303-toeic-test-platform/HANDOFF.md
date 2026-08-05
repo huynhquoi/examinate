@@ -526,20 +526,28 @@ khoảng nghỉ CUỐI: thừa bao nhiêu ở đầu tự rơi ra ngoài, không
 1" = 1:05.7 trên băng thật — đó mới là hết phần nghỉ VÍ DỤ. Sau đó còn ~30s đọc "Part 1
 Directions", và khe hở giữa chúng chỉ ~1.6s, dưới ngưỡng dò 3s nên không thấy.
 
-**Băng tự nói file 1 nên dài bao nhiêu.** `firstFileStart` lấy
-`boundaries[0] − (file cùng part DÀI NHẤT)`. Không cần dò lại ở ngưỡng khác, không hằng số.
+**DÒ HAI LẦN, HAI NGƯỠNG.** Đếm 100 khoảng nghỉ TRẢ LỜI cần ngưỡng thô (3s); tìm khe hở
+trước câu 1 cần ngưỡng mịn (`FINE_SILENCE_SECONDS = 1.2`). Một ngưỡng cho cả hai thì hoặc
+đếm ra 163 khoảng, hoặc không thấy khe hở nào. `firstFileStart` lấy khoảng lặng mịn CUỐI
+CÙNG trước khoảng nghỉ trả lời của câu 1.
 
-Ba phép đo độc lập hội tụ trên `Test_01.mp3`:
+Ngưỡng 1.2 nằm giữa hai dải đo được: khe hở TRƯỚC một câu là 1.3–1.6s, khe hở GIỮA bốn
+lựa chọn trong cùng câu là 0.7–0.9s.
 
-| Cách | Mốc câu 1 |
-|---|---|
-| `boundaries[0]` − trung vị 5 file Part 1 khác (28.6s) | 95.8s |
-| 65.7 + độ dài `p1_instruction.mp3` GV đã cắt (28.3s) | 94.0s |
-| Khoảng lặng dò ở ngưỡng 1s | 94.2 → 95.8s |
+**ĐÃ THỬ VÀ SAI: suy mốc từ độ dài file anh em** (`boundaries[0] − file cùng part dài
+nhất`). Ra 90.3s, SỚM 8.7s so với mốc thật 99.0s — các file Part 1 chênh nhau tới 6.5s
+(27.6–34.1s), quá thô để định vị, và câu 1 thật ra NGẮN HƠN mọi file anh em (25.4s). GV
+nghe ra ngay ("part 1 bắt đầu ở 1:37 hơn tí"). Đừng làm lại cách đó.
 
-**Lấy file anh em DÀI NHẤT, không lấy trung vị** — hai chiều sai không cân nhau: sớm quá
-thì file 1 ôm thêm ít giây directions (vô hại); muộn quá là CẮT MẤT đầu câu 1 (học sinh
-mất chữ đầu giữa bài thi). Kết quả: file 1 = 34.1s, đúng dải anh em 27.6–34.1s.
+Kết quả trên `Test_01.mp3`: mốc **99.0s**, file 1 = **25.4s**. Ba lần lặp: 125s → 58.7s →
+34.1s → 25.4s.
+
+**Thiếu danh sách mịn → lùi về mốc an toàn, KHÔNG đoán.** `firstFileStart` nhận
+`fineSilences` là tham số; caller không truyền thì giữ mốc `anchorFromEnd` (sai về phía
+vô hại: file 1 ôm thêm directions, không bao giờ cắt vào câu 1).
+
+**Fixture `build-fake-tape.ts` có `leadInGap` (1.3s)** mô hình đúng khe hở đó — không có
+nó thì `firstFileStart` không có gì để tìm và phép thử mất hết ý nghĩa.
 
 **Directions của Part 2/3/4 VẪN nằm trong file đầu của part đó** — đó là chủ đích (§6,
 băng chạy liền mạch). Đo được: Part 2 file đầu 46.9s vs file sau 20.5s. Chỉ Part 1 mới bị
