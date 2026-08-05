@@ -69,9 +69,10 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_before   jsonb;
-  v_regraded integer := 0;
-  v_changed  integer := 0;
+  v_before    jsonb;
+  v_submitted integer := 0;
+  v_regraded  integer := 0;
+  v_changed   integer := 0;
 begin
   if not exists (
     select 1 from public.exams e
@@ -97,9 +98,9 @@ begin
     from public.exam_attempts a
    where a.exam_id = p_exam_id and a.status = 'submitted';
 
-  v_regraded := (select count(*)::integer from jsonb_object_keys(v_before));
-  if v_regraded = 0 then
-    return jsonb_build_object('regraded', 0, 'changed', 0);
+  v_submitted := (select count(*)::integer from jsonb_object_keys(v_before));
+  if v_submitted = 0 then
+    return jsonb_build_object('regraded', 0, 'changed', 0, 'skipped', 0);
   end if;
 
   -- ── 1. Làm lại is_correct, CHỈ trên câu đã qua clamp ──────────────────────
@@ -164,6 +165,14 @@ begin
       )
     );
 
+  -- Số bài THỰC SỰ chạm tới — không phải số bài đã nộp.
+  --
+  -- Hai con số đó lệch nhau khi bảng quy đổi thiếu dòng: điều kiện `exists` ở trên BỎ
+  -- QUA attempt đó thay vì ghi NULL đè lên điểm cũ. Đó là chủ đích, nhưng báo "đã chấm
+  -- lại 30 bài" trong khi mới chạm 25 thì nhánh phòng thủ thành nhánh nói dối. Trả
+  -- `skipped` để trang GV nói ra được.
+  get diagnostics v_regraded = row_count;
+
   -- ── 3. Đếm bài thực sự đổi điểm ───────────────────────────────────────────
   select count(*)::integer into v_changed
     from public.exam_attempts a
@@ -173,7 +182,11 @@ begin
                            a.scaled_listening, a.scaled_reading, a.total_score)
          is distinct from (v_before -> a.id::text);
 
-  return jsonb_build_object('regraded', v_regraded, 'changed', v_changed);
+  return jsonb_build_object(
+    'regraded', v_regraded,
+    'changed',  v_changed,
+    'skipped',  v_submitted - v_regraded
+  );
 end;
 $$;
 

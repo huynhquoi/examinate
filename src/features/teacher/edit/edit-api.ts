@@ -17,7 +17,7 @@
  * và như vậy nút Lưu treo vài giây mỗi lần đổi ảnh — đắt hơn nhiều.
  */
 import { supabase } from '@/lib/supabase-client'
-import { EdgeFunctionError, unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
+import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from '../import/media-bucket'
 import { normalizeGroup } from './group-dirty-state'
 import type {
@@ -27,12 +27,6 @@ import type {
   RegradeResult,
   SaveGroupResult,
 } from './edit-types'
-
-/** Mã lỗi server trả khi đề đang mở — UI hiện banner riêng, không phải toast đỏ. */
-export const EXAM_PUBLISHED = 'edit_published'
-
-export const isExamPublishedError = (err: unknown): boolean =>
-  err instanceof EdgeFunctionError && err.code === EXAM_PUBLISHED
 
 export function fetchExamForEdit(examId: string): Promise<ExamEditPayload> {
   return unwrap<ExamEditPayload>(

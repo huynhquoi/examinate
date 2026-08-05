@@ -85,6 +85,8 @@ export type RegradeResult = {
   ok: true
   regraded: number
   changed: number
+  /** Bài bị BỎ QUA vì bảng quy đổi thiếu dòng cho raw đó. > 0 là dấu hiệu cần nạp lại bảng. */
+  skipped: number
 }
 
 export type MediaUpload = { name: string; path: string; token: string }

@@ -115,6 +115,13 @@ Deno.serve(async (req) => {
     return json({ error: 'db_error', message: `Chấm lại thất bại: ${error.message}` }, 500)
   }
 
-  const out = (data ?? {}) as { regraded?: number; changed?: number }
-  return json({ ok: true, regraded: out.regraded ?? 0, changed: out.changed ?? 0 })
+  const out = (data ?? {}) as { regraded?: number; changed?: number; skipped?: number }
+  return json({
+    ok: true,
+    regraded: out.regraded ?? 0,
+    changed: out.changed ?? 0,
+    // > 0 nghĩa là bảng quy đổi thiếu dòng cho raw của những bài đó. Im lặng bỏ qua
+    // là biến nhánh phòng thủ thành nhánh nói dối — trang GV phải nói ra.
+    skipped: out.skipped ?? 0,
+  })
 })

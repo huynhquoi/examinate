@@ -57,7 +57,13 @@ export function GroupEditCard({
         {dirty && <span className="text-xs font-medium text-amber-700 dark:text-amber-400">chưa lưu</span>}
       </div>
 
-      <GroupMediaPanel examId={examId} group={group} disabled={disabled} onChange={onChange} />
+      <GroupMediaPanel
+        examId={examId}
+        group={group}
+        disabled={disabled}
+        dirty={dirty}
+        onChange={onChange}
+      />
       <GroupPassagesPanel group={group} disabled={disabled} onChange={onChange} />
 
       <div className="space-y-2">

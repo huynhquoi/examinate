@@ -3,7 +3,7 @@
 Cập nhật: 2026-08-04 · Commit cuối: `31e2b99`
 
 Phase 01–09 **XONG**. Sau đó: **audio một file mỗi group** (4.50) và **trang nhập đề qua web** (4.54).
-`npm run verify:all` → exit 0, **39 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
+`npm run verify:all` → exit 0, **41 suite**. Nếu nó không xanh thì dừng lại sửa trước khi viết code mới.
 
 ---
 
@@ -128,8 +128,8 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
 npm run seed:scores       # BẮT BUỘC SAU MỖI db:reset — xem cảnh báo ngay dưới
-npm run verify:all        # 42 suite, PHẢI exit 0
-npm run verify:offline    # 14 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
+npm run verify:all        # 41 suite, PHẢI exit 0
+npm run verify:offline    # 15 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
 npm run verify:all:remote # 7 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
@@ -317,7 +317,7 @@ Và ba việc theo thứ tự:
    · **CLI:** `npm run import:exam -- de.xlsx --media <dir> --title "..."` — đường duy nhất
      chạy được với `--remote`, và đường duy nhất dùng `ffprobe`.
    Sai thì `npm run delete:exam <exam_id>` rồi nhập lại.
-5. Deploy Edge Function (6 function) + `supabase config push`. Xem phase-01.
+5. Deploy Edge Function (**9 function** — mọi thư mục trong `supabase/functions/` TRỪ `dev-skip-listening`, xem mục 7 vì sao) + `supabase config push`. Xem phase-01.
 
 **Ngoài phạm vi plan này** (CLAUDE.md §5, §12): pipeline AI extract để nhập đề tự động,
 và ngân hàng câu hỏi tự soạn + random hoá đề.
@@ -438,3 +438,29 @@ Code nằm ở đâu: `edit-exam/index.ts` xác định GV + kiểm sở hữu +
 validator của importer — nó gắn với `excelRow` và `answerCheck`, hai thứ trang sửa không có).
 Phía client: `use-exam-editor.ts` điều phối, `group-dirty-state.ts` là logic thuần
 (`verify:edit-dirty-state` chạy offline), route chỉ còn JSX.
+
+## 13. Bẫy đã trả giá ở bản review trang sửa đề
+
+**`onSuccess` của một mutation KHÔNG được đọc lại state.** `use-exam-editor.ts` bản đầu
+gọi `drafts.get(groupId)` trong `onSuccess`. GV gõ tiếp trong lúc request lưu đang bay
+thì `drafts` đã là bản MỚI — `onSuccess` ghi bản mới đó vào cache như "bản gốc đã lưu"
+rồi xoá nháp. Kết quả: nhóm hiện SẠCH, nút Lưu tắt, lưới báo "không có thay đổi chưa
+lưu", trong khi phần gõ thêm CHƯA TỪNG lên server. F5 là mất, không một dấu hiệu nào.
+
+Typecheck, lint và cả 41 suite đều XANH với bug này. Chỉ dựng lại được bằng browser
+thật: hoãn request `action=save-group` 3 giây rồi gõ tiếp giữa chừng
+(`race-check.mjs`, thư mục tạm). Luật rút ra: **`mutationFn` phải trả về đúng thứ nó đã
+gửi, và `onSuccess` chỉ dùng thứ đó.** Xoá nháp chỉ khi nháp VẪN là object đã gửi (so
+bằng tham chiếu — mọi lần sửa đều dựng object mới).
+
+`verify:edit-dirty-state` có guard ĐỌC SOURCE chặn tái phát, và guard đó đã được kiểm
+bằng cách tái dựng bản lỗi (phải FAIL) rồi khôi phục (phải XANH).
+
+**Đếm cái mình thực sự chạm, không đếm cái mình định chạm.** `regrade_exam_answers` bản
+đầu trả `regraded` = số bài đã nộp, nhưng UPDATE bỏ qua bài thiếu dòng quy đổi → báo
+"chấm lại 30 bài" trong khi mới chạm 25. Giờ dùng `get diagnostics ... row_count` và trả
+thêm `skipped`; trang GV hiện cảnh báo đỏ khi `skipped > 0`.
+
+**`npm run verify:all | tail -25` che mất exit code** — exit trả về là của `tail`, luôn
+0. Một lần chạy đỏ suýt được báo là xanh. Dùng `set -o pipefail`, hoặc ghi ra file rồi
+đọc, đừng pipe.

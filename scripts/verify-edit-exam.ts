@@ -65,6 +65,7 @@ type ResBody = {
   submitted_count?: number
   regraded?: number
   changed?: number
+  skipped?: number
   exam?: { id: string; title: string; is_published: boolean }
   groups?: EditGroup[]
   attempts?: { total: number; submitted: number; in_progress: number; review_unlocked: number }
@@ -471,6 +472,11 @@ async function main() {
     check(rRegrade.status === 200, 'regrade → 200', rRegrade.text.slice(0, 120))
     check(rRegrade.json?.regraded === 1, 'chấm lại đúng 1 bài', String(rRegrade.json?.regraded))
     check(rRegrade.json?.changed === 1, 'đếm đúng 1 bài đổi điểm', String(rRegrade.json?.changed))
+    check(
+      rRegrade.json?.skipped === 0,
+      'bảng quy đổi đủ dòng → skipped = 0',
+      String(rRegrade.json?.skipped),
+    )
 
     const { data: afterRegrade } = await admin
       .from('exam_attempts')

@@ -133,9 +133,18 @@ export function TeacherEditExam() {
         />
       )}
       {regrade.isSuccess && !askRegrade && (
-        <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">
-          Đã chấm lại {regrade.data.regraded} bài — {regrade.data.changed} bài đổi điểm.
-        </p>
+        <div className="space-y-1">
+          <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">
+            Đã chấm lại {regrade.data.regraded} bài — {regrade.data.changed} bài đổi điểm.
+          </p>
+          {regrade.data.skipped > 0 && (
+            <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+              ⚠ {regrade.data.skipped} bài KHÔNG chấm lại được: bảng quy đổi thiếu dòng cho số câu
+              đúng của những bài đó. Điểm cũ được giữ nguyên. Nạp lại bảng ở trang Bảng điểm rồi
+              chấm lại.
+            </p>
+          )}
+        </div>
       )}
       {save.isError && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">

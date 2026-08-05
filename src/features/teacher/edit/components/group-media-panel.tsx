@@ -30,10 +30,23 @@ type Props = {
   examId: string
   group: EditableGroup
   disabled: boolean
+  /** Nhóm còn thay đổi chưa lưu — quyết định câu chữ mô tả file mới chọn. */
+  dirty: boolean
   onChange: (next: EditableGroup) => void
 }
 
-export function GroupMediaPanel({ examId, group, disabled, onChange }: Props) {
+/**
+ * Mô tả file khi CHƯA có URL để nghe/xem.
+ *
+ * Thay file xong thì `*_view_url` về null (URL cũ trỏ file cũ), và sau khi Lưu thì bản
+ * đã lưu cũng mang null đó — server chỉ ký URL mới ở lần tải trang sau. Dùng chung một
+ * câu cho cả hai trạng thái là nói dối một nửa: sau khi lưu mà vẫn giục "bấm Lưu" thì
+ * GV tưởng chưa lưu được.
+ */
+const mediaHint = (dirty: boolean, what: string) =>
+  dirty ? `Đã chọn ${what} mới — bấm Lưu để áp dụng` : `Đã lưu — tải lại trang để ${what === 'audio' ? 'nghe' : 'xem'} thử`
+
+export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Props) {
   const audioInput = useRef<HTMLInputElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const { replace, busy, error } = useMediaReplace(examId)
@@ -68,7 +81,7 @@ export function GroupMediaPanel({ examId, group, disabled, onChange }: Props) {
           ) : (
             <span className="text-muted-foreground flex-1 text-xs">
               {group.audio_url
-                ? `Đã chọn file mới (${group.audio_duration_seconds ?? '?'}s) — bấm Lưu để áp dụng`
+                ? `${mediaHint(dirty, 'audio')} (${group.audio_duration_seconds ?? '?'}s)`
                 : 'Chưa có audio'}
             </span>
           )}
@@ -118,7 +131,7 @@ export function GroupMediaPanel({ examId, group, disabled, onChange }: Props) {
           />
         ) : (
           <span className="text-muted-foreground flex-1 text-xs">
-            {group.image_url ? 'Đã chọn ảnh mới — bấm Lưu để áp dụng' : 'Chưa có ảnh'}
+            {group.image_url ? mediaHint(dirty, 'ảnh') : 'Chưa có ảnh'}
           </span>
         )}
         <input

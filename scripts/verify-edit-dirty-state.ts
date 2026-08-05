@@ -12,6 +12,7 @@
  *
  * Chạy: npm run verify:edit-dirty-state
  */
+import { readFileSync } from 'node:fs'
 import {
   answerChanged,
   changedQuestionIds,
@@ -184,6 +185,52 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(
     sent.questions[0].question_text === null,
     "normalizeGroup biến '' thành null trước khi gửi lên server",
+  )
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// GUARD ĐỌC SOURCE — chặn tái phát lỗi MẤT BẢN GÕ THÊM
+//
+// Bản đầu của `use-exam-editor.ts` để `onSuccess` gọi `drafts.get(groupId)`. GV gõ
+// tiếp trong lúc request lưu đang bay thì `drafts` đã là bản MỚI, và `onSuccess` ghi
+// bản mới đó vào cache như "bản gốc đã lưu" rồi xoá nháp → nhóm hiện SẠCH, nút Lưu
+// tắt, lưới báo "không có thay đổi chưa lưu" — trong khi phần gõ thêm CHƯA TỪNG lên
+// server. F5 là mất, không dấu hiệu nào.
+//
+// Dựng lại được bằng browser thật (hoãn request lưu 3s rồi gõ tiếp). Không có suite
+// nào chạy React nên đây là guard ĐỌC SOURCE — cùng cách `verify:sync-answers-guards`
+// chặn `sendBeacon` gửi sai Content-Type.
+//
+// BỎ COMMENT TRƯỚC KHI GREP: chính khối comment giải thích ở file kia có chứa chuỗi
+// `drafts.get(` và sẽ làm guard báo FAIL oan.
+// ════════════════════════════════════════════════════════════════════════════
+
+const stripComments = (src: string): string =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+
+{
+  const src = stripComments(
+    readFileSync(new URL('../src/features/teacher/edit/use-exam-editor.ts', import.meta.url), 'utf8'),
+  )
+  const onSuccess = src.slice(src.indexOf('onSuccess:'), src.indexOf('const regrade'))
+
+  check(onSuccess.length > 50, 'guard: tìm được khối onSuccess của mutation lưu')
+  check(
+    !onSuccess.includes('drafts.get('),
+    'GUARD: onSuccess KHÔNG đọc lại drafts — bản đã lưu phải đi theo kết quả mutation',
+  )
+  check(
+    /mutationFn[\s\S]*?return \{[^}]*sent[^}]*\}/.test(src),
+    'GUARD: mutationFn trả về ĐÚNG bản nháp nó đã gửi (`sent`)',
+  )
+  check(
+    onSuccess.includes('!== sent'),
+    'GUARD: chỉ xoá nháp khi nháp VẪN là bản vừa gửi (gõ tiếp thì giữ lại)',
+  )
+  // Đối chứng: bộ tách khối phải thật sự cắt được, bằng không mọi phép trên là vô nghĩa.
+  check(
+    onSuccess.includes('setQueryData'),
+    'ĐỐI CHỨNG: khối cắt ra đúng là onSuccess (có setQueryData)',
   )
 }
 

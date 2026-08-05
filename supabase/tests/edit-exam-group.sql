@@ -403,6 +403,48 @@ exception when others then
   perform pg_temp.want(false, 'chấm lại lần hai thất bại: ' || left(sqlerrm, 90));
 end $$;
 
+-- ── Bảng quy đổi THIẾU dòng → BỎ QUA, và phải NÓI RA ───────────────────────
+--
+-- Điều kiện `exists` trong hàm cố ý bỏ qua attempt thiếu dòng thay vì ghi NULL đè
+-- lên điểm cũ. Nhưng nếu vẫn đếm nó vào `regraded` thì nhánh phòng thủ thành nhánh
+-- nói dối: GV thấy "đã chấm lại 30 bài" trong khi 5 bài không được chạm.
+do $$
+declare v_out jsonb; v_scaled_truoc smallint; v_raw smallint;
+begin
+  select raw_reading, scaled_reading into v_raw, v_scaled_truoc
+    from exam_attempts where id = '22222222-0000-4000-8000-000000000002';
+
+  delete from score_conversion where section = 'reading' and raw_correct = v_raw;
+
+  v_out := regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
+  perform pg_temp.want((v_out ->> 'skipped')::integer = 1,
+    'thiếu dòng quy đổi → skipped = 1 (nói ra, không im lặng)');
+  perform pg_temp.want((v_out ->> 'regraded')::integer = 0,
+    'thiếu dòng quy đổi → regraded = 0, KHÔNG khai khống');
+  perform pg_temp.want(
+    (select scaled_reading from exam_attempts
+      where id = '22222222-0000-4000-8000-000000000002') = v_scaled_truoc,
+    'thiếu dòng quy đổi → điểm CŨ giữ nguyên, không bị ghi NULL đè');
+
+  insert into score_conversion (section, raw_correct, scaled)
+    values ('reading', v_raw, v_scaled_truoc);
+exception when others then
+  perform pg_temp.want(false, 'nhánh thiếu dòng quy đổi lỗi: ' || left(sqlerrm, 90));
+end $$;
+
+-- ĐỐI CHỨNG: nạp lại dòng đó thì chấm lại chạm tới bài đó như thường.
+do $$
+declare v_out jsonb;
+begin
+  v_out := regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
+  perform pg_temp.want((v_out ->> 'skipped')::integer = 0,
+    'ĐỐI CHỨNG: bảng đủ dòng → skipped = 0');
+  perform pg_temp.want((v_out ->> 'regraded')::integer = 1,
+    'ĐỐI CHỨNG: bảng đủ dòng → regraded = 1');
+exception when others then
+  perform pg_temp.want(false, 'đối chứng skipped lỗi: ' || left(sqlerrm, 90));
+end $$;
+
 -- Đề không có bài nộp nào → 0/0, không lỗi.
 do $$
 declare v_out jsonb;

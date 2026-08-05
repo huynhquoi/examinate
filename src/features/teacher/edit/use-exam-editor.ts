@@ -79,22 +79,43 @@ export function useExamEditor(examId: string) {
       .map(([id]) => id)
   }, [drafts, payload])
 
+  /**
+   * ─── `sent` PHẢI ĐI THEO KẾT QUẢ, KHÔNG ĐƯỢC ĐỌC LẠI `drafts` ─────────────
+   *
+   * Bản đầu để `onSuccess` gọi `drafts.get(groupId)`. GV gõ tiếp trong lúc request
+   * đang bay thì `drafts` đã là bản MỚI, và `onSuccess` ghi bản mới đó vào cache như
+   * là "bản gốc đã lưu" rồi xoá nháp → nhóm hiện SẠCH, nút Lưu tắt, lưới báo "không
+   * có thay đổi chưa lưu" — trong khi phần gõ thêm CHƯA TỪNG lên server. F5 là mất,
+   * không một dấu hiệu nào.
+   *
+   * Đã dựng lại được bằng browser thật (hoãn request lưu 3s rồi gõ tiếp).
+   *
+   * Nên: `mutationFn` trả về ĐÚNG object nó đã gửi, và `onSuccess` chỉ xoá nháp khi
+   * nháp VẪN LÀ object đó. So bằng tham chiếu là đủ và đúng — mọi lần sửa đều dựng
+   * object mới (`{...group}`), nên tham chiếu khác ⟺ GV đã chạm vào sau khi bấm Lưu.
+   */
   const save = useMutation({
-    mutationFn: async (groupId: string): Promise<SaveGroupResult & { groupId: string }> => {
-      const draft = drafts.get(groupId)
-      if (!draft) throw new Error('Nhóm này không có thay đổi nào để lưu.')
-      const result = await saveGroup(examId, draft)
-      return { ...result, groupId }
+    mutationFn: async (
+      groupId: string,
+    ): Promise<SaveGroupResult & { groupId: string; sent: EditableGroup }> => {
+      const sent = drafts.get(groupId)
+      if (!sent) throw new Error('Nhóm này không có thay đổi nào để lưu.')
+      const result = await saveGroup(examId, sent)
+      return { ...result, groupId, sent }
     },
-    onSuccess: ({ groupId }) => {
-      const draft = drafts.get(groupId)
-      if (!draft) return
-      // Ghi bản vừa lưu thành bản GỐC mới. Không invalidate cả query: refetch sẽ ném
-      // mất bản nháp của những nhóm khác GV đang sửa dở.
+    onSuccess: ({ groupId, sent }) => {
+      // Bản GỐC mới = đúng bản đã gửi. Không invalidate cả query: refetch sẽ ném mất
+      // bản nháp của những nhóm khác GV đang sửa dở.
       qc.setQueryData<ExamEditPayload>(keyOf(examId), (old) =>
-        old ? { ...old, groups: old.groups.map((g) => (g.id === groupId ? draft : g)) } : old,
+        old ? { ...old, groups: old.groups.map((g) => (g.id === groupId ? sent : g)) } : old,
       )
-      resetGroup(groupId)
+      setDrafts((prev) => {
+        // Nháp đã đổi trong lúc chờ → GIỮ LẠI. Nhóm vẫn "chưa lưu", GV bấm Lưu lần nữa.
+        if (prev.get(groupId) !== sent) return prev
+        const next = new Map(prev)
+        next.delete(groupId)
+        return next
+      })
     },
   })
 
