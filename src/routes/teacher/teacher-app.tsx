@@ -28,6 +28,7 @@ import { TeacherLogin } from './login'
 import { TeacherStudents } from './students'
 import { TeacherExams } from './exams'
 import { TeacherImportExam } from './import-exam'
+import { TeacherEditExam } from './edit-exam'
 import { TeacherExamAttempts } from './exam-attempts'
 import { TeacherResults } from './results'
 import { TeacherScores } from './scores'
@@ -66,6 +67,7 @@ export default function TeacherApp() {
           <Route path="students" element={<TeacherStudents />} />
           <Route path="exams" element={<TeacherExams />} />
           <Route path="exams/new" element={<TeacherImportExam />} />
+          <Route path="exams/:examId/edit" element={<TeacherEditExam />} />
           <Route path="exams/:examId/attempts" element={<TeacherExamAttempts />} />
           <Route path="exams/:examId/results" element={<TeacherResults />} />
           <Route path="scores" element={<TeacherScores />} />

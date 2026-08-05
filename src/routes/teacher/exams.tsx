@@ -68,6 +68,12 @@ export function TeacherExams() {
               </div>
               <PublishToggle examId={exam.id} published={exam.is_published} />
               <Link
+                to={`/teacher/exams/${exam.id}/edit`}
+                className="border-border rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-accent"
+              >
+                Xem &amp; sửa
+              </Link>
+              <Link
                 to={`/teacher/exams/${exam.id}/attempts`}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-1.5 text-sm font-semibold"
               >
