@@ -329,6 +329,22 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 | 6 | Audio Part 1–4: liền mạch, resume-by-offset, stall credit | Reload giữa Part 3 → resume đúng giây, không tua được |
 | 7 | Trang GV: CRUD `students` + sinh token hàng loạt | 30 token, mỗi token dùng đúng 1 lần |
 | 8 | Trang kết quả + xem lại (review unlock per-attempt) | Đáp án chỉ lộ khi GV bấm mở, không phải chỉ vì `status = submitted` |
+| 9 | Sửa đề đã nhập (`/teacher/exams/:id/edit`) | Đề đang mở → không sửa được, kể cả gọi thẳng function. Đổi đáp án → điểm KHÔNG đổi tới khi GV bấm chấm lại |
+
+### Sửa đề — hai điều dễ làm sai
+
+**`edit-exam?action=read` là LỐI RA THỨ HAI của `correct_answer`**, bên cạnh `get-result`.
+Gác duy nhất là **quyền sở hữu đề** (`exams.created_by = auth.uid()`), kiểm ở `index.ts` trước
+mọi action. `verify_jwt = true` chỉ nói "có người đăng nhập", không nói người đó là ai. Hai lối
+ra này dùng chung danh sách cột ở `_shared/exam-payload.ts` — đừng viết `select` mới ở nơi khác.
+
+**Chấm lại KHÔNG gọi `grade_attempt`.** Hàm đó `return` sớm khi attempt đã `submitted` — điều kiện
+để cron chạy 5 phút/lần mà vô hại. `regrade_exam_answers` làm lại đúng bước đã đổi: `is_correct`
+(chỉ trên câu đã qua clamp, tức `is_correct IS NOT NULL`) → raw → scaled. Câu gửi muộn VẪN không
+được tính. Cùng tiền lệ với `remap_scaled_scores`.
+
+**Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`,
+`part` hay cách chia group — hằng số §3 và FK sang `attempt_answers` đều dựa vào đó.
 
 ---
 

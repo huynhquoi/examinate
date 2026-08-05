@@ -127,9 +127,10 @@ Supabase cấp sẵn TRUNCATE cho cả ba role, và `grant select,insert,update,
 ```bash
 npm run db:start          # OrbStack phải chạy trước
 npm run db:reset          # migration + seed.sql
-npm run verify:all        # 39 suite, PHẢI exit 0
-npm run verify:offline    # 13 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
-npm run verify:all:remote # 6 suite chạy được trên remote
+npm run seed:scores       # BẮT BUỘC SAU MỖI db:reset — xem cảnh báo ngay dưới
+npm run verify:all        # 42 suite, PHẢI exit 0
+npm run verify:offline    # 14 suite KHÔNG cần DB — nhanh; CI chạy đúng chuỗi này
+npm run verify:all:remote # 7 suite chạy được trên remote
 
 npm run dev               # → .env       (local)
 npm run dev:remote        # → .env.remote
@@ -137,6 +138,16 @@ npm run dev:remote        # → .env.remote
 npm run gen:template      # sinh templates/exam-template.xlsx (không commit, *.xlsx bị gitignore)
 npm run import:exam -- de.xlsx --media <dir> --title "..."
 ```
+
+**`db:reset` XOÁ `score_conversion` VÀ KHÔNG NẠP LẠI.**
+`seed.sql` cố ý không seed bảng đó (NEVER #9: mỗi form đề có bảng quy đổi riêng, seed số bịa vào
+là mời phiên sau tin nhầm kết quả chấm). Bảng rỗng thì `submit-attempt` trả 503
+`score_table_missing` và `regrade_exam_answers` BỎ QUA mọi attempt trong im lặng — cả hai đều
+đúng thiết kế, nhưng trông y như code hỏng. Nguồn dữ liệu: `seed/score-conversion.csv` (gitignore,
+202 dòng). Chạy `npm run seed:scores` ngay sau mỗi `db:reset`.
+
+`db:reset` cũng xoá **đề, học sinh, lượt thi** đã nhập trên local. Không có đường hoàn tác — cân
+nhắc trước khi chạy nếu đang giữ một đề nhập tay chưa đưa lên remote.
 
 **Tài khoản GV sau `db:reset`** (chỉ local — `seed.sql` không chạy trong `db push`):
 
@@ -390,3 +401,40 @@ on conflict do nothing;
 
 Script browser: `drive-results.mjs` (43 phép thử, thư mục tạm) — nó grep cả DOM lẫn
 **network** để chắc rằng nhánh khoá không lộ gì.
+
+## 12. Kiểm trang sửa đề bằng tay
+
+`npm run dev` → đăng nhập → **Đề thi** → **Xem & sửa** (`/teacher/exams/:examId/edit`).
+
+1. Trang hiện lưới câu bên trái (tô theo **chưa sửa / đã sửa chưa lưu / vừa lưu** — KHÔNG phải
+   đúng/sai), nội dung bên phải, lọc theo Part.
+2. Sửa một ô bất kỳ → nhãn "chưa lưu" hiện, nút **Lưu nhóm này** bật. Rời trang lúc này phải bị
+   trình duyệt hỏi lại.
+3. Bấm Lưu → F5 → nội dung mới còn nguyên.
+4. Đổi **đáp án** một câu rồi Lưu → hiện hộp *"Đáp án vừa đổi"* kèm nút **Chấm lại N bài**.
+   **Điểm KHÔNG đổi cho tới khi bấm** — đó là chủ đích, không phải bug.
+5. Mở đề ở trang Đề thi rồi quay lại → banner đỏ, mọi ô khoá, không nút Lưu nào bấm được.
+   Server cũng từ chối (409) nếu gọi thẳng.
+
+**Chấm lại KHÔNG gọi `grade_attempt`.** Hàm đó `return` sớm khi attempt đã `submitted` (điều kiện
+để cron chạy 5 phút/lần mà vô hại), nên gọi lại nó không làm gì cả — cùng bức tường mà
+`remap_scaled_scores` đã đụng. `regrade_exam_answers` làm lại ĐÚNG bước đã đổi: `is_correct` (chỉ
+trên câu `is_correct IS NOT NULL` — tức đã qua clamp) → raw → scaled. Câu gửi muộn VẪN không được
+tính sau khi sửa đáp án; `supabase/tests/edit-exam-group.sql` có phép thử riêng cho chỗ đó.
+
+**`action=read` là lối ra THỨ HAI của `correct_answer`** (lối thứ nhất: `get-result`). Gác duy
+nhất là quyền sở hữu đề, kiểm ở `edit-exam/index.ts` TRƯỚC khi vào action. `verify:edit-exam` test
+cả hai chiều — chủ đề phải thấy, GV khác phải không.
+
+**Media ghi path MỚI** `{examId}/{uuid}-{tên}`, không đè. Thứ tự: upload → ghi DB → server xoá file
+cũ theo `orphaned_media` do RPC trả về. Client không có đường xoá, và không nên có.
+
+Script browser: `check-edit-exam.mjs` (thư mục tạm, `puppeteer-core` + Chrome của máy).
+
+Code nằm ở đâu: `edit-exam/index.ts` xác định GV + kiểm sở hữu + định tuyến 4 action; đọc ở
+`read-exam-action.ts` (dùng lại `fetchExamForReview` — KHÔNG viết danh sách cột mới, để
+`_shared/exam-payload.ts` vẫn là file duy nhất chứa `correct_answer` trên đường ra); ghi ở
+`save-group-action.ts`; luật validate đường sửa ở `validate-group-edit.ts` (KHÔNG dùng lại
+validator của importer — nó gắn với `excelRow` và `answerCheck`, hai thứ trang sửa không có).
+Phía client: `use-exam-editor.ts` điều phối, `group-dirty-state.ts` là logic thuần
+(`verify:edit-dirty-state` chạy offline), route chỉ còn JSX.
