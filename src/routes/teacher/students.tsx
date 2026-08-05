@@ -33,7 +33,7 @@ export function TeacherStudents() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-semibold">Học sinh</h1>
         {students.data && (

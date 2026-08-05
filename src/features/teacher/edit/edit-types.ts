@@ -36,11 +36,18 @@ export type EditableGroup = {
   audio_duration_seconds: number | null
   image_url: string | null
   /**
-   * Signed URL để XEM, path tương đối (client ghép với base URL của chính nó —
-   * xem `_shared/signed-urls.ts`). Không bao giờ gửi ngược lên server.
+   * `_path`, KHÔNG phải `_url` — CÙNG quy ước với `exam-types.ts` của trang thi, và
+   * cái tên chính là guard.
+   *
+   * `signMediaPaths` cố ý trả đường dẫn TƯƠNG ĐỐI kèm token (`/storage/v1/...`), vì
+   * `SUPABASE_URL` mà Edge Function nhận ở local là hostname nội bộ Docker. Nhét thẳng
+   * vào `<img src>` thì trình duyệt ghép với origin của TRANG (`localhost:5173`) → 404,
+   * ảnh vỡ và audio 0:00. Phải qua `mediaUrl()`.
+   *
+   * Không bao giờ gửi ngược lên server — đường dẫn trong bucket là `audio_url`/`image_url`.
    */
-  audio_view_url: string | null
-  image_view_url: string | null
+  audio_path: string | null
+  image_path: string | null
   passages: string[]
   transcript: string | null
   questions: EditableQuestion[]

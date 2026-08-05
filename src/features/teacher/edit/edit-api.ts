@@ -60,7 +60,7 @@ export async function uploadMediaFile(up: MediaUpload, file: File): Promise<void
  * Gửi bản ĐÃ CHUẨN HOÁ — cùng hàm mà `isGroupDirty` dùng để so sánh. Gửi bản thô thì
  * `''` đi vào DB, lần tải sau đọc ra `''` ≠ `null`, và nhóm "bẩn" ngay khi vừa mở.
  *
- * `audio_view_url` / `image_view_url` KHÔNG gửi lên: chúng là signed URL để xem, không
+ * `audio_path` / `image_path` KHÔNG gửi lên: chúng là signed URL để xem, không
  * phải đường dẫn trong bucket.
  */
 export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGroupResult> {

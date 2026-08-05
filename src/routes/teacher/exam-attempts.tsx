@@ -38,7 +38,7 @@ export function TeacherExamAttempts() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <Link to="/teacher/exams" className="text-muted-foreground text-xs hover:underline">

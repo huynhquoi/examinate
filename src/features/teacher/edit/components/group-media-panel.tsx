@@ -17,6 +17,7 @@
  * rồi bỏ trang thì file vẫn nguyên, và đề vẫn chạy.
  */
 import { useRef } from 'react'
+import { mediaUrl } from '@/features/exam/exam-api'
 import { ALLOWED_MEDIA_EXTS } from '../../import/allowed-media-exts'
 import type { EditableGroup } from '../edit-types'
 import { useMediaReplace } from '../use-media-replace'
@@ -65,9 +66,9 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
             audio_duration_seconds: out.durationSeconds,
             // URL xem cũ trỏ file cũ. Xoá để không hiện nhầm bản chưa thay; lần tải
             // trang sau server sẽ ký URL mới.
-            audio_view_url: null,
+            audio_path: null,
           }
-        : { ...group, image_url: out.path, image_view_url: null },
+        : { ...group, image_url: out.path, image_path: null },
     )
   }
 
@@ -76,8 +77,29 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
       {canHaveAudio && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground w-16 shrink-0 text-xs font-medium">Audio</span>
-          {group.audio_view_url ? (
-            <audio controls preload="none" src={group.audio_view_url} className="h-8 min-w-0 flex-1" />
+          {group.audio_path ? (
+            <>
+              {/*
+                `preload="metadata"` chứ không `none`: GV cần thấy ĐỘ DÀI ngay để biết
+                file có đúng đoạn không. Vài KB mỗi file, và trang lọc theo part nên
+                nhiều nhất là 25 file cùng lúc — khác hẳn trang thi (ở đó `none` là để
+                không kéo 21 MB trước khi bấm Bắt đầu).
+              */}
+              <audio
+                controls
+                preload="metadata"
+                src={mediaUrl(group.audio_path)}
+                className="h-8 min-w-0 flex-1"
+              />
+              {/*
+                Con số trong DB, không phải con số player đọc ra. ĐÂY mới là thứ quyết
+                định timeline bài nghe (§6) — lệch nhau nghĩa là import sai, và chỉ thấy
+                được khi bày cả hai cạnh nhau.
+              */}
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                {group.audio_duration_seconds ?? '?'}s
+              </span>
+            </>
           ) : (
             <span className="text-muted-foreground flex-1 text-xs">
               {group.audio_url
@@ -111,7 +133,7 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
                   ...group,
                   audio_url: null,
                   audio_duration_seconds: null,
-                  audio_view_url: null,
+                  audio_path: null,
                 })
               }
             >
@@ -123,9 +145,9 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground w-16 shrink-0 text-xs font-medium">Ảnh</span>
-        {group.image_view_url ? (
+        {group.image_path ? (
           <img
-            src={group.image_view_url}
+            src={mediaUrl(group.image_path)}
             alt={`Ảnh nhóm Part ${group.part}`}
             className="border-border max-h-32 rounded border"
           />
@@ -154,7 +176,7 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
             type="button"
             className={BTN}
             disabled={disabled || busy}
-            onClick={() => onChange({ ...group, image_url: null, image_view_url: null })}
+            onClick={() => onChange({ ...group, image_url: null, image_path: null })}
           >
             Xoá
           </button>

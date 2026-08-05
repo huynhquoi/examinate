@@ -73,8 +73,8 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
     // trái trang sửa đọc được theo đúng trình tự học sinh gặp.
     groups: review.groups.map((g) => ({
       ...g,
-      audio_view_url: g.audio_url ? (signed.get(g.audio_url) ?? null) : null,
-      image_view_url: g.image_url ? (signed.get(g.image_url) ?? null) : null,
+      audio_path: g.audio_url ? (signed.get(g.audio_url) ?? null) : null,
+      image_path: g.image_url ? (signed.get(g.image_url) ?? null) : null,
       questions: questionsOf.get(g.id) ?? [],
     })),
     attempts: counts,

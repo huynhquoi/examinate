@@ -57,25 +57,38 @@ export function GroupEditCard({
         {dirty && <span className="text-xs font-medium text-amber-700 dark:text-amber-400">chưa lưu</span>}
       </div>
 
-      <GroupMediaPanel
-        examId={examId}
-        group={group}
-        disabled={disabled}
-        dirty={dirty}
-        onChange={onChange}
-      />
-      <GroupPassagesPanel group={group} disabled={disabled} onChange={onChange} />
+      {/*
+        HAI CỘT, cùng cách trang thi bày: bên trái là NGỮ CẢNH (băng, ảnh, đoạn văn) —
+        thứ đọc một lần rồi để đó; bên phải là CÂU và ĐÁP ÁN — thứ mắt chạy qua chạy
+        lại. Xếp dọc thì soát một nhóm Part 7 phải cuộn qua cả bài đọc mới tới câu, rồi
+        cuộn ngược lên để đối chiếu.
 
-      <div className="space-y-2">
-        {group.questions.map((q) => (
-          <QuestionEditCard
-            key={q.id}
-            question={q}
+        Cột trái DÍNH khi cuộn: nhóm Part 3/4 có 3 câu, Part 7 có tới 5 — đoạn văn phải
+        còn trên màn hình trong lúc đọc câu cuối.
+      */}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div className="space-y-2 xl:sticky xl:top-24 xl:self-start">
+          <GroupMediaPanel
+            examId={examId}
+            group={group}
             disabled={disabled}
-            onChange={replaceQuestion}
-            registerRef={registerRef}
+            dirty={dirty}
+            onChange={onChange}
           />
-        ))}
+          <GroupPassagesPanel group={group} disabled={disabled} onChange={onChange} />
+        </div>
+
+        <div className="space-y-2">
+          {group.questions.map((q) => (
+            <QuestionEditCard
+              key={q.id}
+              question={q}
+              disabled={disabled}
+              onChange={replaceQuestion}
+              registerRef={registerRef}
+            />
+          ))}
+        </div>
       </div>
 
       {!disabled && (

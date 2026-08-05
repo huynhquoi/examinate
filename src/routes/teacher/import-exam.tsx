@@ -45,7 +45,7 @@ export function TeacherImportExam() {
   } = useExamImport()
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
       <div>
         <Link to="/teacher/exams" className="text-muted-foreground text-xs hover:underline">
           ← Đề thi

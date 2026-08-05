@@ -31,6 +31,25 @@ const TEXT_FIELDS = [
   'explanation',
 ] as const
 
+/**
+ * Số ô đoạn văn phải hiện trên màn hình.
+ *
+ * Lấy VỊ TRÍ đoạn cuối có nội dung, KHÔNG phải SỐ đoạn có nội dung. `['a', '', 'c']`
+ * là hợp lệ — ô giữa để trống có chủ đích. Đếm số thì ra 2 → chỉ hiện 2 ô → đoạn 3
+ * biến mất khỏi màn hình, và lần lưu sau cắt mảng còn 2 phần tử → MẤT đoạn 3.
+ *
+ * `opened` là số ô GV đã bấm "+" để mở thêm. Lấy `max` với số ô cần thiết thì cả hai
+ * chiều đều đúng: mở thêm ô rồi gõ vào, hay tải về một đề đã có sẵn hai đoạn.
+ */
+export function visiblePassageSlots(
+  passages: (string | null)[],
+  opened = 0,
+  max = 3,
+): number {
+  const lastFilled = passages.reduce((acc, p, i) => (normalizeText(p) !== null ? i : acc), -1)
+  return Math.min(max, Math.max(lastFilled + 1, opened))
+}
+
 /** Câu, đã chuẩn hoá — hình dạng dùng để so sánh VÀ để gửi lên server. */
 export function normalizeQuestion(q: EditableQuestion): EditableQuestion {
   const out = { ...q }

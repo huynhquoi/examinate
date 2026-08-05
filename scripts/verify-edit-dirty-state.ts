@@ -18,6 +18,7 @@ import {
   changedQuestionIds,
   isGroupDirty,
   normalizeGroup,
+  visiblePassageSlots,
   normalizeText,
 } from '../src/features/teacher/edit/group-dirty-state.ts'
 import type { EditableGroup, EditableQuestion } from '../src/features/teacher/edit/edit-types.ts'
@@ -51,8 +52,8 @@ function group(overrides: Partial<EditableGroup> = {}): EditableGroup {
     audio_url: null,
     audio_duration_seconds: null,
     image_url: null,
-    audio_view_url: null,
-    image_view_url: null,
+    audio_path: null,
+    image_path: null,
     passages: [],
     transcript: null,
     questions: [question(), question({ id: 'q-2', question_no: 102, correct_answer: 'B' })],
@@ -167,8 +168,8 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   // Signed URL để XEM đổi mỗi lần server ký lại. Nó KHÔNG phải nội dung đề, nên
   // không được tính là "đã sửa" — bằng không mở lại trang là mọi nhóm đều bẩn.
   const draft = clone(group())
-  draft.image_view_url = '/storage/v1/xyz?token=khac'
-  draft.audio_view_url = '/storage/v1/abc?token=khac'
+  draft.image_path = '/storage/v1/xyz?token=khac'
+  draft.audio_path = '/storage/v1/abc?token=khac'
   check(!isGroupDirty(group(), draft), 'đổi signed URL xem → KHÔNG bẩn (không phải nội dung đề)')
 }
 {
@@ -187,6 +188,19 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
     "normalizeGroup biến '' thành null trước khi gửi lên server",
   )
 }
+
+// ── Số ô đoạn văn hiện trên màn hình ────────────────────────────────────────
+check(visiblePassageSlots([]) === 0, 'không đoạn nào → 0 ô (chỉ còn nút +)')
+check(visiblePassageSlots(['a']) === 1, 'một đoạn → 1 ô')
+check(visiblePassageSlots(['', '', '']) === 0, 'ba ô rỗng → 0 ô')
+check(
+  visiblePassageSlots(['a', '', 'c']) === 3,
+  'ĐOẠN 2 RỖNG mà đoạn 3 có nội dung → 3 ô (đếm VỊ TRÍ, không đếm SỐ)',
+  String(visiblePassageSlots(['a', '', 'c'])),
+)
+check(visiblePassageSlots([], 2) === 2, 'GV bấm + hai lần → 2 ô dù chưa gõ gì')
+check(visiblePassageSlots(['a', 'b'], 1) === 2, 'đã có 2 đoạn thì không co lại vì opened nhỏ hơn')
+check(visiblePassageSlots(['a', 'b', 'c'], 9) === 3, 'không vượt trần 3 ô')
 
 // ════════════════════════════════════════════════════════════════════════════
 // GUARD ĐỌC SOURCE — chặn tái phát lỗi MẤT BẢN GÕ THÊM
@@ -231,6 +245,38 @@ const stripComments = (src: string): string =>
   check(
     onSuccess.includes('setQueryData'),
     'ĐỐI CHỨNG: khối cắt ra đúng là onSuccess (có setQueryData)',
+  )
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// GUARD ĐỌC SOURCE — `_path` PHẢI QUA `mediaUrl()` TRƯỚC KHI VÀO `src`
+//
+// `signMediaPaths` cố ý trả đường dẫn TƯƠNG ĐỐI kèm token (`/storage/v1/...`), vì
+// `SUPABASE_URL` mà Edge Function nhận ở local là hostname nội bộ Docker. Nhét thẳng
+// vào `<img src>` / `<audio src>` thì trình duyệt ghép với origin của TRANG
+// (`localhost:5173`) → 404: ảnh vỡ, audio đứng ở 0:00.
+//
+// Bản đầu của trang sửa mắc đúng lỗi này, và KHÔNG suite nào bắt được vì fixture của
+// bản kiểm browser không có media — đường render đó chưa từng chạy.
+// ════════════════════════════════════════════════════════════════════════════
+{
+  const src = stripComments(
+    readFileSync(
+      new URL('../src/features/teacher/edit/components/group-media-panel.tsx', import.meta.url),
+      'utf8',
+    ),
+  )
+  const srcAttrs = [...src.matchAll(/src=\{([^}]*)\}/g)].map((m) => m[1].trim())
+
+  check(srcAttrs.length === 2, 'guard: tìm được cả hai thuộc tính src (audio + ảnh)', String(srcAttrs.length))
+  check(
+    srcAttrs.length > 0 && srcAttrs.every((a) => a.includes('mediaUrl(')),
+    'GUARD: mọi src của media đều đi qua mediaUrl()',
+    srcAttrs.join(' | '),
+  )
+  check(
+    !/src=\{\s*group\.(audio|image)_path\s*\}/.test(src),
+    'GUARD: không nhét thẳng group.*_path vào src',
   )
 }
 

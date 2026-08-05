@@ -57,7 +57,12 @@ export function TeacherShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-3 sm:p-4">
+      {/*
+        KHÔNG kẹp bề rộng ở đây — mỗi trang tự quyết. Trang sửa đề cần 90vw để chia
+        hai cột như trang thi; kẹp ở shell thì `max-w-[90vw]` của nó vô tác dụng và
+        không có gì báo.
+      */}
+      <main className="p-3 sm:p-4">
         <Outlet />
       </main>
     </div>
