@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
   // ── Điều kiện 2: tồn tại + thuộc CHÍNH em này, gộp làm một ───────────────────
   const { data: attemptRow, error: attemptError } = await admin
     .from('practice_attempts')
-    .select('exam_id, student_id, scope, part')
+    .select('exam_id, student_id, scope, parts')
     .eq('id', practiceAttemptId)
     .maybeSingle()
 
@@ -129,8 +129,8 @@ Deno.serve(async (req) => {
   }
 
   const scope = attemptRow.scope as 'full' | 'part'
-  const part = attemptRow.part as number | null
-  const allowedParts = scope === 'full' ? ALL_PARTS : [part as number]
+  const parts = attemptRow.parts as number[] | null
+  const allowedParts = scope === 'full' ? ALL_PARTS : (parts as number[])
 
   try {
     const review = await fetchExamForReview(admin, attemptRow.exam_id)
@@ -163,7 +163,7 @@ Deno.serve(async (req) => {
 
     const payload = {
       scope,
-      part,
+      parts,
       score: {
         rawCorrect: score.rawCorrect ?? null,
         rawTotal: score.rawTotal ?? null,

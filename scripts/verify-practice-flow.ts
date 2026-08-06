@@ -64,7 +64,7 @@ type SubmitScore = {
 }
 type SubmitResponse = {
   scope?: string
-  part?: number | null
+  parts?: number[] | null
   score?: SubmitScore
   submittedAt?: string | null
   questions?: { id: string; part: number; correct_answer?: string }[]
@@ -179,7 +179,7 @@ try {
   console.log('\n══ 4-5) practice-start part=5: đúng 30 câu, không lộ đáp án ══')
   let attemptPart5 = ''
   {
-    const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', part: 5 })
+    const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
     check(r.status === 200, 'HTTP 200', String(r.status))
     attemptPart5 = String(r.json?.practiceAttemptId ?? '')
     check(attemptPart5 !== '', 'có practiceAttemptId')
@@ -242,7 +242,7 @@ try {
   // ── 8. start lại scope=part part=5 → attemptId KHÁC (làm lại vô hạn) ──────
   console.log('\n══ 8) practice-start part=5 lần nữa → attempt MỚI ══')
   {
-    const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', part: 5 })
+    const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(
       typeof r.json?.practiceAttemptId === 'string' && r.json?.practiceAttemptId !== attemptPart5,
@@ -305,7 +305,7 @@ try {
   // ── 12. Tắt practice_enabled GIỮA LÚC đang làm dở → vẫn nộp được ──────────
   console.log('\n══ 12) tắt practice_enabled giữa lúc đang làm → vẫn nộp được ══')
   {
-    const started = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', part: 6 })
+    const started = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [6] })
     check(started.status === 200, 'mở lượt part=6 lúc còn bật → 200', String(started.status))
     const attemptPart6 = String(started.json?.practiceAttemptId ?? '')
 

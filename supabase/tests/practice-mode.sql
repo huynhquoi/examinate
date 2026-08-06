@@ -1,23 +1,31 @@
 -- Test `practice_identify` / `practice_start_attempt` / `grade_practice_attempt` /
--- `practice_history` / `practice_weak_questions` — che do Luyen tap (phase 01).
+-- `practice_history` / `practice_weak_questions` — che do Luyen tap (phase 01 +
+-- migration `20260806200000` cho phep chon NHIEU part cung luc, tron Nghe+Doc).
 --
--- BON THU FILE NAY BAO VE:
+-- NAM THU FILE NAY BAO VE:
 --
 --   1. PHANH CAU TRUC tren hai endpoint mo cho anon (qua Edge Function service_role):
 --      `practice_identity_tokens.student_id` UNIQUE, va partial unique
 --      `practice_attempts_open_uniq` tren luot CHUA NOP (ke ca khi scope='full' co
---      part la NULL — coalesce(part,0) phai lam viec).
+--      parts la NULL — coalesce(parts, array[]) phai lam viec).
 --
---   2. HANG RAO CHONG GHI CHEO trong `grade_practice_attempt`: cham Part 5 ma gui
---      kem dap an Part 6 thi cau Part 6 KHONG duoc vao practice_answers va KHONG
---      duoc tinh vao raw_correct.
+--   2. HANG RAO CHONG GHI CHEO trong `grade_practice_attempt`: cham Part 5+6 ma gui
+--      kem dap an Part 2 (ngoai scope da chon) thi cau do KHONG duoc vao
+--      practice_answers va KHONG duoc tinh vao raw_correct — ke ca khi scope la
+--      NHIEU part tron Nghe+Doc, khong chi mot part le.
 --
 --   3. NEVER #9 o tang du lieu: CHECK `practice_scaled_only_for_full` chan scaled/
---      total_score cho scope='part'; scope='full' phai TRA BANG, khong x5.
+--      total_score cho scope='part' (du la 1 part hay nhieu part tron); scope='full'
+--      phai TRA BANG, khong x5.
 --
 --   4. `normalize_student_name` khop DUNG bieu thuc inline cua `join_exam_link`
 --      (khong sua ham do) — hai ban cua cung mot phep chuan hoa la loai drift te
 --      nhat, nen day la dieu duy nhat con lai giu chung dung.
+--
+--   5. CHUAN HOA `parts` (sap tang + bo trung) o CA HAI TANG doc lap: RPC tu chuan
+--      hoa dau vao (nen (6,5) va (5,6) cham vao CUNG mot lượt), VA CHECK
+--      `practice_parts_normalized`/`practice_parts_in_range` tu dung mot minh o
+--      tang DB neu ai do ghi thang bang insert, bo qua RPC.
 --
 -- Chay: npm run test:practice  /  :remote
 -- LUU Y ve `score_conversion`: tu 2026-08-01 bang nay mang SO THAT (HANDOFF §5),
@@ -102,9 +110,9 @@ create or replace function pg_temp.pid(p_name text) returns jsonb as $f$
 $f$ language sql;
 
 create or replace function pg_temp.start(
-  p_student uuid, p_exam uuid, p_scope text, p_part integer, p_timer integer
+  p_student uuid, p_exam uuid, p_scope text, p_parts integer[], p_timer integer
 ) returns uuid as $f$
-  select public.practice_start_attempt(p_student, p_exam, p_scope, p_part, p_timer)
+  select public.practice_start_attempt(p_student, p_exam, p_scope, p_parts, p_timer)
 $f$ language sql;
 
 create or replace function pg_temp.grade(p_attempt uuid, p_answers jsonb) returns jsonb as $f$
@@ -355,24 +363,29 @@ select pg_temp.want_token_error(
     pg_temp.e_main()),
   'B4: scope=part, part=null -> BAD_SCOPE', 'BAD_SCOPE');
 select pg_temp.want_token_error(
-  format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'full', 5, null) $$,
+  format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'full', array[5], null) $$,
     pg_temp.e_main()),
   'B5: scope=full, co part -> BAD_SCOPE', 'BAD_SCOPE');
 
 -- PART_EMPTY: e_main khong co cau nao Part 3.
 select pg_temp.want_token_error(
-  format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'part', 3, null) $$,
+  format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'part', array[3], null) $$,
     pg_temp.e_main()),
   'B6: scope=part, part=3 rong -> PART_EMPTY', 'PART_EMPTY');
+-- PART_EMPTY khi chi MOT trong nhieu part chon rong: part 5 co cau, part 3 khong.
+select pg_temp.want_token_error(
+  format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'part', array[3,5], null) $$,
+    pg_temp.e_main()),
+  'B6b: mot trong nhieu part rong (3+5, chi 3 rong) -> VAN PART_EMPTY', 'PART_EMPTY');
 
 -- Goi 3 lan lien cung tham so (tru self_timer_seconds, doi de chung minh DO UPDATE
 -- THAT SU chay) -> 1 hang duy nhat.
 create temp table _sa_p5_1 as
-select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', 5, 300) as id;
+select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', array[5], 300) as id;
 create temp table _sa_p5_2 as
-select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', 5, 600) as id;
+select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', array[5], 600) as id;
 create temp table _sa_p5_3 as
-select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', 5, 900) as id;
+select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', array[5], 900) as id;
 
 select pg_temp.want(
   (select (select id from _sa_p5_1) = (select id from _sa_p5_2)
@@ -381,7 +394,7 @@ select pg_temp.want(
 select pg_temp.want(
   (select count(*) = 1 from practice_attempts
     where student_id = '99990000-1111-4000-8000-000000000001'
-      and exam_id = pg_temp.e_main() and scope = 'part' and part = 5),
+      and exam_id = pg_temp.e_main() and scope = 'part' and parts = array[5]),
   'B7: chi 1 hang trong bang');
 select pg_temp.want(
   (select self_timer_seconds = 900 from practice_attempts where id = (select id from _sa_p5_3)),
@@ -399,8 +412,8 @@ select pg_temp.want((select (select id from _sa_read_1) = (select id from _sa_re
 select pg_temp.want(
   (select count(*) = 1 from practice_attempts
     where student_id = '99990000-1111-4000-8000-000000000001'
-      and exam_id = pg_temp.e_reading() and scope = 'full' and part is null),
-  'B8: chi 1 hang - partial unique chan duoc ca khi part la NULL');
+      and exam_id = pg_temp.e_reading() and scope = 'full' and parts is null),
+  'B8: chi 1 hang - partial unique chan duoc ca khi parts la NULL');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- C. grade_practice_attempt
@@ -524,7 +537,7 @@ select pg_temp.want((select r->'totalScore' = 'null'::jsonb from _g5),
 -- ════════════════════════════════════════════════════════════════════════════
 
 create temp table _sa_p5_again as
-select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', 5, null) as id;
+select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'part', array[5], null) as id;
 
 select pg_temp.want(
   (select (select id from _sa_p5_again) <> (select id from _sa_p5_3)),
@@ -532,8 +545,8 @@ select pg_temp.want(
 select pg_temp.want(
   (select count(*) = 2 from practice_attempts
     where student_id = '99990000-1111-4000-8000-000000000001'
-      and exam_id = pg_temp.e_main() and scope = 'part' and part = 5),
-  'D1: dung 2 hang cho (em, de, scope, part) nay - hang cu con nguyen');
+      and exam_id = pg_temp.e_main() and scope = 'part' and parts = array[5]),
+  'D1: dung 2 hang cho (em, de, scope, parts) nay - hang cu con nguyen');
 select pg_temp.want(
   (select raw_correct = 1 and submitted_at is not null
      from practice_attempts where id = (select id from _sa_p5_3)),
@@ -543,15 +556,152 @@ select pg_temp.want(
   'D1: hang MOI chua nop, san sang lam lai');
 
 -- ════════════════════════════════════════════════════════════════════════════
--- E. Rang buoc DDL — CHECK practice_scaled_only_for_full
+-- E. Rang buoc DDL — CHECK tren practice_attempts
+--
+-- Tat ca insert TRUC TIEP, KHONG qua RPC: RPC tu chuan hoa/kiem truoc khi ghi,
+-- nen chi test qua RPC se khong bao gio cham duoc CHECK. DB phai tu dung mot
+-- minh — RPC viet sai o phien sau van bi chan o day.
 -- ════════════════════════════════════════════════════════════════════════════
 
 select pg_temp.want_error(
-  format($$ insert into practice_attempts (exam_id, student_id, scope, part, total_score)
-            values (%L, %L, 'part', 5, 300) $$,
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts, total_score)
+            values (%L, %L, 'part', array[5], 300) $$,
     pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
   'E1: scope=part + total_score set -> 23514 (CHECK practice_scaled_only_for_full)',
   '23514');
+
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'part', null) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E2: scope=part + parts NULL -> 23514 (CHECK practice_parts_matches_scope)',
+  '23514');
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'full', array[5]) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E3: scope=full + parts KHONG null -> 23514 (CHECK practice_parts_matches_scope)',
+  '23514');
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'part', array[6,5]) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E4: parts CHUA sap (6,5) -> 23514 (CHECK practice_parts_normalized)',
+  '23514');
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'part', array[5,5]) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E5: parts CO trung (5,5) -> 23514 (CHECK practice_parts_normalized)',
+  '23514');
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'part', array[8]) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E6: part=8 ngoai dai 1-7 -> 23514 (CHECK practice_parts_in_range)',
+  '23514');
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'part', array[0]) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E7: part=0 ngoai dai 1-7 -> 23514 (CHECK practice_parts_in_range)',
+  '23514');
+select pg_temp.want_error(
+  format($$ insert into practice_attempts (exam_id, student_id, scope, parts)
+            values (%L, %L, 'part', array[5, null]) $$,
+    pg_temp.e_closed(), '99990000-1111-4000-8000-000000000001'),
+  'E8: parts chua NULL -> 23514 (three-valued logic khong duoc lach CHECK)',
+  '23514');
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- H. Luyen NHIEU part cung luc, tron tu do Nghe+Doc — sinh ra vi feedback
+-- "cho chon nhieu part de luyen cung luc, tron duoc luon". Dung student 0004
+-- (Nguyễn Văn Hoà) — chua dung cho practice_start_attempt o cac section truoc,
+-- slate sach de khong dinh vao trang thai cua B/C/D.
+-- ════════════════════════════════════════════════════════════════════════════
+
+-- H1: goi voi thu tu KHONG sap (6,5) -> luu lai da SAP TANG (5,6).
+create temp table _sh1 as
+select pg_temp.start('99990000-1111-4000-8000-000000000004', pg_temp.e_main(), 'part', array[6,5], null) as id;
+
+select pg_temp.want(
+  (select parts from practice_attempts where id = (select id from _sh1)) = array[5,6],
+  'H1: goi voi (6,5) -> luu lai da chuan hoa thanh (5,6)');
+
+-- H2: goi lai voi thu tu DA sap (5,6) -> phai la lai DUNG hang cua H1 (chuan
+-- hoa lam [6,5] va [5,6] cham vao CUNG mot o cua unique index).
+create temp table _sh2 as
+select pg_temp.start('99990000-1111-4000-8000-000000000004', pg_temp.e_main(), 'part', array[5,6], null) as id;
+
+select pg_temp.want((select id from _sh2) = (select id from _sh1),
+  'H2: (5,6) va (6,5) la CUNG mot lua chon -> cham vao CUNG mot lượt dang do');
+
+-- H3: cham luot [5,6] (Doc+Doc), gui KEM dap an Part 2 (q7, ngoai scope) — hang
+-- rao chong ghi cheo phai loai no ra, dung nhu truong hop 1-part truoc do.
+create temp table _sh3 as
+select pg_temp.grade(
+  (select id from _sh1),
+  jsonb_build_object(
+    pg_temp.q(pg_temp.e_main(), 101)::text, 'A',  -- Part 5, dung
+    pg_temp.q(pg_temp.e_main(), 131)::text, 'A',  -- Part 6, dung
+    pg_temp.q(pg_temp.e_main(), 7)::text,   'A'   -- Part 2 - NGOAI scope [5,6], PHAI bi loai
+  )
+) as r;
+
+select pg_temp.want((select (r->>'rawTotal')::int = 3 from _sh3),
+  'H3: rawTotal = 3 (2 cau Part 5 + 1 cau Part 6, KHONG tinh Part 2)');
+select pg_temp.want((select (r->>'rawCorrect')::int = 2 from _sh3),
+  'H3: rawCorrect = 2 (q101 + q131 dung; q102 chua tra loi)');
+select pg_temp.want(
+  not exists (
+    select 1 from practice_answers
+     where attempt_id = (select id from _sh1)
+       and question_id = pg_temp.q(pg_temp.e_main(), 7)
+  ),
+  'H3: cau Part 2 (q7, ngoai scope nhieu-part) KHONG vao practice_answers');
+select pg_temp.want((select r->'totalScore' = 'null'::jsonb from _sh3),
+  'H3: nhieu part (khong phai full) -> totalScore VAN NULL du co ca Doc+Doc');
+
+-- H4: mot lua chon MOI tron Nghe+Doc (Part 2 + Part 5) cho CUNG em — Part 2 co
+-- audio, Part 5 khong. Xac nhan tron modality khong tu lam thanh scope=full.
+create temp table _sh4 as
+select pg_temp.start('99990000-1111-4000-8000-000000000004', pg_temp.e_main(), 'part', array[2,5], null) as id;
+
+select pg_temp.want(
+  (select scope = 'part' and parts = array[2,5] from practice_attempts
+    where id = (select id from _sh4)),
+  'H4: chon Part 2 (Nghe) + Part 5 (Doc) -> scope VAN la part, parts=(2,5)');
+
+create temp table _sh4g as
+select pg_temp.grade(
+  (select id from _sh4),
+  jsonb_build_object(
+    pg_temp.q(pg_temp.e_main(), 7)::text,   'A',  -- Part 2, dung
+    pg_temp.q(pg_temp.e_main(), 101)::text, 'A'   -- Part 5, dung; q102 bo trong
+  )
+) as r;
+
+select pg_temp.want((select (r->>'rawTotal')::int = 3 from _sh4g),
+  'H4: rawTotal = 3 (1 cau Part 2 + 2 cau Part 5)');
+select pg_temp.want((select (r->>'rawCorrect')::int = 2 from _sh4g),
+  'H4: rawCorrect = 2 (q7 + q101 dung, q102 chua tra loi)');
+select pg_temp.want(
+  (select r->'scaledListening' = 'null'::jsonb
+     and r->'scaledReading' = 'null'::jsonb
+     and r->'totalScore' = 'null'::jsonb
+   from _sh4g),
+  'H4: tron Nghe+Doc nhung KHONG phai full -> ca ba cot quy doi VAN NULL (NEVER #9)');
+
+-- H5: dau vao THUA (6,6,5,5) -> RPC tu bo trung + sap, KHONG loi, tao HANG MOI
+-- (khac H1/H2 vi luot [5,6] cu da nop o H3 — khong con trong partial unique).
+create temp table _sh5 as
+select pg_temp.start('99990000-1111-4000-8000-000000000004', pg_temp.e_main(), 'part', array[6,6,5,5], null) as id;
+
+select pg_temp.want(
+  (select parts from practice_attempts where id = (select id from _sh5)) = array[5,6],
+  'H5: dau vao thua (6,6,5,5) -> tu bo trung + sap thanh (5,6), khong loi');
+select pg_temp.want((select id from _sh5) <> (select id from _sh1),
+  'H5: la HANG MOI, khac luot [5,6] cu da nop o H3 (lam lai vo han)');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- F. practice_history / practice_weak_questions — cho trang GV
@@ -563,8 +713,9 @@ select pg_temp.want(
   and pg_get_function_result('public.practice_history(uuid)'::regprocedure) not like '%question_text%',
   'F1: practice_history KHONG co correct_answer/question_text trong kieu tra ve');
 select pg_temp.want(
-  pg_get_function_result('public.practice_history(uuid)'::regprocedure) like '%exam_title%',
-  'F1 DOI CHUNG: doc duoc kieu tra ve that (co exam_title)');
+  pg_get_function_result('public.practice_history(uuid)'::regprocedure) like '%exam_title%'
+  and pg_get_function_result('public.practice_history(uuid)'::regprocedure) like '%parts%',
+  'F1 DOI CHUNG: doc duoc kieu tra ve that (co exam_title, co parts dang mang)');
 
 select pg_temp.want(
   pg_get_function_result('public.practice_weak_questions(uuid, uuid)'::regprocedure)

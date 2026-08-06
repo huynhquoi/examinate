@@ -48,7 +48,7 @@ type StartGroup = { part: number }
 type StartResponse = { practiceAttemptId?: string; questions?: StartQuestion[]; groups?: StartGroup[] }
 type SubmitResponse = {
   scope?: string
-  part?: number | null
+  parts?: number[] | null
   score?: { rawTotal: number | null; rawCorrect: number | null; total: number | null }
   questions?: { id: string; part: number }[]
 }
@@ -97,7 +97,7 @@ try {
     const spec = PART_SPEC[part]
     console.log(`\n══ Part ${part}: ĐÚNG ${spec.count} câu, không lệch sang part khác ══`)
 
-    const startRes = await start({ identityToken, examId: exam.examId, scope: 'part', part })
+    const startRes = await start({ identityToken, examId: exam.examId, scope: 'part', parts: [part] })
     check(startRes.status === 200, `part ${part}: practice-start 200`, String(startRes.status))
 
     const attemptId = String(startRes.json?.practiceAttemptId ?? '')
@@ -136,7 +136,11 @@ try {
     const submitRes = await submit({ identityToken, practiceAttemptId: attemptId, answers })
     check(submitRes.status === 200, `part ${part}: practice-submit 200`, String(submitRes.status))
     check(submitRes.json?.scope === 'part', `part ${part}: scope trả về đúng "part"`)
-    check(submitRes.json?.part === part, `part ${part}: part trả về đúng`, String(submitRes.json?.part))
+    check(
+      JSON.stringify(submitRes.json?.parts) === JSON.stringify([part]),
+      `part ${part}: parts trả về đúng [${part}]`,
+      JSON.stringify(submitRes.json?.parts),
+    )
     check(
       submitRes.json?.score?.rawTotal === spec.count,
       `part ${part}: rawTotal = ${spec.count}`,

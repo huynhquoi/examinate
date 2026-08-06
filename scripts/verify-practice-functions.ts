@@ -71,7 +71,7 @@ type SubmitScore = {
 }
 type SubmitResponse = {
   scope?: string
-  part?: number | null
+  parts?: number[] | null
   score?: SubmitScore
   submittedAt?: string | null
   questions?: { part: number; correct_answer: string; id: string }[]
@@ -231,10 +231,15 @@ try {
     const badScope = await start({ identityToken: tokenA, examId: exam.examId, scope: 'banana' })
     check(badScope.status === 400, 'scope lạ → 400', String(badScope.status))
 
-    const badPartType = await start({
-      identityToken: tokenA, examId: exam.examId, scope: 'part', part: '5',
+    const badPartsType = await start({
+      identityToken: tokenA, examId: exam.examId, scope: 'part', parts: '5',
     })
-    check(badPartType.status === 400, 'part là chuỗi → 400', String(badPartType.status))
+    check(badPartsType.status === 400, 'parts không phải mảng → 400', String(badPartsType.status))
+
+    const badPartsElement = await start({
+      identityToken: tokenA, examId: exam.examId, scope: 'part', parts: ['5'],
+    })
+    check(badPartsElement.status === 400, 'parts có phần tử không phải số → 400', String(badPartsElement.status))
 
     const badTimer = await start({
       identityToken: tokenA, examId: exam.examId, scope: 'full', selfTimerSeconds: 20000,
@@ -248,19 +253,27 @@ try {
 
     // BAD_SCOPE / PART_EMPTY dịch cùng một message (bảng mã lỗi phase 02).
     const scopeFullWithPart = await start({
-      identityToken: tokenA, examId: exam.examId, scope: 'full', part: 5,
+      identityToken: tokenA, examId: exam.examId, scope: 'full', parts: [5],
     })
-    check(scopeFullWithPart.status === 400, 'scope=full kèm part → 400 (BAD_SCOPE)', String(scopeFullWithPart.status))
+    check(scopeFullWithPart.status === 400, 'scope=full kèm parts → 400 (BAD_SCOPE)', String(scopeFullWithPart.status))
     const partEmpty = await start({
-      identityToken: tokenA, examId: exam.examId, scope: 'part', part: 6,
+      identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [6],
     })
     check(partEmpty.status === 400, 'part rỗng trong đề (Part 6) → 400 (PART_EMPTY)', String(partEmpty.status))
+    const oneOfManyEmpty = await start({
+      identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5, 6],
+    })
+    check(
+      oneOfManyEmpty.status === 400,
+      'một trong nhiều part rỗng (5 có câu, 6 không) → VẪN 400 (PART_EMPTY)',
+      String(oneOfManyEmpty.status),
+    )
   }
 
-  console.log('\n══ practice-start: scope=part part=5 → đúng 30 câu ══')
+  console.log('\n══ practice-start: scope=part parts=[5] → đúng 30 câu ══')
   let attemptPart5 = ''
   {
-    const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', part: 5 })
+    const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(typeof r.json?.practiceAttemptId === 'string', 'có practiceAttemptId')
     attemptPart5 = String(r.json?.practiceAttemptId ?? '')
@@ -281,7 +294,7 @@ try {
     }
 
     // Gọi lại (resume) → CÙNG attempt id, không sinh hàng mới.
-    const again = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', part: 5 })
+    const again = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
     check(again.json?.practiceAttemptId === attemptPart5, 'gọi lại (resume) → CÙNG attempt id')
   }
 
@@ -300,7 +313,7 @@ try {
     })
     check(r.status === 200, 'HTTP 200 dù answers có key rác', String(r.status))
     check(r.json?.scope === 'part', 'scope trả về đúng "part"')
-    check(r.json?.part === 5, 'part trả về đúng 5', String(r.json?.part))
+    check(JSON.stringify(r.json?.parts) === JSON.stringify([5]), 'parts trả về đúng [5]', JSON.stringify(r.json?.parts))
     check(r.json?.score?.rawTotal === 30, 'rawTotal = 30 (đúng phạm vi part 5)', String(r.json?.score?.rawTotal))
     check(r.json?.score?.rawCorrect === 24, 'rawCorrect = 24 (câu Part 2 KHÔNG được tính)', String(r.json?.score?.rawCorrect))
     check(r.json?.score?.total === null, 'scope=part → total NULL (NEVER #9)', String(r.json?.score?.total))
@@ -321,6 +334,49 @@ try {
     })
     check(again.json?.score?.rawCorrect === 24, 'nộp lại lần 2 → rawCorrect KHÔNG đổi')
     check(again.json?.submittedAt === submittedAtFirst, 'submittedAt KHÔNG đổi')
+  }
+
+  // Sinh ra vì feedback "cho chọn nhiều part để luyện cùng lúc, trộn được luôn" —
+  // đề fixture chỉ có đúng Part 2 (1 câu, Nghe) + Part 5 (30 câu, Đọc), nên
+  // parts=[2,5] vừa test tròn Nghe+Đọc vừa test "chọn hết part của đề" KHÔNG tự
+  // biến thành scope=full (total vẫn phải NULL).
+  console.log('\n══ practice-start + submit: NHIỀU part cùng lúc, trộn Nghe+Đọc (parts=[5,2]) ══')
+  {
+    // Thứ tự KHÔNG sắp (5 trước 2) — RPC phải tự chuẩn hoá thành [2,5].
+    const r = await start({ identityToken: tokenB, examId: exam.examId, scope: 'part', parts: [5, 2] })
+    check(r.status === 200, 'practice-start HTTP 200', String(r.status))
+    const attemptMulti = String(r.json?.practiceAttemptId ?? '')
+
+    const startQuestions = (r.json?.questions ?? []) as { part: number }[]
+    check(startQuestions.length === 31, 'practice-start: đúng 31 câu (1 Part2 + 30 Part5)', String(startQuestions.length))
+    check(
+      startQuestions.every((q) => q.part === 2 || q.part === 5),
+      'practice-start: chỉ Part 2 hoặc Part 5, không part khác',
+    )
+
+    const answers: Record<string, string> = { [exam.byNo.get(7)!]: exam.answerByNo.get(7)! }
+    for (let i = 0; i < 24; i++) answers[exam.byNo.get(101 + i)!] = exam.answerByNo.get(101 + i)!
+
+    const sub = await submit({ identityToken: tokenB, practiceAttemptId: attemptMulti, answers })
+    check(sub.status === 200, 'practice-submit HTTP 200', String(sub.status))
+    check(sub.json?.scope === 'part', 'scope VẪN là "part" (không tự thành full)')
+    check(
+      JSON.stringify(sub.json?.parts) === JSON.stringify([2, 5]),
+      'parts trả về đã chuẩn hoá thành [2,5] (đầu vào là [5,2])',
+      JSON.stringify(sub.json?.parts),
+    )
+    check(sub.json?.score?.rawTotal === 31, 'rawTotal = 31 (1 Part2 + 30 Part5)', String(sub.json?.score?.rawTotal))
+    check(sub.json?.score?.rawCorrect === 25, 'rawCorrect = 25 (q7 + 24 câu Part5 đúng)', String(sub.json?.score?.rawCorrect))
+    check(sub.json?.score?.total === null, 'nhiều part (không phải full) → total VẪN NULL dù phủ hết đề (NEVER #9)')
+    check(sub.json?.score?.scaledListening === null, 'scaledListening NULL')
+    check(sub.json?.score?.scaledReading === null, 'scaledReading NULL')
+
+    const subQuestions = (sub.json?.questions ?? []) as { part: number; correct_answer: string }[]
+    check(subQuestions.length === 31, 'practice-submit: ĐÚNG 31 câu trả về (đếm)', String(subQuestions.length))
+    check(
+      subQuestions.every((q) => q.part === 2 || q.part === 5),
+      'practice-submit: chỉ Part 2 hoặc Part 5, không part khác',
+    )
   }
 
   console.log('\n══ practice-submit: 403 gộp (token rác / em khác / lượt không tồn tại) ══')
@@ -351,7 +407,7 @@ try {
 
   console.log('\n══ practice-submit: answers dạng sai → 4xx, KHÔNG 500 ══')
   {
-    const startTmp = await start({ identityToken: tokenB, examId: exam.examId, scope: 'part', part: 5 })
+    const startTmp = await start({ identityToken: tokenB, examId: exam.examId, scope: 'part', parts: [5] })
     const tmpAttempt = String(startTmp.json?.practiceAttemptId ?? '')
 
     for (const [label, answers] of [

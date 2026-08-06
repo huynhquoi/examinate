@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     identityToken?: unknown
     examId?: unknown
     scope?: unknown
-    part?: unknown
+    parts?: unknown
     selfTimerSeconds?: unknown
   }
   try {
@@ -45,21 +45,26 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, examId, scope, part, selfTimerSeconds } = body
+  const { identityToken, examId, scope, parts, selfTimerSeconds } = body
 
   // ── Kiểm dạng dữ liệu TRƯỚC khi tới RPC ────────────────────────────────────
-  // Không kiểm nghiệp vụ: "scope phải là full/part", "part có nằm 1..7", "part có
-  // rỗng không" đều là việc của `practice_start_attempt` — nó đã trả BAD_SCOPE/
-  // PART_EMPTY đúng khuôn `TOKEN: mo ta`. Ở đây CHỈ chặn những dạng dữ liệu mà
-  // Postgres sẽ ném lỗi cast THÔ (không theo khuôn đó) nếu lọt xuống RPC.
+  // Không kiểm nghiệp vụ: "scope phải là full/part", "part có nằm 1..7", "parts có
+  // rỗng/trùng/chưa sắp không" đều là việc của `practice_start_attempt` — nó đã
+  // trả BAD_SCOPE/PART_EMPTY đúng khuôn `TOKEN: mo ta`, và tự chuẩn hoá (sắp +
+  // bỏ trùng). Ở đây CHỈ chặn những dạng dữ liệu mà Postgres sẽ ném lỗi cast THÔ
+  // (không theo khuôn đó) nếu lọt xuống RPC — vd `parts` không phải mảng số.
   if (typeof examId !== 'string' || !UUID_RE.test(examId)) {
     return badRequest('Thiếu hoặc sai định dạng examId.')
   }
   if (typeof scope !== 'string') {
     return badRequest('scope phải là chuỗi.')
   }
-  if (part !== undefined && part !== null && (typeof part !== 'number' || !Number.isInteger(part))) {
-    return badRequest('part phải là số nguyên.')
+  if (
+    parts !== undefined &&
+    parts !== null &&
+    (!Array.isArray(parts) || !parts.every((p) => typeof p === 'number' && Number.isInteger(p)))
+  ) {
+    return badRequest('parts phải là mảng số nguyên.')
   }
   if (
     selfTimerSeconds !== undefined &&
@@ -75,7 +80,7 @@ Deno.serve(async (req) => {
     return badRequest('selfTimerSeconds phải trong khoảng 60..10800 giây.')
   }
 
-  const rpcPart = part === undefined ? null : (part as number | null)
+  const rpcParts = parts === undefined || parts === null ? null : (parts as number[])
   const rpcSelfTimer = selfTimerSeconds === undefined ? null : (selfTimerSeconds as number | null)
 
   const admin = createClient(
@@ -91,7 +96,7 @@ Deno.serve(async (req) => {
     p_student_id: identity.studentId,
     p_exam_id: examId,
     p_scope: scope,
-    p_part: rpcPart,
+    p_parts: rpcParts,
     p_self_timer: rpcSelfTimer,
   })
 
@@ -121,8 +126,10 @@ Deno.serve(async (req) => {
 
   try {
     const examData = await fetchExamForClient(admin, examId)
-    const parts = scope === 'full' ? ALL_PARTS : [rpcPart as number]
-    const visible = filterToParts(examData, parts)
+    // Tên khác `parts` (đã dùng cho input thô từ body) để khỏi che khuất — đây là
+    // danh sách RÚT GỌN dùng để lọc payload trả về, không phải input gốc.
+    const filterParts = scope === 'full' ? ALL_PARTS : (rpcParts as number[])
+    const visible = filterToParts(examData, filterParts)
 
     // audioSegments chỉ chứa group ĐÃ LỌC — khác `session-payload.ts` (nó gửi cả
     // timeline ở mọi phase để preload trước khi đồng hồ chạy). Luyện tập không có
