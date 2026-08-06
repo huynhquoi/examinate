@@ -28,8 +28,8 @@ function fmtDuration(startIso: string, endIso: string): string {
   return h > 0 ? `${h}g ${m}p` : `${m} phút`
 }
 
-const scopeLabel = (scope: string, part: number | null) =>
-  scope === 'full' ? 'Full test' : `Part ${part}`
+const scopeLabel = (scope: string, parts: number[] | null) =>
+  scope === 'full' ? 'Full test' : `Part ${(parts ?? []).join(', ')}`
 
 export function PracticeHistoryTable({ attempts }: { attempts: PracticeAttemptRow[] }) {
   if (attempts.length === 0) {
@@ -63,7 +63,7 @@ export function PracticeHistoryTable({ attempts }: { attempts: PracticeAttemptRo
                   {isDraft && <span className="text-muted-foreground ml-1.5 text-[11px]">bỏ dở</span>}
                 </td>
                 <td className="p-2">{a.exam_title}</td>
-                <td className="text-muted-foreground p-2">{scopeLabel(a.scope, a.part)}</td>
+                <td className="text-muted-foreground p-2">{scopeLabel(a.scope, a.parts)}</td>
                 <td className="p-2 text-right tabular-nums">
                   {a.raw_correct !== null && a.raw_total !== null
                     ? `${a.raw_correct}/${a.raw_total}`

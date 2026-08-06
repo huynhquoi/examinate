@@ -1,6 +1,6 @@
 /**
- * `/practice` — hub luyện tập: gõ tên một lần → thẻ đề → chọn part + giờ → làm bài
- * → nộp là thấy đáp án ngay.
+ * `/practice` — hub luyện tập: gõ tên một lần → thẻ đề → chọn 1+ part (trộn Nghe+Đọc
+ * tự do) hoặc full test → làm bài → nộp là thấy đáp án ngay.
  *
  * ─── ROUTE KHÔNG AUTH THỨ BA CỦA CẢ APP, VÀ YẾU HƠN HAI CÁI KIA ─────────────
  *
@@ -14,25 +14,25 @@
  * KHÔNG có TanStack Query ở đây (CLAUDE.md §7) — `fetch` thuần, cùng khuôn
  * `take-exam.tsx`. `verify:student-bundle` canh việc này.
  *
- * KHÔNG có URL cho phiên luyện (không `/practice/:id`) — phiên sống trong state của
- * `usePracticeFlow`, có chủ đích: F5 luôn quay về hub (mất bài dở là chấp nhận được,
- * khác thi thật). Resume cần một `sync-answers` thứ hai mà bộ máy này cố tình không
- * xây (phase-03.md, Key Insights).
+ * `/practice/:examId` (URL, xem `app.tsx`) chỉ để ĐÁNH DẤU đang xem đề nào — KHÔNG
+ * phải resume một lượt đang làm. `doing`/`review` KHÔNG có URL riêng: phiên sống
+ * trong state của `usePracticeFlow`, có chủ đích. F5 giữa lúc làm bài vẫn mất bài dở
+ * (chấp nhận được, khác thi thật) — chỉ khác trước là quay lại đúng exam-detail của
+ * đề đang xem, không phải luôn về lưới. Resume thật cần một `sync-answers` thứ hai
+ * mà bộ máy này cố tình không xây (phase-03.md, Key Insights).
  *
- * Route CHỈ còn JSX — máy trạng thái nằm ở `use-practice-flow.ts` (cùng tiền lệ
- * `use-exam-editor.ts`).
+ * Route CHỈ còn JSX — máy trạng thái nằm ở `use-practice-flow.ts`, nhánh 'doing'
+ * (rẽ full test/trộn/Nghe/Đọc) nằm ở `practice-doing-view.tsx` (cùng tiền lệ tách
+ * `use-practice-flow.ts`/`use-practice-identity.ts`).
  */
+import { useNavigate, useParams } from 'react-router-dom'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { PartPicker } from '@/features/practice/components/part-picker'
-import { PracticeFullTest } from '@/features/practice/components/practice-full-test'
+import { PracticeDoingView } from '@/features/practice/components/practice-doing-view'
+import { PracticeExamDetail } from '@/features/practice/components/practice-exam-detail'
 import { PracticeHubView } from '@/features/practice/components/practice-hub-view'
-import { PracticeListening } from '@/features/practice/components/practice-listening'
 import { PracticeReview } from '@/features/practice/components/practice-review'
-import { PracticeSessionView } from '@/features/practice/components/practice-session'
 import { usePracticeFlow } from '@/features/practice/use-practice-flow'
-import { LISTENING_PARTS } from '@/lib/toeic-constants'
-
-const LISTENING = new Set<number>(LISTENING_PARTS)
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -43,7 +43,9 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 export function Practice() {
-  const flow = usePracticeFlow()
+  const { examId: urlExamId } = useParams()
+  const navigate = useNavigate()
+  const flow = usePracticeFlow(urlExamId)
   const { screen } = flow
 
   if (screen.kind === 'loading') {
@@ -70,13 +72,33 @@ export function Practice() {
 
   if (screen.kind === 'hub') {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
+      <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
         <PracticeHubView
           hub={screen.hub}
-          onPracticePart={(examId, part) => flow.pickPart(screen.hub, examId, part)}
-          onPracticeFullTest={(examId) => flow.pickPart(screen.hub, examId, null)}
+          onOpenExam={(examId) => {
+            navigate(`/practice/${examId}`)
+            flow.openExamDetail(screen.hub, examId)
+          }}
         />
       </div>
+    )
+  }
+
+  if (screen.kind === 'exam-detail') {
+    // Bất biến nội bộ: `examId` ở màn này luôn khớp một đề trong `hub.exams` —
+    // `openExamDetail`/`loadHub` chỉ set màn này khi đã tìm thấy (xem
+    // `use-practice-identity.ts`), nên không cần màn "không tìm thấy đề" ở đây.
+    const exam = screen.hub.exams.find((e) => e.id === screen.examId)!
+    return (
+      <PracticeExamDetail
+        exam={exam}
+        onPracticeParts={(parts) => flow.pickParts(screen.hub, screen.examId, parts)}
+        onPracticeFullTest={() => flow.pickParts(screen.hub, screen.examId, null)}
+        onBack={() => {
+          navigate('/practice')
+          flow.closeExamDetail(screen.hub)
+        }}
+      />
     )
   }
 
@@ -85,13 +107,13 @@ export function Practice() {
       <Centered>
         <PartPicker
           examTitle={screen.examTitle}
-          part={screen.part}
+          parts={screen.parts}
           starting={flow.starting}
           error={screen.error}
           onStart={(selfTimerSeconds) =>
-            flow.startPractice(screen.hub, screen.examId, screen.examTitle, screen.part, selfTimerSeconds)
+            flow.startPractice(screen.hub, screen.examId, screen.examTitle, screen.parts, selfTimerSeconds)
           }
-          onCancel={() => flow.cancelPicking(screen.hub)}
+          onCancel={() => flow.cancelPicking(screen.hub, screen.examId)}
         />
       </Centered>
     )
@@ -101,43 +123,10 @@ export function Practice() {
     // Bất biến nội bộ: chỉ vào được `doing` sau khi `identityToken` đã set ở
     // nhánh 'hub'/'picking' — TypeScript không thấy được điều đó qua state rời.
     const identityToken = flow.identityToken as string
-    // `const` riêng (không phải `screen.part` lặp lại) để TypeScript giữ nguyên
-    // narrowing qua các nhánh bên dưới — đọc lại một thuộc tính không phải
-    // discriminant qua nhiều lời gọi hàm không đảm bảo giữ narrowing.
-    const part = screen.part
-
-    // Rẽ ba: full test (`part === null`) · Nghe (Part 1–4) · Đọc (Part 5–7, mặc định).
-    if (part === null) {
-      return (
-        <PracticeFullTest
-          identityToken={identityToken}
-          examTitle={screen.examTitle}
-          session={screen.session}
-          onDirtyChange={flow.setSessionDirty}
-          onSubmitted={(result) => flow.onSubmitted(screen, result)}
-        />
-      )
-    }
-
-    if (LISTENING.has(part)) {
-      return (
-        <PracticeListening
-          identityToken={identityToken}
-          examTitle={screen.examTitle}
-          part={part}
-          session={screen.session}
-          onDirtyChange={flow.setSessionDirty}
-          onSubmitted={(result) => flow.onSubmitted(screen, result)}
-        />
-      )
-    }
-
     return (
-      <PracticeSessionView
+      <PracticeDoingView
         identityToken={identityToken}
-        examTitle={screen.examTitle}
-        part={part}
-        session={screen.session}
+        screen={screen}
         onDirtyChange={flow.setSessionDirty}
         onSubmitted={(result) => flow.onSubmitted(screen, result)}
       />
@@ -148,8 +137,11 @@ export function Practice() {
   return (
     <PracticeReview
       result={screen.result}
-      onPracticeAgain={() => flow.retryPart(screen.examId, screen.examTitle, screen.part)}
-      onBackToHub={flow.backToHub}
+      onPracticeAgain={() => flow.retryParts(screen.examId, screen.examTitle, screen.parts)}
+      onBackToHub={() => {
+        navigate('/practice')
+        flow.backToHub()
+      }}
     />
   )
 }

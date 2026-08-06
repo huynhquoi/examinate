@@ -1,6 +1,6 @@
 /**
  * Lớp phát audio dùng CHUNG giữa `practice-listening.tsx` (luyện một part Nghe) và
- * `practice-full-test.tsx` (phase Nghe của full test) — tách riêng để cả hai file ở
+ * `practice-two-phase-session.tsx` (phase Nghe của full test) — tách riêng để cả hai file ở
  * dưới 200 dòng, đúng tiền lệ phase 03 (`use-practice-flow.ts` / `use-practice-identity.ts`).
  *
  * DEVIATION so với phase-04.md (chỉ liệt kê 2 file `Tạo`): logic phát audio + preload +

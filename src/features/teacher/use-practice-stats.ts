@@ -14,7 +14,8 @@ export type PracticeAttemptRow = {
   exam_id: string
   exam_title: string
   scope: 'full' | 'part'
-  part: number | null
+  /** 1 hoặc nhiều part, đã sắp tăng. `null` khi scope='full'. */
+  parts: number[] | null
   started_at: string
   submitted_at: string | null
   raw_correct: number | null

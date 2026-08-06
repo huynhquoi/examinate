@@ -1,15 +1,17 @@
 /**
- * Full test luyện tập: phase Nghe (Part 1–4, audio liền mạch) rồi phase Đọc (Part
- * 5–7, đồng hồ đếm ngược từ lúc VÀO phase), nộp MỘT LẦN cả 200 câu — không snapshot
- * giữa chừng, không `sync-answers`, không clamp (phase-04.md, quyết định #3).
+ * Hai-phase Nghe → Đọc, dùng CHUNG cho "Full test" (7 part) VÀ lựa chọn NHIỀU part
+ * tự do trộn Nghe+Đọc — nộp MỘT LẦN, không snapshot giữa chừng, không `sync-answers`,
+ * không clamp (phase-04.md, quyết định #3). Khác biệt duy nhất giữa hai ca nằm ở
+ * `scopeLabel`/`listeningCeilingSeconds`/`readingLimitSeconds` do caller truyền vào
+ * (`routes/practice.tsx`) — xem `use-two-phase-session.ts`.
  *
- * Máy hai-phase (chuyển Nghe→Đọc, đồng hồ Đọc) nằm ở `use-full-test-phase.ts`; lớp
- * phát audio nằm ở `use-listening-playback.ts` — tách ra để file này ở dưới 200 dòng.
+ * Máy hai-phase nằm ở `use-two-phase-session.ts`; lớp phát audio nằm ở
+ * `use-listening-playback.ts` — tách ra để file này ở dưới 200 dòng.
  *
  * ── ẨN PART CỦA PHASE KIA LÀ LUẬT HIỂN THỊ, KHÔNG PHẢI HÀNG RÀO ──────────────
- * `practice-start` (scope 'full') gửi CẢ 200 CÂU trong MỘT payload — khác bài thi
+ * `practice-start` gửi CẢ payload (mọi part đã chọn) trong MỘT lần — khác bài thi
  * thật (server lọc theo phase, `_shared/exam-sections.ts`). Một học sinh mở DevTools
- * đọc được Part 5–7 trong lúc phần Nghe đang chạy. ĐÃ CHẤP NHẬN: không có điểm vào
+ * đọc được phần Đọc trong lúc phần Nghe đang chạy. ĐÃ CHẤP NHẬN: không có điểm vào
  * sổ, không có công bằng giữa các em phải giữ; sửa đúng nghĩa là dựng lại máy trạng
  * thái theo-phase phía server cho luyện tập — đúng thứ quyết định #3 của phase 03 đã
  * bỏ. Nên ở đây CHỈ ẩn UI (chỉ render đúng một phase tại một thời điểm), không lọc
@@ -23,7 +25,7 @@ import { READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import { PracticeRejectedError, practiceSubmit } from '../practice-api'
 import type { PracticeResult, PracticeSession as PracticeSessionData } from '../practice-types'
-import { useFullTestPhase } from '../use-full-test-phase'
+import { useTwoPhaseSession } from '../use-two-phase-session'
 import { useListeningPlayback } from '../use-listening-playback'
 import { ListeningPlaybackView } from './listening-playback-view'
 
@@ -32,15 +34,22 @@ const READING = new Set<number>(READING_PARTS)
 type Props = {
   identityToken: string
   examTitle: string
+  /** "Full test" hoặc mô tả các part đã chọn (vd "Part 2, 5") — hiện ở header. */
+  scopeLabel: string
+  listeningCeilingSeconds: number
+  readingLimitSeconds: number | null
   session: PracticeSessionData
   /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
   onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
 }
 
-export function PracticeFullTest({
+export function PracticeTwoPhaseSession({
   identityToken,
   examTitle,
+  scopeLabel,
+  listeningCeilingSeconds,
+  readingLimitSeconds,
   session,
   onDirtyChange,
   onSubmitted,
@@ -96,8 +105,9 @@ export function PracticeFullTest({
   )
 
   const onReadingTimeUp = useCallback(() => void doSubmit(), [doSubmit])
-  const { phase, readingRemaining } = useFullTestPhase(
-    session.exam,
+  const { phase, readingRemaining } = useTwoPhaseSession(
+    listeningCeilingSeconds,
+    readingLimitSeconds,
     session.audioSegments.length > 0,
     listening,
     onReadingTimeUp,
@@ -117,7 +127,7 @@ export function PracticeFullTest({
       <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">
-            {examTitle} · Full test · {phase === 'listening' ? 'Phần Nghe' : 'Phần Đọc'}
+            {examTitle} · {scopeLabel} · {phase === 'listening' ? 'Phần Nghe' : 'Phần Đọc'}
           </p>
           {phase === 'reading' && (
             <p className="text-muted-foreground text-xs">

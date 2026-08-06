@@ -4,21 +4,41 @@
  * `usePracticeFlow` — hook này chỉ nhận `setScreen` để chuyển màn hình khi cần,
  * không tự giữ một bản `Screen` thứ hai (hai nguồn sự thật là hai nguồn sẽ lệch).
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { IdentityExpiredError, practiceHub, practiceJoin, PracticeRejectedError } from './practice-api'
 import { forgetIdentityToken, readIdentityToken, saveIdentityToken } from './practice-identity-store'
 import type { Screen } from './use-practice-flow'
 
-export function usePracticeIdentity(setScreen: (screen: Screen) => void) {
+export function usePracticeIdentity(
+  setScreen: (screen: Screen) => void,
+  /** `examId` từ URL `/practice/:examId` (nếu có) — vào thẳng exam-detail của đề đó
+   * sau khi hub tải xong, thay vì luôn dừng ở lưới. Không tìm thấy trong hub (đề đã
+   * bị tắt luyện tập, hoặc URL gõ sai) → rơi về lưới, không báo lỗi gì thêm. */
+  initialExamId?: string,
+) {
   const [identityToken, setIdentityToken] = useState<string | null>(null)
   const [identifySubmitting, setIdentifySubmitting] = useState(false)
   const [identifyRejected, setIdentifyRejected] = useState<string | null>(null)
   const [identifyFailed, setIdentifyFailed] = useState<string | null>(null)
 
+  // Ref, KHÔNG phải dep của `loadHub`: đổi đề trên URL (hub → exam-detail của đề
+  // khác) không được làm `loadHub` đổi identity — bằng không effect mount dưới đây
+  // (dep `[loadHub]`) chạy lại mỗi lần đổi đề, gọi lại `practiceHub` vô ích và có
+  // thể đè lên state đang có. `loadHub` chỉ cần đọc giá trị MỚI NHẤT lúc nó THỰC SỰ
+  // chạy (mount / retry / sau khi nhập tên), không phải lúc định nghĩa lại.
+  const initialExamIdRef = useRef(initialExamId)
+  useEffect(() => {
+    initialExamIdRef.current = initialExamId
+  }, [initialExamId])
+
   const loadHub = useCallback(
     (token: string) => {
       practiceHub(token)
-        .then((hub) => setScreen({ kind: 'hub', hub }))
+        .then((hub) => {
+          const wanted = initialExamIdRef.current
+          const target = wanted !== undefined && hub.exams.some((e) => e.id === wanted)
+          setScreen(target ? { kind: 'exam-detail', hub, examId: wanted! } : { kind: 'hub', hub })
+        })
         .catch((err: unknown) => {
           if (err instanceof IdentityExpiredError) {
             // 403 = token chết (rác, hoặc GV đã xoá em này khỏi roster). MỘT bước:

@@ -1,11 +1,12 @@
 /**
- * Luyện MỘT part Nghe (1, 2, 3 hoặc 4) — audio liền mạch, native controls ẨN HẲN,
- * không tua không tạm dừng. Nộp bài sống ngay trong file này (khác Đọc/Full test:
- * một part Nghe lẻ không có "phase kế tiếp" nào để trôi sang).
+ * Luyện CHỈ part Nghe (1-4), 1 hoặc nhiều part đã chọn — audio liền mạch (server đã
+ * lọc + nối đúng thứ tự các đoạn thuộc những part này), native controls ẨN HẲN,
+ * không tua không tạm dừng. Nộp bài sống ngay trong file này (khác Đọc/mixed: chỉ
+ * Nghe thì không có "phase kế tiếp" nào để trôi sang).
  *
  * Lớp phát audio (preload, đóng dấu `startedAtMs`, giữ group cuối sau khi hết băng)
  * nằm ở `use-listening-playback.ts`; phần UI phát-audio dùng chung với
- * `practice-full-test.tsx` nằm ở `listening-playback-view.tsx`.
+ * `practice-two-phase-session.tsx` nằm ở `listening-playback-view.tsx`.
  *
  * KHÔNG bộ phát hiện nghẽn mạng, KHÔNG báo nghẽn lên server, KHÔNG đồng hồ neo
  * server (phase-04.md Key Insights): không có điểm vào sổ, không có mốc server để
@@ -21,7 +22,7 @@ import { ListeningPlaybackView } from './listening-playback-view'
 type Props = {
   identityToken: string
   examTitle: string
-  part: number
+  parts: number[]
   session: PracticeSessionData
   /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
   onDirtyChange: (dirty: boolean) => void
@@ -31,7 +32,7 @@ type Props = {
 export function PracticeListening({
   identityToken,
   examTitle,
-  part,
+  parts,
   session,
   onDirtyChange,
   onSubmitted,
@@ -92,7 +93,7 @@ export function PracticeListening({
       <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">
-            {examTitle} · Part {part}
+            {examTitle} · Part {parts.join(', ')}
           </p>
           {playback.started && (
             <p className="text-muted-foreground text-xs">
@@ -122,7 +123,7 @@ export function PracticeListening({
       <main className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-4">
         <ListeningPlaybackView
           playback={playback}
-          waitingTitle={`Sẵn sàng luyện Part ${part}?`}
+          waitingTitle={`Sẵn sàng luyện Part ${parts.join(', ')}?`}
           group={currentGroup}
           questions={currentGroup ? (questionsByGroup.get(currentGroup.id) ?? []) : []}
           answers={answers}

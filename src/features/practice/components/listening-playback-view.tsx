@@ -3,7 +3,7 @@
  * nhóm câu đang phát → banner lỗi phát (kèm nút thử lại).
  *
  * Dùng CHUNG giữa `practice-listening.tsx` (nộp ngay sau khi hết băng, nút Nộp nằm ở
- * header của component cha) và `practice-full-test.tsx` (hết băng tự chuyển sang phần
+ * header của component cha) và `practice-two-phase-session.tsx` (hết băng tự chuyển sang phần
  * Đọc, không có nút nộp ở đây) — phần khác nhau giữa hai nơi nằm ở component cha,
  * không phải ở đây.
  *

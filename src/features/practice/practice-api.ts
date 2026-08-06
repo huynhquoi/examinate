@@ -82,7 +82,8 @@ export async function practiceHub(identityToken: string): Promise<PracticeHub> {
 export type PracticeStartInput = {
   examId: string
   scope: 'full' | 'part'
-  part?: number
+  /** 1 hoặc nhiều part, trộn Nghe+Đọc tự do. Bỏ qua khi `scope: 'full'`. */
+  parts?: number[]
   selfTimerSeconds?: number
 }
 
@@ -97,7 +98,7 @@ export async function practiceStart(
       identityToken,
       examId: input.examId,
       scope: input.scope,
-      part: input.part ?? null,
+      parts: input.parts ?? null,
       selfTimerSeconds: input.selfTimerSeconds ?? null,
     }),
   })

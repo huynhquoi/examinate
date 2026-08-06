@@ -6,9 +6,15 @@
  * bước phụ NẰM TRONG nhánh `hub` — chưa có lượt luyện nào được tạo ở đó, chỉ là
  * chọn trước khi gọi `practiceStart`.
  *
- * DEVIATION so với phase-04.md: `part` đổi thành `number | null` ở `picking`/`doing`/
- * `review` để full test (`scope: 'full'`, không gắn với MỘT part) đi chung máy trạng
- * thái này thay vì dựng thêm một `Screen` kind song song — `null` nghĩa là full test.
+ * `parts: number[] | null` ở `picking`/`doing`/`review` — `null` nghĩa là full test
+ * (`scope: 'full'`), mảng nghĩa là 1 HOẶC NHIỀU part tự chọn, trộn Nghe+Đọc tự do
+ * (feedback: "cho chọn nhiều part để luyện cùng lúc"). Cả hai đi chung máy trạng
+ * thái này thay vì hai `Screen` kind song song.
+ *
+ * Nhánh `exam-detail`: hub chỉ là LƯỚI THẺ (chọn đề), bấm vào một thẻ mới sang màn
+ * chọn part/full test của riêng đề đó. `cancelPicking` từ `picking` quay lại
+ * `exam-detail` (đúng đề đang xem), không nhảy hẳn về lưới — ít bấm hơn khi đổi ý
+ * chọn part khác cùng đề.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PracticeRejectedError, practiceStart } from './practice-api'
@@ -19,21 +25,22 @@ export type Screen =
   | { kind: 'loading' }
   | { kind: 'identify' }
   | { kind: 'hub'; hub: PracticeHubData }
+  | { kind: 'exam-detail'; hub: PracticeHubData; examId: string }
   | {
       kind: 'picking'
       hub: PracticeHubData
       examId: string
       examTitle: string
       /** `null` = full test. */
-      part: number | null
+      parts: number[] | null
       error: string | null
     }
-  | { kind: 'doing'; examId: string; examTitle: string; part: number | null; session: PracticeSessionData }
-  | { kind: 'review'; examId: string; examTitle: string; part: number | null; result: PracticeResult }
+  | { kind: 'doing'; examId: string; examTitle: string; parts: number[] | null; session: PracticeSessionData }
+  | { kind: 'review'; examId: string; examTitle: string; parts: number[] | null; result: PracticeResult }
 
-export function usePracticeFlow() {
+export function usePracticeFlow(initialExamId?: string) {
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
-  const identity = usePracticeIdentity(setScreen)
+  const identity = usePracticeIdentity(setScreen, initialExamId)
   const { identityToken, loadHub } = identity
   const [starting, setStarting] = useState(false)
   /** Có ít nhất một câu đã chọn trong lượt đang làm — cho `beforeunload`. */
@@ -51,12 +58,23 @@ export function usePracticeFlow() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [screen.kind, sessionDirty])
 
-  const pickPart = useCallback((hub: PracticeHubData, examId: string, part: number | null) => {
+  const openExamDetail = useCallback(
+    (hub: PracticeHubData, examId: string) => setScreen({ kind: 'exam-detail', hub, examId }),
+    [],
+  )
+
+  const closeExamDetail = useCallback((hub: PracticeHubData) => setScreen({ kind: 'hub', hub }), [])
+
+  const pickParts = useCallback((hub: PracticeHubData, examId: string, parts: number[] | null) => {
     const examTitle = hub.exams.find((e) => e.id === examId)?.title ?? ''
-    setScreen({ kind: 'picking', hub, examId, examTitle, part, error: null })
+    setScreen({ kind: 'picking', hub, examId, examTitle, parts, error: null })
   }, [])
 
-  const cancelPicking = useCallback((hub: PracticeHubData) => setScreen({ kind: 'hub', hub }), [])
+  /** Quay lại `exam-detail` của ĐÚNG đề đang xem, không nhảy hẳn về lưới. */
+  const cancelPicking = useCallback(
+    (hub: PracticeHubData, examId: string) => setScreen({ kind: 'exam-detail', hub, examId }),
+    [],
+  )
 
   /**
    * Chặn double-click/double-Enter bắn hai lời gọi `practice_start_attempt` cùng
@@ -71,7 +89,7 @@ export function usePracticeFlow() {
       hub: PracticeHubData,
       examId: string,
       examTitle: string,
-      part: number | null,
+      parts: number[] | null,
       selfTimerSeconds: number | null,
     ) => {
       if (identityToken === null || startingRef.current) return
@@ -79,12 +97,12 @@ export function usePracticeFlow() {
       setStarting(true)
       practiceStart(
         identityToken,
-        part === null
+        parts === null
           ? { examId, scope: 'full' }
           : {
               examId,
               scope: 'part',
-              part,
+              parts,
               ...(selfTimerSeconds !== null ? { selfTimerSeconds } : {}),
             },
       )
@@ -92,7 +110,7 @@ export function usePracticeFlow() {
           startingRef.current = false
           setStarting(false)
           setSessionDirty(false)
-          setScreen({ kind: 'doing', examId, examTitle, part, session })
+          setScreen({ kind: 'doing', examId, examTitle, parts, session })
         })
         .catch((err: unknown) => {
           startingRef.current = false
@@ -101,28 +119,28 @@ export function usePracticeFlow() {
             err instanceof PracticeRejectedError
               ? err.message
               : 'Không bắt đầu được lượt luyện tập này. Thử lại.'
-          setScreen({ kind: 'picking', hub, examId, examTitle, part, error: message })
+          setScreen({ kind: 'picking', hub, examId, examTitle, parts, error: message })
         })
     },
     [identityToken],
   )
 
   /**
-   * "Luyện lại" thẳng từ màn hình xem lại, không qua hub — `part: null` là full test.
+   * "Luyện lại" thẳng từ màn hình xem lại, không qua hub — `parts: null` là full test.
    */
-  const retryPart = useCallback(
-    (examId: string, examTitle: string, part: number | null) => {
+  const retryParts = useCallback(
+    (examId: string, examTitle: string, parts: number[] | null) => {
       if (identityToken === null || startingRef.current) return
       startingRef.current = true
       setScreen({ kind: 'loading' })
       practiceStart(
         identityToken,
-        part === null ? { examId, scope: 'full' } : { examId, scope: 'part', part },
+        parts === null ? { examId, scope: 'full' } : { examId, scope: 'part', parts },
       )
         .then((session) => {
           startingRef.current = false
           setSessionDirty(false)
-          setScreen({ kind: 'doing', examId, examTitle, part, session })
+          setScreen({ kind: 'doing', examId, examTitle, parts, session })
         })
         .catch(() => {
           startingRef.current = false
@@ -140,7 +158,7 @@ export function usePracticeFlow() {
 
   const onSubmitted = useCallback((current: Extract<Screen, { kind: 'doing' }>, result: PracticeResult) => {
     setSessionDirty(false)
-    setScreen({ kind: 'review', examId: current.examId, examTitle: current.examTitle, part: current.part, result })
+    setScreen({ kind: 'review', examId: current.examId, examTitle: current.examTitle, parts: current.parts, result })
   }, [])
 
   return {
@@ -152,10 +170,12 @@ export function usePracticeFlow() {
     retryHub: identity.retryHub,
     starting,
     submitName: identity.submitName,
-    pickPart,
+    openExamDetail,
+    closeExamDetail,
+    pickParts,
     cancelPicking,
     startPractice,
-    retryPart,
+    retryParts,
     backToHub,
     setSessionDirty,
     onSubmitted,

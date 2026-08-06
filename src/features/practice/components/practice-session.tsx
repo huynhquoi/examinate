@@ -1,5 +1,7 @@
 /**
- * Màn hình làm bài luyện tập — MỘT part đã chọn (Part 5/6/7, phase 03).
+ * Màn hình làm bài luyện tập — CHỈ part Đọc (5/6/7), 1 hoặc nhiều part đã chọn.
+ * `session.groups`/`session.questions` đã được server lọc đúng phạm vi (§8) — file
+ * này chỉ hiện những gì nhận được, không tự lọc lại theo part cụ thể nào.
  *
  * Đáp án nằm trong React state THUẦN, KHÔNG localStorage: `answer-storage.ts` tồn
  * tại để bảo vệ một phiên thi 2 tiếng có điểm vào sổ, luyện tập không có cả hai —
@@ -21,7 +23,7 @@ import type { PracticeResult, PracticeSession as PracticeSessionData } from '../
 type Props = {
   identityToken: string
   examTitle: string
-  part: number
+  parts: number[]
   session: PracticeSessionData
   /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
   onDirtyChange: (dirty: boolean) => void
@@ -31,7 +33,7 @@ type Props = {
 export function PracticeSessionView({
   identityToken,
   examTitle,
-  part,
+  parts,
   session,
   onDirtyChange,
   onSubmitted,
@@ -114,7 +116,7 @@ export function PracticeSessionView({
       <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">
-            {examTitle} · Part {part}
+            {examTitle} · Part {parts.join(', ')}
           </p>
           <p className="text-muted-foreground text-xs">
             {answeredCount}/{totalCount} câu

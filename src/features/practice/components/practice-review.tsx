@@ -50,7 +50,11 @@ export function PracticeReview({ result, onPracticeAgain, onBackToHub }: Props) 
           onClick={onPracticeAgain}
           className="border-border rounded-lg border px-4 py-2 text-sm font-medium"
         >
-          {result.scope === 'full' ? 'Luyện lại full test' : 'Luyện lại part này'}
+          {result.scope === 'full'
+            ? 'Luyện lại full test'
+            : (result.parts?.length ?? 0) > 1
+              ? 'Luyện lại các part này'
+              : 'Luyện lại part này'}
         </button>
         <button
           type="button"

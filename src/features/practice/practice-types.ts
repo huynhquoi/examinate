@@ -82,7 +82,8 @@ export type PracticeScore = {
 
 export type PracticeResult = {
   scope: 'full' | 'part'
-  part: number | null
+  /** 1 hoặc nhiều part, đã chuẩn hoá (sắp tăng, bỏ trùng). `null` khi scope='full'. */
+  parts: number[] | null
   score: PracticeScore
   submittedAt: string | null
   groups: ReviewGroup[]

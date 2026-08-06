@@ -26,17 +26,19 @@ const PRESETS: { label: string; seconds: number | null }[] = [
 
 type Props = {
   examTitle: string
-  /** `null` = full test (không phải một part lẻ). */
-  part: number | null
+  /** `null` = full test (không phải part tự chọn). */
+  parts: number[] | null
   starting: boolean
   error: string | null
   onStart: (selfTimerSeconds: number | null) => void
   onCancel: () => void
 }
 
-export function PartPicker({ examTitle, part, starting, error, onStart, onCancel }: Props) {
+export function PartPicker({ examTitle, parts, starting, error, onStart, onCancel }: Props) {
   const [selfTimerSeconds, setSelfTimerSeconds] = useState<number | null>(null)
-  const showTimer = part !== null && READING.has(part)
+  // Hiện ô giờ khi lựa chọn có ÍT NHẤT một part Đọc — kể cả khi trộn cùng part
+  // Nghe (mixed). Chỉ-Nghe hoặc full test thì không: băng/đề đã là giới hạn.
+  const showTimer = parts !== null && parts.some((p) => READING.has(p))
 
   return (
     <div className="border-border bg-card space-y-4 rounded-xl border p-6">
@@ -44,7 +46,9 @@ export function PartPicker({ examTitle, part, starting, error, onStart, onCancel
         <p className="text-muted-foreground text-xs tracking-wide uppercase">
           {examTitle || 'Luyện tập'}
         </p>
-        <h2 className="text-lg font-semibold">{part === null ? 'Full test' : `Part ${part}`}</h2>
+        <h2 className="text-lg font-semibold">
+          {parts === null ? 'Full test' : `Part ${parts.join(', ')}`}
+        </h2>
       </div>
 
       {showTimer && (
