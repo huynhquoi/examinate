@@ -8,7 +8,11 @@ import { TakeExam } from './routes/take-exam'
 /**
  * Bộ khung route. Cưỡng chế CLAUDE.md NEVER #8: KHÔNG có route public.
  *
- * - `/`          → redirect sang login GV. Không landing page.
+ * - `/`          → redirect. Dev (`import.meta.env.DEV` — `npm run dev`/`dev:remote`)
+ *                  sang login GV cho tiện code; bản build production (Vercel)
+ *                  sang `/practice` vì đó là cửa học sinh dùng, GV tự gõ
+ *                  `/teacher/login` khi cần. Không landing page ở cả hai trường hợp
+ *                  — vẫn là redirect, không phải trang liệt kê gì.
  * - `/j/:slug`   → link lớp: nhập họ tên để đổi lấy token. KHÔNG cần auth.
  * - `/t/:token`  → làm bài. KHÔNG cần auth.
  * - `/practice`  → hub luyện tập: nhập họ tên để đổi lấy token định danh. KHÔNG cần auth.
@@ -64,7 +68,10 @@ export function App() {
       */}
       <ErrorBoundary>
         <Routes>
-          <Route path="/" element={<Navigate to="/teacher/login" replace />} />
+          <Route
+            path="/"
+            element={<Navigate to={import.meta.env.DEV ? '/teacher/login' : '/practice'} replace />}
+          />
 
           {/*
             Import TĨNH, không `lazy` — cùng lý do như `TakeExam`: đây là màn hình
@@ -79,8 +86,17 @@ export function App() {
           {/*
             Import TĨNH, cùng lý do `JoinExam`/`TakeExam`: màn hình đầu tiên học sinh
             thấy khi luyện tập, trên mạng nhà.
+
+            `/practice/:examId` CHỈ để URL phản ánh "đang xem đề nào" (bookmark được,
+            back/forward trình duyệt đúng nghĩa) — KHÔNG phải resume một lượt đang
+            làm. Cả hai path render CÙNG `<Practice>`; component tự đọc `useParams()`
+            để biết vào thẳng màn chọn part của đề nào sau khi hub tải xong. Màn
+            `doing`/`review` vẫn KHÔNG có URL riêng — F5 giữa lúc làm bài vẫn mất bài
+            dở (chấp nhận được, xem `use-practice-flow.ts`), chỉ khác là quay lại
+            đúng đề đang xem thay vì luôn về lưới.
           */}
           <Route path="/practice" element={<Practice />} />
+          <Route path="/practice/:examId" element={<Practice />} />
 
           <Route
             path="/teacher/*"
