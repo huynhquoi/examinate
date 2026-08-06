@@ -4,6 +4,7 @@ dist/
 dist-ssr/
 *.local
 .vite/
+.vercel
 
 # === Secrets — NEVER commit ===
 # Chặn mọi .env, chỉ chừa các file *.example (chỉ có tên biến, không có giá trị).
