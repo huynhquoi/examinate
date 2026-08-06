@@ -109,6 +109,7 @@ export function TeacherStudents() {
                 <th className="p-2 text-left font-medium">Họ tên</th>
                 <th className="p-2 text-left font-medium">Mã HS</th>
                 <th className="p-2 text-left font-medium">Lớp</th>
+                <th className="p-2 text-left font-medium">Luyện tập</th>
                 <th className="p-2" />
               </tr>
             </thead>

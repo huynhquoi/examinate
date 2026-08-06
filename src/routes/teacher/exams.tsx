@@ -65,6 +65,16 @@ export function TeacherExams() {
                     <span className="text-destructive">Chưa mở — token không dùng được</span>
                   )}
                 </p>
+                {/*
+                  Chỗ rủi ro #2 thực sự bị bắt: hộp xác nhận ở PracticeToggle chỉ bảo vệ
+                  đúng giây phút bấm, còn badge này là cái làm GV PHÁT HIỆN mình đã bật
+                  nhầm ba tuần trước.
+                */}
+                {exam.practice_enabled && (
+                  <span className="mt-1 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    Luyện tập: đang mở
+                  </span>
+                )}
               </div>
               <PublishToggle examId={exam.id} published={exam.is_published} />
               <Link

@@ -479,6 +479,26 @@ verify_jwt = false
 [functions.join-exam]
 verify_jwt = false
 
+# Che do Luyen tap (phase 02). Hoc sinh van khong co tai khoan (CLAUDE.md §4): dinh
+# danh la (ho ten) roi la token uuid trong body — cung ly do nhu `start-attempt`.
+#
+# `practice-join` la ENDPOINT GHI THU HAI mo cho `anon` (sau `join-exam`). Phanh
+# KHONG nam o `verify_jwt`: no nam o `unique (student_id)` tren
+# `practice_identity_tokens` va o partial unique tren luot CHUA NOP cua
+# `practice_attempts` — hai index, khong phai hai doan code. Xem phase 01.
+#
+# `practice-submit` la LOI RA THU BA cua `correct_answer` (sau `get-result` va
+# `edit-exam?action=read`). Gate cua no KHONG phai `review_unlocked_at` ma la
+# `practice_enabled` + `submitted_at` + LOC THEO SCOPE. Doc phase 02 truoc khi sua.
+[functions.practice-join]
+verify_jwt = false
+[functions.practice-hub]
+verify_jwt = false
+[functions.practice-start]
+verify_jwt = false
+[functions.practice-submit]
+verify_jwt = false
+
 # ── LỐI TẮT DEV — đọc kỹ trước khi đụng ─────────────────────────────────────
 #
 # `dev-skip-listening` dời `listening_started_at` để bỏ qua phần Nghe khi test.

@@ -299,6 +299,26 @@ Attempt test cố định: `http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000
     đúng tên là vào lại được bài, nên một cái tên Việt trông như thật ở đó là gợi ý credential,
     đúng thứ quyết định #2 cấm. Phép thử browser bắt được (`DOM KHÔNG chứa tên trong roster`);
     typecheck, lint và 46 suite đều xanh với nó. Nói LUẬT, đừng cho ví dụ.
+103. **`supabase/tests/practice-mode.sql` (phase 01) từng insert PLAIN vào `score_conversion`,
+    ăn theo tiền đề "bảng luôn RỖNG sau `db:reset`".** Tiền đề đó đã SAI kể từ mục 4.60
+    (2026-08-01, bảng mang SỐ THẬT làm steady state) — phase 01 viết trước hoặc không để ý
+    thay đổi đó. Triệu chứng: `npm run test:practice` chạy ĐƠN LẺ hoặc ngay sau `db:reset` (bảng
+    rỗng) thì xanh; chạy trong `verify:all` SAU khi đã `npm run seed:scores` thì chết ngay ở
+    dòng insert với `duplicate key value violates unique constraint "score_conversion_pkey"`,
+    và toàn bộ chuỗi `&&` phía sau (kể cả `verify:practice-fn`/`verify:practice-flow`/
+    `verify:practice-scope`) không chạy được nữa — trông như lỗi ở suite luyện tập, nhưng gốc
+    nằm ở dòng insert này. Sửa bằng `on conflict (section, raw_correct) do update set scaled =
+    excluded.scaled`: vì cả file chạy trong MỘT transaction kết thúc bằng `rollback`, 6 hàng bị
+    ghi đè TẠM trong lúc test chạy sẽ tự về đúng giá trị thật khi rollback — không cần
+    snapshot/restore tay như các suite TS (mục 4.60/4.61), transaction lo việc đó miễn phí. Bài
+    học rộng hơn: **mọi chỗ insert tay vào `score_conversion`, kể cả SQL lẫn TS, phải giả định
+    bảng CÓ THỂ đang mang số thật** — đừng lặp lại giả định "bảng rỗng" của phase 01.
+104. **`verify-grade-attempt.ts` có một phép thử clamp biên (`deadline − 29s` trong grace 30s)
+    thỉnh thoảng FAIL khi chạy trong `verify:all` đầy đủ, nhưng LUÔN PASS khi chạy riêng
+    (`npm run verify:grade-attempt`).** Biên 1 giây giữa "còn tính" và "hết grace" quá sát so
+    với độ trễ round-trip thật khi máy đang tải nặng (chạy nhiều `verify:all` liên tiếp, edge
+    runtime + Postgres cùng bận) — đây là FLAKINESS TIMING đã có từ trước, không liên quan gì
+    tới luyện tập. Thấy nó thì chạy lại suite đó riêng trước khi nghi code vừa sửa.
 
 ## 5. Đang CHẶN — cần user
 

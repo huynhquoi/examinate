@@ -14,6 +14,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { AttemptStatusTable } from '@/features/teacher/components/attempt-status-table'
+import { PracticeToggle } from '@/features/teacher/components/practice-toggle'
 import { CreateLinkForm } from '@/features/teacher/components/create-link-form'
 import { ExamLinkList } from '@/features/teacher/components/exam-link-list'
 import { useAttempts, useDeleteAttempt, useExams } from '@/features/teacher/use-attempts'
@@ -99,6 +100,14 @@ export function TeacherExamAttempts() {
             inProgressCount={attempts.data?.filter((a) => a.status === 'in_progress').length ?? 0}
           />
         </div>
+      )}
+
+      {exam && (
+        <PracticeToggle
+          examId={examId ?? ''}
+          practiceEnabled={exam.practice_enabled}
+          isPublished={exam.is_published}
+        />
       )}
 
       {/*

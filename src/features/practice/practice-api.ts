@@ -1,0 +1,158 @@
+/**
+ * Đường dây tới 4 Edge Function luyện tập (phase 02). `fetch` THUẦN — route
+ * `/practice` nằm ngoài subtree `/teacher` nên không có `QueryClientProvider` nào để
+ * dùng (CLAUDE.md §7), cùng khuôn `join-api.ts` / `exam-api.ts`.
+ *
+ * `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `join-api.ts`.
+ */
+import { MalformedPayloadError } from '@/features/exam/exam-errors'
+import type { PracticeHub, PracticeResult, PracticeSession } from './practice-types'
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
+
+if (!SUPABASE_URL) {
+  throw new Error('Thiếu VITE_SUPABASE_URL. Xem .env.example.')
+}
+
+const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
+
+/**
+ * Server từ chối (4xx), và message của nó hiện NGUYÊN VĂN cho học sinh — server là
+ * nơi duy nhất biết nên nói gì (cùng lý do `JoinRejectedError`).
+ */
+export class PracticeRejectedError extends Error {}
+
+/**
+ * 403 RIÊNG của `practiceHub`: token định danh không còn dùng được (rác, hoặc GV đã
+ * xoá em này khỏi roster — `practice_identity_tokens` cascade theo). Route xử lý
+ * bằng cách QUÊN token rồi hiện lại form nhập tên, TRONG CÙNG một bước.
+ *
+ * KHÔNG dùng cho 403 của `practiceStart`/`practiceSubmit` — ở hai hàm đó 403 còn có
+ * thể là `practice_closed` (đề chưa bật luyện tập) hay lượt thuộc em khác, và những
+ * lý do đó không nên bị hiểu nhầm thành "token chết".
+ */
+export class IdentityExpiredError extends Error {}
+
+const readJson = (res: Response) =>
+  res.json().catch(() => null) as Promise<Record<string, unknown> | null>
+
+export async function practiceJoin(
+  name: string,
+): Promise<{ identityToken: string; studentName: string }> {
+  const res = await fetch(`${FUNCTIONS_BASE}/practice-join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+
+  if (res.status >= 400 && res.status < 500) {
+    const body = await readJson(res)
+    throw new PracticeRejectedError(
+      typeof body?.message === 'string'
+        ? body.message
+        : 'Không vào được. Kiểm tra lại họ tên rồi thử lần nữa.',
+    )
+  }
+  if (!res.ok) throw new Error(`practice-join lỗi ${res.status}`)
+
+  const body = await readJson(res)
+  if (typeof body?.identityToken !== 'string' || typeof body?.studentName !== 'string') {
+    throw new MalformedPayloadError('Máy chủ không trả về mã định danh.')
+  }
+  return { identityToken: body.identityToken, studentName: body.studentName }
+}
+
+export async function practiceHub(identityToken: string): Promise<PracticeHub> {
+  const res = await fetch(`${FUNCTIONS_BASE}/practice-hub`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identityToken }),
+  })
+
+  if (res.status === 403) throw new IdentityExpiredError('Không xác định được học sinh.')
+  if (!res.ok) throw new Error(`practice-hub lỗi ${res.status}`)
+
+  const body = await readJson(res)
+  if (typeof body?.studentName !== 'string' || !Array.isArray(body?.exams)) {
+    throw new MalformedPayloadError('Máy chủ không trả đúng danh sách đề.')
+  }
+  return body as unknown as PracticeHub
+}
+
+export type PracticeStartInput = {
+  examId: string
+  scope: 'full' | 'part'
+  part?: number
+  selfTimerSeconds?: number
+}
+
+export async function practiceStart(
+  identityToken: string,
+  input: PracticeStartInput,
+): Promise<PracticeSession> {
+  const res = await fetch(`${FUNCTIONS_BASE}/practice-start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      identityToken,
+      examId: input.examId,
+      scope: input.scope,
+      part: input.part ?? null,
+      selfTimerSeconds: input.selfTimerSeconds ?? null,
+    }),
+  })
+
+  if (res.status >= 400 && res.status < 500) {
+    const body = await readJson(res)
+    throw new PracticeRejectedError(
+      typeof body?.message === 'string'
+        ? body.message
+        : 'Không bắt đầu được lượt luyện tập này.',
+    )
+  }
+  if (!res.ok) throw new Error(`practice-start lỗi ${res.status}`)
+
+  const body = await readJson(res)
+  if (
+    typeof body?.practiceAttemptId !== 'string' ||
+    !Array.isArray(body?.groups) ||
+    !Array.isArray(body?.questions)
+  ) {
+    throw new MalformedPayloadError('Máy chủ không trả đúng đề luyện tập.')
+  }
+  return body as unknown as PracticeSession
+}
+
+export async function practiceSubmit(
+  identityToken: string,
+  practiceAttemptId: string,
+  answers: Record<string, string>,
+): Promise<PracticeResult> {
+  const res = await fetch(`${FUNCTIONS_BASE}/practice-submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identityToken, practiceAttemptId, answers }),
+  })
+
+  if (res.status >= 400 && res.status < 500) {
+    const body = await readJson(res)
+    throw new PracticeRejectedError(
+      typeof body?.message === 'string'
+        ? body.message
+        : 'Không nộp được lượt luyện tập này.',
+    )
+  }
+  if (!res.ok) throw new Error(`practice-submit lỗi ${res.status}`)
+
+  const body = await readJson(res)
+  if (
+    body === null ||
+    typeof body.score !== 'object' ||
+    body.score === null ||
+    !Array.isArray(body.questions) ||
+    !Array.isArray(body.groups)
+  ) {
+    throw new MalformedPayloadError('Máy chủ không trả kết quả sau khi nộp bài.')
+  }
+  return body as unknown as PracticeResult
+}

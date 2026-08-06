@@ -155,8 +155,18 @@ export type ExamForReview = {
 /**
  * Đọc đề KÈM đáp án, giải thích và transcript — cho trang xem lại.
  *
- * CHỈ gọi khi `review_unlocked_at` KHÁC NULL. Xem khối comment ở
- * `REVIEW_QUESTION_COLUMNS`.
+ * HAI CALLER, HAI GATE KHÁC NHAU:
+ *
+ *   · `get-result` (§8): CHỈ gọi khi `review_unlocked_at` KHÁC NULL. Xem khối
+ *     comment ở `REVIEW_QUESTION_COLUMNS`.
+ *   · `practice-submit` (phase 02): CHỈ gọi khi đề có `practice_enabled = true`
+ *     VÀ `submitted_at` của lượt luyện đã đóng dấu TRONG lời gọi đó, rồi lọc kết
+ *     quả theo `scope`/`part` bằng `filterToParts` trước khi trả về — KHÔNG bao
+ *     giờ trả nguyên cả đề cho một lượt luyện một phần.
+ *
+ * Hàm này không tự kiểm gate nào cả — nó không có attempt để mà kiểm. Cả hai điều
+ * kiện trên thuộc về caller, và mỗi caller có test riêng cưỡng chế nó
+ * (`verify:get-result`, `verify:practice-fn`).
  *
  * Hàm riêng chứ không phải một cờ `includeSecrets` trên `fetchExamForClient`: một
  * tham số boolean là thứ có thể truyền sai, và chỗ truyền sai đó nằm rải rác ở

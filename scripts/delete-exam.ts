@@ -86,20 +86,35 @@ const countFor = async (table: string): Promise<number> => {
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
   return count ?? 0
 }
-const [attempts, groups, questions, links] = await Promise.all([
+const [attempts, groups, questions, links, practiceAttempts] = await Promise.all([
   countFor('exam_attempts'), countFor('question_groups'), countFor('questions'),
-  countFor('exam_links'),
+  countFor('exam_links'), countFor('practice_attempts'),
 ])
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
 console.log(`  Đề: ${exam.title}`)
-console.log(`  ${groups} group · ${questions} câu · ${attempts} lượt thi · ${links} link lớp`)
+console.log(
+  `  ${groups} group · ${questions} câu · ${attempts} lượt thi · ${links} link lớp · ` +
+    `${practiceAttempts} lượt luyện tập`,
+)
 
 if (attempts > 0) {
   console.error(
     `\n✗ Đề này có ${attempts} lượt thi nên KHÔNG xoá được — điểm học sinh đi theo đề.\n` +
       '  Muốn ẩn đề: đặt is_published = false (token cũ thành vô dụng ngay).\n' +
       '  Thật sự cần xoá: xoá từng lượt thi trước, ở trang GV hoặc Studio.\n',
+  )
+  process.exit(1)
+}
+
+// `practice_attempts.exam_id` cũng là `on delete restrict` (phase 01 chế độ luyện
+// tập) — cùng lý do exam_attempts: xoá đề mà mất lịch sử luyện tập là không cần
+// thiết phải chấp nhận, và FK sẽ chặn ở câu delete cuối nếu bỏ qua kiểm tra này.
+if (practiceAttempts > 0) {
+  console.error(
+    `\n✗ Đề này có ${practiceAttempts} lượt luyện tập nên KHÔNG xoá được (FK restrict).\n` +
+      '  Muốn ẩn đề: đặt is_published = false hoặc practice_enabled = false.\n' +
+      '  Thật sự cần xoá: xoá từng lượt luyện tập trước, ở Studio.\n',
   )
   process.exit(1)
 }

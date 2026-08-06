@@ -1,0 +1,186 @@
+/**
+ * Full test luyện tập: phase Nghe (Part 1–4, audio liền mạch) rồi phase Đọc (Part
+ * 5–7, đồng hồ đếm ngược từ lúc VÀO phase), nộp MỘT LẦN cả 200 câu — không snapshot
+ * giữa chừng, không `sync-answers`, không clamp (phase-04.md, quyết định #3).
+ *
+ * Máy hai-phase (chuyển Nghe→Đọc, đồng hồ Đọc) nằm ở `use-full-test-phase.ts`; lớp
+ * phát audio nằm ở `use-listening-playback.ts` — tách ra để file này ở dưới 200 dòng.
+ *
+ * ── ẨN PART CỦA PHASE KIA LÀ LUẬT HIỂN THỊ, KHÔNG PHẢI HÀNG RÀO ──────────────
+ * `practice-start` (scope 'full') gửi CẢ 200 CÂU trong MỘT payload — khác bài thi
+ * thật (server lọc theo phase, `_shared/exam-sections.ts`). Một học sinh mở DevTools
+ * đọc được Part 5–7 trong lúc phần Nghe đang chạy. ĐÃ CHẤP NHẬN: không có điểm vào
+ * sổ, không có công bằng giữa các em phải giữ; sửa đúng nghĩa là dựng lại máy trạng
+ * thái theo-phase phía server cho luyện tập — đúng thứ quyết định #3 của phase 03 đã
+ * bỏ. Nên ở đây CHỈ ẩn UI (chỉ render đúng một phase tại một thời điểm), không lọc
+ * lại dữ liệu — lọc lại không đóng thêm gì vì dữ liệu đã nằm ở client.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { AnswerMap, AnswerOption } from '@/features/exam/answer-storage'
+import { QuestionGroup } from '@/features/exam/components/question-group'
+import { COUNTDOWN_WARNING_SECONDS, formatCountdown } from '@/features/exam/timer-math'
+import { READING_PARTS } from '@/lib/toeic-constants'
+import { cn } from '@/lib/utils'
+import { PracticeRejectedError, practiceSubmit } from '../practice-api'
+import type { PracticeResult, PracticeSession as PracticeSessionData } from '../practice-types'
+import { useFullTestPhase } from '../use-full-test-phase'
+import { useListeningPlayback } from '../use-listening-playback'
+import { ListeningPlaybackView } from './listening-playback-view'
+
+const READING = new Set<number>(READING_PARTS)
+
+type Props = {
+  identityToken: string
+  examTitle: string
+  session: PracticeSessionData
+  /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
+  onDirtyChange: (dirty: boolean) => void
+  onSubmitted: (result: PracticeResult) => void
+}
+
+export function PracticeFullTest({
+  identityToken,
+  examTitle,
+  session,
+  onDirtyChange,
+  onSubmitted,
+}: Props) {
+  const [answers, setAnswers] = useState<AnswerMap>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
+  useEffect(() => {
+    onDirtyChange(Object.keys(answers).length > 0)
+  }, [answers, onDirtyChange])
+
+  const onSelect = useCallback((questionId: string, option: AnswerOption) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: option }))
+  }, [])
+
+  const questionsByGroup = useMemo(() => {
+    const map = new Map<string, typeof session.questions>()
+    for (const q of session.questions) {
+      const list = map.get(q.group_id)
+      if (list) list.push(q)
+      else map.set(q.group_id, [q])
+    }
+    return map
+  }, [session.questions])
+
+  /** Chống nộp hai lần bằng ref, cùng khuôn `practice-session.tsx`/`practice-listening.tsx`. */
+  const submittingRef = useRef(false)
+  const doSubmit = useCallback(async () => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      const result = await practiceSubmit(identityToken, session.practiceAttemptId, answers)
+      onSubmitted(result)
+    } catch (err) {
+      submittingRef.current = false
+      setSubmitError(
+        err instanceof PracticeRejectedError
+          ? err.message
+          : 'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
+
+  const listening = useListeningPlayback(session.audioSegments)
+  const currentListeningGroup = useMemo(
+    () => session.groups.find((g) => g.id === listening.displayGroupId) ?? null,
+    [session.groups, listening.displayGroupId],
+  )
+
+  const onReadingTimeUp = useCallback(() => void doSubmit(), [doSubmit])
+  const { phase, readingRemaining } = useFullTestPhase(
+    session.exam,
+    session.audioSegments.length > 0,
+    listening,
+    onReadingTimeUp,
+  )
+
+  const readingGroups = useMemo(() => session.groups.filter((g) => READING.has(g.part)), [session.groups])
+  const readingQuestions = useMemo(
+    () => session.questions.filter((q) => READING.has(q.part)),
+    [session.questions],
+  )
+  const answeredReadingCount = readingQuestions.filter((q) => answers[q.id] !== undefined).length
+
+  const warning = readingRemaining !== null && readingRemaining <= COUNTDOWN_WARNING_SECONDS
+
+  return (
+    <div className="min-h-svh">
+      <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">
+            {examTitle} · Full test · {phase === 'listening' ? 'Phần Nghe' : 'Phần Đọc'}
+          </p>
+          {phase === 'reading' && (
+            <p className="text-muted-foreground text-xs">
+              {answeredReadingCount}/{readingQuestions.length} câu
+            </p>
+          )}
+        </div>
+
+        {phase === 'reading' && readingRemaining !== null && (
+          <p
+            className={cn(
+              'font-mono text-xl font-semibold tabular-nums',
+              warning ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {formatCountdown(readingRemaining)}
+          </p>
+        )}
+
+        {phase === 'reading' && (
+          <button
+            type="button"
+            onClick={() => void doSubmit()}
+            disabled={submitting}
+            className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          >
+            {submitting ? 'Đang nộp…' : 'Nộp bài'}
+          </button>
+        )}
+      </header>
+
+      {submitError !== null && (
+        <p className="bg-destructive/10 text-destructive mx-auto mt-3 max-w-[90vw] rounded-lg p-3 text-sm">
+          {submitError}
+        </p>
+      )}
+
+      <main className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-4">
+        {/* Chỉ một khối JSX được render tại một thời điểm — xem doc-comment đầu file. */}
+        {phase === 'listening' && (
+          <ListeningPlaybackView
+            playback={listening}
+            waitingTitle="Sẵn sàng bắt đầu phần Nghe?"
+            group={currentListeningGroup}
+            questions={
+              currentListeningGroup ? (questionsByGroup.get(currentListeningGroup.id) ?? []) : []
+            }
+            answers={answers}
+            onSelect={onSelect}
+          />
+        )}
+
+        {phase === 'reading' &&
+          readingGroups.map((g) => (
+            <QuestionGroup
+              key={g.id}
+              group={g}
+              questions={questionsByGroup.get(g.id) ?? []}
+              answers={answers}
+              onSelect={onSelect}
+            />
+          ))}
+      </main>
+    </div>
+  )
+}

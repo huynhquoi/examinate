@@ -12,6 +12,8 @@ export type TeacherExam = {
   id: string
   title: string
   is_published: boolean
+  /** Công tắc luyện tập (phase 05). ĐỘC LẬP với `is_published`. */
+  practice_enabled: boolean
   created_at: string
 }
 
@@ -26,7 +28,7 @@ export function useExams() {
     queryFn: async (): Promise<TeacherExam[]> => {
       const { data, error } = await supabase
         .from('exams')
-        .select('id, title, is_published, created_at')
+        .select('id, title, is_published, practice_enabled, created_at')
         .order('created_at', { ascending: false })
       if (error) throw new Error(error.message)
       return (data ?? []) as TeacherExam[]

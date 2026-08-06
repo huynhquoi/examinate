@@ -12,6 +12,7 @@
  * lại) không đi được với em đã có lượt thi: FK `on delete restrict` chặn.
  */
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Student } from '../use-students'
 
 export type StudentEdit = {
@@ -66,6 +67,14 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
         <td className="p-2">{student.full_name}</td>
         <td className="text-muted-foreground p-2">{student.student_code ?? '—'}</td>
         <td className="text-muted-foreground p-2">{student.class_label ?? '—'}</td>
+        <td className="p-2">
+          <Link
+            to={`/teacher/students/${student.id}/practice`}
+            className="text-primary text-xs font-medium hover:underline"
+          >
+            Luyện tập
+          </Link>
+        </td>
         <td className="space-x-1 p-2 text-right whitespace-nowrap">
           <button
             type="button"
@@ -116,6 +125,14 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
           aria-label="Lớp"
           className={INPUT}
         />
+      </td>
+      <td className="p-2">
+        <Link
+          to={`/teacher/students/${student.id}/practice`}
+          className="text-primary text-xs font-medium hover:underline"
+        >
+          Luyện tập
+        </Link>
       </td>
       <td className="space-x-1 p-2 text-right whitespace-nowrap">
         <button

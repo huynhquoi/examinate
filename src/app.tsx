@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { JoinExam } from './routes/join-exam'
+import { Practice } from './routes/practice'
 import { TakeExam } from './routes/take-exam'
 
 /**
@@ -10,17 +11,24 @@ import { TakeExam } from './routes/take-exam'
  * - `/`          → redirect sang login GV. Không landing page.
  * - `/j/:slug`   → link lớp: nhập họ tên để đổi lấy token. KHÔNG cần auth.
  * - `/t/:token`  → làm bài. KHÔNG cần auth.
+ * - `/practice`  → hub luyện tập: nhập họ tên để đổi lấy token định danh. KHÔNG cần auth.
  * - `/teacher/*` → yêu cầu auth GV. Lazy-load — xem ghi chú dưới.
  *
- * ─── HAI ROUTE KHÔNG AUTH — VÀ CHÚNG KHÔNG PHẢI ROUTE PUBLIC ────────────────
+ * ─── BA ROUTE KHÔNG AUTH — VÀ CHÚNG KHÔNG PHẢI ROUTE PUBLIC (TRỪ MỘT NGOẠI LỆ) ──
  *
- * Phiên sau sẽ đọc "route không auth" và tưởng đây là lỗ NEVER #8. Không phải: cả
- * hai gác bằng một UUID không đoán được (2^122) và không liệt kê được từ đâu cả —
- * `/j/:slug` bằng slug của link lớp, `/t/:token` bằng token attempt. Học sinh không
- * có tài khoản (§4), nên đó là loại credential duy nhất mô hình này có.
+ * Phiên sau sẽ đọc "route không auth" và tưởng đây là lỗ NEVER #8. `/j/:slug` và
+ * `/t/:token` không phải: cả hai gác bằng một UUID không đoán được (2^122) và không
+ * liệt kê được từ đâu cả — `/j/:slug` bằng slug của link lớp, `/t/:token` bằng token
+ * attempt. Học sinh không có tài khoản (§4), nên đó là loại credential duy nhất mô
+ * hình này có cho hai route đó.
  *
- * Cái NEVER #8 cấm là trang ai cũng vào được mà không cần biết gì: landing page,
- * trang liệt kê đề. Không có route nào như vậy ở đây.
+ * `/practice` KHÁC: nó KHÔNG có UUID gác — ai gõ đúng URL cũng mở được. Cái nó cho
+ * người lạ khi vừa mở chỉ là một ô nhập tên; credential ở đây là HỌ TÊN TRONG ROSTER
+ * (nhập lại đúng tên là nhận lại token định danh), không phải URL. NEVER #8 vẫn
+ * không bị phá — cái nó cấm là trang ai cũng vào được mà KHÔNG CẦN BIẾT GÌ (landing
+ * page, trang liệt kê đề), và `/practice` không liệt kê hay gợi ý tên nào. Nhưng
+ * hàng rào ở đây mỏng hơn hai route kia một lớp, và điều đó ghi tại đây thay vì để
+ * phiên sau tự phát hiện rồi hoảng — xem phase-03.md (Key Insights) và CLAUDE.md §2.
  *
  * ─── VÌ SAO `/teacher/*` PHẢI LÀ `React.lazy` ───────────────────────────────
  *
@@ -67,6 +75,12 @@ export function App() {
 
           {/* Reading (phase 05) + Listening (phase 07). */}
           <Route path="/t/:token" element={<TakeExam />} />
+
+          {/*
+            Import TĨNH, cùng lý do `JoinExam`/`TakeExam`: màn hình đầu tiên học sinh
+            thấy khi luyện tập, trên mạng nhà.
+          */}
+          <Route path="/practice" element={<Practice />} />
 
           <Route
             path="/teacher/*"

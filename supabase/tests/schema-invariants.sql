@@ -226,10 +226,13 @@ select pg_temp.expect_true(
     where n.nspname = 'public'
       -- `exam_audio_parts` đã bị bỏ ở migration `20260731160000` — audio giờ là hai
       -- cột trên `question_groups`, bảng đã có trong danh sách này.
+      -- `practice_identity_tokens`/`practice_attempts`/`practice_answers` thêm ở
+      -- `20260805180000`: trang GV đi qua RPC security definer, không qua PostgREST.
       and c.relname in ('questions', 'question_groups', 'attempt_answers',
-                        'score_conversion')
+                        'score_conversion', 'practice_identity_tokens',
+                        'practice_attempts', 'practice_answers')
   ),
-  'RLS: 4 bảng cấm không có policy nào (deny-all)');
+  'RLS: 7 bảng cấm không có policy nào (deny-all)');
 
 -- ── DEFAULT PRIVILEGES: chặn lỗi TRUNCATE ở gốc, không phải chờ bắt sau ──────
 --
@@ -269,14 +272,19 @@ select pg_temp.expect_true(
 -- là hàm duy nhất `authenticated` được gọi (trang GV cần đếm câu sai, mà `questions`
 -- và `attempt_answers` thì deny-all). Allow-list vẫn bắt được drift, và nó nói rõ cái
 -- gì được phép — thêm hàm mới cho authenticated là phải sửa dòng này, thấy trong diff.
+--
+-- `practice_history`/`practice_weak_questions` thêm ở `20260805180000`: trang GV
+-- đọc lịch sử/thống kê luyện tập của HS mình sở hữu, cùng posture với
+-- `exam_question_stats` (SECURITY DEFINER, gate `created_by` dòng đầu).
 select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_routine_grants
     where routine_schema = 'public'
       and grantee in ('anon', 'authenticated')
-      and routine_name <> 'exam_question_stats'
+      and routine_name not in ('exam_question_stats', 'practice_history',
+                                'practice_weak_questions')
   ),
-  'GRANT: authenticated chỉ EXECUTE được exam_question_stats, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 3 hàm cho phép, không hàm nào khác');
 
 -- `anon` thì KHÔNG được gì cả, kể cả hàm trong allow-list.
 select pg_temp.expect_true(
@@ -296,6 +304,24 @@ select pg_temp.expect_true(
       and routine_name = 'exam_question_stats'
   ),
   'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của exam_question_stats');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_history'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_history');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_weak_questions'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_weak_questions');
 
 -- ── Báo cáo ─────────────────────────────────────────────────────────────────
 \set QUIET off

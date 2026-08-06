@@ -26,6 +26,7 @@ import { RequireAuth } from '@/features/teacher/require-auth'
 import { TeacherShell } from './teacher-shell'
 import { TeacherLogin } from './login'
 import { TeacherStudents } from './students'
+import { TeacherStudentPractice } from './student-practice'
 import { TeacherExams } from './exams'
 import { TeacherImportExam } from './import-exam'
 import { TeacherEditExam } from './edit-exam'
@@ -65,6 +66,7 @@ export default function TeacherApp() {
           }
         >
           <Route path="students" element={<TeacherStudents />} />
+          <Route path="students/:studentId/practice" element={<TeacherStudentPractice />} />
           <Route path="exams" element={<TeacherExams />} />
           <Route path="exams/new" element={<TeacherImportExam />} />
           <Route path="exams/:examId/edit" element={<TeacherEditExam />} />

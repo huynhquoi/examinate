@@ -34,6 +34,10 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 1. **NEVER trả `correct_answer` hoặc `explanation` về client trong lúc làm bài.**
    Client mở DevTools là thấy hết. Đề chỉ được phục vụ qua Edge Function đã strip 2 cột này.
+   Đúng y như vậy ở **chế độ luyện tập**: `practice-start` đi qua ĐÚNG cổng `fetchExamForClient`,
+   không có lối lộ riêng nào. Cái luyện tập NỚI là gate `review_unlocked_at` ở §8 (ba điều kiện
+   thay thế) — KHÔNG PHẢI cái NEVER này. NEVER #1 áp dụng y nguyên cho cả đường thi thật lẫn
+   đường luyện tập.
 
 2. **NEVER cho client query trực tiếp bảng `questions`.**
    RLS: deny all với `anon` và `authenticated`. Chỉ `service_role` (Edge Function) đọc được.
@@ -57,9 +61,18 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 8. **NEVER tạo route public.**
    Không landing page, không trang liệt kê đề. Mọi route đều yêu cầu auth (GV) hoặc valid token (HS).
-   Có **hai** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp) và
-   `/t/:token` (làm bài). Cả hai gác bằng một UUID không đoán được và không liệt kê được
-   từ đâu cả — đó là loại credential duy nhất mô hình này có, vì học sinh không có tài khoản.
+   Có **ba** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp),
+   `/t/:token` (làm bài), và `/practice` (luyện tập). Hai route đầu gác bằng một UUID không
+   đoán được và không liệt kê được từ đâu cả — đó là loại credential duy nhất mô hình này có,
+   vì học sinh không có tài khoản.
+
+   `/practice` KHÁC HẲN hai route trên: nó **KHÔNG có UUID nào gác cả.** Credential duy nhất
+   là **họ tên trong roster** — đổi ra `identityToken` qua `practice-join`, TÁI DÙNG cho MỌI đề
+   (khác `join-exam`, nơi mỗi đề một token riêng). Ba thứ giữ route này ở mức chấp nhận được:
+   (1) form nhập tên KHÔNG liệt kê, gợi ý hay autocomplete tên nào trong roster; (2) `noindex`;
+   (3) chỉ đề mà GV CHỦ ĐỘNG bật `practice_enabled` mới lộ diện trong `/practice`, không phải
+   mọi đề trong hệ thống.
+
    Cái NEVER này cấm là trang ai cũng vào được mà không cần biết gì.
 
 9. **NEVER tính điểm bằng `số câu đúng × 5`.**
@@ -104,6 +117,7 @@ không chỉ là hiển thị.
 exams
   id, title, created_by, is_published
   duration_listening (2700), duration_reading (4500)
+  practice_enabled                         -- công tắc luyện tập, ĐỘC LẬP với is_published
 
 question_groups          -- MỌI part đều đi qua bảng này, kể cả group 1 câu
   id, exam_id, part (1-7), order_index
@@ -154,6 +168,27 @@ attempt_answers
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần
+
+practice_identity_tokens                   -- luyện tập: đổi họ tên khớp roster lấy token
+  token UUID UNIQUE
+  student_id UNIQUE                        -- cái phanh: bảng không phình quá cỡ roster
+  created_at, last_seen_at
+
+practice_attempts                          -- BẢNG RIÊNG, KHÔNG phải cột `mode` trên exam_attempts
+  id, exam_id (restrict), student_id (cascade)
+  scope: full | part
+  part                                     -- 1-7 nếu scope='part', NULL nếu 'full'
+  self_timer_seconds                       -- HS tự chọn, KHÔNG cưỡng chế ở server
+  started_at, submitted_at
+  raw_correct, raw_total
+  scaled_listening, scaled_reading, total_score  -- CHỈ khi scope='full' (CHECK)
+  -- unique (student_id, exam_id, scope, coalesce(part,0)) WHERE submitted_at IS NULL
+  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, part); nộp rồi thì start lại = HÀNG MỚI
+
+practice_answers
+  PK (attempt_id, question_id)
+  selected
+  is_correct  NOT NULL                     -- khác attempt_answers: luyện tập KHÔNG có clamp
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
@@ -161,6 +196,21 @@ score_conversion
 **Lý do `audio_url` nằm trên `question_groups`:** một file mỗi group Listening (§6). Part 1/2 mỗi group đúng 1 câu nên đó cũng là một-file-một-câu; Part 3/4 mỗi group 3 câu nên là một-file-một-đoạn-hội-thoại. Group là ĐỘ MỊN ĐÚNG — không có gì lặp, nên không có gì để không nhất quán. `audio_duration_seconds` bắt buộc khi có `audio_url` (CHECK ở DB): thiếu nó thì không tính được offset lúc resume.
 
 **Lý do `review_unlocked_at` nằm ở `exam_attempts` chứ không phải `exams`:** cờ trên `exams` là bẫy — dùng lại đề cho lớp sau mà quên tắt là lộ đáp án ngay từ câu đầu. Đặt ở attempt thì GV bulk-update các attempt đã nộp, không có đường sai.
+
+**Chế độ luyện tập dùng BA BẢNG RIÊNG, không phải cột `mode` trên `exam_attempts`.**
+`exam_attempts` cõng clamp + grace 30s + `stall_credit_seconds` + cron auto-grade + trigger
+`protect_submitted_attempt` (cấm xoá bài đã nộp ở mọi role). Luyện tập ngược lại hoàn toàn: làm
+lại vô hạn, mất giữa chừng thì làm phát khác, không deadline server. Một cột `mode` nghĩa là
+if-else rải rác ở nhiều chỗ — mỗi chỗ là một cơ hội để luyện tập rò vào đường thi thật.
+
+**`practice_enabled` ĐỘC LẬP với `is_published` — hai cờ, hai cửa, không phải "và"/"hoặc".**
+GV thường mở luyện tập cho đề CŨ đã hết chu kỳ thi thật (`is_published = false`) — đó là ca dùng
+CHÍNH, không phải ngoại lệ. Đề đang mở thi thì KHÔNG nên bật luyện tập cùng lúc (xem §9), nhưng đó
+là kỷ luật của GV, không phải ràng buộc DB.
+
+**`practice_answers.is_correct` là `NOT NULL`**, khác hẳn `attempt_answers.is_correct` (nullable).
+Luyện tập không có clamp nên không có khái niệm "chưa qua deadline" — mọi câu trong đúng phạm vi
+(`scope`/`part`) đều được chấm ngay lúc nộp. `NULL` ở đây sẽ không mã hoá được trạng thái nào cả.
 
 **Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `exam_attempts`. Chỉ GV có tài khoản Auth.
 
@@ -291,6 +341,9 @@ Vì thi tại nhà, 630 MB rải ra trên 30 đường mạng riêng chứ khôn
 
 **Không dùng Google Drive:** không hỗ trợ Range request đàng hoàng (resume/seek sập), có quota chống lạm dụng, link không hết hạn, trả HTML interstitial thay vì bytes.
 
+**Luyện tập tái dùng `useSequentialAudio`, offset CLIENT.** Không có đồng hồ server nên không
+`stall_credit`, không resume-by-offset — offset tính từ lúc chính trình duyệt bắt đầu phát.
+
 ---
 
 ## 7. Lưu đáp án và đồng bộ
@@ -341,6 +394,13 @@ Gửi **toàn bộ map đáp án** (không phải delta) qua Edge Function `sync
 
 GV mở review **sau khi cả lớp đã nộp**. Nếu mở ngay, em nộp sớm có đáp án đầy đủ trong tay khi lớp còn đang thi.
 
+**Ở chế độ luyện tập, `review_unlocked_at` KHÔNG được dùng — ba điều kiện khác thay thế nó:**
+`practice_enabled` (đúng lúc mở lượt) + `submitted_at` (đóng dấu TRONG chính lời gọi
+`practice-submit`) + **lọc theo scope** (`filterToParts` — chỉ trả đáp án của đúng phần đã
+luyện, không phải cả đề). Thiếu điều kiện thứ ba là hỏng nặng nhất có thể xảy ra: luyện Part 5
+mà nhận đáp án cả 200 câu. Đây là gate của **§8 được nới cho luyện tập** — KHÔNG PHẢI NEVER #1
+(NEVER #1 vẫn đúng y nguyên cho cả hai đường, xem §2).
+
 ---
 
 ## 9. Cấu hình bắt buộc
@@ -360,6 +420,12 @@ GV mở review **sau khi cả lớp đã nộp**. Nếu mở ngay, em nộp sớ
       Chặn **đảo được** (nút *Mở lại* gỡ chặn + gia hạn, giữ nguyên slug), nên không có lý do
       gì để bỏ qua bước này cho tiện: buổi sau dùng lại đúng link đã phát cho lớp
 - [ ] Sau kỳ thi: signed URL cũ tự chết theo TTL
+- [ ] **Đề đang MỞ THI (`is_published = true`) KHÔNG được bật `practice_enabled`.** Hai chế độ
+      chồng lên nhau cùng lúc là hai nguồn đề chạy song song, dễ gây hiểu lầm việc nào đang tính
+      điểm thật. Trang GV cảnh báo lúc bấm bật + hiện badge ở danh sách đề, nhưng công tắc cuối
+      cùng vẫn là GV
+- [ ] Sau kỳ thi, bật `practice_enabled` cho đề vừa đóng là việc **BÌNH THƯỜNG, không phải rủi
+      ro** — đó chính là ca dùng CHÍNH của chế độ luyện tập
 
 ---
 
@@ -378,6 +444,7 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 | 7 | Trang GV: CRUD `students` + link lớp (tạo/chặn/mở lại/xoá, cap + hạn riêng từng link) | 1 link, 30 em nhập tên vào đồng thời, cap chặn em thứ 31. Chặn giữa buổi → em đang làm vẫn nộp được. Mở lại → **cùng slug** sống lại, không phải link mới |
 | 8 | Trang kết quả + xem lại (review unlock per-attempt) | Đáp án chỉ lộ khi GV bấm mở, không phải chỉ vì `status = submitted` |
 | 9 | Sửa đề đã nhập (`/teacher/exams/:id/edit`) | Đề đang mở → không sửa được, kể cả gọi thẳng function. Đổi đáp án → điểm KHÔNG đổi tới khi GV bấm chấm lại |
+| 10 | Chế độ luyện tập (`/practice`, 4 Edge Function, 3 bảng riêng — §4/§8) | Luyện Part 5 nhận ĐÚNG 30 câu (không phải 200), ở cả `practice-start` lẫn `practice-submit`. Tắt `practice_enabled` giữa lúc đang làm dở → vẫn nộp được |
 
 ### Link lớp — đường "sinh link từng em" ĐÃ BỎ
 
@@ -413,6 +480,14 @@ ra này dùng chung danh sách cột ở `_shared/exam-payload.ts` — đừng v
 
 **Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`,
 `part` hay cách chia group — hằng số §3 và FK sang `attempt_answers` đều dựa vào đó.
+
+### Chế độ luyện tập — không đụng đường thi thật
+
+Route `/practice`, 4 Edge Function (`practice-join`, `practice-hub`, `practice-start`,
+`practice-submit`), 3 bảng riêng (`practice_identity_tokens`, `practice_attempts`,
+`practice_answers` — xem §4). **5 edge function thi + `grade_attempt` + cron auto-grade KHÔNG bị
+đụng.** Phiên nào thấy mình đang sửa `start-attempt`/`sync-answers`/`submit-attempt`/
+`start-listening`/`report-stall`/`grade_attempt` vì lý do luyện tập là đã đi chệch — dừng lại.
 
 ---
 

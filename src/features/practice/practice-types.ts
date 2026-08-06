@@ -1,0 +1,90 @@
+/**
+ * Hình dạng payload của 4 Edge Function luyện tập (phase 02: `practice-join`,
+ * `practice-hub`, `practice-start`, `practice-submit`).
+ *
+ * Khai lại ĐỘC LẬP với `_shared/*` của Edge Function — những file đó là Deno và
+ * import `npm:@supabase/supabase-js@2`, kéo vào bundle Vite là vỡ (cùng lý do
+ * `exam-types.ts`). Hợp đồng được cưỡng chế bằng `verify:practice-fn` chạy trên
+ * đường dây thật, không bằng type dùng chung.
+ *
+ * NGOẠI LỆ: `PracticeResult.groups`/`questions` DÙNG LẠI `ReviewGroup`/`ReviewQuestion`
+ * từ `src/features/result/result-types.ts`. Đã đối chiếu field-by-field với payload
+ * thật của `practice-submit` (supabase/functions/practice-submit/index.ts) — khớp
+ * hoàn toàn — nên khai lại ở đây chỉ là trùng lặp không cần thiết.
+ */
+import type { ReviewGroup, ReviewQuestion } from '@/features/result/result-types'
+
+export type PracticeExamCard = {
+  id: string
+  title: string
+  /** Distinct part có câu trong đề, đã sort tăng dần. */
+  parts: number[]
+  hasListening: boolean
+  /** Số lượt ĐÃ NỘP của chính em đang đăng nhập, cho đề này. */
+  practiceCount: number
+}
+
+export type PracticeHub = {
+  studentName: string
+  exams: PracticeExamCard[]
+}
+
+/** Cùng hình dạng `ClientQuestion` (`src/features/exam/exam-types.ts`) — để dùng lại
+ * `QuestionGroup`/`AnswerOptions` nguyên vẹn (structural typing, không cần import). */
+export type PracticeQuestion = {
+  id: string
+  group_id: string
+  part: number
+  question_no: number
+  question_text: string | null
+  option_a: string | null
+  option_b: string | null
+  option_c: string | null
+  option_d: string | null
+}
+
+/** Cùng `ClientGroup` + `audio_duration_seconds` (`practice-start` không lược field
+ * đó). Superset của `ClientGroup` — vẫn gán được cho prop `group: ClientGroup`. */
+export type PracticeGroup = {
+  id: string
+  part: number
+  order_index: number
+  image_path: string | null
+  passages: string[]
+  audio_duration_seconds: number | null
+}
+
+export type PracticeAudioSegment = {
+  groupId: string
+  part: number
+  orderIndex: number
+  path: string
+  durationSeconds: number
+}
+
+export type PracticeSession = {
+  practiceAttemptId: string
+  exam: { id: string; title: string; duration_listening: number; duration_reading: number }
+  groups: PracticeGroup[]
+  questions: PracticeQuestion[]
+  audioSegments: PracticeAudioSegment[]
+  selfTimerSeconds: number | null
+  startedAt: string
+}
+
+export type PracticeScore = {
+  rawCorrect: number | null
+  rawTotal: number | null
+  scaledListening: number | null
+  scaledReading: number | null
+  total: number | null
+}
+
+export type PracticeResult = {
+  scope: 'full' | 'part'
+  part: number | null
+  score: PracticeScore
+  submittedAt: string | null
+  groups: ReviewGroup[]
+  questions: ReviewQuestion[]
+}
