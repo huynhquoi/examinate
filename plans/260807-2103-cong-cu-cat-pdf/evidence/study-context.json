@@ -1,0 +1,35 @@
+{
+  "task": "Client-side PDF page-range cutter tool for teachers (/teacher/tools/pdf-cutter) — pick a PDF, enter a page range, download a new PDF with just those pages, entirely in-browser, no upload",
+  "mode": "interactive",
+  "acceptanceCriteria": [
+    "cắt được một khoảng trang từ PDF hợp lệ, tải xuống đúng nội dung, đúng số trang, đúng thứ tự",
+    "file > 500MB bị chặn với thông báo rõ, không crash tab",
+    "không có network request nào phát sinh TỪ hành động chọn file/cắt/tải xuống (loại trừ tải tài nguyên tĩnh cùng-nguồn không liên quan tới nội dung PDF)",
+    "npm run verify:pdf-cutter xanh, npm run typecheck xanh, npm run lint xanh, npm run verify:offline xanh, npm run verify:student-bundle xanh"
+  ],
+  "touchpoints": [
+    "src/lib/pdf-cutter/validate-pdf-file.ts",
+    "src/lib/pdf-cutter/cut-pdf-pages.ts",
+    "scripts/verify-pdf-cutter.ts",
+    "src/features/teacher/tools/pdf-cutter/use-pdf-cutter.ts",
+    "src/features/teacher/tools/pdf-cutter/pdf-cutter-panel.tsx",
+    "src/routes/teacher/tools-pdf-cutter.tsx",
+    "src/routes/teacher/teacher-app.tsx",
+    "src/routes/teacher/teacher-shell.tsx",
+    "package.json",
+    ".gitignore",
+    "CLAUDE.md"
+  ],
+  "blastRadius": [
+    "teacher nav (thêm mục thứ 4 'Công cụ')",
+    "teacher-app route table (route mới trong RequireAuth)",
+    "teacher bundle chunk (pdf-lib ~400kB thêm vào teacher-app chunk)",
+    "verify:offline chain (chèn verify:pdf-cutter)",
+    "verify:all chain (chèn verify:pdf-cutter)"
+  ],
+  "contracts": [
+    "GET /teacher/tools/pdf-cutter yêu cầu session GV hợp lệ (RequireAuth), không có ngoại lệ",
+    "npm run verify:pdf-cutter exit 0",
+    "route/feature này không gọi @supabase/*, không fetch, không sendBeacon"
+  ]
+}

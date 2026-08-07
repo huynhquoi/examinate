@@ -19,6 +19,8 @@ dist-ssr/
 *.xlsx
 *.xls
 *.xlsm
+# Sách scan — nguồn để cắt trang
+*.pdf
 /exam-source/
 /seed/
 /media/

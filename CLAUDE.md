@@ -406,7 +406,7 @@ mà nhận đáp án cả 200 câu. Đây là gate của **§8 được nới ch
 ## 9. Cấu hình bắt buộc
 
 - [ ] **Repo GitHub: PRIVATE ngay từ commit đầu.** Private repo miễn phí. Đổi public → private KHÔNG xoá được history đã bị clone/index
-- [ ] `.gitignore` chặn `*.xlsx`, `/exam-source/`, `/seed/`, media, `.env*` — **từ commit #1**
+- [ ] `.gitignore` chặn `*.xlsx`, `*.pdf`, `/exam-source/`, `/seed/`, media, `.env*` — **từ commit #1**
 - [ ] `gitleaks` pre-commit hook
 - [ ] Supabase Auth: **tắt đăng ký tự do**. Chỉ có tài khoản GV. Học sinh không có tài khoản
 - [ ] Storage bucket: **private**
@@ -445,6 +445,7 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 | 8 | Trang kết quả + xem lại (review unlock per-attempt) | Đáp án chỉ lộ khi GV bấm mở, không phải chỉ vì `status = submitted` |
 | 9 | Sửa đề đã nhập (`/teacher/exams/:id/edit`) | Đề đang mở → không sửa được, kể cả gọi thẳng function. Đổi đáp án → điểm KHÔNG đổi tới khi GV bấm chấm lại |
 | 10 | Chế độ luyện tập (`/practice`, 4 Edge Function, 3 bảng riêng — §4/§8) | Luyện Part 5 nhận ĐÚNG 30 câu (không phải 200), ở cả `practice-start` lẫn `practice-submit`. Tắt `practice_enabled` giữa lúc đang làm dở → vẫn nộp được |
+| 11 | Công cụ cắt trang PDF cho GV (`/teacher/tools/pdf-cutter`, chạy hoàn toàn client-side) | Cắt một khoảng từ PDF thật → tải về đúng số trang, đúng nội dung. DevTools Network **gần như trống**: 2 request `.woff2` từ chính dev server (font đậm tải lần đầu render chữ, cùng nguồn gốc app) là bình thường — chỉ soi nếu thấy request tới nơi khác `localhost`/domain của app |
 
 ### Link lớp — đường "sinh link từng em" ĐÃ BỎ
 

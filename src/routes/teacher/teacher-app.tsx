@@ -33,6 +33,7 @@ import { TeacherEditExam } from './edit-exam'
 import { TeacherExamAttempts } from './exam-attempts'
 import { TeacherResults } from './results'
 import { TeacherScores } from './scores'
+import { TeacherToolsPdfCutter } from './tools-pdf-cutter'
 
 /**
  * Một instance cho cả subtree, tạo ở module scope.
@@ -73,6 +74,7 @@ export default function TeacherApp() {
           <Route path="exams/:examId/attempts" element={<TeacherExamAttempts />} />
           <Route path="exams/:examId/results" element={<TeacherResults />} />
           <Route path="scores" element={<TeacherScores />} />
+          <Route path="tools/pdf-cutter" element={<TeacherToolsPdfCutter />} />
         </Route>
 
         {/* `/teacher` trần → vào danh sách đề. Không có trang tổng quan riêng (YAGNI). */}

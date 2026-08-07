@@ -1,0 +1,46 @@
+{
+  "commands": [
+    {
+      "command": "npm run verify:pdf-cutter",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "23 phép thử PASS — cắt đúng trang theo chiều rộng/thứ tự, biên [1,1]/[20,20], 4 range sai, non-PDF, mã hoá, tên file",
+      "ts": "2026-08-07T14:20:00.000Z"
+    },
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "tsc -b --noEmit — không lỗi",
+      "ts": "2026-08-07T14:21:00.000Z"
+    },
+    {
+      "command": "npm run lint",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "eslint . — không lỗi/cảnh báo",
+      "ts": "2026-08-07T14:22:00.000Z"
+    },
+    {
+      "command": "npm run verify:offline",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "435 PASS / 0 FAIL trên toàn bộ 16 suite offline, verify:pdf-cutter đúng vị trí trong chuỗi",
+      "ts": "2026-08-07T21:47:00.000Z"
+    },
+    {
+      "command": "npm run verify:student-bundle",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "pdf-lib chỉ nằm trong chunk teacher-app (800KB), chunk trang thi sạch (280.9KB), chunk TanStack chỉ tới qua import động",
+      "ts": "2026-08-07T21:35:00.000Z"
+    },
+    {
+      "command": "node .scratch-verify-pdf-cutter-e2e.mjs (Puppeteer, xoá sau khi chạy)",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "Đăng nhập gv@examinate.local → chọn PDF 10 trang → cắt [3,6] → tải xuống 4 trang rộng 203/204/205/206 đúng thứ tự; file 520MB bị chặn đúng thông báo, phục hồi chọn file nhỏ vẫn chạy; ẩn danh bị đá về /teacher/login; 2 request .woff2 cùng-nguồn (font đậm) trong toàn luồng, không request nào khác",
+      "ts": "2026-08-07T21:45:00.000Z"
+    }
+  ]
+}
