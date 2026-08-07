@@ -116,46 +116,78 @@ export type Proposal = {
 }
 
 /**
- * Neo từ CUỐI băng: lấy đúng 100 khoảng nghỉ CUỐI CÙNG.
+ * Tách đúng 100 khoảng nghỉ THẬT khỏi phần thừa — KHÔNG giả định phần thừa chỉ
+ * nằm ở đầu, và KHÔNG dùng `totalSeconds` để nhận diện phần thừa ở cuối.
  *
- * ─── VÌ SAO ĐẾM NGƯỢC, KHÔNG ĐẾM XUÔI ─────────────────────────────────────
+ * ─── BẢN TRƯỚC: NEO TỪ CUỐI, GIẢ ĐỊNH "CUỐI BĂNG LUÔN LÀ CÂU 100" ─────────
  *
- * Hai đầu băng không giống nhau về độ tin cậy:
+ * Giả định cũ: đầu băng (directions) có số khoảng nghỉ thừa KHÔNG cố định, còn
+ * cuối băng luôn là câu 100, không có gì sau đó — nên chỉ cần bỏ đúng
+ * `length - 100` khoảng lặng ở ĐẦU.
  *
- *   ĐẦU băng — directions, dài ngắn tuỳ đề, và ETS đọc kèm MỘT VÍ DỤ có khoảng nghỉ
- *   riêng. Số khoảng nghỉ ở đây KHÔNG cố định.
+ * Đo trên `ETS2020-TEST 03.mp3` thì giả định đó SAI: gộp ra 102 khoảng lặng —
+ * KHÔNG PHẢI dư 2 ở đầu, mà dư 1 ở đầu (khoảng nghỉ trong directions) VÀ dư 1 ở
+ * CUỐI (khoảng lặng sau câu kết "This is the end...", trước khi hết file). Bỏ
+ * nhầm 2 ở đầu thì mất khoảng nghỉ thật của câu 1, giữ nhầm rác cuối làm "câu
+ * 100" — lệch dồn NGUYÊN MỘT CÂU suốt băng (đây là lỗi "cắt câu 1 thành câu 2").
  *
- *   CUỐI băng — luôn là câu 100 và khoảng nghỉ trả lời của nó. Không có gì sau đó.
+ * ─── THỬ DÙNG `totalSeconds` ĐỂ LOẠI RÁC CUỐI — CŨNG SAI ───────────────────
  *
- * Neo vào đầu là neo vào thứ hay đổi. Bản trước phải THỬ lần lượt 0 rồi cuối từng
- * khoảng lặng trong 8 khoảng đầu, tìm mốc nào để lại đúng 100 — một vòng dò với hằng
- * số 8 rút ra từ đúng một cuộn băng. Đếm ngược thì không cần dò gì: thừa bao nhiêu ở
- * đầu cũng tự rơi ra ngoài.
+ * Ý đầu: khoảng lặng có `start >= totalSeconds` chắc chắn không phải câu 100 vì
+ * băng đã hết nội dung. Nhưng `totalSeconds` bản thân KHÔNG đáng tin — CLI
+ * (ffprobe) báo 2763.6s, còn browser (tổng số mẫu `parseMp3Frames` bóc được, và
+ * ffmpeg giải mã đầy đủ ra CÙNG số) báo 2769.97s. Cùng một file, hai "độ dài
+ * băng" lệch 6.3s: ffprobe chỉ ĐOÁN theo header VBR, không quét hết frame.
+ * Dùng `totalSeconds` của CLI thì ĂN MAY loại được rác (ffprobe đoán NGẮN hơn
+ * thật) — nhưng dùng của browser thì rác vẫn nằm TRONG `totalSeconds` (đoán
+ * DÀI, ĐÚNG bằng cả phần rác), không loại được gì. Một khái niệm "băng dài bao
+ * nhiêu" không cố định giữa hai nơi gọi thì không dùng để so sánh được.
  *
- * Đo trên `Test_01.mp3`: 101 khoảng nghỉ sau khi gộp, dư đúng 1 ở đầu, và mốc câu 1
- * suy ra được là 1:05.7 — TRÙNG KHÍT giá trị vòng dò cũ tìm ra, nhưng không cần dò.
+ * ─── DÙNG ĐỘ DÀI TƯƠNG ĐỐI CỦA CHÍNH CÁC KHOẢNG LẶNG ───────────────────────
  *
- * `firstQuestionAt` = cuối khoảng lặng NGAY TRƯỚC khoảng nghỉ đầu tiên trong 100 cái
- * đó, tức chỗ giọng đọc câu 1 bắt đầu. Không có khoảng nào trước (băng đã cắt sẵn) →
- * 0.
+ * Khoảng nghỉ trả lời THẬT cùng part luôn xấp xỉ nhau về độ dài (đo được: Part
+ * 1/2 ~5s, Part 3/4 ~8s+ sau gộp — biên độ dao động NHỎ, xem `merge-split-
+ * silences.ts`). Khoảng lặng THỪA — dù ở đầu (khoảng nghỉ ví dụ trong
+ * directions, 3-4s) hay ở cuối (rác sau câu kết, 4s trên `ETS2020-TEST 03.mp3`)
+ * — không có lý do gì khớp đúng độ dài đó, và trong cả hai lần đo được đều NGẮN
+ * HƠN khoảng lặng thật liền kề.
+ *
+ * Vậy: mỗi lần cần bỏ một khoảng lặng cho vừa đúng 100, so hai đầu danh sách
+ * (khoảng lặng ĐẦU tiên còn lại và khoảng lặng CUỐI cùng còn lại), bỏ đầu nào
+ * NGẮN HƠN. Không cần biết trước bao nhiêu khoảng thừa nằm ở đầu, bao nhiêu ở
+ * cuối, và không cần `totalSeconds` — làm đúng số lần rồi dừng.
+ *
+ * `firstQuestionAt` = cuối khoảng lặng NGAY TRƯỚC khoảng nghỉ đầu tiên trong 100
+ * cái đó, tức chỗ giọng đọc câu 1 bắt đầu. Không có khoảng nào trước (băng đã
+ * cắt sẵn) → 0.
  *
  * Trả `null` khi băng có DƯỚI 100 khoảng nghỉ — khi đó gọi đúng tên là phỏng đoán.
  */
-function anchorFromEnd(
-  silences: Silence[],
-): { usable: Silence[]; firstQuestionAt: number } | null {
+function trimToRealPauses(silences: Silence[]): {
+  usable: Silence[]
+  firstQuestionAt: number
+  headDropped: number
+  tailDropped: number
+} | null {
   if (silences.length < TOTAL_LISTENING_QUESTIONS) return null
-  const from = silences.length - TOTAL_LISTENING_QUESTIONS
+  let lo = 0
+  let hi = silences.length - 1
+  for (let excess = silences.length - TOTAL_LISTENING_QUESTIONS; excess > 0; excess--) {
+    if (silences[hi].duration < silences[lo].duration) hi--
+    else lo++
+  }
   return {
-    usable: silences.slice(from),
-    firstQuestionAt: from > 0 ? silences[from - 1].end : 0,
+    usable: silences.slice(lo, hi + 1),
+    firstQuestionAt: lo > 0 ? silences[lo - 1].end : 0,
+    headDropped: lo,
+    tailDropped: silences.length - 1 - hi,
   }
 }
 
 /**
  * Mốc câu 1 — KHOẢNG LẶNG cuối cùng trước khoảng nghỉ trả lời của câu 1.
  *
- * ─── VÌ SAO `anchorFromEnd` MỘT MÌNH CHƯA ĐỦ ──────────────────────────────
+ * ─── VÌ SAO `trimToRealPauses` MỘT MÌNH CHƯA ĐỦ ───────────────────────────
  *
  * Nó cho mốc "hết khoảng nghỉ DÀI cuối cùng trước câu 1" — trên băng thật là 1:05.7,
  * mới chỉ hết phần nghỉ VÍ DỤ của general directions. Sau đó còn ~30s đọc "Part 1
@@ -207,8 +239,9 @@ function firstFileStart(
  *
  * Hai bước làm sạch trước khi đếm, cả hai học từ băng thật:
  *   1. GỘP khoảng nghỉ bị mẩu "Number 2." chẻ đôi (`merge-split-silences.ts`)
- *   2. NEO TỪ CUỐI băng, lấy 100 khoảng nghỉ cuối — thừa bao nhiêu ở đầu tự rơi ra
- *      ngoài, không cần dò (`anchorFromEnd`)
+ *   2. BỎ khoảng lặng thừa ở HAI ĐẦU cho còn đúng 100 — mỗi lần bỏ, so độ dài đầu
+ *      và cuối danh sách, bỏ đầu NGẮN HƠN (`trimToRealPauses`). Thừa có thể nằm ở
+ *      đầu (directions) HOẶC cuối (lời kết / đệm cuối file) — không giả định trước.
  *
  * ─── ĐƯỜNG DỰ PHÒNG ──────────────────────────────────────────────────────
  *
@@ -240,7 +273,7 @@ export function proposeCues(
   const silences = mergeSplitSilences(rawSilences)
   const merged = rawSilences.length - silences.length
 
-  const anchor = anchorFromEnd(silences)
+  const anchor = trimToRealPauses(silences)
   const lastOfGroup = lastQuestionOfEachGroup()
   const listening = inPlayOrder(groups)
   let boundaries: number[]
@@ -251,15 +284,20 @@ export function proposeCues(
     merged > 0 ? ` Đã gộp ${merged} khoảng nghỉ bị mẩu xướng số chẻ đôi.` : ''
 
   if (anchor) {
-    const { usable } = anchor
+    const { usable, headDropped, tailDropped } = anchor
     // Biên = cuối khoảng nghỉ sau câu cuối mỗi group. Bỏ số cuối (câu 100 = hết băng).
     boundaries = lastOfGroup.slice(0, -1).map((qNo) => usable[qNo - 1].end)
     method = 'counted'
-    const extra = silences.length - TOTAL_LISTENING_QUESTIONS
+    const tailNote =
+      tailDropped > 0
+        ? ` Bỏ ${tailDropped} khoảng lặng NGẮN BẤT THƯỜNG ở CUỐI băng (lời kết / đệm cuối ` +
+          'file — không khớp độ dài khoảng nghỉ thật, không phải câu 100).'
+        : ''
     note =
-      `Đếm NGƯỢC từ cuối băng, lấy đúng ${TOTAL_LISTENING_QUESTIONS} khoảng nghỉ cuối = số câu ` +
-      'Listening, nên mốc được SUY RA từ cấu trúc đề (biên = sau câu cuối mỗi nhóm), không ' +
-      `phải phỏng đoán.${extra > 0 ? ` Bỏ ${extra} khoảng nghỉ dư ở ĐẦU băng (directions).` : ''}` +
+      `Lấy đúng ${TOTAL_LISTENING_QUESTIONS} khoảng nghỉ = số câu Listening, nên mốc được SUY RA ` +
+      'từ cấu trúc đề (biên = sau câu cuối mỗi nhóm), không phải phỏng đoán.' +
+      `${headDropped > 0 ? ` Bỏ ${headDropped} khoảng nghỉ dư ở ĐẦU băng (directions).` : ''}` +
+      `${tailNote}` +
       `${mergedNote}` +
       ' HEAD_NOTE Vẫn nên nghe thử vài đoạn Part 3/4 để chắc.'
   } else {

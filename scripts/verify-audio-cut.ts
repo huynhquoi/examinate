@@ -22,6 +22,7 @@ import {
   parseCueSheet,
   parseTimecode,
   serializeCueSheet,
+  type Silence,
 } from '../src/lib/audio-cut/cue-sheet.ts'
 import { cutSegments, driftedSegments } from './lib/audio-cut/cut-segments.ts'
 import { detectSilences, parseSilenceLog } from './lib/audio-cut/detect-silences.ts'
@@ -220,6 +221,58 @@ try {
     check(tooFew.method === 'guessed', 'tự nhận là PHỎNG ĐOÁN', tooFew.method)
     check(tooFew.note.includes('PHỎNG ĐOÁN'), 'và NÓI RA trong ghi chú')
     check(tooFew.cues.length === EXPECTED_SEGMENTS, 'vẫn ghi đủ dòng để GV sửa', String(tooFew.cues.length))
+  }
+
+  /**
+   * HỒI QUY: `ETS2020-TEST 03.mp3` thật có ĐÚNG hình dạng này — 1 khoảng lặng rác
+   * TRƯỚC câu 1 (directions, ngắn hơn khoảng nghỉ thật) VÀ 1 khoảng lặng rác SAU câu
+   * 100 (lời kết / đệm cuối file, CŨNG ngắn hơn khoảng nghỉ thật). Bản fix đầu tiên lọc
+   * rác cuối bằng `start >= totalSeconds` — SAI, vì `totalSeconds` không cố định giữa
+   * hai nơi gọi: CLI (ffprobe) báo 2763.6s, browser (tổng frame) báo 2769.97s cho CÙNG
+   * file, và rác cuối (2765.95s) nằm GIỮA hai số đó — lọt qua phía browser. Test này
+   * dựng `totalSeconds` LỚN HƠN CẢ rác cuối (mô phỏng đúng phía browser) để chứng minh
+   * `trimToRealPauses` không dùng `totalSeconds` mà vẫn nhận diện đúng rác — bằng độ dài
+   * TƯƠNG ĐỐI so với khoảng nghỉ thật liền kề, không phải mốc thời gian tuyệt đối.
+   */
+  console.log('\n══ ĐỐI CHỨNG: khoảng lặng rác Ở HAI ĐẦU — không phụ thuộc totalSeconds ══')
+  {
+    const headJunk: Silence = { start: 5, end: 8, duration: 3 }
+    // 100 khoảng nghỉ THẬT, cách đều — mốc kỳ vọng ĐÃ BIẾT trước cho từng câu.
+    const real: Silence[] = Array.from({ length: 100 }, (_, i) => {
+      const end = 20 + i * 20
+      return { start: end - 5, end, duration: 5 }
+    })
+    // Rác cuối NGẮN HƠN khoảng nghỉ thật (4s < 5s) — đúng tỉ lệ đo được trên băng thật.
+    const tailJunk: Silence = { start: 2010, end: 2014, duration: 4 }
+    // totalSeconds CỐ Ý lớn hơn cả rác cuối — phía "browser" từng làm bản fix cũ vô dụng.
+    const totalSeconds = tailJunk.end + 5000
+
+    const fixed = proposeCues(files, groups, [headJunk, ...real, tailJunk], totalSeconds)
+    check(fixed.method === 'counted', 'vẫn SUY RA từ cấu trúc, không rơi về phỏng đoán', fixed.method)
+    check(fixed.pauseCount === 100, 'vẫn đếm đúng 100 khoảng nghỉ THẬT', String(fixed.pauseCount))
+    check(
+      fixed.note.includes('CUỐI băng'),
+      'ghi chú NÓI RA đã bỏ khoảng rác ở cuối băng',
+      fixed.note.slice(0, 100),
+    )
+    check(
+      Math.abs(fixed.cues[0].endSeconds - real[0].end) < 0.01,
+      'biên câu 1/câu 2 lấy ĐÚNG khoảng nghỉ câu 1 — không lấy nhầm sang câu 2',
+      `lấy ${fixed.cues[0].endSeconds}, đúng phải là ${real[0].end}`,
+    )
+    check(
+      Math.abs(fixed.cues[1].endSeconds - real[1].end) < 0.01,
+      'biên câu 2/câu 3 cũng đúng theo',
+      `lấy ${fixed.cues[1].endSeconds}, đúng phải là ${real[1].end}`,
+    )
+    // Nhóm cuối (Part 4, câu 98-100) phải bắt đầu SAU câu 97 — không phải sau câu 98.
+    // Đây chính là lỗi thật báo lại: "group câu 98,99,100 bị lỗi, bắt từ câu 99".
+    const lastGroupStart = lastQuestionOfEachGroup().slice(0, -1).length - 1
+    check(
+      Math.abs(fixed.cues[lastGroupStart].endSeconds - real[96].end) < 0.01,
+      'nhóm cuối (98-100) bắt đầu ĐÚNG sau câu 97 — không bắt từ câu 99',
+      `lấy ${fixed.cues[lastGroupStart].endSeconds}, đúng phải là ${real[96].end}`,
+    )
   }
 
   // ── Cue sheet: ghi ra rồi đọc lại ─────────────────────────────────────────
