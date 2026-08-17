@@ -36,7 +36,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
-import { ownsExam } from './owns-exam.ts'
+import { ownsExam } from '../_shared/owns-exam.ts'
 import { handleRead } from './read-exam-action.ts'
 import { handleSaveGroup } from './save-group-action.ts'
 import { handleUploadMedia } from './upload-media-action.ts'

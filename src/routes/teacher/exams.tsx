@@ -8,6 +8,7 @@
  * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
  */
 import { Link } from 'react-router-dom'
+import { DeleteExamButton } from '@/features/teacher/delete/delete-exam-button'
 import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { useExams } from '@/features/teacher/use-attempts'
 
@@ -89,6 +90,7 @@ export function TeacherExams() {
               >
                 Sinh link &amp; theo dõi
               </Link>
+              <DeleteExamButton examId={exam.id} examTitle={exam.title} />
             </li>
           ))}
         </ul>
