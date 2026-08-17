@@ -7,7 +7,7 @@
  * file nào). Chỉ đọc lại khi đổi Excel thì panel sẽ nói thiếu những file GV vừa chọn
  * xong — một panel nói dối. Đọc lại chỉ tốn một request, file Excel có 100 KB.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { importExam, readWorkbook, requestUploadUrls, uploadMedia } from './import-api'
@@ -32,6 +32,16 @@ export function useExamImport() {
   const [read, setRead] = useState<ImportReadResult | null>(null)
   const [busy, setBusy] = useState<Busy>({ kind: 'idle' })
   const [error, setError] = useState<string | null>(null)
+
+  /**
+   * Chốt double-click BẰNG REF, không bằng `busy` state.
+   *
+   * `busy` không nằm trong dependency array của `submit` — đọc nó trong closure là đọc
+   * bản snapshot cũ, và `setBusy` không áp dụng kịp trước khi click thứ hai tới (hai lần
+   * click là hai event rời nhau, React không gộp state giữa chúng). Ref thì đổi tức thì,
+   * không đợi re-render. Đã quan sát: click nhanh 2 lần tạo 2 đề giống nhau.
+   */
+  const submittingRef = useRef(false)
 
   const mediaNames = useMemo(() => [...media.keys()], [media])
   const working = busy.kind !== 'idle'
@@ -108,8 +118,13 @@ export function useExamImport() {
   }, [doRead, xlsx])
 
   const submit = useCallback(async () => {
+    if (submittingRef.current) return
     if (!xlsx || !read?.groups || !read.questions) return
+    submittingRef.current = true
     setError(null)
+    // Hiện loading NGAY lúc click, trước cả request đầu tiên — không chờ network trả về
+    // rồi mới đổi label. `total` dùng tạm `mediaNames.length`, cập nhật lại đúng số khi có `plan`.
+    setBusy({ kind: 'uploading', done: 0, total: mediaNames.length, label: '' })
     try {
       // 1. Xin URL upload — `examId` do server sinh, và mọi path sẽ nằm dưới nó.
       const plan =
@@ -157,6 +172,8 @@ export function useExamImport() {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setBusy({ kind: 'idle' })
+    } finally {
+      submittingRef.current = false
     }
   }, [durations, media, mediaNames, navigate, qc, read, title, xlsx])
 
