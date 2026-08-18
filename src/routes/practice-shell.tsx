@@ -20,27 +20,14 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { GraduationCap, Headphones, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { safeLocalStorage } from '@/features/exam/use-answer-store'
 import { practiceHub } from '@/features/practice/practice-api'
 import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { cn } from '@/lib/utils'
 
 const NAV = [
-  {
-    to: '/practice',
-    label: 'Luyện tập thi',
-    icon: GraduationCap,
-    badgeLabel: 'Thi',
-    badgeVariant: 'listening' as const,
-  },
-  {
-    to: '/dictation',
-    label: 'Luyện nghe điền từ',
-    icon: Headphones,
-    badgeLabel: 'Nghe',
-    badgeVariant: 'reading' as const,
-  },
+  { to: '/practice', label: 'Luyện tập thi', icon: GraduationCap },
+  { to: '/dictation', label: 'Luyện nghe điền từ', icon: Headphones },
 ]
 
 const COLLAPSE_KEY = 'examinate:practice-sidebar-collapsed'
@@ -167,9 +154,6 @@ export function PracticeShell() {
             >
               <Icon className="size-5 shrink-0" />
               <span className={cn(collapsed && 'sm:hidden')}>{item.label}</span>
-              <Badge variant={item.badgeVariant} className={cn('ml-auto', collapsed && 'sm:hidden')}>
-                {item.badgeLabel}
-              </Badge>
             </NavLink>
           )
         })}
