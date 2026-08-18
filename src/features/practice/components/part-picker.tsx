@@ -11,6 +11,7 @@
  * chế ở server (chỉ CHECK khoảng 60..10800) — hết giờ ở client chỉ tự nộp, không khoá.
  */
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 
@@ -80,22 +81,17 @@ export function PartPicker({ examTitle, parts, starting, error, onStart, onCance
       )}
 
       <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={starting}
-          className="border-border flex-1 rounded-lg border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
-        >
+        <Button type="button" variant="outline" onClick={onCancel} disabled={starting} className="flex-1">
           Quay lại
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => onStart(showTimer ? selfTimerSeconds : null)}
           disabled={starting}
-          className="bg-primary text-primary-foreground flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+          className="flex-1"
         >
           {starting ? 'Đang bắt đầu…' : 'Bắt đầu luyện tập'}
-        </button>
+        </Button>
       </div>
     </div>
   )

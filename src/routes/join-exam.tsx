@@ -24,6 +24,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 // Từ `exam-errors` chứ không qua `exam-api`: route này không cần một hàm nào của
 // exam-api, và kéo nó vào chỉ để lấy một class là kéo cả module theo.
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
@@ -48,7 +50,7 @@ export function JoinExam() {
   const navigate = useNavigate()
 
   const [name, setName] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const guard = useSubmitGuard()
   /** Lỗi server đã cân nhắc — hiện nguyên văn, giữ form để gõ lại. */
   const [rejected, setRejected] = useState<string | null>(null)
   /** Sự cố hệ thống — câu đúng là "thử lại", không phải "gõ lại tên". */
@@ -77,24 +79,23 @@ export function JoinExam() {
     const typed = name.trim()
     if (typed.length === 0) return
 
-    setSubmitting(true)
     setRejected(null)
     setFailed(null)
 
-    joinExam(slug, typed)
-      .then(({ token }) => {
+    void guard.run(async () => {
+      try {
+        const { token } = await joinExam(slug, typed)
         saveJoinToken(slug, token)
         navigate(`/t/${token}`, { replace: true })
-      })
-      .catch((err: unknown) => {
-        setSubmitting(false)
+      } catch (err) {
         if (err instanceof JoinRejectedError) return setRejected(err.message)
         if (err instanceof MalformedPayloadError) {
           return setFailed(`${err.message} Báo giáo viên — tải lại trang sẽ không giúp được.`)
         }
         setFailed('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')
-      })
-  }, [name, navigate, slug, slugOk])
+      }
+    })
+  }, [guard.run, name, navigate, slug, slugOk])
 
   // Slug rác → KHÔNG gọi function nào. Không có gì để dò, và không tốn một request.
   if (!slugOk) {
@@ -140,7 +141,7 @@ export function JoinExam() {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          disabled={submitting}
+          disabled={guard.pending}
           // Ba thứ này cùng phục vụ một mục đích: không để trình duyệt hay thiết bị
           // gợi ý tên nào. Tên là credential.
           autoComplete="off"
@@ -166,7 +167,7 @@ export function JoinExam() {
             <p>{failed}</p>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={guard.pending}
               className="font-semibold underline disabled:opacity-50"
             >
               Thử lại
@@ -174,18 +175,13 @@ export function JoinExam() {
           </div>
         )}
 
-        <button
+        <Button
           type="submit"
-          disabled={submitting || name.trim().length === 0}
-          className={cn(
-            'w-full rounded-lg px-4 py-3 text-sm font-semibold',
-            'bg-primary text-primary-foreground hover:bg-primary/90',
-            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            'disabled:opacity-50',
-          )}
+          disabled={guard.pending || name.trim().length === 0}
+          className="w-full"
         >
-          {submitting ? 'Đang vào bài…' : 'Vào bài thi'}
-        </button>
+          {guard.pending ? 'Đang vào bài…' : 'Vào bài thi'}
+        </Button>
       </form>
     </Centered>
   )

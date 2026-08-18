@@ -8,7 +8,7 @@
  * không dừng lại được. Một học sinh bấm thử "xem nó là gì" rồi mất 45 phút là lỗi
  * của màn hình này, không phải của em ấy.
  */
-import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 type Props = {
   examTitle: string
@@ -110,23 +110,18 @@ export function ListeningStartScreen({
           <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
         )}
 
-        <button
+        <Button
           type="button"
           onClick={onStart}
           disabled={(waitForPreload && !preload.ready) || starting}
-          className={cn(
-            'w-full rounded-lg px-4 py-3 text-sm font-semibold',
-            'bg-primary text-primary-foreground hover:bg-primary/90',
-            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            'disabled:opacity-50',
-          )}
+          className="w-full"
         >
           {starting
             ? 'Đang bắt đầu…'
             : waitForPreload && !preload.ready
               ? 'Đang tải audio…'
               : 'Bắt đầu phần Nghe'}
-        </button>
+        </Button>
       </div>
     </div>
   )

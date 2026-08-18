@@ -7,9 +7,10 @@
  * file nào). Chỉ đọc lại khi đổi Excel thì panel sẽ nói thiếu những file GV vừa chọn
  * xong — một panel nói dối. Đọc lại chỉ tốn một request, file Excel có 100 KB.
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { importExam, readWorkbook, requestUploadUrls, uploadMedia } from './import-api'
 import type { ImportReadResult } from './import-types'
 import { measureAll } from './measure-audio'
@@ -34,14 +35,11 @@ export function useExamImport() {
   const [error, setError] = useState<string | null>(null)
 
   /**
-   * Chốt double-click BẰNG REF, không bằng `busy` state.
-   *
-   * `busy` không nằm trong dependency array của `submit` — đọc nó trong closure là đọc
-   * bản snapshot cũ, và `setBusy` không áp dụng kịp trước khi click thứ hai tới (hai lần
-   * click là hai event rời nhau, React không gộp state giữa chúng). Ref thì đổi tức thì,
-   * không đợi re-render. Đã quan sát: click nhanh 2 lần tạo 2 đề giống nhau.
+   * Chốt double-click bằng `useSubmitGuard` — ref bên trong đổi tức thì, không đợi
+   * re-render, nên hai lần click liên tiếp trước khi React kịp render vẫn chỉ lọt một
+   * lần gọi. Đã quan sát: click nhanh 2 lần từng tạo 2 đề giống nhau (commit c503fb8).
    */
-  const submittingRef = useRef(false)
+  const guard = useSubmitGuard()
 
   const mediaNames = useMemo(() => [...media.keys()], [media])
   const working = busy.kind !== 'idle'
@@ -118,64 +116,66 @@ export function useExamImport() {
   }, [doRead, xlsx])
 
   const submit = useCallback(async () => {
-    if (submittingRef.current) return
     if (!xlsx || !read?.groups || !read.questions) return
-    submittingRef.current = true
-    setError(null)
-    // Hiện loading NGAY lúc click, trước cả request đầu tiên — không chờ network trả về
-    // rồi mới đổi label. `total` dùng tạm `mediaNames.length`, cập nhật lại đúng số khi có `plan`.
-    setBusy({ kind: 'uploading', done: 0, total: mediaNames.length, label: '' })
-    try {
-      // 1. Xin URL upload — `examId` do server sinh, và mọi path sẽ nằm dưới nó.
-      const plan =
-        mediaNames.length > 0
-          ? await requestUploadUrls(mediaNames)
-          : { examId: crypto.randomUUID(), uploads: [] }
+    // Chụp lại tham chiếu narrowed — bên trong callback của `guard.run`, TS không giữ
+    // được narrowing của `read.groups`/`read.questions` vì `read` là state có thể đổi.
+    const groups = read.groups
+    const questions = read.questions
+    await guard.run(async () => {
+      setError(null)
+      // Hiện loading NGAY lúc click, trước cả request đầu tiên — không chờ network trả về
+      // rồi mới đổi label. `total` dùng tạm `mediaNames.length`, cập nhật lại đúng số khi có `plan`.
+      setBusy({ kind: 'uploading', done: 0, total: mediaNames.length, label: '' })
+      try {
+        // 1. Xin URL upload — `examId` do server sinh, và mọi path sẽ nằm dưới nó.
+        const plan =
+          mediaNames.length > 0
+            ? await requestUploadUrls(mediaNames)
+            : { examId: crypto.randomUUID(), uploads: [] }
 
-      // 2. Upload media trực tiếp lên Storage.
-      setBusy({ kind: 'uploading', done: 0, total: plan.uploads.length, label: '' })
-      const { mediaPaths, errors } = await uploadMedia(plan, media, (done, total, label) =>
-        setBusy({ kind: 'uploading', done, total, label }),
-      )
-      if (errors.length > 0) {
-        setError(errors.slice(0, 3).join(' · '))
+        // 2. Upload media trực tiếp lên Storage.
+        setBusy({ kind: 'uploading', done: 0, total: plan.uploads.length, label: '' })
+        const { mediaPaths, errors } = await uploadMedia(plan, media, (done, total, label) =>
+          setBusy({ kind: 'uploading', done, total, label }),
+        )
+        if (errors.length > 0) {
+          setError(errors.slice(0, 3).join(' · '))
+          setBusy({ kind: 'idle' })
+          return
+        }
+
+        // 3. Ghi DB. Server validate LẠI trước khi ghi.
+        setBusy({ kind: 'importing' })
+        const result = await importExam({
+          examId: plan.examId,
+          title: title.trim(),
+          groups,
+          questions,
+          mediaPaths,
+          durations,
+        })
+
+        if (!result.ok) {
+          setRead({ ...result, groups, questions })
+          setError('Server từ chối lúc ghi — xem danh sách lỗi bên dưới.')
+          setBusy({ kind: 'idle' })
+          return
+        }
+        /**
+         * Phải invalidate TRƯỚC khi điều hướng.
+         *
+         * `useExams` có `staleTime: 30_000` và danh sách đề đã được fetch lúc GV đi qua
+         * trang Đề thi. Không invalidate thì GV nhập đề xong, quay về, và KHÔNG THẤY đề
+         * mình vừa nhập trong 30 giây — rồi bấm nhập lại. Đã quan sát trực tiếp trên browser.
+         */
+        await qc.invalidateQueries({ queryKey: ['teacher', 'exams'] })
+        navigate('/teacher/exams')
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err))
         setBusy({ kind: 'idle' })
-        return
       }
-
-      // 3. Ghi DB. Server validate LẠI trước khi ghi.
-      setBusy({ kind: 'importing' })
-      const result = await importExam({
-        examId: plan.examId,
-        title: title.trim(),
-        groups: read.groups,
-        questions: read.questions,
-        mediaPaths,
-        durations,
-      })
-
-      if (!result.ok) {
-        setRead({ ...result, groups: read.groups, questions: read.questions })
-        setError('Server từ chối lúc ghi — xem danh sách lỗi bên dưới.')
-        setBusy({ kind: 'idle' })
-        return
-      }
-      /**
-       * Phải invalidate TRƯỚC khi điều hướng.
-       *
-       * `useExams` có `staleTime: 30_000` và danh sách đề đã được fetch lúc GV đi qua
-       * trang Đề thi. Không invalidate thì GV nhập đề xong, quay về, và KHÔNG THẤY đề
-       * mình vừa nhập trong 30 giây — rồi bấm nhập lại. Đã quan sát trực tiếp trên browser.
-       */
-      await qc.invalidateQueries({ queryKey: ['teacher', 'exams'] })
-      navigate('/teacher/exams')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-      setBusy({ kind: 'idle' })
-    } finally {
-      submittingRef.current = false
-    }
-  }, [durations, media, mediaNames, navigate, qc, read, title, xlsx])
+    })
+  }, [durations, guard, media, mediaNames, navigate, qc, read, title, xlsx])
 
   return {
     title,

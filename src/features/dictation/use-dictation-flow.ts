@@ -14,6 +14,7 @@
  * "sửa cho giống" ở đây (phase-03.md, Key Insights).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { IdentityExpiredError, practiceHub, PracticeRejectedError } from '@/features/practice/practice-api'
 import { forgetIdentityToken, readIdentityToken } from '@/features/practice/practice-identity-store'
 import { dictationStart } from './dictation-api'
@@ -58,6 +59,14 @@ export function useDictationFlow(initialExamId?: string) {
   const lastExamsRef = useRef<DictationExamCard[]>([])
   const retryRef = useRef<(() => void) | null>(null)
 
+  /**
+   * Chặn double-click bắn hai lời gọi `dictationStart` cùng lúc trước khi React
+   * kịp commit `disabled` — cùng bẫy `useSubmitGuard` đã tránh ở luồng luyện tập.
+   * CHỈ bọc `dictationStart` (bước chọn đề) — KHÔNG bọc `practiceHub` (bước tải
+   * hub, không phải nút bấm nào cần disable khi đang chạy).
+   */
+  const guard = useSubmitGuard()
+
   // `openGroups`/`loadHub` gọi lẫn nhau qua ref, không tự gọi tên chính mình —
   // tránh phụ thuộc vòng giữa hai `useCallback`.
   type OpenGroupsFn = (token: string, exams: DictationExamCard[], examId: string, examTitle: string) => void
@@ -66,11 +75,11 @@ export function useDictationFlow(initialExamId?: string) {
 
   const openGroups = useCallback(
     (token: string, exams: DictationExamCard[], examId: string, examTitle: string) => {
-      dictationStart(token, examId)
-        .then((groups) => {
+      void guard.run(async () => {
+        try {
+          const groups = await dictationStart(token, examId)
           setScreen({ kind: 'groups', exams, examId, examTitle, groups })
-        })
-        .catch((err: unknown) => {
+        } catch (err) {
           lastExamsRef.current = exams
           if (err instanceof PracticeRejectedError) {
             setScreen({ kind: 'error', message: err.message, origin: 'exam', retryable: false })
@@ -83,9 +92,10 @@ export function useDictationFlow(initialExamId?: string) {
             origin: 'exam',
             retryable: true,
           })
-        })
+        }
+      })
     },
-    [],
+    [guard.run],
   )
   openGroupsRef.current = openGroups
 
@@ -189,6 +199,7 @@ export function useDictationFlow(initialExamId?: string) {
 
   return {
     screen,
+    pending: guard.pending,
     selectExam,
     selectGroup,
     backToGroups,

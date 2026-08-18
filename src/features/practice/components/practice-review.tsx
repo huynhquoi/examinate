@@ -5,6 +5,7 @@
  * field-by-field với `ReviewGroup`/`ReviewQuestion` (bước 1 của phase-03.md) và khớp
  * hoàn toàn, nên không có lý do fork một component review thứ hai.
  */
+import { Button } from '@/components/ui/button'
 import { AnswerReview } from '@/features/result/components/answer-review'
 import type { PracticeResult } from '../practice-types'
 
@@ -45,24 +46,16 @@ export function PracticeReview({ result, onPracticeAgain, onBackToHub }: Props) 
       <ScoreLine result={result} />
 
       <div className="flex justify-center gap-2">
-        <button
-          type="button"
-          onClick={onPracticeAgain}
-          className="border-border rounded-lg border px-4 py-2 text-sm font-medium"
-        >
+        <Button type="button" variant="outline" onClick={onPracticeAgain}>
           {result.scope === 'full'
             ? 'Luyện lại full test'
             : (result.parts?.length ?? 0) > 1
               ? 'Luyện lại các part này'
               : 'Luyện lại part này'}
-        </button>
-        <button
-          type="button"
-          onClick={onBackToHub}
-          className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold"
-        >
+        </Button>
+        <Button type="button" onClick={onBackToHub}>
           Về danh sách
-        </button>
+        </Button>
       </div>
 
       <AnswerReview groups={result.groups} questions={result.questions} />

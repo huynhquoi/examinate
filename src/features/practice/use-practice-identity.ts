@@ -5,6 +5,7 @@
  * không tự giữ một bản `Screen` thứ hai (hai nguồn sự thật là hai nguồn sẽ lệch).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { IdentityExpiredError, practiceHub, practiceJoin, PracticeRejectedError } from './practice-api'
 import { forgetIdentityToken, readIdentityToken, saveIdentityToken } from './practice-identity-store'
 import type { Screen } from './use-practice-flow'
@@ -17,7 +18,7 @@ export function usePracticeIdentity(
   initialExamId?: string,
 ) {
   const [identityToken, setIdentityToken] = useState<string | null>(null)
-  const [identifySubmitting, setIdentifySubmitting] = useState(false)
+  const guard = useSubmitGuard()
   const [identifyRejected, setIdentifyRejected] = useState<string | null>(null)
   const [identifyFailed, setIdentifyFailed] = useState<string | null>(null)
 
@@ -82,32 +83,30 @@ export function usePracticeIdentity(
 
   const submitName = useCallback(
     (name: string) => {
-      setIdentifySubmitting(true)
       setIdentifyRejected(null)
       setIdentifyFailed(null)
-      practiceJoin(name)
-        .then(({ identityToken: token }) => {
+      void guard.run(async () => {
+        try {
+          const { identityToken: token } = await practiceJoin(name)
           saveIdentityToken(token)
           setIdentityToken(token)
-          setIdentifySubmitting(false)
           setScreen({ kind: 'loading' })
           loadHub(token)
-        })
-        .catch((err: unknown) => {
-          setIdentifySubmitting(false)
+        } catch (err) {
           if (err instanceof PracticeRejectedError) {
             setIdentifyRejected(err.message)
             return
           }
           setIdentifyFailed('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')
-        })
+        }
+      })
     },
-    [loadHub, setScreen],
+    [guard.run, loadHub, setScreen],
   )
 
   return {
     identityToken,
-    identifySubmitting,
+    identifySubmitting: guard.pending,
     identifyRejected,
     identifyFailed,
     loadHub,

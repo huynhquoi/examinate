@@ -7,6 +7,7 @@
  * thật ở đây là gợi ý credential. Nói LUẬT, không cho ví dụ.
  */
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -92,18 +93,9 @@ export function IdentifyForm({ onSubmit, submitting, rejected, failed, onRetry }
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={submitting || name.trim().length === 0}
-          className={cn(
-            'w-full rounded-lg px-4 py-3 text-sm font-semibold',
-            'bg-primary text-primary-foreground hover:bg-primary/90',
-            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            'disabled:opacity-50',
-          )}
-        >
+        <Button type="submit" disabled={submitting || name.trim().length === 0} className="w-full">
           {submitting ? 'Đang vào…' : 'Vào luyện tập'}
-        </button>
+        </Button>
       </form>
     </div>
   )

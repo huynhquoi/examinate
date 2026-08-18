@@ -4,8 +4,9 @@
  * Điều phối: store ↔ sync ↔ timer ↔ render. Cơ chế lưu ở đây dùng lại NGUYÊN VẸN
  * cho Listening ở phase 07 — đừng nhét logic riêng của Reading vào các hook.
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { READING_PARTS } from '@/lib/toeic-constants'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import type { AnswerOption } from './answer-storage'
 import { InvalidTokenError, ScoreTableMissingError, submitAttempt } from './exam-api'
 import type { AttemptScore, ExamSession } from './exam-types'
@@ -34,7 +35,7 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
   const sync = useAnswerSync(token, store)
 
   const [confirming, setConfirming] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const guard = useSubmitGuard()
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   // Câu Reading, và group tương ứng. Lọc ở client vì payload chứa cả 200 câu —
@@ -61,17 +62,11 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
 
   // ── Nộp bài ───────────────────────────────────────────────────────────────
   /**
-   * Chống nộp hai lần. `submitting` (state) KHÔNG đủ: nó chỉ làm nút `disabled`
-   * sau khi React render lại. Đồng hồ hết giờ gọi `doSubmit()` TRỰC TIẾP, bỏ qua
-   * cả hộp xác nhận lẫn cái nút — nên một cú bấm "Nộp bài" trùng đúng giây hết giờ
-   * cho hai lần chạy song song. Ref thì thấy ngay trong cùng tick.
+   * Chống nộp hai lần qua `useSubmitGuard` — cùng một guard bảo vệ cả cái nút LẪN
+   * đồng hồ hết giờ gọi `doSubmit()` TRỰC TIẾP bên dưới, bỏ qua cả hộp xác nhận
+   * lẫn cái nút.
    */
-  const submittingRef = useRef(false)
-
   const doSubmit = useCallback(async () => {
-    if (submittingRef.current) return
-    submittingRef.current = true
-    setSubmitting(true)
     setSubmitError(null)
 
     // CỐ Ý KHÔNG `flush()` trước.
@@ -101,11 +96,6 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
             'đáp án của bạn vẫn được giữ trên máy.',
         )
       }
-      // Mở lại cờ CHỈ ở nhánh lỗi — nộp thành công thì màn hình đã chuyển,
-      // không có lý do gì cho phép bấm lần nữa.
-      submittingRef.current = false
-    } finally {
-      setSubmitting(false)
     }
   }, [onSubmitted, store, token])
 
@@ -117,7 +107,7 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
    * giờ vẫn được chốt.
    */
   const timer = useExamTimer(session.timing.readingDeadline, session.timing.serverNow, () => {
-    void doSubmit()
+    void guard.run(doSubmit)
   })
 
   const onSelect = useCallback(
@@ -136,7 +126,7 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
         answeredCount={answeredCount}
         totalCount={questions.length}
         onSubmit={() => setConfirming(true)}
-        submitting={submitting}
+        submitting={guard.pending}
       />
 
       {/*
@@ -163,12 +153,12 @@ export function ReadingExam({ token, session, onSubmitted }: Props) {
       {confirming && (
         <SubmitConfirm
           unansweredCount={questions.length - answeredCount}
-          onConfirm={() => void doSubmit()}
+          onConfirm={() => void guard.run(doSubmit)}
           onCancel={() => {
             setConfirming(false)
             setSubmitError(null)
           }}
-          submitting={submitting}
+          submitting={guard.pending}
           error={submitError}
         />
       )}

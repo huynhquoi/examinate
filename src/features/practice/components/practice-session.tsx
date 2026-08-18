@@ -13,6 +13,8 @@
  * không có).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { cn } from '@/lib/utils'
 import type { AnswerMap, AnswerOption } from '@/features/exam/answer-storage'
 import { QuestionGroup } from '@/features/exam/components/question-group'
@@ -39,7 +41,7 @@ export function PracticeSessionView({
   onSubmitted,
 }: Props) {
   const [answers, setAnswers] = useState<AnswerMap>({})
-  const [submitting, setSubmitting] = useState(false)
+  const guard = useSubmitGuard()
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -60,27 +62,20 @@ export function PracticeSessionView({
   const totalCount = session.questions.length
 
   /**
-   * Chống nộp hai lần bằng ref, không bằng state `submitting` — đồng hồ hết giờ
-   * gọi `doSubmit()` TRỰC TIẾP, bỏ qua cả nút (cùng bẫy đã trả giá ở `reading-exam.tsx`).
+   * Chống nộp hai lần qua `useSubmitGuard` — đồng hồ hết giờ gọi `doSubmit()` TRỰC
+   * TIẾP bên dưới, bỏ qua cả nút (cùng bẫy đã trả giá ở `reading-exam.tsx`).
    */
-  const submittingRef = useRef(false)
   const doSubmit = useCallback(async () => {
-    if (submittingRef.current) return
-    submittingRef.current = true
-    setSubmitting(true)
     setSubmitError(null)
     try {
       const result = await practiceSubmit(identityToken, session.practiceAttemptId, answers)
       onSubmitted(result)
     } catch (err) {
-      submittingRef.current = false
       setSubmitError(
         err instanceof PracticeRejectedError
           ? err.message
           : 'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.',
       )
-    } finally {
-      setSubmitting(false)
     }
   }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
 
@@ -102,8 +97,8 @@ export function PracticeSessionView({
   useEffect(() => {
     if (remaining === null || remaining > 0 || autoSubmittedRef.current) return
     autoSubmittedRef.current = true
-    void doSubmit()
-  }, [remaining, doSubmit])
+    void guard.run(doSubmit)
+  }, [remaining, doSubmit, guard.run])
 
   const onSelect = useCallback((questionId: string, option: AnswerOption) => {
     setAnswers((prev) => ({ ...prev, [questionId]: option }))
@@ -134,14 +129,9 @@ export function PracticeSessionView({
           </p>
         )}
 
-        <button
-          type="button"
-          onClick={() => void doSubmit()}
-          disabled={submitting}
-          className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-        >
-          {submitting ? 'Đang nộp…' : 'Nộp bài'}
-        </button>
+        <Button type="button" onClick={() => void guard.run(doSubmit)} disabled={guard.pending}>
+          {guard.pending ? 'Đang nộp…' : 'Nộp bài'}
+        </Button>
       </header>
 
       {submitError !== null && (

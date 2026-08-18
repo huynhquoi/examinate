@@ -8,8 +8,10 @@
  */
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase-client'
 import { useTeacherSession } from '@/features/teacher/use-teacher-session'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 
 export function TeacherLogin() {
   const session = useTeacherSession()
@@ -17,24 +19,24 @@ export function TeacherLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const guard = useSubmitGuard()
 
   // Đã đăng nhập mà vào lại /login → đi tiếp, không bắt đăng nhập hai lần.
   if (session.status === 'signed-in') return <Navigate to="/teacher/exams" replace />
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setBusy(true)
     setError(null)
-    const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
-    if (authError) {
-      // Không phân biệt "email không tồn tại" với "sai mật khẩu" — phân biệt là cho
-      // người dò biết email nào có thật.
-      setError('Email hoặc mật khẩu không đúng.')
-      setBusy(false)
-      return
-    }
-    navigate('/teacher/exams', { replace: true })
+    await guard.run(async () => {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+      if (authError) {
+        // Không phân biệt "email không tồn tại" với "sai mật khẩu" — phân biệt là cho
+        // người dò biết email nào có thật.
+        setError('Email hoặc mật khẩu không đúng.')
+        return
+      }
+      navigate('/teacher/exams', { replace: true })
+    })
   }
 
   return (
@@ -78,13 +80,9 @@ export function TeacherLogin() {
           <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
         )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 w-full rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-        >
-          {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
-        </button>
+        <Button type="submit" disabled={guard.pending} className="w-full">
+          {guard.pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+        </Button>
       </form>
     </div>
   )

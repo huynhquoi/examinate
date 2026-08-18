@@ -5,14 +5,16 @@
  * là chạm luồng `/practice` (phase-03.md, Key Insights). Danh sách `exams` ở
  * đây đã được lọc `hasListening` ở `use-dictation-flow.ts`.
  */
+import { Button } from '@/components/ui/button'
 import type { DictationExamCard } from '../use-dictation-flow'
 
 type Props = {
   exams: DictationExamCard[]
   onOpenExam: (examId: string) => void
+  pending: boolean
 }
 
-export function DictationExamPicker({ exams, onOpenExam }: Props) {
+export function DictationExamPicker({ exams, onOpenExam, pending }: Props) {
   return (
     <div className="space-y-3">
       <p className="text-muted-foreground text-sm">Chọn đề để luyện nghe điền từ.</p>
@@ -25,14 +27,16 @@ export function DictationExamPicker({ exams, onOpenExam }: Props) {
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {exams.map((exam) => (
-          <button
+          <Button
             key={exam.id}
             type="button"
+            variant="outline"
             onClick={() => onOpenExam(exam.id)}
+            disabled={pending}
             className="border-border bg-card hover:bg-accent hover:border-primary flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center transition-colors"
           >
             <span className="line-clamp-3 text-base font-semibold">{exam.title}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </div>

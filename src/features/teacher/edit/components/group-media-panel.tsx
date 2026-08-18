@@ -17,6 +17,7 @@
  * rồi bỏ trang thì file vẫn nguyên, và đề vẫn chạy.
  */
 import { useRef } from 'react'
+import { Button } from '@/components/ui/button'
 import { mediaUrl } from '@/features/exam/exam-api'
 import { ALLOWED_MEDIA_EXTS } from '../../import/allowed-media-exts'
 import type { EditableGroup } from '../edit-types'
@@ -24,8 +25,6 @@ import { useMediaReplace } from '../use-media-replace'
 
 const AUDIO_EXTS = ALLOWED_MEDIA_EXTS.filter((e) => /mp3|m4a|aac/.test(e)).join(',')
 const IMAGE_EXTS = ALLOWED_MEDIA_EXTS.filter((e) => /png|jpe?g|webp/.test(e)).join(',')
-
-const BTN = 'rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:bg-accent'
 
 type Props = {
   examId: string
@@ -114,18 +113,20 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
             className="hidden"
             onChange={(e) => void pick(e.target.files?.[0], 'audio')}
           />
-          <button
+          <Button
             type="button"
-            className={BTN}
+            variant="outline"
+            size="sm"
             disabled={disabled || busy}
             onClick={() => audioInput.current?.click()}
           >
             {group.audio_url ? 'Thay' : 'Thêm'}
-          </button>
+          </Button>
           {group.audio_url && (
-            <button
+            <Button
               type="button"
-              className={BTN}
+              variant="outline"
+              size="sm"
               disabled={disabled || busy}
               onClick={() =>
                 // Cả hai cột phải cùng về NULL — CHECK `audio_needs_duration` bắt cặp.
@@ -138,7 +139,7 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
               }
             >
               Xoá
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -163,23 +164,25 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
           className="hidden"
           onChange={(e) => void pick(e.target.files?.[0], 'image')}
         />
-        <button
+        <Button
           type="button"
-          className={BTN}
+          variant="outline"
+          size="sm"
           disabled={disabled || busy}
           onClick={() => imageInput.current?.click()}
         >
           {group.image_url ? 'Thay' : 'Thêm'}
-        </button>
+        </Button>
         {group.image_url && (
-          <button
+          <Button
             type="button"
-            className={BTN}
+            variant="outline"
+            size="sm"
             disabled={disabled || busy}
             onClick={() => onChange({ ...group, image_url: null, image_path: null })}
           >
             Xoá
-          </button>
+          </Button>
         )}
       </div>
 

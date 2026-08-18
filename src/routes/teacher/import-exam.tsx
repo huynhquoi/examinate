@@ -17,6 +17,7 @@
  * Điều phối ba bước nằm ở `use-exam-import.ts`; file này chỉ là JSX.
  */
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import { ImportIssueList } from '@/features/teacher/import/components/import-issue-list'
 import { ImportMediaPanel } from '@/features/teacher/import/components/import-media-panel'
 import { ImportSummaryTable } from '@/features/teacher/import/components/import-summary-table'
@@ -125,18 +126,13 @@ export function TeacherImportExam() {
           />
 
           <section className="border-border bg-card flex flex-wrap items-center gap-3 rounded-xl border p-4">
-            <button
-              type="button"
-              disabled={!canImport}
-              onClick={() => void submit()}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            >
+            <Button type="button" disabled={!canImport} onClick={() => void submit()}>
               {busy.kind === 'uploading'
                 ? `Đang tải media ${busy.done}/${busy.total}…`
                 : busy.kind === 'importing'
                   ? 'Đang ghi đề…'
                   : 'Nhập đề'}
-            </button>
+            </Button>
 
             <p className="text-muted-foreground text-xs">
               {read.ok

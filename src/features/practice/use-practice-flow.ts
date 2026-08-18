@@ -16,7 +16,8 @@
  * `exam-detail` (đúng đề đang xem), không nhảy hẳn về lưới — ít bấm hơn khi đổi ý
  * chọn part khác cùng đề.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { PracticeRejectedError, practiceStart } from './practice-api'
 import { usePracticeIdentity } from './use-practice-identity'
 import type { PracticeHub as PracticeHubData, PracticeResult, PracticeSession as PracticeSessionData } from './practice-types'
@@ -42,7 +43,7 @@ export function usePracticeFlow(initialExamId?: string) {
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
   const identity = usePracticeIdentity(setScreen, initialExamId)
   const { identityToken, loadHub } = identity
-  const [starting, setStarting] = useState(false)
+  const guard = useSubmitGuard()
   /** Có ít nhất một câu đã chọn trong lượt đang làm — cho `beforeunload`. */
   const [sessionDirty, setSessionDirty] = useState(false)
 
@@ -78,12 +79,9 @@ export function usePracticeFlow(initialExamId?: string) {
 
   /**
    * Chặn double-click/double-Enter bắn hai lời gọi `practice_start_attempt` cùng
-   * lúc trước khi React kịp commit `disabled` — cùng bẫy `submittingRef` đã tránh ở
-   * `practice-session.tsx`. Không phải lỗi dữ liệu (RPC upsert theo partial unique
-   * index, xem migration), chỉ là hai request thừa cùng lúc.
+   * lúc — qua `useSubmitGuard`, dùng chung MỘT guard cho cả `startPractice` lẫn
+   * `retryParts` (cùng thao tác `practiceStart`, không nên chạy song song).
    */
-  const startingRef = useRef(false)
-
   const startPractice = useCallback(
     (
       hub: PracticeHubData,
@@ -92,37 +90,32 @@ export function usePracticeFlow(initialExamId?: string) {
       parts: number[] | null,
       selfTimerSeconds: number | null,
     ) => {
-      if (identityToken === null || startingRef.current) return
-      startingRef.current = true
-      setStarting(true)
-      practiceStart(
-        identityToken,
-        parts === null
-          ? { examId, scope: 'full' }
-          : {
-              examId,
-              scope: 'part',
-              parts,
-              ...(selfTimerSeconds !== null ? { selfTimerSeconds } : {}),
-            },
-      )
-        .then((session) => {
-          startingRef.current = false
-          setStarting(false)
+      if (identityToken === null) return
+      void guard.run(async () => {
+        try {
+          const session = await practiceStart(
+            identityToken,
+            parts === null
+              ? { examId, scope: 'full' }
+              : {
+                  examId,
+                  scope: 'part',
+                  parts,
+                  ...(selfTimerSeconds !== null ? { selfTimerSeconds } : {}),
+                },
+          )
           setSessionDirty(false)
           setScreen({ kind: 'doing', examId, examTitle, parts, session })
-        })
-        .catch((err: unknown) => {
-          startingRef.current = false
-          setStarting(false)
+        } catch (err) {
           const message =
             err instanceof PracticeRejectedError
               ? err.message
               : 'Không bắt đầu được lượt luyện tập này. Thử lại.'
           setScreen({ kind: 'picking', hub, examId, examTitle, parts, error: message })
-        })
+        }
+      })
     },
-    [identityToken],
+    [guard.run, identityToken],
   )
 
   /**
@@ -130,24 +123,22 @@ export function usePracticeFlow(initialExamId?: string) {
    */
   const retryParts = useCallback(
     (examId: string, examTitle: string, parts: number[] | null) => {
-      if (identityToken === null || startingRef.current) return
-      startingRef.current = true
-      setScreen({ kind: 'loading' })
-      practiceStart(
-        identityToken,
-        parts === null ? { examId, scope: 'full' } : { examId, scope: 'part', parts },
-      )
-        .then((session) => {
-          startingRef.current = false
+      if (identityToken === null) return
+      void guard.run(async () => {
+        setScreen({ kind: 'loading' })
+        try {
+          const session = await practiceStart(
+            identityToken,
+            parts === null ? { examId, scope: 'full' } : { examId, scope: 'part', parts },
+          )
           setSessionDirty(false)
           setScreen({ kind: 'doing', examId, examTitle, parts, session })
-        })
-        .catch(() => {
-          startingRef.current = false
+        } catch {
           loadHub(identityToken)
-        })
+        }
+      })
     },
-    [identityToken, loadHub],
+    [guard.run, identityToken, loadHub],
   )
 
   const backToHub = useCallback(() => {
@@ -168,7 +159,7 @@ export function usePracticeFlow(initialExamId?: string) {
     identifyRejected: identity.identifyRejected,
     identifyFailed: identity.identifyFailed,
     retryHub: identity.retryHub,
-    starting,
+    starting: guard.pending,
     submitName: identity.submitName,
     openExamDetail,
     closeExamDetail,

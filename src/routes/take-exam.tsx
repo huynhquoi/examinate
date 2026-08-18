@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { InvalidTokenError, MalformedPayloadError, startAttempt } from '@/features/exam/exam-api'
 import { forgetJoinToken } from '@/features/exam/join-token-store'
 import { startListening } from '@/features/exam/audio/listening-api'
@@ -90,18 +91,19 @@ export function TakeExam() {
   }, [describe, token])
 
   /** Bấm "Bắt đầu phần Nghe" — mốc đồng hồ 45 phút bắt đầu chạy. */
-  const [starting, setStarting] = useState(false)
+  const guard = useSubmitGuard()
   const [startError, setStartError] = useState<string | null>(null)
   const beginListening = useCallback(() => {
-    setStarting(true)
     setStartError(null)
-    startListening(token!)
-      .then(setResult)
-      .catch((err: unknown) => {
+    void guard.run(async () => {
+      try {
+        const result = await startListening(token!)
+        setResult(result)
+      } catch (err) {
         setStartError(describe(err))
-        setStarting(false)
-      })
-  }, [describe, token])
+      }
+    })
+  }, [describe, guard.run, token])
 
   if (!token) {
     return (
@@ -161,7 +163,7 @@ export function TakeExam() {
     return (
       <ListeningGate
         session={result}
-        starting={starting}
+        starting={guard.pending}
         error={startError}
         onStart={beginListening}
       />

@@ -12,7 +12,9 @@
  * server (phase-04.md Key Insights): không có điểm vào sổ, không có mốc server để
  * neo, và không có gì để bù giờ.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import type { AnswerMap, AnswerOption } from '@/features/exam/answer-storage'
 import { PracticeRejectedError, practiceSubmit } from '../practice-api'
 import type { PracticeResult, PracticeSession as PracticeSessionData } from '../practice-types'
@@ -38,7 +40,7 @@ export function PracticeListening({
   onSubmitted,
 }: Props) {
   const [answers, setAnswers] = useState<AnswerMap>({})
-  const [submitting, setSubmitting] = useState(false)
+  const guard = useSubmitGuard()
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -66,25 +68,18 @@ export function PracticeListening({
     setAnswers((prev) => ({ ...prev, [questionId]: option }))
   }, [])
 
-  /** Chống nộp hai lần bằng ref, cùng khuôn `practice-session.tsx`. */
-  const submittingRef = useRef(false)
+  /** Chống nộp hai lần qua `useSubmitGuard`, cùng khuôn `practice-session.tsx`. */
   const doSubmit = useCallback(async () => {
-    if (submittingRef.current) return
-    submittingRef.current = true
-    setSubmitting(true)
     setSubmitError(null)
     try {
       const result = await practiceSubmit(identityToken, session.practiceAttemptId, answers)
       onSubmitted(result)
     } catch (err) {
-      submittingRef.current = false
       setSubmitError(
         err instanceof PracticeRejectedError
           ? err.message
           : 'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.',
       )
-    } finally {
-      setSubmitting(false)
     }
   }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
 
@@ -103,14 +98,9 @@ export function PracticeListening({
         </div>
 
         {playback.started && playback.finished && (
-          <button
-            type="button"
-            onClick={() => void doSubmit()}
-            disabled={submitting}
-            className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-          >
-            {submitting ? 'Đang nộp…' : 'Nộp bài'}
-          </button>
+          <Button type="button" onClick={() => void guard.run(doSubmit)} disabled={guard.pending}>
+            {guard.pending ? 'Đang nộp…' : 'Nộp bài'}
+          </Button>
         )}
       </header>
 

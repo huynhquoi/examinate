@@ -11,6 +11,7 @@
  * giữa lúc điền vẫn mất bài điền (chấp nhận được — xem `use-dictation-flow.ts`).
  */
 import { useNavigate, useParams } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
 import { DictationExamPicker } from '@/features/dictation/components/dictation-exam-picker'
 import { DictationGroupPicker } from '@/features/dictation/components/dictation-group-picker'
@@ -37,13 +38,9 @@ export function Dictation() {
         <p className="text-sm">{screen.message}</p>
         <div className="flex justify-center gap-3">
           {screen.retryable && (
-            <button
-              type="button"
-              onClick={flow.retry}
-              className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium"
-            >
+            <Button type="button" onClick={flow.retry} disabled={flow.pending}>
               Thử lại
-            </button>
+            </Button>
           )}
           {screen.origin === 'exam' && (
             <button
@@ -67,6 +64,7 @@ export function Dictation() {
       <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
         <DictationExamPicker
           exams={screen.exams}
+          pending={flow.pending}
           onOpenExam={(examId) => {
             navigate(`/dictation/${examId}`)
             flow.selectExam(screen.exams, examId)

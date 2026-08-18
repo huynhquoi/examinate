@@ -8,6 +8,7 @@
  * đã chọn — full test luôn nghĩa là CẢ đề, không phải "chọn hết mọi part tay".
  */
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { PracticeExamCard } from '../practice-types'
@@ -100,25 +101,26 @@ export function PracticeExamDetail({ exam, onPracticeParts, onPracticeFullTest, 
           </div>
         )}
 
-        <button
+        <Button
           type="button"
           disabled={selected.size === 0}
           onClick={() => onPracticeParts([...selected].sort((a, b) => a - b))}
-          className="bg-primary text-primary-foreground w-full rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+          className="w-full"
         >
           {selected.size === 0 ? 'Chọn ít nhất một part' : `Luyện ${selected.size} part đã chọn`}
-        </button>
+        </Button>
 
         {showFullTest && (
           <div>
             <p className="mb-2 text-sm font-medium">Cả đề</p>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onPracticeFullTest}
-              className="border-primary text-primary hover:bg-primary/10 rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+              className="border-primary text-primary hover:bg-primary/10"
             >
               Full test
-            </button>
+            </Button>
           </div>
         )}
       </div>

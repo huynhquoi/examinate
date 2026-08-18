@@ -4,6 +4,7 @@
  * Đồng hồ CHỈ HIỂN THỊ (NEVER #3). Tình trạng lưu là thứ cần nói thật với học
  * sinh: mất mạng mà im lặng thì em ấy làm tiếp hai tiếng rồi mới biết.
  */
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COUNTDOWN_WARNING_SECONDS, formatCountdown } from '../timer-math'
 import type { SyncStatus } from '../use-answer-sync'
@@ -114,18 +115,9 @@ export function ExamHeader({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={submitting}
-          className={cn(
-            'bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold',
-            'hover:bg-primary/90 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            'disabled:opacity-50',
-          )}
-        >
+        <Button type="button" onClick={onSubmit} disabled={submitting}>
           {submitting ? 'Đang nộp…' : 'Nộp bài'}
-        </button>
+        </Button>
       </div>
 
       {/*

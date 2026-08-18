@@ -20,6 +20,7 @@
  * Và trả focus về nơi cũ khi đóng, để Tab tiếp tục đúng chỗ đang làm bài.
  */
 import { useCallback, useEffect, useRef } from 'react'
+import { Button } from '@/components/ui/button'
 
 type Props = {
   unansweredCount: number
@@ -123,14 +124,9 @@ export function SubmitConfirm({
           >
             Quay lại làm bài
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={submitting}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring rounded-lg px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
-          >
+          <Button type="button" onClick={onConfirm} disabled={submitting}>
             {submitting ? 'Đang nộp…' : 'Nộp bài'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
