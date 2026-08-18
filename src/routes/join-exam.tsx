@@ -24,23 +24,24 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { AlertCircle, Info, Link2Off } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 // Từ `exam-errors` chứ không qua `exam-api`: route này không cần một hàm nào của
 // exam-api, và kéo nó vào chỉ để lấy một class là kéo cả module theo.
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { JoinRejectedError, joinExam } from '@/features/exam/join-api'
 import { readJoinToken, saveJoinToken } from '@/features/exam/join-token-store'
-import { cn } from '@/lib/utils'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
-      <div className="border-border bg-card w-full max-w-md space-y-5 rounded-xl border p-6">
-        {children}
-      </div>
+      <div className="w-full max-w-md">{children}</div>
     </div>
   )
 }
@@ -101,88 +102,104 @@ export function JoinExam() {
   if (!slugOk) {
     return (
       <Centered>
-        <p className="text-lg font-semibold">Link không hợp lệ</p>
-        <p className="text-muted-foreground text-sm">
-          Mở lại đúng link giáo viên đã gửi. Nếu vẫn không được, báo giáo viên.
-        </p>
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 text-center">
+            <Link2Off className="text-muted-foreground size-6" />
+            <p className="text-lg font-semibold">Link không hợp lệ</p>
+            <p className="text-muted-foreground text-sm">
+              Mở lại đúng link giáo viên đã gửi. Nếu vẫn không được, báo giáo viên.
+            </p>
+          </CardContent>
+        </Card>
       </Centered>
     )
   }
 
   return (
     <Centered>
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-xs tracking-wide uppercase">Vào bài thi</p>
-        <h1 className="text-xl font-semibold">Nhập họ và tên của bạn</h1>
-      </div>
-
-      {/*
-        Nói luật TRƯỚC, không đợi lỗi: khớp tên là chính xác từng dấu (quyết định #5),
-        nên em ấy phải biết điều đó trước khi gõ.
-
-        CỐ Ý KHÔNG có tên ví dụ. Một cái tên Việt trông như thật ở đây là gợi ý tên —
-        đúng thứ quyết định #2 cấm, vì nhập lại đúng tên là vào lại được bài. Bản đầu
-        viết "Ví dụ: Nguyễn Văn An" và roster thật có em "Nguyễn Văn A"; phép thử
-        browser bắt được đúng chỗ đó.
-      */}
-      <p className="bg-muted text-muted-foreground rounded-lg p-3 text-sm">
-        Gõ <strong className="text-foreground">đúng họ và tên như giáo viên đã nhập</strong> —
-        đầy đủ, <strong className="text-foreground">có dấu</strong>, không viết tắt.
-      </p>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          submit()
-        }}
-        className="space-y-3"
-      >
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={guard.pending}
-          // Ba thứ này cùng phục vụ một mục đích: không để trình duyệt hay thiết bị
-          // gợi ý tên nào. Tên là credential.
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          autoFocus
-          maxLength={120}
-          placeholder="Họ và tên"
-          aria-label="Họ và tên"
-          className={cn(
-            'border-border bg-background w-full rounded-lg border px-3 py-2.5 text-sm',
-            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            'disabled:opacity-50',
-          )}
-        />
-
-        {rejected !== null && (
-          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{rejected}</p>
-        )}
-
-        {failed !== null && (
-          <div className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-3 text-sm">
-            <p>{failed}</p>
-            <button
-              type="submit"
-              disabled={guard.pending}
-              className="font-semibold underline disabled:opacity-50"
-            >
-              Thử lại
-            </button>
+      <Card>
+        <CardContent className="space-y-6">
+          <div className="space-y-1">
+            <p className="text-muted-foreground text-xs tracking-wide uppercase">Vào bài thi</p>
+            <h1 className="text-xl font-semibold">Nhập họ và tên của bạn</h1>
           </div>
-        )}
 
-        <Button
-          type="submit"
-          disabled={guard.pending || name.trim().length === 0}
-          className="w-full"
-        >
-          {guard.pending ? 'Đang vào bài…' : 'Vào bài thi'}
-        </Button>
-      </form>
+          {/*
+            Nói luật TRƯỚC, không đợi lỗi: khớp tên là chính xác từng dấu (quyết định #5),
+            nên em ấy phải biết điều đó trước khi gõ.
+
+            CỐ Ý KHÔNG có tên ví dụ. Một cái tên Việt trông như thật ở đây là gợi ý tên —
+            đúng thứ quyết định #2 cấm, vì nhập lại đúng tên là vào lại được bài. Bản đầu
+            viết "Ví dụ: Nguyễn Văn An" và roster thật có em "Nguyễn Văn A"; phép thử
+            browser bắt được đúng chỗ đó.
+          */}
+          <div className="bg-primary-soft border-primary-soft-border flex items-start gap-2 rounded-lg border p-4 text-sm">
+            <Info className="text-primary-soft-foreground mt-0.5 size-4 shrink-0" />
+            <p className="text-primary-soft-foreground">
+              Gõ <strong>đúng họ và tên như giáo viên đã nhập</strong> — đầy đủ,{' '}
+              <strong>có dấu</strong>, không viết tắt.
+            </p>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="join-exam-name">Họ và tên</Label>
+              <Input
+                id="join-exam-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={guard.pending}
+                // Ba thứ này cùng phục vụ một mục đích: không để trình duyệt hay thiết bị
+                // gợi ý tên nào. Tên là credential.
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                autoFocus
+                maxLength={120}
+                placeholder="Họ và tên"
+              />
+            </div>
+
+            {rejected !== null && (
+              <div className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg p-4 text-sm">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                <p>{rejected}</p>
+              </div>
+            )}
+
+            {failed !== null && (
+              <div className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-4 text-sm">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <p>{failed}</p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={guard.pending}
+                  className="font-semibold underline disabled:opacity-50"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={guard.pending || name.trim().length === 0}
+              className="w-full"
+            >
+              {guard.pending ? 'Đang vào bài…' : 'Vào bài thi'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </Centered>
   )
 }

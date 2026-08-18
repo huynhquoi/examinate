@@ -7,8 +7,11 @@
  * thật ở đây là gợi ý credential. Nói LUẬT, không cho ví dụ.
  */
 import { useState } from 'react'
+import { AlertCircle, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type Props = {
   onSubmit: (name: string) => void
@@ -36,67 +39,76 @@ export function IdentifyForm({ onSubmit, submitting, rejected, failed, onRetry }
   }
 
   return (
-    <div className="border-border bg-card space-y-5 rounded-xl border p-6">
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-xs tracking-wide uppercase">Luyện tập</p>
-        <h1 className="text-xl font-semibold">Nhập họ và tên của bạn</h1>
-      </div>
+    <Card>
+      <CardContent className="space-y-6">
+        <div className="space-y-1">
+          <p className="text-muted-foreground text-xs tracking-wide uppercase">Luyện tập</p>
+          <h1 className="text-xl font-semibold">Nhập họ và tên của bạn</h1>
+        </div>
 
-      <p className="bg-muted text-muted-foreground rounded-lg p-3 text-sm">
-        Gõ <strong className="text-foreground">đúng họ và tên như giáo viên đã nhập</strong> —
-        đầy đủ, <strong className="text-foreground">có dấu</strong>, không viết tắt.
-      </p>
+        <div className="bg-primary-soft border-primary-soft-border flex items-start gap-2 rounded-lg border p-4 text-sm">
+          <Info className="text-primary-soft-foreground mt-0.5 size-4 shrink-0" />
+          <p className="text-primary-soft-foreground">
+            Gõ <strong>đúng họ và tên như giáo viên đã nhập</strong> — đầy đủ,{' '}
+            <strong>có dấu</strong>, không viết tắt.
+          </p>
+        </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          submit()
-        }}
-        className="space-y-3"
-      >
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={submitting}
-          // Ba thứ này cùng phục vụ một mục đích: không để trình duyệt hay thiết bị
-          // gợi ý tên nào. Tên là credential.
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          autoFocus
-          maxLength={120}
-          placeholder="Họ và tên"
-          aria-label="Họ và tên"
-          className={cn(
-            'border-border bg-background w-full rounded-lg border px-3 py-2.5 text-sm',
-            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            'disabled:opacity-50',
-          )}
-        />
-
-        {rejected !== null && (
-          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{rejected}</p>
-        )}
-
-        {failed !== null && (
-          <div className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-3 text-sm">
-            <p>{failed}</p>
-            <button
-              type="button"
-              onClick={onRetry}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit()
+          }}
+          className="space-y-4"
+        >
+          <div className="space-y-2">
+            <Label htmlFor="identify-form-name">Họ và tên</Label>
+            <Input
+              id="identify-form-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               disabled={submitting}
-              className="font-semibold underline disabled:opacity-50"
-            >
-              Thử lại
-            </button>
+              // Ba thứ này cùng phục vụ một mục đích: không để trình duyệt hay thiết bị
+              // gợi ý tên nào. Tên là credential.
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              maxLength={120}
+              placeholder="Họ và tên"
+            />
           </div>
-        )}
 
-        <Button type="submit" disabled={submitting || name.trim().length === 0} className="w-full">
-          {submitting ? 'Đang vào…' : 'Vào luyện tập'}
-        </Button>
-      </form>
-    </div>
+          {rejected !== null && (
+            <div className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg p-4 text-sm">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <p>{rejected}</p>
+            </div>
+          )}
+
+          {failed !== null && (
+            <div className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-4 text-sm">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                <p>{failed}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onRetry}
+                disabled={submitting}
+                className="font-semibold underline disabled:opacity-50"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          <Button type="submit" disabled={submitting || name.trim().length === 0} className="w-full">
+            {submitting ? 'Đang vào…' : 'Vào luyện tập'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
