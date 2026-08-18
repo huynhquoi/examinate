@@ -8,7 +8,9 @@
  * đã chọn — full test luôn nghĩa là CẢ đề, không phải "chọn hết mọi part tay".
  */
 import { useState } from 'react'
+import { BookOpen, Headphones } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { PracticeExamCard } from '../practice-types'
@@ -16,14 +18,31 @@ import type { PracticeExamCard } from '../practice-types'
 const LISTENING = new Set<number>(LISTENING_PARTS)
 const READING = new Set<number>(READING_PARTS)
 
+type Tone = 'listening' | 'reading'
+
+/** Chip part gắn màu theo ngữ cảnh — Nghe (Part 1-4) xanh, Đọc (Part 5-7) hồng. */
+const TONE_CLASSES: Record<Tone, { selected: string; unselected: string }> = {
+  listening: {
+    selected: 'border-primary-soft-border bg-primary-soft text-primary-soft-foreground',
+    unselected: 'border-primary-soft-border text-primary-soft-foreground hover:bg-primary-soft',
+  },
+  reading: {
+    selected: 'border-accent-pink-soft-border bg-accent-pink-soft text-accent-pink-soft-foreground',
+    unselected:
+      'border-accent-pink-soft-border text-accent-pink-soft-foreground hover:bg-accent-pink-soft',
+  },
+}
+
 function PartToggle({
   part,
   selected,
   onToggle,
+  tone,
 }: {
   part: number
   selected: boolean
   onToggle: () => void
+  tone: Tone
 }) {
   return (
     <button
@@ -33,9 +52,7 @@ function PartToggle({
       onClick={onToggle}
       className={cn(
         'rounded-lg border px-4 py-2 text-sm font-medium transition-colors',
-        selected
-          ? 'bg-primary text-primary-foreground border-primary'
-          : 'border-primary text-primary hover:bg-primary/10',
+        selected ? TONE_CLASSES[tone].selected : TONE_CLASSES[tone].unselected,
       )}
     >
       Part {part}
@@ -78,52 +95,67 @@ export function PracticeExamDetail({ exam, onPracticeParts, onPracticeFullTest, 
         <p className="text-muted-foreground text-xs">Đã luyện {exam.practiceCount} lượt</p>
       </div>
 
-      <div className="space-y-4">
-        {listeningParts.length > 0 && (
-          <div>
-            <p className="mb-2 text-sm font-medium">Nghe</p>
-            <div className="flex flex-wrap gap-2">
-              {listeningParts.map((part) => (
-                <PartToggle key={part} part={part} selected={selected.has(part)} onToggle={() => toggle(part)} />
-              ))}
+      <Card>
+        <CardContent className="space-y-4">
+          {listeningParts.length > 0 && (
+            <div>
+              <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+                <Headphones className="size-4" />
+                Nghe
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {listeningParts.map((part) => (
+                  <PartToggle
+                    key={part}
+                    part={part}
+                    selected={selected.has(part)}
+                    onToggle={() => toggle(part)}
+                    tone="listening"
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {readingParts.length > 0 && (
-          <div>
-            <p className="mb-2 text-sm font-medium">Đọc</p>
-            <div className="flex flex-wrap gap-2">
-              {readingParts.map((part) => (
-                <PartToggle key={part} part={part} selected={selected.has(part)} onToggle={() => toggle(part)} />
-              ))}
+          {readingParts.length > 0 && (
+            <div>
+              <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+                <BookOpen className="size-4" />
+                Đọc
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {readingParts.map((part) => (
+                  <PartToggle
+                    key={part}
+                    part={part}
+                    selected={selected.has(part)}
+                    onToggle={() => toggle(part)}
+                    tone="reading"
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <Button
-          type="button"
-          disabled={selected.size === 0}
-          onClick={() => onPracticeParts([...selected].sort((a, b) => a - b))}
-          className="w-full"
-        >
-          {selected.size === 0 ? 'Chọn ít nhất một part' : `Luyện ${selected.size} part đã chọn`}
-        </Button>
+          <Button
+            type="button"
+            disabled={selected.size === 0}
+            onClick={() => onPracticeParts([...selected].sort((a, b) => a - b))}
+            className="w-full"
+          >
+            {selected.size === 0 ? 'Chọn ít nhất một part' : `Luyện ${selected.size} part đã chọn`}
+          </Button>
 
-        {showFullTest && (
-          <div>
-            <p className="mb-2 text-sm font-medium">Cả đề</p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onPracticeFullTest}
-              className="border-primary text-primary hover:bg-primary/10"
-            >
-              Full test
-            </Button>
-          </div>
-        )}
-      </div>
+          {showFullTest && (
+            <div>
+              <p className="mb-2 text-sm font-medium">Cả đề</p>
+              <Button type="button" variant="outline" onClick={onPracticeFullTest}>
+                Full test
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

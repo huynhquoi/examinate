@@ -12,8 +12,8 @@
  */
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { READING_PARTS } from '@/lib/toeic-constants'
-import { cn } from '@/lib/utils'
 
 const READING = new Set<number>(READING_PARTS)
 
@@ -42,57 +42,55 @@ export function PartPicker({ examTitle, parts, starting, error, onStart, onCance
   const showTimer = parts !== null && parts.some((p) => READING.has(p))
 
   return (
-    <div className="border-border bg-card space-y-4 rounded-xl border p-6">
-      <div>
-        <p className="text-muted-foreground text-xs tracking-wide uppercase">
-          {examTitle || 'Luyện tập'}
-        </p>
-        <h2 className="text-lg font-semibold">
-          {parts === null ? 'Full test' : `Part ${parts.join(', ')}`}
-        </h2>
-      </div>
-
-      {showTimer && (
+    <Card>
+      <CardContent className="space-y-4">
         <div>
-          <p className="mb-2 text-sm font-medium">Đặt giờ tự nộp</p>
-          <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => setSelfTimerSeconds(p.seconds)}
-                disabled={starting}
-                className={cn(
-                  'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50',
-                  selfTimerSeconds === p.seconds
-                    ? 'bg-primary text-primary-foreground border-primary'
-                    : 'border-border hover:bg-accent',
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+            {examTitle || 'Luyện tập'}
+          </p>
+          <h2 className="text-lg font-semibold">
+            {parts === null ? 'Full test' : `Part ${parts.join(', ')}`}
+          </h2>
         </div>
-      )}
 
-      {error !== null && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
-      )}
+        {showTimer && (
+          <div>
+            <p className="mb-2 text-sm font-medium">Đặt giờ tự nộp</p>
+            <div className="flex flex-wrap gap-2">
+              {PRESETS.map((p) => (
+                <Button
+                  key={p.label}
+                  type="button"
+                  size="sm"
+                  variant={selfTimerSeconds === p.seconds ? 'default' : 'outline'}
+                  onClick={() => setSelfTimerSeconds(p.seconds)}
+                  disabled={starting}
+                >
+                  {p.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
 
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={starting} className="flex-1">
-          Quay lại
-        </Button>
-        <Button
-          type="button"
-          onClick={() => onStart(showTimer ? selfTimerSeconds : null)}
-          disabled={starting}
-          className="flex-1"
-        >
-          {starting ? 'Đang bắt đầu…' : 'Bắt đầu luyện tập'}
-        </Button>
-      </div>
-    </div>
+        {error !== null && (
+          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
+        )}
+
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={onCancel} disabled={starting} className="flex-1">
+            Quay lại
+          </Button>
+          <Button
+            type="button"
+            onClick={() => onStart(showTimer ? selfTimerSeconds : null)}
+            disabled={starting}
+            className="flex-1"
+          >
+            {starting ? 'Đang bắt đầu…' : 'Bắt đầu luyện tập'}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   )
 }

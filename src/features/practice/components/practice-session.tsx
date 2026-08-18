@@ -13,6 +13,7 @@
  * không có).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { cn } from '@/lib/utils'
@@ -108,30 +109,40 @@ export function PracticeSessionView({
 
   return (
     <div className="min-h-svh">
-      <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">
-            {examTitle} · Part {parts.join(', ')}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            {answeredCount}/{totalCount} câu
-          </p>
+      <header className="bg-background/95 border-border sticky top-0 z-10 space-y-2 border-b p-3 backdrop-blur sm:p-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-sm font-semibold">{examTitle}</p>
+              <Badge variant="reading">Part {parts.join(', ')}</Badge>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {answeredCount}/{totalCount} câu
+            </p>
+          </div>
+
+          {remaining !== null && (
+            <p
+              className={cn(
+                'font-mono text-xl font-semibold tabular-nums',
+                warning ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {formatCountdown(remaining)}
+            </p>
+          )}
+
+          <Button type="button" onClick={() => void guard.run(doSubmit)} disabled={guard.pending}>
+            {guard.pending ? 'Đang nộp…' : 'Nộp bài'}
+          </Button>
         </div>
 
-        {remaining !== null && (
-          <p
-            className={cn(
-              'font-mono text-xl font-semibold tabular-nums',
-              warning ? 'text-destructive' : 'text-muted-foreground',
-            )}
-          >
-            {formatCountdown(remaining)}
-          </p>
-        )}
-
-        <Button type="button" onClick={() => void guard.run(doSubmit)} disabled={guard.pending}>
-          {guard.pending ? 'Đang nộp…' : 'Nộp bài'}
-        </Button>
+        <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
+          <div
+            className="bg-accent-pink-soft-border h-full rounded-full transition-all"
+            style={{ width: `${totalCount > 0 ? (answeredCount / totalCount) * 100 : 0}%` }}
+          />
+        </div>
       </header>
 
       {submitError !== null && (

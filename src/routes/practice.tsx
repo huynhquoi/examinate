@@ -25,6 +25,7 @@
  * (rẽ full test/trộn/Nghe/Đọc) nằm ở `practice-doing-view.tsx` (cùng tiền lệ tách
  * `use-practice-flow.ts`/`use-practice-identity.ts`).
  */
+import { Loader2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { PartPicker } from '@/features/practice/components/part-picker'
@@ -51,7 +52,10 @@ export function Practice() {
   if (screen.kind === 'loading') {
     return (
       <Centered>
-        <p className="text-muted-foreground text-center text-sm">Đang tải…</p>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <Loader2 className="text-muted-foreground size-6 animate-spin" />
+          <p className="text-muted-foreground text-sm">Đang tải…</p>
+        </div>
       </Centered>
     )
   }

@@ -11,6 +11,10 @@
  * `use-listening-playback.ts`: tránh chép lại ~40 dòng JSX giống hệt nhau ở hai nơi
  * dùng, đúng gợi ý "tái dùng thân practice-listening" ở Risk Assessment.
  */
+import { Headphones } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import type { AnswerMap, AnswerOption } from '@/features/exam/answer-storage'
 import { QuestionGroup } from '@/features/exam/components/question-group'
 import type { PracticeGroup, PracticeQuestion } from '../practice-types'
@@ -42,7 +46,8 @@ export function ListeningPlaybackView({
       <audio ref={playback.refs[1]} preload="auto" controlsList="nodownload" hidden />
 
       {!playback.started && (
-        <div className="border-border bg-card space-y-4 rounded-xl border p-6 text-center">
+        <Card className="items-center gap-4 p-6 text-center">
+          <Headphones className="text-muted-foreground size-6" />
           <p className="text-sm font-medium">{waitingTitle}</p>
           <p className="text-muted-foreground text-xs">
             Băng phát liền mạch, không tua được — giống lúc thi thật.
@@ -55,15 +60,10 @@ export function ListeningPlaybackView({
               Không tải được audio ngay bây giờ. Vẫn có thể bấm Bắt đầu — máy sẽ tự thử lại.
             </p>
           )}
-          <button
-            type="button"
-            onClick={playback.start}
-            disabled={!playback.preload.ready}
-            className="bg-primary text-primary-foreground rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
-          >
+          <Button type="button" onClick={playback.start} disabled={!playback.preload.ready}>
             Bắt đầu
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
 
       {playback.started && playback.startError && (
@@ -76,7 +76,13 @@ export function ListeningPlaybackView({
       )}
 
       {playback.started && group !== null && (
-        <QuestionGroup group={group} questions={questions} answers={answers} onSelect={onSelect} />
+        <>
+          <Badge variant="listening" className="gap-1">
+            <Headphones />
+            Đang phát Part {playback.currentPart ?? '—'}
+          </Badge>
+          <QuestionGroup group={group} questions={questions} answers={answers} onSelect={onSelect} />
+        </>
       )}
     </>
   )

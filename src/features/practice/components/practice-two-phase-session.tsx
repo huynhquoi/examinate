@@ -18,6 +18,7 @@
  * lại dữ liệu — lọc lại không đóng thêm gì vì dữ liệu đã nằm ở client.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import type { AnswerMap, AnswerOption } from '@/features/exam/answer-storage'
@@ -119,33 +120,55 @@ export function PracticeTwoPhaseSession({
 
   return (
     <div className="min-h-svh">
-      <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">
-            {examTitle} · {scopeLabel} · {phase === 'listening' ? 'Phần Nghe' : 'Phần Đọc'}
-          </p>
-          {phase === 'reading' && (
-            <p className="text-muted-foreground text-xs">
-              {answeredReadingCount}/{readingQuestions.length} câu
+      <header className="bg-background/95 border-border sticky top-0 z-10 space-y-2 border-b p-3 backdrop-blur sm:p-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-sm font-semibold">
+                {examTitle} · {scopeLabel}
+              </p>
+              <Badge variant={phase === 'listening' ? 'listening' : 'reading'}>
+                {phase === 'listening' ? 'Phần Nghe' : 'Phần Đọc'}
+              </Badge>
+            </div>
+            {phase === 'reading' && (
+              <p className="text-muted-foreground text-xs">
+                {answeredReadingCount}/{readingQuestions.length} câu
+              </p>
+            )}
+          </div>
+
+          {phase === 'reading' && readingRemaining !== null && (
+            <p
+              className={cn(
+                'font-mono text-xl font-semibold tabular-nums',
+                warning ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {formatCountdown(readingRemaining)}
             </p>
+          )}
+
+          {phase === 'reading' && (
+            <Button type="button" onClick={() => void guard.run(doSubmit)} disabled={guard.pending}>
+              {guard.pending ? 'Đang nộp…' : 'Nộp bài'}
+            </Button>
           )}
         </div>
 
-        {phase === 'reading' && readingRemaining !== null && (
-          <p
-            className={cn(
-              'font-mono text-xl font-semibold tabular-nums',
-              warning ? 'text-destructive' : 'text-muted-foreground',
-            )}
-          >
-            {formatCountdown(readingRemaining)}
-          </p>
-        )}
-
         {phase === 'reading' && (
-          <Button type="button" onClick={() => void guard.run(doSubmit)} disabled={guard.pending}>
-            {guard.pending ? 'Đang nộp…' : 'Nộp bài'}
-          </Button>
+          <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
+            <div
+              className="bg-accent-pink-soft-border h-full rounded-full transition-all"
+              style={{
+                width: `${
+                  readingQuestions.length > 0
+                    ? (answeredReadingCount / readingQuestions.length) * 100
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
         )}
       </header>
 

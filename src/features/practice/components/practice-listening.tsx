@@ -13,6 +13,7 @@
  * neo, và không có gì để bù giờ.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import type { AnswerMap, AnswerOption } from '@/features/exam/answer-storage'
@@ -86,10 +87,11 @@ export function PracticeListening({
   return (
     <div className="min-h-svh">
       <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">
-            {examTitle} · Part {parts.join(', ')}
-          </p>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-semibold">{examTitle}</p>
+            <Badge variant="listening">Part {parts.join(', ')}</Badge>
+          </div>
           {playback.started && (
             <p className="text-muted-foreground text-xs">
               {playback.finished ? 'Đã nghe hết — sẵn sàng nộp bài' : 'Đang phát…'}

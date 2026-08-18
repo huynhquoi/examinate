@@ -5,28 +5,41 @@
  * field-by-field với `ReviewGroup`/`ReviewQuestion` (bước 1 của phase-03.md) và khớp
  * hoàn toàn, nên không có lý do fork một component review thứ hai.
  */
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { AnswerReview } from '@/features/result/components/answer-review'
 import type { PracticeResult } from '../practice-types'
 
 function ScoreLine({ result }: { result: PracticeResult }) {
   const { rawCorrect, rawTotal, total, scaledListening, scaledReading } = result.score
+  const correct = rawCorrect ?? 0
+  const totalQuestions = rawTotal ?? 0
+  const incorrect = Math.max(totalQuestions - correct, 0)
 
   return (
-    <div className="border-border bg-card space-y-1 rounded-xl border p-4 text-center">
-      <p className="text-2xl font-semibold tabular-nums">
-        {rawCorrect ?? 0}/{rawTotal ?? 0}
-        <span className="text-muted-foreground ml-1.5 text-sm font-normal">câu đúng</span>
-      </p>
-      {/* scope='part' KHÔNG có điểm quy đổi (NEVER #9: một part lẻ không có bảng
-          quy đổi) — chỉ hiện dòng này khi có đủ số để hiện. */}
-      {result.scope === 'full' && total !== null && (
-        <p className="text-muted-foreground text-sm">
-          Quy đổi: {scaledListening ?? '—'} (Nghe) + {scaledReading ?? '—'} (Đọc) ={' '}
-          <strong className="text-foreground">{total}</strong>
+    <Card>
+      <CardContent className="space-y-2 text-center">
+        <p className="text-2xl font-semibold tabular-nums">
+          {correct}/{totalQuestions}
+          <span className="text-muted-foreground ml-1.5 text-sm font-normal">câu đúng</span>
         </p>
-      )}
-    </div>
+
+        <div className="flex justify-center gap-2">
+          <Badge variant="success">{correct} đúng</Badge>
+          <Badge variant="destructive">{incorrect} sai</Badge>
+        </div>
+
+        {/* scope='part' KHÔNG có điểm quy đổi (NEVER #9: một part lẻ không có bảng
+            quy đổi) — chỉ hiện dòng này khi có đủ số để hiện. */}
+        {result.scope === 'full' && total !== null && (
+          <p className="text-muted-foreground text-sm">
+            Quy đổi: {scaledListening ?? '—'} (Nghe) + {scaledReading ?? '—'} (Đọc) ={' '}
+            <strong className="text-foreground">{total}</strong>
+          </p>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
