@@ -1,0 +1,25 @@
+{
+  "score": 8,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "/practice behavior is byte-for-byte unchanged after the shell refactor — git diff --stat on src/routes/practice.tsx, src/features/practice/use-practice-flow.ts, src/features/practice/use-practice-identity.ts is empty (verified independently, matches temper-results.json)",
+    "/t/:token and /j/:slug never show the identity gate form — src/app.tsx routes them outside the <RequireIdentity><PracticeShell/></RequireIdentity> layout route, at the same level as /teacher/* and *",
+    "dictation-start payload never contains correct_answer/explanation/option_d/question_text/answer_key — confirmed by reading dictation-payload.ts (only selects id,part,order_index,transcript,image_url,audio_url,audio_duration_seconds from question_groups, zero references to .from('questions')) and dictation-start/index.ts (payload built from explicit field list); cross-checked against verify-dictation-fn.ts negative assertions and the grep in temper-results.json",
+    "dictation-start gates on practice_enabled and never touches the questions table — fetchDictationGroupsIfEnabled checks exams.practice_enabled=true before reading question_groups; grep for 'questions' in both new files returns only comments",
+    "dictation-start 403 for practice_closed never wipes the student's identity token (Red Team #1) — dictation-api.ts throws PracticeRejectedError (not IdentityExpiredError) for every 4xx; use-dictation-flow.ts's openGroups only calls forgetIdentityToken/redirect on IdentityExpiredError from practiceHub (loadHub), never on PracticeRejectedError from dictationStart",
+    "blank-transcript.ts never blanks speaker/accent tags (M-Au/W-Br) or gets fooled by abbreviations/decimals into wrong blank rates — SPEAKER_TAG_RE = /^[MW]-[A-Za-z]{2,4}$/ correctly matches M-Au/W-Br/M-Cn/W-Am and does not overlap/interact badly with the pre-existing colon-label exclusion; re-ran verify-dictation-blanks.ts myself, all checks including the abbreviation-ratio fixture (15.9% observed, within 10-30%) and the accent-tag fixture (0 blanked across 5 seeds) pass",
+    "/dictation covers Part 1-4 Listening with images shown for groups that have one (Part 1) — DICTATION_PARTS = [1,2,3,4]; imagePath threaded end-to-end (image_url column -> signMediaPaths -> imagePath in allowlist -> DictationGroup type -> DictationPlayer conditional <img>)"
+  ],
+  "regressionChecked": [
+    "/practice existing exam-practice flow — git diff empty on all 3 owned files; layout route still renders <Practice/> unchanged, only wrapped by shell",
+    "/t/:token real exam-taking flow — route untouched, sits outside the identity-gate layout route in app.tsx",
+    "/j/:slug class-link join flow — route untouched, sits outside the identity-gate layout route in app.tsx",
+    "practice_enabled teacher toggle semantics — practice-toggle.tsx diff is exactly the two warning strings (both branches now mention transcript alongside answers/explanations), no logic/prop changes, confirmed by git diff",
+    "student identity token lifecycle (localStorage) — no new writer introduced; useIdentityGate reads via readIdentityToken/saves via saveIdentityToken (same store as /practice), use-dictation-flow only calls forgetIdentityToken on practiceHub's IdentityExpiredError, matching /practice's existing pattern"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

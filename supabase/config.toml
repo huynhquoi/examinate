@@ -500,6 +500,12 @@ verify_jwt = false
 [functions.practice-submit]
 verify_jwt = false
 
+# Luyen nghe dien tu (phase 02). CHI DOC — khong tao hang nao, khong phai endpoint
+# ghi thu ba cho `anon`. Phanh cua no la `practice_enabled` + token dinh danh trong
+# roster, dung nguyen phanh cua ho `practice-*` — khong them gate rieng.
+[functions.dictation-start]
+verify_jwt = false
+
 # ── LỐI TẮT DEV — đọc kỹ trước khi đụng ─────────────────────────────────────
 #
 # `dev-skip-listening` dời `listening_started_at` để bỏ qua phần Nghe khi test.

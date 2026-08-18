@@ -1,0 +1,39 @@
+{
+  "task": "Restructure root route into an identity-gated shell with sidebar (RequireIdentity/PracticeShell wrapping existing /practice), and add /dictation: a new self-study cloze/dictation listening practice feature (Part 1-4, transcript blanking, native audio playback) backed by a new read-only Edge Function dictation-start.",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "/practice behavior is byte-for-byte unchanged after the shell refactor",
+    "/t/:token and /j/:slug never show the identity gate form",
+    "dictation-start payload never contains correct_answer/explanation/option_d/question_text/answer_key",
+    "dictation-start gates on practice_enabled and never touches the questions table",
+    "dictation-start 403 for practice_closed never wipes the student's identity token (Red Team #1)",
+    "blank-transcript.ts never blanks speaker/accent tags (M-Au/W-Br) or gets fooled by abbreviations/decimals into wrong blank rates",
+    "/dictation covers Part 1-4 Listening with images shown for groups that have one (Part 1)"
+  ],
+  "touchpoints": [
+    "src/app.tsx",
+    "src/features/practice/use-identity-gate.ts",
+    "src/features/practice/require-identity.tsx",
+    "src/routes/practice-shell.tsx",
+    "supabase/functions/_shared/dictation-payload.ts",
+    "supabase/functions/dictation-start/index.ts",
+    "src/features/dictation/**",
+    "src/lib/dictation/blank-transcript.ts",
+    "src/features/teacher/components/practice-toggle.tsx",
+    "CLAUDE.md"
+  ],
+  "blastRadius": [
+    "/practice existing exam-practice flow",
+    "/t/:token real exam-taking flow",
+    "/j/:slug class-link join flow",
+    "practice_enabled teacher toggle semantics",
+    "student identity token lifecycle (localStorage)"
+  ],
+  "contracts": [
+    "npm run verify:dictation-fn",
+    "npm run verify:dictation-blanks",
+    "npm run verify:student-bundle",
+    "npm run typecheck",
+    "npm run lint"
+  ]
+}

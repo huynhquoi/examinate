@@ -1,0 +1,56 @@
+/**
+ * Media của MỘT đoạn — ảnh (nếu có, chủ yếu Part 1: mô tả bức ảnh, không có ảnh
+ * thì không biết đang mô tả cái gì — CLAUDE.md §3, ảnh được phép ở MỌI part) +
+ * audio native `<audio controls>`. KHÔNG tái dùng
+ * `useSequentialAudio`/`useListeningPlayback` (`src/features/exam/audio/**`): bộ
+ * đó xây để KHÔNG cho tua/dừng, nối liền 54 file theo một mốc offset — đúng
+ * NGƯỢC với luyện nghe, nơi nghe lại một câu năm lần là chính việc
+ * (phase-03.md, Key Insights). Một thẻ `<audio controls>` là đủ, và ngắn hơn.
+ *
+ * Component KHÔNG tự đặt `key` — nơi gọi (`dictation.tsx`) phải truyền
+ * `key={group.id}` để đổi đoạn ép remount, reset vị trí phát của đoạn cũ.
+ *
+ * [Red Team #14] Signed URL audio TTL 3 giờ — dài hơn khung 2 tiếng của bài thi
+ * thật mà pattern `signMediaPaths` vốn được thiết kế cho, và tab `/dictation` để
+ * mở lâu hơn TTL là kịch bản thật (không phải giả định). `onError` gọi
+ * `onAudioError` để nơi gọi xin lại URL mới qua `dictationStart` (làm mới CẢ
+ * ảnh lẫn audio), KHÔNG bắt học sinh tự F5.
+ */
+import { mediaUrl } from '@/features/exam/exam-api'
+import type { DictationGroup } from '../dictation-types'
+
+type Props = {
+  group: DictationGroup
+  onAudioError: () => void
+}
+
+export function DictationPlayer({ group, onAudioError }: Props) {
+  return (
+    <div className="space-y-3">
+      {group.imagePath !== null && (
+        <img
+          src={mediaUrl(group.imagePath)}
+          alt=""
+          onError={onAudioError}
+          className="border-border w-full rounded-lg border object-contain"
+        />
+      )}
+
+      {group.audioPath === null ? (
+        // Group thiếu file trong bucket — transcript vẫn luyện đọc-điền được,
+        // chỉ mất nút phát (phase 02, `signMediaPaths` bỏ qua path thiếu, không ném).
+        <p className="text-muted-foreground text-sm">Đoạn này chưa có file nghe.</p>
+      ) : (
+        <audio
+          controls
+          preload="metadata"
+          src={mediaUrl(group.audioPath)}
+          onError={onAudioError}
+          className="w-full"
+        >
+          Trình duyệt của bạn không hỗ trợ phát audio.
+        </audio>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "TypeScript build successful, no type errors"
+  },
+  {
+    "command": "npm run lint",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "ESLint clean, no linting violations"
+  },
+  {
+    "command": "npm run verify:offline",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "All offline verification suites passed: client-key, client-guards, attempt-state, answer-storage, timer-math, listening-timeline, exam-validator, xlsx-comment-strip, audio-cut, browser-audio-cut, pdf-cutter, dictation-blanks, score-conversion, edit-dirty-state, student-parse, results-csv, link-status, student-bundle"
+  },
+  {
+    "command": "npm run verify:all",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "All online verification suites passed: practice-functions, exam-results, get-result (review gate), score-conversion-page, publish-toggle, dev-skip-listening"
+  },
+  {
+    "command": "npm run verify:student-bundle",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "Build production bundle successful; verified TanStack Query isolated to teacher chunk; student bundle clean of dev shortcuts and secrets"
+  },
+  {
+    "command": "grep -rn \"assertNoSecretsInPayload|.from('questions')\" supabase/functions/dictation-start/ supabase/functions/_shared/dictation-payload.ts",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "All matches found in comments only (6 matches), confirming no actual calls to assertNoSecretsInPayload and no queries from('questions') in dictation-start code"
+  },
+  {
+    "command": "git diff --stat -- src/routes/practice.tsx src/features/practice/use-practice-flow.ts src/features/practice/use-practice-identity.ts supabase/functions/_shared/exam-payload.ts supabase/functions/_shared/assert-no-secrets.ts",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "Git diff empty - confirmed no modifications to protected files (plan constraint: these files are off-limits per phase documentation)"
+  }
+]

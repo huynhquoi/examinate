@@ -78,10 +78,12 @@ export function PracticeToggle({ examId, practiceEnabled, isPublished }: Props) 
         >
           <p className={isPublished ? 'text-destructive text-sm font-medium' : 'text-sm'}>
             {isPublished
-              ? 'Đề này đang mở thi. Bật luyện tập là phát đáp án cho lớp trong lúc còn có em ' +
-                'chưa nộp. Đóng đề trước, hoặc chọn đề khác.'
+              ? 'Đề này đang mở thi. Bật luyện tập là phát đáp án, và nếu đề có phần nghe ' +
+                'Part 3/4, phát luôn transcript qua mục Luyện nghe điền từ, cho lớp trong ' +
+                'lúc còn có em chưa nộp. Đóng đề trước, hoặc chọn đề khác.'
               : 'Bật luyện tập nghĩa là mọi em trong danh sách xem được đáp án và giải thích ' +
-                'của đề này ngay sau khi luyện, không cần bạn mở gì thêm.'}
+                'của đề này ngay sau khi luyện, VÀ (nếu đề có phần nghe Part 3/4) xem được ' +
+                'luôn transcript qua mục Luyện nghe điền từ — không cần bạn mở gì thêm.'}
           </p>
           <div className="flex flex-wrap gap-2">
             <button

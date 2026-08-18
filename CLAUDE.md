@@ -61,17 +61,21 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 8. **NEVER tạo route public.**
    Không landing page, không trang liệt kê đề. Mọi route đều yêu cầu auth (GV) hoặc valid token (HS).
-   Có **ba** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp),
-   `/t/:token` (làm bài), và `/practice` (luyện tập). Hai route đầu gác bằng một UUID không
+   Có **năm** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp),
+   `/t/:token` (làm bài), `/practice` (luyện tập thi), `/` (trang chủ học sinh — identity gate
+   + sidebar), và `/dictation` (luyện nghe điền từ). Hai route đầu gác bằng một UUID không
    đoán được và không liệt kê được từ đâu cả — đó là loại credential duy nhất mô hình này có,
    vì học sinh không có tài khoản.
 
-   `/practice` KHÁC HẲN hai route trên: nó **KHÔNG có UUID nào gác cả.** Credential duy nhất
-   là **họ tên trong roster** — đổi ra `identityToken` qua `practice-join`, TÁI DÙNG cho MỌI đề
-   (khác `join-exam`, nơi mỗi đề một token riêng). Ba thứ giữ route này ở mức chấp nhận được:
-   (1) form nhập tên KHÔNG liệt kê, gợi ý hay autocomplete tên nào trong roster; (2) `noindex`;
-   (3) chỉ đề mà GV CHỦ ĐỘNG bật `practice_enabled` mới lộ diện trong `/practice`, không phải
-   mọi đề trong hệ thống.
+   `/practice`, `/` và `/dictation` KHÁC HẲN hai route trên: chúng **KHÔNG có UUID nào gác cả.**
+   Credential duy nhất là **họ tên trong roster** — đổi ra `identityToken` qua `practice-join`,
+   TÁI DÙNG cho MỌI đề (khác `join-exam`, nơi mỗi đề một token riêng) và TÁI DÙNG giữa cả ba
+   route này (một token duy nhất trong localStorage, gate ở `/` chia sẻ cho cả `/practice` lẫn
+   `/dictation`). Ba thứ giữ nhóm route này ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt
+   kê, gợi ý hay autocomplete tên nào trong roster; (2) `noindex`; (3) chỉ đề mà GV CHỦ ĐỘNG bật
+   `practice_enabled` mới lộ diện ở cả `/practice` lẫn `/dictation` — hai route dùng CHUNG một
+   cờ gác, danh sách đề của `/dictation` luôn là tập con của `/practice`, không có điều kiện lọc
+   riêng nào khác.
 
    Cái NEVER này cấm là trang ai cũng vào được mà không cần biết gì.
 
@@ -124,7 +128,8 @@ question_groups          -- MỌI part đều đi qua bảng này, kể cả gro
   audio_url, audio_duration_seconds  -- MỘT FILE MỖI GROUP Listening (§6). NULL với Part 5-7
   image_url              -- nullable
   passages JSONB         -- array, đủ cho Part 7 double/triple passage
-  transcript             -- nullable, chỉ lộ sau khi GV mở review
+  transcript             -- nullable, chỉ lộ sau khi GV mở review — LỐI RA THỨ HAI: `dictation-start`
+                          --   (chỉ Part 1-4 Listening, chỉ khi practice_enabled=true), xem §8
 
 questions
   id, group_id, question_no (1-200)
@@ -401,6 +406,20 @@ luyện, không phải cả đề). Thiếu điều kiện thứ ba là hỏng n
 mà nhận đáp án cả 200 câu. Đây là gate của **§8 được nới cho luyện tập** — KHÔNG PHẢI NEVER #1
 (NEVER #1 vẫn đúng y nguyên cho cả hai đường, xem §2).
 
+**`/dictation` (luyện nghe điền từ) nới §8 THÊM MỘT LẦN NỮA — cho `transcript`, KHÔNG PHẢI
+NEVER #1.** Edge Function `dictation-start` trả transcript của group Listening (Part 1-4) NGAY LÚC
+MỞ, không cần nộp gì cả — khác hẳn cơ chế "nộp xong mới thấy" ở bảng trên. Chấp nhận được vì gate
+của nó tách biệt hoàn toàn: `practice_enabled=true` + token định danh trong roster + CHỈ Part 1-4 —
+cùng ba điều kiện loại với luyện tập thường, không phải NEVER #1 bị phá. Bằng chứng: `dictation-start`
+**không đọc bảng `questions` một lần nào** (chỉ `question_groups.transcript`/`audio_url`), nên
+`correct_answer`/`explanation` không có bề mặt nào tồn tại trong function đó để mà lộ.
+
+Hệ quả kỹ thuật: `dictation-start` **cố ý KHÔNG gọi** `assertNoSecretsInPayload`
+(`_shared/assert-no-secrets.ts`) — hàm đó chặn cứng key `transcript` (cùng nhóm
+`correct_answer`/`explanation`), gọi vào sẽ crash 500 toàn bộ response. Thấy function này "thiếu"
+lưới an toàn quen thuộc rồi thêm `assertNoSecretsInPayload` vào là sai — đọc comment đầu
+`supabase/functions/_shared/dictation-payload.ts` trước khi động vào file đó.
+
 ---
 
 ## 9. Cấu hình bắt buộc
@@ -426,6 +445,11 @@ mà nhận đáp án cả 200 câu. Đây là gate của **§8 được nới ch
       cùng vẫn là GV
 - [ ] Sau kỳ thi, bật `practice_enabled` cho đề vừa đóng là việc **BÌNH THƯỜNG, không phải rủi
       ro** — đó chính là ca dùng CHÍNH của chế độ luyện tập
+- [ ] **`practice_enabled` giờ mang thêm một hệ quả: bật lên cũng lộ transcript Listening (Part 1-4) qua
+      `/dictation` cho MỌI học sinh cầm token định danh** (token đó sống vĩnh viễn, dùng chung
+      mọi đề, không hết hạn — `practice_identity_tokens`). Câu cảnh báo ở `practice-toggle.tsx`
+      (trang sửa đề) đã nhắc rõ cả hai hệ quả — đáp án/giải thích VÀ transcript — không phải chỉ
+      hệ quả cũ
 
 ---
 
@@ -446,6 +470,7 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 | 9 | Sửa đề đã nhập (`/teacher/exams/:id/edit`) | Đề đang mở → không sửa được, kể cả gọi thẳng function. Đổi đáp án → điểm KHÔNG đổi tới khi GV bấm chấm lại |
 | 10 | Chế độ luyện tập (`/practice`, 4 Edge Function, 3 bảng riêng — §4/§8) | Luyện Part 5 nhận ĐÚNG 30 câu (không phải 200), ở cả `practice-start` lẫn `practice-submit`. Tắt `practice_enabled` giữa lúc đang làm dở → vẫn nộp được |
 | 11 | Công cụ cắt trang PDF cho GV (`/teacher/tools/pdf-cutter`, chạy hoàn toàn client-side) | Cắt một khoảng từ PDF thật → tải về đúng số trang, đúng nội dung. DevTools Network **gần như trống**: 2 request `.woff2` từ chính dev server (font đậm tải lần đầu render chữ, cùng nguồn gốc app) là bình thường — chỉ soi nếu thấy request tới nơi khác `localhost`/domain của app |
+| 12 | Shell gốc `/` (identity gate + sidebar) + `/dictation` (luyện nghe điền từ, Edge Function `dictation-start` — §4/§8) | Xoá localStorage → `/` hỏi tên; `/practice` bookmark thẳng vẫn chạy, không bị hỏi tên lại; `/t/:token` **KHÔNG** bị hỏi tên. Luyện một đoạn Part 3 → payload `dictation-start` có `transcript`, không có `correct_answer`. Tắt `practice_enabled` giữa lúc học sinh đang xem `/dictation` → thông báo tại chỗ, KHÔNG bị đá về `/` |
 
 ### Link lớp — đường "sinh link từng em" ĐÃ BỎ
 
