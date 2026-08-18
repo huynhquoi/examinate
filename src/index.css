@@ -3,6 +3,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/**
+ * `inline` LÀ THỨ LÀM CÔ LẬP `.theme-exam-neutral` KHẢ THI (phase 01). Với `inline`,
+ * Tailwind sinh `background-color: var(--primary)` TẠI CHỖ DÙNG thay vì nướng giá trị
+ * lúc build — nên ghi đè `--primary` ở phần tử tổ tiên (`.theme-exam-neutral`) có hiệu
+ * lực LÚC CHẠY cho cả cây con. Đổi `@theme inline` thành `@theme` làm cô lập chết ÂM
+ * THẦM (verify:exam-theme-isolation vẫn xanh vì nó đọc CSS text, không render DOM thật
+ * — lỗ đã biết, xem phase-01.md §Risk). ĐỪNG đổi.
+ */
 @theme inline {
   --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 
@@ -19,6 +27,16 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-border: var(--primary-soft-border);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-accent-pink: var(--accent-pink);
+  --color-accent-pink-soft: var(--accent-pink-soft);
+  --color-accent-pink-soft-border: var(--accent-pink-soft-border);
+  --color-accent-pink-soft-foreground: var(--accent-pink-soft-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-border: var(--success-soft-border);
+  --color-success-soft-foreground: var(--success-soft-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -32,6 +50,60 @@
 }
 
 :root {
+  --radius: 0.875rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.208 0.042 265.755);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.208 0.042 265.755);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.208 0.042 265.755);
+  --primary: oklch(0.623 0.214 259.815);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-soft: oklch(0.932 0.032 255.585);
+  --primary-soft-border: oklch(0.882 0.059 254.128);
+  --primary-soft-foreground: oklch(0.488 0.243 264.376);
+  --accent-pink: oklch(0.656 0.241 354.308);
+  --accent-pink-soft: oklch(0.948 0.028 342.258);
+  --accent-pink-soft-border: oklch(0.899 0.061 343.231);
+  --accent-pink-soft-foreground: oklch(0.525 0.223 3.958);
+  --success-soft: oklch(0.962 0.044 156.743);
+  --success-soft-border: oklch(0.871 0.15 154.449);
+  --success-soft-foreground: oklch(0.527 0.154 150.069);
+  --secondary: oklch(0.984 0.003 247.858);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.984 0.003 247.858);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  --accent: oklch(0.968 0.007 247.896);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.884 0.021 255.5);
+  --input: oklch(0.884 0.021 255.5);
+  --ring: oklch(0.623 0.214 259.815);
+}
+
+/**
+ * Bộ token XÁM CŨ, khai lại NGUYÊN VĂN từ `:root` @ commit 715a348 (mốc trước phase 01
+ * — xem `scripts/verify-exam-theme-isolation.ts`). Scope riêng cho `/t/:token`.
+ *
+ * `display: contents` xoá box của phần tử wrapper nhưng nó VẪN nằm trong cây thừa kế,
+ * nên custom property vẫn truyền xuống 21 file trong đóng bao `/t/:token` — đúng cơ chế
+ * `.dark` đang dùng, chỉ khác là không sinh layout box. Đừng đổi thành class rỗng.
+ *
+ * KHÔNG được sửa 19 giá trị XÁM gốc bên dưới để "đồng bộ" với `:root` mới — đó chính là
+ * thứ khối này tồn tại để chặn (verify:exam-theme-isolation phép kiểm #3 chốt bằng bảng
+ * snapshot hardcode).
+ *
+ * 10 token cuối (`*-soft*`, `accent-pink`) KHÔNG tồn tại ở bộ gốc — chúng là placeholder
+ * TRUNG TÍNH, thêm NGAY TRONG phase 01 vì `:root` đã có chúng. Không file nào trong 21
+ * file đóng bao `/t/:token` dùng `bg-primary-soft`/`accent-pink`/`success-soft` (phép
+ * kiểm #5 cưỡng chế điều đó), nên giá trị cụ thể ở đây không hiển thị ra màn hình — nhưng
+ * phép kiểm #2 (tập tên exam ⊇ tập tên :root) đòi hỏi khai đủ, phòng trường hợp một file
+ * dùng chung sau này lỡ tay dùng class soft/pink thì màn thi vẫn ra XÁM trung tính thay
+ * vì lộ ra pastel. Token MỚI nào thêm vào `:root` sau phase này → thêm luôn ở đây với
+ * giá trị XÁM/trung tính tương ứng, rồi cập nhật bảng snapshot trong script guard.
+ */
+.theme-exam-neutral {
+  display: contents;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -51,6 +123,16 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  --primary-soft: oklch(0.97 0 0);
+  --primary-soft-border: oklch(0.922 0 0);
+  --primary-soft-foreground: oklch(0.145 0 0);
+  --accent-pink: oklch(0.205 0 0);
+  --accent-pink-soft: oklch(0.97 0 0);
+  --accent-pink-soft-border: oklch(0.922 0 0);
+  --accent-pink-soft-foreground: oklch(0.145 0 0);
+  --success-soft: oklch(0.97 0 0);
+  --success-soft-border: oklch(0.922 0 0);
+  --success-soft-foreground: oklch(0.145 0 0);
 }
 
 .dark {
@@ -80,5 +162,10 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
+  }
+  /* Nhất quán độ dày nét icon toàn app bằng MỘT dòng, không rải prop `strokeWidth`
+     ra từng lần dùng. `lucide-react` tự gắn class `lucide` cho mọi icon nó render. */
+  svg.lucide {
+    stroke-width: 1.75;
   }
 }

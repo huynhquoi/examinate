@@ -86,8 +86,20 @@ export function App() {
           */}
           <Route path="/j/:slug" element={<JoinExam />} />
 
-          {/* Reading (phase 05) + Listening (phase 07). */}
-          <Route path="/t/:token" element={<TakeExam />} />
+          {/*
+            Reading (phase 05) + Listening (phase 07). Bọc trong `.theme-exam-neutral`
+            (phase 01, index.css) — scope CSS khai lại NGUYÊN VĂN bộ token xám cũ, giữ
+            màn thi thật không đổi dù `:root` đã sang pastel. `display: contents` nên
+            KHÔNG sinh box mới, không ảnh hưởng layout của `TakeExam`.
+          */}
+          <Route
+            path="/t/:token"
+            element={
+              <div className="theme-exam-neutral">
+                <TakeExam />
+              </div>
+            }
+          />
 
           {/*
             Layout route: gate định danh → sidebar → `<Outlet/>`. Import TĨNH, cùng
