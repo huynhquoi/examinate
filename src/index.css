@@ -51,21 +51,26 @@
 
 :root {
   --radius: 0.875rem;
+  /* Bề rộng viền Card — nướng vào 1 biến để chỉnh tăng/giảm một chỗ (yêu cầu chủ dự án).
+     Chỉ Card dùng; button/input cố ý mảnh hơn (mặc định `border` 1px của Tailwind). */
+  --border-width-card: 1.5px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.208 0.042 265.755);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.208 0.042 265.755);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.208 0.042 265.755);
-  --primary: oklch(0.623 0.214 259.815);
+  /* Bảng màu cam/vàng ấm (thay xanh dương pastel — bản trước bị chê "chói mắt").
+     Nguồn: #DD4E00 / #F78500 / #F9C134 / #F0F4C1 do chủ dự án cung cấp, quy đổi oklch. */
+  --primary: oklch(0.613 0.191 40.408); /* #DD4E00 — CTA chính, đủ tương phản chữ trắng (~4:1) */
   --primary-foreground: oklch(0.985 0 0);
-  --primary-soft: oklch(0.932 0.032 255.585);
-  --primary-soft-border: oklch(0.882 0.059 254.128);
-  --primary-soft-foreground: oklch(0.488 0.243 264.376);
-  --accent-pink: oklch(0.656 0.241 354.308);
-  --accent-pink-soft: oklch(0.948 0.028 342.258);
-  --accent-pink-soft-border: oklch(0.899 0.061 343.231);
-  --accent-pink-soft-foreground: oklch(0.525 0.223 3.958);
+  --primary-soft: oklch(0.95 0.045 42); /* tint nhạt cùng họ, chroma thấp — không chói */
+  --primary-soft-border: oklch(0.87 0.1 40);
+  --primary-soft-foreground: oklch(0.42 0.15 35);
+  --accent-pink: oklch(0.58 0.17 60); /* dự phòng, hiện chưa nơi nào dùng dạng đặc */
+  --accent-pink-soft: oklch(0.96 0.05 90); /* họ vàng/hổ phách — tách bạch với primary cam-đỏ */
+  --accent-pink-soft-border: oklch(0.85 0.1 85);
+  --accent-pink-soft-foreground: oklch(0.45 0.13 70);
   --success-soft: oklch(0.962 0.044 156.743);
   --success-soft-border: oklch(0.871 0.15 154.449);
   --success-soft-foreground: oklch(0.527 0.154 150.069);
@@ -78,7 +83,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.884 0.021 255.5);
   --input: oklch(0.884 0.021 255.5);
-  --ring: oklch(0.623 0.214 259.815);
+  --ring: oklch(0.613 0.191 40.408);
 }
 
 /**
@@ -93,8 +98,8 @@
  * thứ khối này tồn tại để chặn (verify:exam-theme-isolation phép kiểm #3 chốt bằng bảng
  * snapshot hardcode).
  *
- * 10 token cuối (`*-soft*`, `accent-pink`) KHÔNG tồn tại ở bộ gốc — chúng là placeholder
- * TRUNG TÍNH, thêm NGAY TRONG phase 01 vì `:root` đã có chúng. Không file nào trong 21
+ * 11 token cuối (`*-soft*`, `accent-pink`, `border-width-card`) KHÔNG tồn tại ở bộ gốc —
+ * chúng là placeholder TRUNG TÍNH, thêm ngay khi `:root` có thêm token mới. Không file nào trong 21
  * file đóng bao `/t/:token` dùng `bg-primary-soft`/`accent-pink`/`success-soft` (phép
  * kiểm #5 cưỡng chế điều đó), nên giá trị cụ thể ở đây không hiển thị ra màn hình — nhưng
  * phép kiểm #2 (tập tên exam ⊇ tập tên :root) đòi hỏi khai đủ, phòng trường hợp một file
@@ -105,6 +110,7 @@
 .theme-exam-neutral {
   display: contents;
   --radius: 0.625rem;
+  --border-width-card: 1.5px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);

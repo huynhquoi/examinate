@@ -118,8 +118,8 @@ console.log('\n══ 3. giá trị .theme-exam-neutral khớp snapshot mốc 71
 /**
  * Snapshot NGUYÊN VĂN, chép từ `:root` trong `src/index.css` @ commit
  * 715a348c1f55cac94814905de1f333e7f23871d6 — mốc NGAY TRƯỚC khi phase 01 sửa `:root`
- * sang pastel. 19 property gốc + 10 placeholder trung tính cho token pastel mới thêm
- * trong CHÍNH phase 01 (xem comment trong index.css cạnh `.theme-exam-neutral`).
+ * sang pastel. 19 property gốc + 11 placeholder trung tính cho token mới thêm sau đó
+ * (xem comment trong index.css cạnh `.theme-exam-neutral`).
  *
  * ĐỔI Ở ĐÂY CHỈ KHI: (a) một phiên sau thêm token mới vào `:root` và mirror nó vào
  * `.theme-exam-neutral` với giá trị XÁM/trung tính tương ứng — cập nhật cả hai nơi
@@ -127,6 +127,7 @@ console.log('\n══ 3. giá trị .theme-exam-neutral khớp snapshot mốc 71
  */
 const EXPECTED_EXAM_NEUTRAL: ReadonlyArray<readonly [string, string]> = [
   ['radius', '0.625rem'],
+  ['border-width-card', '1.5px'],
   ['background', 'oklch(1 0 0)'],
   ['foreground', 'oklch(0.145 0 0)'],
   ['card', 'oklch(1 0 0)'],
