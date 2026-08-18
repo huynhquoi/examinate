@@ -11,6 +11,9 @@
  * chưa sync sẽ mất. Đó là việc đúng khi thi xong (§9), là tai hoạ khi bấm nhầm.
  */
 import { useState } from 'react'
+import { TriangleAlert } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { useSetPublished } from './use-attempts'
 
 type Props = {
@@ -28,15 +31,15 @@ export function PublishToggle({ examId, published, inProgressCount = 0 }: Props)
   if (!published) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
+          size="sm"
           disabled={setPublished.isPending}
           onClick={() => setPublished.mutate({ examId, published: true })}
-          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {setPublished.isPending ? 'Đang mở…' : 'Mở đề'}
-        </button>
-        {error !== null && <span className="text-destructive text-xs">{error}</span>}
+        </Button>
+        {error !== null && <span className="text-xs text-destructive">{error}</span>}
       </div>
     )
   }
@@ -44,48 +47,49 @@ export function PublishToggle({ examId, published, inProgressCount = 0 }: Props)
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!confirming ? (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
           Rút đề
-        </button>
+        </Button>
       ) : (
-        <div className="border-destructive/40 bg-destructive/10 w-full space-y-2 rounded-lg border p-3">
-          <p className="text-destructive text-sm font-medium">
-            Rút đề là mọi link ngừng hoạt động NGAY.
-          </p>
-          <p className="text-destructive/90 text-xs">
-            {inProgressCount > 0
-              ? `${inProgressCount} em đang thi dở sẽ bị đẩy ra ngoài, phần chưa kịp lưu sẽ mất.`
-              : 'Hiện không có em nào đang thi dở. Đây là việc đúng khi cả lớp đã nộp xong (§9).'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={setPublished.isPending}
-              onClick={() =>
-                setPublished.mutate(
-                  { examId, published: false },
-                  { onSuccess: () => setConfirming(false) },
-                )
-              }
-              className="bg-destructive text-destructive-foreground rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
-            >
-              {setPublished.isPending ? 'Đang rút…' : 'Rút đề'}
-            </button>
-            <button
-              type="button"
-              disabled={setPublished.isPending}
-              onClick={() => setConfirming(false)}
-              className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm"
-            >
-              Thôi
-            </button>
-          </div>
-          {error !== null && <p className="text-destructive text-xs">{error}</p>}
-        </div>
+        <Card className="w-full border-destructive/40 bg-destructive/5">
+          <CardContent className="space-y-2">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+              <TriangleAlert className="size-4 shrink-0" />
+              Rút đề là mọi link ngừng hoạt động NGAY.
+            </p>
+            <p className="text-xs text-destructive/90">
+              {inProgressCount > 0
+                ? `${inProgressCount} em đang thi dở sẽ bị đẩy ra ngoài, phần chưa kịp lưu sẽ mất.`
+                : 'Hiện không có em nào đang thi dở. Đây là việc đúng khi cả lớp đã nộp xong (§9).'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={setPublished.isPending}
+                onClick={() =>
+                  setPublished.mutate(
+                    { examId, published: false },
+                    { onSuccess: () => setConfirming(false) },
+                  )
+                }
+              >
+                {setPublished.isPending ? 'Đang rút…' : 'Rút đề'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={setPublished.isPending}
+                onClick={() => setConfirming(false)}
+              >
+                Thôi
+              </Button>
+            </div>
+            {error !== null && <p className="text-xs text-destructive">{error}</p>}
+          </CardContent>
+        </Card>
       )}
     </div>
   )

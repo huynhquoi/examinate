@@ -12,7 +12,11 @@
  * lại) không đi được với em đã có lượt thi: FK `on delete restrict` chặn.
  */
 import { useState } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { TableCell, TableRow } from '@/components/ui/table'
 import type { Student } from '../use-students'
 
 export type StudentEdit = {
@@ -27,9 +31,6 @@ type Props = {
   onSave: (edit: StudentEdit) => void
   onDelete: () => void
 }
-
-const INPUT =
-  'border-border focus-visible:ring-ring w-full rounded border bg-transparent px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none'
 
 export function StudentRow({ student, busy, onSave, onDelete }: Props) {
   const [editing, setEditing] = useState(false)
@@ -63,42 +64,44 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
 
   if (!editing) {
     return (
-      <tr className="border-border border-t">
-        <td className="p-2">{student.full_name}</td>
-        <td className="text-muted-foreground p-2">{student.student_code ?? '—'}</td>
-        <td className="text-muted-foreground p-2">{student.class_label ?? '—'}</td>
-        <td className="p-2">
+      <TableRow>
+        <TableCell>{student.full_name}</TableCell>
+        <TableCell className="text-muted-foreground">{student.student_code ?? '—'}</TableCell>
+        <TableCell className="text-muted-foreground">{student.class_label ?? '—'}</TableCell>
+        <TableCell>
           <Link
             to={`/teacher/students/${student.id}/practice`}
-            className="text-primary text-xs font-medium hover:underline"
+            className="text-xs font-medium text-primary hover:underline"
           >
             Luyện tập
           </Link>
-        </td>
-        <td className="space-x-1 p-2 text-right whitespace-nowrap">
-          <button
-            type="button"
-            onClick={open}
-            className="border-border hover:bg-accent rounded border px-2 py-1 text-xs font-medium"
-          >
-            Sửa
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="text-destructive hover:bg-destructive/10 rounded px-2 py-1 text-xs font-medium"
-          >
-            Xoá
-          </button>
-        </td>
-      </tr>
+        </TableCell>
+        <TableCell className="text-right">
+          <div className="flex justify-end gap-1.5">
+            <Button type="button" variant="outline" size="sm" onClick={open}>
+              <Pencil />
+              Sửa
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:bg-destructive/10"
+              onClick={onDelete}
+            >
+              <Trash2 />
+              Xoá
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
     )
   }
 
   return (
-    <tr className="border-border bg-muted/30 border-t">
-      <td className="p-2">
-        <input
+    <TableRow className="bg-muted/30">
+      <TableCell>
+        <Input
           autoFocus
           value={form.fullName}
           onChange={(e) => setForm({ ...form, fullName: e.target.value })}
@@ -107,50 +110,48 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
             if (e.key === 'Escape') setEditing(false)
           }}
           aria-label="Họ tên"
-          className={INPUT}
+          className="h-8"
         />
-      </td>
-      <td className="p-2">
-        <input
+      </TableCell>
+      <TableCell>
+        <Input
           value={form.studentCode}
           onChange={(e) => setForm({ ...form, studentCode: e.target.value })}
           aria-label="Mã học sinh"
-          className={INPUT}
+          className="h-8"
         />
-      </td>
-      <td className="p-2">
-        <input
+      </TableCell>
+      <TableCell>
+        <Input
           value={form.classLabel}
           onChange={(e) => setForm({ ...form, classLabel: e.target.value })}
           aria-label="Lớp"
-          className={INPUT}
+          className="h-8"
         />
-      </td>
-      <td className="p-2">
+      </TableCell>
+      <TableCell>
         <Link
           to={`/teacher/students/${student.id}/practice`}
-          className="text-primary text-xs font-medium hover:underline"
+          className="text-xs font-medium text-primary hover:underline"
         >
           Luyện tập
         </Link>
-      </td>
-      <td className="space-x-1 p-2 text-right whitespace-nowrap">
-        <button
-          type="button"
-          disabled={busy || form.fullName.trim() === ''}
-          onClick={save}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 rounded px-2 py-1 text-xs font-semibold disabled:opacity-50"
-        >
-          Lưu
-        </button>
-        <button
-          type="button"
-          onClick={() => setEditing(false)}
-          className="border-border hover:bg-accent rounded border px-2 py-1 text-xs font-medium"
-        >
-          Huỷ
-        </button>
-      </td>
-    </tr>
+      </TableCell>
+      <TableCell className="text-right">
+        <div className="flex justify-end gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || form.fullName.trim() === ''}
+            onClick={save}
+          >
+            Lưu
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
+            Huỷ
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
   )
 }

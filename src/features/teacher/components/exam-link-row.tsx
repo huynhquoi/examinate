@@ -17,18 +17,38 @@
  * Xem `useReopenLink` — gỡ chặn mà không gia hạn thì link hết hạn vẫn chết, và GV sẽ
  * tưởng nút hỏng. Link `full` thì `canReopen` tắt nút: hết lượt là hết lượt.
  */
+import type { VariantProps } from 'class-variance-authority'
+import { Ban, Copy, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Badge, type badgeVariants } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { canReopen, LINK_STATE_LABEL, linkState, type LinkRow } from '../exam-link-status'
+import { canReopen, LINK_STATE_LABEL, linkState, type LinkRow, type LinkState } from '../exam-link-status'
 import { EXPIRY_PRESETS } from '../use-exam-links'
 
 const linkFor = (slug: string) => `${window.location.origin}/j/${slug}`
 
-const STATE_CLASS: Record<string, string> = {
-  usable: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  revoked: 'bg-destructive/10 text-destructive',
-  expired: 'bg-muted text-muted-foreground',
-  full: 'bg-amber-500/10 text-amber-700 dark:text-amber-500',
+/**
+ * Bảng ánh xạ trạng thái link → variant `Badge`, viết MỘT LẦN ở đây thay vì rải `if`
+ * màu qua từng chỗ dùng (Key Insight #3, phase 05 — file này có nhiều biến thể trạng
+ * thái nhất app).
+ *
+ * `full` và `expired` CÙNG dùng `muted`: cả hai đều là "hết khả năng nhận thêm em vào"
+ * chứ không phải một QUYẾT ĐỊNH của GV như `revoked` (`destructive`, "đã chặn"). 6
+ * variant Badge hiện có (phase 01) không có màu "cảnh báo nhẹ" thứ năm — nhãn
+ * `LINK_STATE_LABEL` bên cạnh ("Hết hạn" / "Hết lượt") đã đủ phân biệt hai trạng thái
+ * này mà không cần thêm màu.
+ */
+const LINK_STATE_VARIANT: Record<
+  LinkState,
+  NonNullable<VariantProps<typeof badgeVariants>['variant']>
+> = {
+  usable: 'success',
+  revoked: 'destructive',
+  expired: 'muted',
+  full: 'muted',
 }
 
 /**
@@ -62,6 +82,7 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
 
   const state = linkState(l, now)
   const dead = state !== 'usable'
+  const atCap = l.uses >= l.max_uses
   const url = linkFor(l.slug)
 
   const copy = async () => {
@@ -77,70 +98,57 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
   }
 
   return (
-    <tr className="border-border border-t align-middle">
-      <td className="p-2">
-        <span
-          className={cn(
-            'rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-            STATE_CLASS[state],
-          )}
-        >
-          {LINK_STATE_LABEL[state]}
-        </span>
-      </td>
+    <TableRow>
+      <TableCell>
+        <Badge variant={LINK_STATE_VARIANT[state]}>{LINK_STATE_LABEL[state]}</Badge>
+      </TableCell>
 
-      <td className={cn('p-2', dead && 'text-muted-foreground')}>
+      <TableCell className={cn(dead && 'text-muted-foreground')}>
         {l.label ?? <span className="text-muted-foreground">Không tên</span>}
-      </td>
+      </TableCell>
 
-      <td className="text-muted-foreground p-2 text-xs whitespace-nowrap">
+      <TableCell className="text-xs text-muted-foreground">
         {l.class_label ?? 'cả danh sách'}
-      </td>
+      </TableCell>
 
-      <td className="p-2 text-xs whitespace-nowrap">
-        <strong className={cn(l.uses >= l.max_uses && 'text-amber-700 dark:text-amber-500')}>
+      <TableCell className="text-xs">
+        <strong className={cn(atCap && 'text-destructive')}>
           {l.uses}/{l.max_uses}
         </strong>
-      </td>
+      </TableCell>
 
-      <td className="text-muted-foreground p-2 text-xs whitespace-nowrap">
-        {fmt(l.expires_at)}
-      </td>
+      <TableCell className="text-xs text-muted-foreground">{fmt(l.expires_at)}</TableCell>
 
-      <td className="p-2">
+      <TableCell>
         <div className="flex items-center gap-1.5">
-          <input
+          <Input
             readOnly
             value={url}
             onFocus={(e) => e.currentTarget.select()}
             aria-label="Địa chỉ link"
-            className={cn(
-              'border-border w-56 min-w-0 rounded border bg-transparent px-2 py-1 font-mono text-xs',
-              dead && 'text-muted-foreground',
-            )}
+            className={cn('h-8 w-56 min-w-0 font-mono text-xs', dead && 'text-muted-foreground')}
           />
-          <button
-            type="button"
-            onClick={() => void copy()}
-            className="border-border hover:bg-accent rounded border px-2 py-1 text-xs font-medium whitespace-nowrap"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
+            <Copy />
             {copied ? 'Đã copy!' : 'Copy'}
-          </button>
+          </Button>
         </div>
-      </td>
+      </TableCell>
 
-      <td className="p-2 text-right whitespace-nowrap">
+      <TableCell className="text-right">
         <div className="flex items-center justify-end gap-1.5">
           {!dead && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               disabled={busy}
               onClick={() => onBlock(l.id)}
               title="Chặn đường vào. Em nào đang làm vẫn thi và nộp bình thường."
-              className="border-border hover:bg-accent rounded border px-2 py-1 text-xs font-medium disabled:opacity-50"
             >
+              <Ban />
               Chặn
-            </button>
+            </Button>
           )}
 
           {dead && canReopen(l) && (
@@ -149,7 +157,7 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
                 value={hours}
                 onChange={(e) => setHours(Number(e.target.value))}
                 aria-label="Hạn mới khi mở lại"
-                className="border-border rounded border bg-transparent px-1.5 py-1 text-xs"
+                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none"
               >
                 {EXPIRY_PRESETS.map((p) => (
                   <option key={p.hours} value={p.hours}>
@@ -157,20 +165,24 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
                   </option>
                 ))}
               </select>
-              <button
+              <Button
                 type="button"
+                size="sm"
                 disabled={busy}
                 onClick={() => onReopen(l.id, hours)}
                 title="Gỡ chặn và gia hạn, giữ NGUYÊN link — link đã gửi cho lớp vào được lại."
-                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded px-2 py-1 text-xs font-semibold disabled:opacity-50"
               >
+                <RotateCcw />
                 Mở lại
-              </button>
+              </Button>
             </>
           )}
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10"
             disabled={busy}
             onClick={() => onDelete(l.id)}
             title={
@@ -178,12 +190,12 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
                 ? 'Link đã có lượt thi nên không xoá được — chỉ chặn được.'
                 : 'Xoá hẳn link (chưa có lượt thi nào).'
             }
-            className="text-destructive hover:bg-destructive/10 rounded px-2 py-1 text-xs font-medium disabled:opacity-50"
           >
+            <Trash2 />
             Xoá
-          </button>
+          </Button>
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   )
 }

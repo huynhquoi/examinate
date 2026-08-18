@@ -9,6 +9,9 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase-client'
 import { useTeacherSession } from '@/features/teacher/use-teacher-session'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
@@ -41,49 +44,49 @@ export function TeacherLogin() {
 
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
-      <form
-        onSubmit={submit}
-        className="border-border bg-card w-full max-w-sm space-y-4 rounded-xl border p-6"
-      >
-        <div>
-          <h1 className="text-lg font-semibold">Đăng nhập giáo viên</h1>
-          <p className="text-muted-foreground mt-1 text-xs">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle className="text-lg">Đăng nhập giáo viên</CardTitle>
+          <CardDescription>
             Học sinh không cần đăng nhập — các em vào bằng link riêng.
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="teacher-email">Email</Label>
+              <Input
+                id="teacher-email"
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
 
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Email</span>
-          <input
-            type="email"
-            required
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="border-border focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-          />
-        </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="teacher-password">Mật khẩu</Label>
+              <Input
+                id="teacher-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
 
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Mật khẩu</span>
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="border-border focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-          />
-        </label>
+            {error !== null && (
+              <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">{error}</p>
+            )}
 
-        {error !== null && (
-          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
-        )}
-
-        <Button type="submit" disabled={guard.pending} className="w-full">
-          {guard.pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
-        </Button>
-      </form>
+            <Button type="submit" disabled={guard.pending} className="w-full">
+              {guard.pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   )
 }

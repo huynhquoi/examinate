@@ -5,18 +5,36 @@
  * `UPDATE` cho việc đó, và cron chỉ chấm bài quá hạn ĐÃ bắt đầu. Nên "hết hạn" phải
  * được suy ra khi hiển thị: `pending` + quá `expires_at` = em này không kịp mở link.
  */
-import { cn } from '@/lib/utils'
+import type { VariantProps } from 'class-variance-authority'
+import { Trash2 } from 'lucide-react'
+import { Badge, type badgeVariants } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { displayStatus, type StatusTone } from '../attempt-display-status'
 import type { AttemptRow } from '../use-attempts'
 
 const time = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'
 
-const TONE: Record<StatusTone, string> = {
-  idle: 'bg-muted text-muted-foreground',
-  live: 'bg-primary/10 text-primary',
-  done: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  dead: 'bg-destructive/10 text-destructive',
+/**
+ * Bảng ánh xạ trạng thái lượt thi → variant `Badge`, cùng nếp với `exam-link-row.tsx`
+ * (Key Insight #3, phase 05): viết một lần, không rải `if` màu theo từng ô.
+ */
+const STATUS_TONE_VARIANT: Record<
+  StatusTone,
+  NonNullable<VariantProps<typeof badgeVariants>['variant']>
+> = {
+  idle: 'muted',
+  live: 'default',
+  done: 'success',
+  dead: 'destructive',
 }
 
 type Props = {
@@ -29,49 +47,47 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
   const now = Date.now()
 
   return (
-    <div className="border-border overflow-x-auto rounded-xl border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-muted-foreground">
-          <tr>
-            <th className="p-2 text-left font-medium">Học sinh</th>
-            <th className="p-2 text-left font-medium">Link</th>
-            <th className="p-2 text-left font-medium">Trạng thái</th>
-            <th className="p-2 text-left font-medium">Bắt đầu</th>
-            <th className="p-2 text-left font-medium">Nộp</th>
-            <th className="p-2 text-left font-medium">Điểm</th>
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Học sinh</TableHead>
+            <TableHead>Link</TableHead>
+            <TableHead>Trạng thái</TableHead>
+            <TableHead>Bắt đầu</TableHead>
+            <TableHead>Nộp</TableHead>
+            <TableHead>Điểm</TableHead>
             {/* Nhập lại tên = vào lại bài. F5 KHÔNG làm số này tăng (trang thi nhớ
                 token), nên > 0 nghĩa là có người thật sự gõ tên ở một máy khác. */}
-            <th className="p-2 text-left font-medium" title="Số lần nhập lại họ tên để vào bài này">
-              Vào lại
-            </th>
-            <th className="p-2" />
-          </tr>
-        </thead>
-        <tbody>
+            <TableHead title="Số lần nhập lại họ tên để vào bài này">Vào lại</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {attempts.map((a) => {
             const st = displayStatus(a, now)
             const started = a.listening_started_at ?? a.reading_started_at
             return (
-              <tr key={a.id} className="border-border border-t">
-                <td className="p-2">
+              <TableRow key={a.id}>
+                <TableCell>
                   {a.student?.full_name ?? '—'}
                   {a.student?.student_code && (
-                    <span className="text-muted-foreground ml-1.5 text-xs">
+                    <span className="ml-1.5 text-xs text-muted-foreground">
                       {a.student.student_code}
                     </span>
                   )}
-                </td>
-                <td className="text-muted-foreground p-2 text-xs">
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
                   {a.link?.label ?? (a.link !== null ? 'Link không tên' : '—')}
-                </td>
-                <td className="p-2">
-                  <span className={cn('rounded px-2 py-0.5 text-xs font-medium', TONE[st.tone])}>
-                    {st.label}
-                  </span>
-                </td>
-                <td className="text-muted-foreground p-2 text-xs">{time(started)}</td>
-                <td className="text-muted-foreground p-2 text-xs">{time(a.submitted_at)}</td>
-                <td className="p-2 text-xs">
+                </TableCell>
+                <TableCell>
+                  <Badge variant={STATUS_TONE_VARIANT[st.tone]}>{st.label}</Badge>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">{time(started)}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {time(a.submitted_at)}
+                </TableCell>
+                <TableCell className="text-xs">
                   {a.total_score !== null ? (
                     <strong>{a.total_score}</strong>
                   ) : a.scaled_reading !== null ? (
@@ -83,11 +99,11 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
-                </td>
-                <td className="p-2 text-xs">
+                </TableCell>
+                <TableCell className="text-xs">
                   {a.rejoin_count > 0 ? (
                     <strong
-                      className="text-amber-700 dark:text-amber-500"
+                      className="text-destructive"
                       title="Có người nhập lại họ tên để vào bài này — có thể là em ấy đổi máy, có thể là người khác"
                     >
                       {a.rejoin_count}×
@@ -95,25 +111,28 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
-                </td>
-                <td className="p-2 text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   {/* Bài đã nộp không xoá được — chặn cả ở `useDeleteAttempt`. */}
                   {a.status !== 'submitted' && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:bg-destructive/10"
                       disabled={deleting}
                       onClick={() => onDelete(a)}
-                      className="text-destructive hover:bg-destructive/10 rounded px-2 py-1 text-xs font-medium disabled:opacity-50"
                     >
+                      <Trash2 />
                       Xoá lượt
-                    </button>
+                    </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

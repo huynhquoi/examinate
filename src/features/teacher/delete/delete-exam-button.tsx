@@ -6,6 +6,9 @@
  * không tự đoán trước, chỉ hiện lại đúng lý do server trả về.
  */
 import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { useDeleteExam } from './use-delete-exam'
 
 type Props = {
@@ -20,43 +23,51 @@ export function DeleteExamButton({ examId, examTitle }: Props) {
 
   if (!confirming) {
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
+        className="text-destructive hover:bg-destructive/10"
         onClick={() => setConfirming(true)}
-        className="border-border text-destructive hover:bg-destructive/10 rounded-lg border px-3 py-1.5 text-sm"
       >
+        <Trash2 />
         Xoá đề
-      </button>
+      </Button>
     )
   }
 
   return (
-    <div className="border-destructive/40 bg-destructive/10 w-full space-y-2 rounded-lg border p-3">
-      <p className="text-destructive text-sm font-medium">
-        Xoá hẳn đề &quot;{examTitle}&quot;? Media (audio, ảnh) và toàn bộ câu hỏi sẽ mất theo,
-        KHÔNG hoàn tác được.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={deleteExam.isPending}
-          onClick={() =>
-            deleteExam.mutate({ examId }, { onSuccess: () => setConfirming(false) })
-          }
-          className="bg-destructive text-destructive-foreground rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
-        >
-          {deleteExam.isPending ? 'Đang xoá…' : 'Xoá hẳn'}
-        </button>
-        <button
-          type="button"
-          disabled={deleteExam.isPending}
-          onClick={() => setConfirming(false)}
-          className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm"
-        >
-          Thôi
-        </button>
-      </div>
-      {error !== null && <p className="text-destructive text-xs">{error}</p>}
-    </div>
+    <Card className="w-full border-destructive/40 bg-destructive/5">
+      <CardContent className="space-y-2">
+        <p className="text-sm font-medium text-destructive">
+          Xoá hẳn đề &quot;{examTitle}&quot;? Media (audio, ảnh) và toàn bộ câu hỏi sẽ mất theo,
+          KHÔNG hoàn tác được.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={deleteExam.isPending}
+            onClick={() =>
+              deleteExam.mutate({ examId }, { onSuccess: () => setConfirming(false) })
+            }
+          >
+            <Trash2 />
+            {deleteExam.isPending ? 'Đang xoá…' : 'Xoá hẳn'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={deleteExam.isPending}
+            onClick={() => setConfirming(false)}
+          >
+            Thôi
+          </Button>
+        </div>
+        {error !== null && <p className="text-xs text-destructive">{error}</p>}
+      </CardContent>
+    </Card>
   )
 }

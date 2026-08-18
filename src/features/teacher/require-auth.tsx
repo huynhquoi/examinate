@@ -21,8 +21,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   if (session.status === 'loading') {
     return (
-      <div className="flex min-h-svh items-center justify-center p-8">
-        <p className="text-muted-foreground text-sm">Đang kiểm tra đăng nhập…</p>
+      <div className="flex min-h-svh items-center justify-center p-6">
+        <p className="text-sm text-muted-foreground">Đang kiểm tra đăng nhập…</p>
       </div>
     )
   }

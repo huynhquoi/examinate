@@ -15,6 +15,9 @@
  * Từng hàng ở `exam-link-row.tsx` — mỗi hàng có state riêng (đã copy chưa, chọn hạn nào
  * để mở lại), giữ trong file này thì phải quản một Map cho cả bảng.
  */
+import { Inbox } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { canReopen, linkState, type LinkRow } from '../exam-link-status'
 import { ExamLinkRow } from './exam-link-row'
 
@@ -31,9 +34,12 @@ export function ExamLinkList({ links, onBlock, onReopen, onDelete, busy }: Props
 
   if (links.length === 0) {
     return (
-      <p className="border-border bg-card rounded-xl border p-6 text-center text-sm">
-        Chưa có link nào. Tạo một link ở trên rồi gửi cho lớp.
-      </p>
+      <Card>
+        <CardContent className="flex flex-col items-center gap-2 text-center">
+          <Inbox className="size-6 text-muted-foreground" />
+          <p className="text-sm">Chưa có link nào. Tạo một link ở trên rồi gửi cho lớp.</p>
+        </CardContent>
+      </Card>
     )
   }
 
@@ -44,24 +50,20 @@ export function ExamLinkList({ links, onBlock, onReopen, onDelete, busy }: Props
 
   return (
     <div className="space-y-1.5">
-      <div className="border-border overflow-x-auto rounded-xl border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-muted-foreground">
-            <tr>
-              <th className="p-2 text-left font-medium">Trạng thái</th>
-              <th className="p-2 text-left font-medium">Tên link</th>
-              <th className="p-2 text-left font-medium">Lớp</th>
-              <th className="p-2 text-left font-medium" title="Số em đã vào / số lượt tối đa">
-                Lượt
-              </th>
-              <th className="p-2 text-left font-medium" title="Hạn VÀO. Không phải hạn làm bài.">
-                Hạn vào
-              </th>
-              <th className="p-2 text-left font-medium">Link gửi học sinh</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
+      <div className="overflow-hidden rounded-xl border-[1.5px] border-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead>Tên link</TableHead>
+              <TableHead>Lớp</TableHead>
+              <TableHead title="Số em đã vào / số lượt tối đa">Lượt</TableHead>
+              <TableHead title="Hạn VÀO. Không phải hạn làm bài.">Hạn vào</TableHead>
+              <TableHead>Link gửi học sinh</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {links.map((l) => (
               <ExamLinkRow
                 key={l.id}
@@ -73,18 +75,18 @@ export function ExamLinkList({ links, onBlock, onReopen, onDelete, busy }: Props
                 onDelete={onDelete}
               />
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {anyReopenable && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           <strong>Mở lại</strong> giữ nguyên chính link đó, nên link đã gửi cho lớp vào được
           lại. Gia hạn chỉ mở cửa vào — không cộng giờ làm bài cho em nào.
         </p>
       )}
       {anyFull && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           Link <strong>hết lượt</strong> thì gia hạn không thêm được lượt nào. Cần cho thêm em
           vào thì tạo link mới.
         </p>

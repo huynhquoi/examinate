@@ -7,7 +7,11 @@
  *
  * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
  */
+import { Inbox, Link2, Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { DeleteExamButton } from '@/features/teacher/delete/delete-exam-button'
 import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { useExams } from '@/features/teacher/use-attempts'
@@ -16,84 +20,83 @@ export function TeacherExams() {
   const exams = useExams()
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-lg font-semibold">Đề thi</h1>
-        <Link
-          to="/teacher/exams/new"
-          className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-1.5 text-sm font-semibold"
-        >
-          Nhập đề
-        </Link>
+        <Button asChild size="sm">
+          <Link to="/teacher/exams/new">
+            <Plus />
+            Nhập đề
+          </Link>
+        </Button>
       </div>
 
-      {exams.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
+      {exams.isPending && <p className="text-sm text-muted-foreground">Đang tải…</p>}
       {exams.isError && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+        <p className="flex items-center gap-1.5 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
+          <TriangleAlert className="size-4" />
           Không tải được danh sách đề. Tải lại trang.
         </p>
       )}
 
       {exams.data && exams.data.length === 0 && (
-        <div className="border-border bg-card space-y-2 rounded-xl border p-6 text-center">
-          <p className="text-sm font-medium">Chưa có đề nào</p>
-          <p className="text-muted-foreground text-xs">
-            Bấm <strong>Nhập đề</strong> ở trên: tải file mẫu, điền, rồi tải lên.
-            <br />
-            Hoặc bằng dòng lệnh:{' '}
-            <code className="mt-1 inline-block">
-              npm run import:exam -- de.xlsx --media &lt;dir&gt; --title "..."
-            </code>
-          </p>
-        </div>
+        <Card>
+          <CardContent className="space-y-2 text-center">
+            <Inbox className="mx-auto size-6 text-muted-foreground" />
+            <p className="text-sm font-medium">Chưa có đề nào</p>
+            <p className="text-xs text-muted-foreground">
+              Bấm <strong>Nhập đề</strong> ở trên: tải file mẫu, điền, rồi tải lên.
+              <br />
+              Hoặc bằng dòng lệnh:{' '}
+              <code className="mt-1 inline-block">
+                npm run import:exam -- de.xlsx --media &lt;dir&gt; --title "..."
+              </code>
+            </p>
+          </CardContent>
+        </Card>
       )}
 
       {exams.data && exams.data.length > 0 && (
-        <ul className="space-y-2">
+        <div className="space-y-3">
           {exams.data.map((exam) => (
-            <li
-              key={exam.id}
-              className="border-border bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border p-4"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{exam.title}</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">
-                  {exam.is_published ? (
-                    'Đang mở'
-                  ) : (
-                    // `is_published = false` là cách rút đề sau kỳ thi (§9). Token cũ
-                    // thành vô dụng ngay, nên phải thấy được ở đây.
-                    <span className="text-destructive">Chưa mở — token không dùng được</span>
-                  )}
-                </p>
-                {/*
-                  Chỗ rủi ro #2 thực sự bị bắt: hộp xác nhận ở PracticeToggle chỉ bảo vệ
-                  đúng giây phút bấm, còn badge này là cái làm GV PHÁT HIỆN mình đã bật
-                  nhầm ba tuần trước.
-                */}
-                {exam.practice_enabled && (
-                  <span className="mt-1 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    Luyện tập: đang mở
-                  </span>
-                )}
-              </div>
-              <PublishToggle examId={exam.id} published={exam.is_published} />
-              <Link
-                to={`/teacher/exams/${exam.id}/edit`}
-                className="border-border rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-accent"
-              >
-                Xem &amp; sửa
-              </Link>
-              <Link
-                to={`/teacher/exams/${exam.id}/attempts`}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-1.5 text-sm font-semibold"
-              >
-                Sinh link &amp; theo dõi
-              </Link>
-              <DeleteExamButton examId={exam.id} examTitle={exam.title} />
-            </li>
+            <Card key={exam.id}>
+              <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="truncate font-medium">{exam.title}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {exam.is_published ? (
+                      <Badge variant="listening">Đang mở thi</Badge>
+                    ) : (
+                      // `is_published = false` là cách rút đề sau kỳ thi (§9). Token cũ
+                      // thành vô dụng ngay, nên phải thấy được ở đây.
+                      <Badge variant="muted">Đã đóng — token không dùng được</Badge>
+                    )}
+                    {/*
+                      Chỗ rủi ro #2 thực sự bị bắt: hộp xác nhận ở PracticeToggle chỉ bảo vệ
+                      đúng giây phút bấm, còn badge này là cái làm GV PHÁT HIỆN mình đã bật
+                      nhầm ba tuần trước.
+                    */}
+                    {exam.practice_enabled && <Badge variant="reading">Luyện tập: đang mở</Badge>}
+                  </div>
+                </div>
+                <PublishToggle examId={exam.id} published={exam.is_published} />
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/teacher/exams/${exam.id}/edit`}>
+                    <Pencil />
+                    Xem &amp; sửa
+                  </Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to={`/teacher/exams/${exam.id}/attempts`}>
+                    <Link2 />
+                    Sinh link &amp; theo dõi
+                  </Link>
+                </Button>
+                <DeleteExamButton examId={exam.id} examTitle={exam.title} />
+              </CardContent>
+            </Card>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   )

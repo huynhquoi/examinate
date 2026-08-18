@@ -3,16 +3,21 @@
  *
  * Bốn mục nav — Đề, Học sinh, Bảng quy đổi điểm, Công cụ. Không có dashboard, không
  * có trang tổng quan: GV này dạy một lớp, mở trang lên là để làm đúng một việc (YAGNI).
+ *
+ * Thanh ngang sticky (khác `practice-shell.tsx` — cột dọc), cùng công thức active state
+ * `primary-soft` với phase 02 (`design-usage.md`).
  */
+import { FileText, LogOut, Table2, Users, Wrench } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { signOut, useTeacherSession } from '@/features/teacher/use-teacher-session'
 
 const NAV = [
-  { to: '/teacher/exams', label: 'Đề thi' },
-  { to: '/teacher/students', label: 'Học sinh' },
-  { to: '/teacher/scores', label: 'Bảng điểm' },
-  { to: '/teacher/tools/pdf-cutter', label: 'Công cụ' },
+  { to: '/teacher/exams', label: 'Đề thi', icon: FileText },
+  { to: '/teacher/students', label: 'Học sinh', icon: Users },
+  { to: '/teacher/scores', label: 'Bảng điểm', icon: Table2 },
+  { to: '/teacher/tools/pdf-cutter', label: 'Công cụ', icon: Wrench },
 ]
 
 export function TeacherShell() {
@@ -20,8 +25,8 @@ export function TeacherShell() {
 
   return (
     <div className="min-h-svh">
-      <header className="border-border bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:p-4">
+      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 p-4">
           <nav className="flex gap-1">
             {NAV.map((item) => (
               <NavLink
@@ -29,31 +34,29 @@ export function TeacherShell() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                    'flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-1.5 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'border-primary-soft-border bg-primary-soft text-primary-soft-foreground'
                       : 'text-muted-foreground hover:bg-accent',
                   )
                 }
               >
+                <item.icon className="size-4" />
                 {item.label}
               </NavLink>
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2">
             {session.status === 'signed-in' && (
-              <span className="text-muted-foreground hidden text-xs sm:inline">
+              <span className="hidden text-xs text-muted-foreground sm:inline">
                 {session.email}
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm font-medium"
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>
+              <LogOut />
               Đăng xuất
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -63,7 +66,7 @@ export function TeacherShell() {
         hai cột như trang thi; kẹp ở shell thì `max-w-[90vw]` của nó vô tác dụng và
         không có gì báo.
       */}
-      <main className="p-3 sm:p-4">
+      <main className="p-4">
         <Outlet />
       </main>
     </div>

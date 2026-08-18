@@ -8,8 +8,18 @@
  * Không hoàn tác được về mặt thực tế — đóng lại không xoá được thứ người ta đã đọc.
  *
  * Nên hộp này nói SỐ EM CHƯA NỘP, không chỉ nói "bạn có chắc không".
+ *
+ * ─── NÚT "CHƯA MỞ" LÀ `<button>` THÔ, KHÔNG PHẢI `<Button>` ────────────────
+ *
+ * Nó cần giữ `ref` để focus trap (`cancelRef`) hoạt động — `Button` (`ui/button.tsx`)
+ * là function component thường, KHÔNG bọc `forwardRef`, nên gắn `ref` vào nó sẽ luôn
+ * ra `null` và im lặng phá focus trap. Style bằng `buttonVariants` để vẫn khớp giao
+ * diện mà không đổi phần tử DOM giữ ref.
  */
 import { useEffect, useRef } from 'react'
+import { TriangleAlert } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 type Props = {
   submittedCount: number
@@ -73,7 +83,7 @@ export function UnlockReviewDialog({
     >
       <div
         ref={boxRef}
-        className="bg-card border-border w-full max-w-md space-y-4 rounded-xl border p-6"
+        className="w-full max-w-md space-y-4 rounded-xl border-[1.5px] border-border bg-card p-6"
       >
         <h2 id="unlock-review-title" className="text-lg font-semibold">
           Mở xem lại cho {submittedCount} bài đã nộp?
@@ -85,17 +95,22 @@ export function UnlockReviewDialog({
         </p>
 
         {risky ? (
-          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-            <strong>Còn {notSubmittedCount} em chưa nộp.</strong> Mở lúc này thì{' '}
-            {submittedCount} em đã nộp có đáp án trong tay khi các em kia còn đang làm. Nên chờ
-            cả lớp nộp xong.
+          <p className="flex items-start gap-1.5 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            <span>
+              <strong>Còn {notSubmittedCount} em chưa nộp.</strong> Mở lúc này thì{' '}
+              {submittedCount} em đã nộp có đáp án trong tay khi các em kia còn đang làm. Nên chờ
+              cả lớp nộp xong.
+            </span>
           </p>
         ) : (
-          <p className="text-muted-foreground text-sm">Cả lớp đã nộp — đây là lúc an toàn để mở.</p>
+          <p className="text-sm text-muted-foreground">
+            Cả lớp đã nộp — đây là lúc an toàn để mở.
+          </p>
         )}
 
         {error !== null && (
-          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
+          <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">{error}</p>
         )}
 
         <div className="flex justify-end gap-2">
@@ -104,18 +119,13 @@ export function UnlockReviewDialog({
             type="button"
             onClick={onCancel}
             disabled={pending}
-            className="border-border hover:bg-accent focus-visible:ring-ring rounded-lg border px-4 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
+            className={cn(buttonVariants({ variant: 'outline' }))}
           >
             Chưa mở
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={pending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring rounded-lg px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
-          >
+          <Button type="button" onClick={onConfirm} disabled={pending}>
             {pending ? 'Đang mở…' : 'Mở xem lại'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -11,7 +11,11 @@
  * sau thấy cần dựng lại, đọc quyết định #4 và #6 trong biên bản brainstorm
  * `plans/reports/brainstorm-260805-1422-class-join-links.md` trước.
  */
+import { ArrowLeft, TriangleAlert } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { PublishToggle } from '@/features/teacher/publish-toggle'
 import { AttemptStatusTable } from '@/features/teacher/components/attempt-status-table'
 import { PracticeToggle } from '@/features/teacher/components/practice-toggle'
@@ -54,24 +58,25 @@ export function TeacherExamAttempts() {
   ].filter((m): m is string => m !== null)
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <Link to="/teacher/exams" className="text-muted-foreground text-xs hover:underline">
-            ← Đề thi
+        <div className="space-y-1">
+          <Link
+            to="/teacher/exams"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"
+          >
+            <ArrowLeft className="size-3" />
+            Đề thi
           </Link>
           <h1 className="text-lg font-semibold">{exam?.title ?? 'Đề thi'}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {attempts.data && (
-            <p className="text-muted-foreground text-sm">{attempts.data.length} lượt</p>
+            <p className="text-sm text-muted-foreground">{attempts.data.length} lượt</p>
           )}
-          <Link
-            to={`/teacher/exams/${examId}/results`}
-            className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm font-medium"
-          >
-            Bảng điểm
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/teacher/exams/${examId}/results`}>Bảng điểm</Link>
+          </Button>
         </div>
       </div>
 
@@ -80,20 +85,23 @@ export function TeacherExamAttempts() {
         phải vào Studio sửa tay — đó là bug, không phải cảnh báo.
       */}
       {exam && !exam.is_published && (
-        <div className="bg-destructive/10 space-y-2 rounded-lg p-3">
-          <p className="text-destructive text-sm">
-            Đề này chưa mở (<code>is_published = false</code>) — link tạo ra sẽ không vào được.
-            Đề mới nhập luôn ở trạng thái này.
-          </p>
-          <PublishToggle examId={examId ?? ''} published={false} />
-        </div>
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="space-y-3">
+            <p className="flex items-start gap-1.5 text-sm text-destructive">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Đề này chưa mở (<code>is_published = false</code>) — link tạo ra sẽ không vào
+                được. Đề mới nhập luôn ở trạng thái này.
+              </span>
+            </p>
+            <PublishToggle examId={examId ?? ''} published={false} />
+          </CardContent>
+        </Card>
       )}
 
       {exam?.is_published === true && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-emerald-700 dark:text-emerald-400">
-            Đề đang mở — link dùng được.
-          </p>
+          <Badge variant="success">Đề đang mở — link dùng được</Badge>
           <PublishToggle
             examId={examId ?? ''}
             published
@@ -116,19 +124,22 @@ export function TeacherExamAttempts() {
         sách thì link tạo ra không ai vào được.
       */}
       {students.data && students.data.length === 0 && (
-        <div className="bg-destructive/10 space-y-1 rounded-lg p-3">
-          <p className="text-destructive text-sm font-medium">
-            Chưa có học sinh nào trong danh sách.
-          </p>
-          <p className="text-destructive text-sm">
-            Học sinh vào bài bằng cách nhập họ tên, và tên phải khớp danh sách này — nên link
-            tạo lúc này sẽ không ai vào được.{' '}
-            <Link to="/teacher/students" className="font-medium underline">
-              Thêm học sinh trước
-            </Link>
-            .
-          </p>
-        </div>
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="space-y-1">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+              <TriangleAlert className="size-4" />
+              Chưa có học sinh nào trong danh sách.
+            </p>
+            <p className="text-sm text-destructive">
+              Học sinh vào bài bằng cách nhập họ tên, và tên phải khớp danh sách này — nên link
+              tạo lúc này sẽ không ai vào được.{' '}
+              <Link to="/teacher/students" className="font-medium underline">
+                Thêm học sinh trước
+              </Link>
+              .
+            </p>
+          </CardContent>
+        </Card>
       )}
 
       {hasRoster && (
@@ -140,7 +151,7 @@ export function TeacherExamAttempts() {
       )}
 
       {failures.map((msg) => (
-        <p key={msg} className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+        <p key={msg} className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
           {msg}
         </p>
       ))}
@@ -159,7 +170,7 @@ export function TeacherExamAttempts() {
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Theo dõi</h2>
-            <p className="text-muted-foreground text-xs">Tự cập nhật mỗi 30 giây</p>
+            <p className="text-xs text-muted-foreground">Tự cập nhật mỗi 30 giây</p>
           </div>
           <AttemptStatusTable
             attempts={attempts.data}
