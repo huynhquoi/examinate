@@ -8,12 +8,17 @@
  *
  * Ô nhập rộng CỐ ĐỊNH (`w-28`), KHÔNG theo độ dài đáp án — rộng theo độ dài là
  * phát lộ số ký tự, biến bài luyện thành trò đếm chữ (phase-03.md, Key Insights).
+ * Vẫn dùng `<input>` thô thay vì primitive `Input` — layout inline theo dòng
+ * chảy của transcript, `Input` (h-9, chiều rộng mặc định w-full) phá dòng
+ * (phase-04.md, Risk Assessment).
  *
  * Component render token (`ClozeTokenView`) ở NGAY TRONG file này thay vì tách
  * `cloze-token.tsx` riêng — phase cho phép tách khi vượt 200 dòng, và gộp lại
  * vẫn dưới ngưỡng đó nên giữ một file cho đỡ phân mảnh (YAGNI).
  */
+import { RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { buildCloze, normalizeAnswer } from '@/lib/dictation/blank-transcript'
 import type { ClozeToken } from '@/lib/dictation/blank-transcript'
 import { cn } from '@/lib/utils'
@@ -46,11 +51,11 @@ function ClozeTokenView({ token, value, checked, onChange }: TokenProps) {
         className={cn(
           'w-28 rounded border px-1 py-0.5 text-sm',
           !checked && 'border-border',
-          checked && isCorrect && 'border-green-600 bg-green-50',
-          checked && !isCorrect && 'border-red-600 bg-red-50',
+          checked && isCorrect && 'border-success-soft-border bg-success-soft text-success-soft-foreground',
+          checked && !isCorrect && 'border-destructive/40 bg-destructive/10 text-destructive',
         )}
       />
-      {checked && !isCorrect && <span className="text-xs text-red-600">{token.word}</span>}
+      {checked && !isCorrect && <span className="text-destructive text-xs">{token.word}</span>}
     </span>
   )
 }
@@ -108,21 +113,14 @@ export function ClozeTranscript({ group }: Props) {
         ))}
       </p>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setChecked(true)}
-          className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium"
-        >
+      <div className="flex items-center gap-4">
+        <Button type="button" onClick={() => setChecked(true)}>
           Kiểm tra
-        </button>
-        <button
-          type="button"
-          onClick={reshuffle}
-          className="border-border rounded-lg border px-4 py-2 text-sm font-medium"
-        >
+        </Button>
+        <Button type="button" variant="outline" onClick={reshuffle}>
+          <RotateCcw />
           Đục lại
-        </button>
+        </Button>
         {checked && (
           <span className="text-sm font-medium">
             Đúng {correctCount}/{cloze.blankCount}

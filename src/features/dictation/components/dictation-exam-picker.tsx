@@ -5,7 +5,8 @@
  * là chạm luồng `/practice` (phase-03.md, Key Insights). Danh sách `exams` ở
  * đây đã được lọc `hasListening` ở `use-dictation-flow.ts`.
  */
-import { Button } from '@/components/ui/button'
+import { Headphones, Inbox } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
 import type { DictationExamCard } from '../use-dictation-flow'
 
 type Props = {
@@ -16,27 +17,32 @@ type Props = {
 
 export function DictationExamPicker({ exams, onOpenExam, pending }: Props) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <p className="text-muted-foreground text-sm">Chọn đề để luyện nghe điền từ.</p>
 
       {exams.length === 0 && (
-        <p className="border-border bg-card text-muted-foreground rounded-xl border p-4 text-center text-sm">
-          Chưa có đề nghe nào mở luyện tập.
-        </p>
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 py-2 text-center">
+            <Inbox className="text-muted-foreground size-6" />
+            <p className="text-muted-foreground text-sm">Chưa có đề nghe nào mở luyện tập.</p>
+          </CardContent>
+        </Card>
       )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {exams.map((exam) => (
-          <Button
+          <button
             key={exam.id}
             type="button"
-            variant="outline"
             onClick={() => onOpenExam(exam.id)}
             disabled={pending}
-            className="border-border bg-card hover:bg-accent hover:border-primary flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center transition-colors"
+            className="disabled:pointer-events-none disabled:opacity-50"
           >
-            <span className="line-clamp-3 text-base font-semibold">{exam.title}</span>
-          </Button>
+            <Card className="hover:border-primary flex aspect-square flex-col items-center justify-center gap-2 p-4 text-center transition-colors">
+              <Headphones className="text-primary-soft-foreground size-6" />
+              <span className="line-clamp-3 text-base font-semibold">{exam.title}</span>
+            </Card>
+          </button>
         ))}
       </div>
     </div>

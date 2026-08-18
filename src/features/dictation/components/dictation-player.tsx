@@ -7,6 +7,10 @@
  * NGƯỢC với luyện nghe, nơi nghe lại một câu năm lần là chính việc
  * (phase-03.md, Key Insights). Một thẻ `<audio controls>` là đủ, và ngắn hơn.
  *
+ * `controls` GIỮ NGUYÊN ở phase 04 (redesign) dù CLAUDE.md §6 ẩn native controls
+ * cho MÀN THI — ở đây tương đương "trang xem lại" (§8: bật `controls`), không
+ * phải màn thi. Đừng xoá `controls` khỏi `<audio>` này.
+ *
  * Component KHÔNG tự đặt `key` — nơi gọi (`dictation.tsx`) phải truyền
  * `key={group.id}` để đổi đoạn ép remount, reset vị trí phát của đoạn cũ.
  *
@@ -26,13 +30,13 @@ type Props = {
 
 export function DictationPlayer({ group, onAudioError }: Props) {
   return (
-    <div className="space-y-3">
+    <div className="border-border bg-card space-y-4 rounded-xl border-[1.5px] p-4">
       {group.imagePath !== null && (
         <img
           src={mediaUrl(group.imagePath)}
           alt=""
           onError={onAudioError}
-          className="border-border w-full rounded-lg border object-contain"
+          className="border-border w-full rounded-lg border-[1.5px] object-contain"
         />
       )}
 

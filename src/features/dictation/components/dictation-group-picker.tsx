@@ -3,7 +3,14 @@
  * thứ tự `(part, order_index)` từ server (phase 02) — đánh số hiển thị LẠI TỪ 1
  * trong MỖI part (không phải `order_index` toàn cục), nên duyệt tuần tự và đếm
  * riêng theo `part` là đủ, không cần sort lại.
+ *
+ * Không có badge "đã luyện" — dữ liệu đó không tồn tại trong `DictationGroup`
+ * (không có bảng nào theo dõi tiến độ luyện dictation per-group). Thêm cờ đó sẽ
+ * là logic mới ngoài phạm vi restyle của phase này.
  */
+import { Headphones, Inbox } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
 import type { DictationGroup } from '../dictation-types'
 
 type Props = {
@@ -34,9 +41,12 @@ function partLabel(part: number): string {
 export function DictationGroupPicker({ groups, onSelectGroup }: Props) {
   if (groups.length === 0) {
     return (
-      <p className="border-border bg-card text-muted-foreground rounded-xl border p-4 text-center text-sm">
-        Đề này chưa có transcript phần nghe.
-      </p>
+      <Card>
+        <CardContent className="flex flex-col items-center gap-2 py-2 text-center">
+          <Inbox className="text-muted-foreground size-6" />
+          <p className="text-muted-foreground text-sm">Đề này chưa có transcript phần nghe.</p>
+        </CardContent>
+      </Card>
     )
   }
 
@@ -52,14 +62,20 @@ export function DictationGroupPicker({ groups, onSelectGroup }: Props) {
             key={group.id}
             type="button"
             onClick={() => onSelectGroup(group)}
-            className="border-border bg-card hover:bg-accent hover:border-primary flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors"
+            className="block w-full text-left"
           >
-            <span className="font-medium">
-              Part {group.part} · {partLabel(group.part)} {seq}
-            </span>
-            <span className="text-muted-foreground text-sm">
-              {formatDuration(group.audioDurationSeconds)}
-            </span>
+            <Card className="hover:border-primary flex-row items-center justify-between gap-4 p-4 transition-colors">
+              <div className="flex items-center gap-2">
+                <Badge variant="listening">Part {group.part}</Badge>
+                <span className="font-medium">
+                  {partLabel(group.part)} {seq}
+                </span>
+              </div>
+              <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                <Headphones className="size-4" />
+                {formatDuration(group.audioDurationSeconds)}
+              </span>
+            </Card>
           </button>
         )
       })}

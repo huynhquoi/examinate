@@ -12,6 +12,7 @@
  */
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
 import { DictationExamPicker } from '@/features/dictation/components/dictation-exam-picker'
 import { DictationGroupPicker } from '@/features/dictation/components/dictation-group-picker'
@@ -34,27 +35,31 @@ export function Dictation() {
 
   if (screen.kind === 'error') {
     return (
-      <div className="mx-auto max-w-md space-y-4 p-6 text-center">
-        <p className="text-sm">{screen.message}</p>
-        <div className="flex justify-center gap-3">
-          {screen.retryable && (
-            <Button type="button" onClick={flow.retry} disabled={flow.pending}>
-              Thử lại
-            </Button>
-          )}
-          {screen.origin === 'exam' && (
-            <button
-              type="button"
-              onClick={() => {
-                navigate('/dictation')
-                flow.backToHub()
-              }}
-              className="border-border rounded-lg border px-4 py-2 text-sm font-medium"
-            >
-              Quay lại danh sách đề
-            </button>
-          )}
-        </div>
+      <div className="mx-auto max-w-md p-4 sm:p-6">
+        <Card className="border-destructive/40">
+          <CardContent className="space-y-4 text-center">
+            <p className="text-sm">{screen.message}</p>
+            <div className="flex flex-wrap justify-center gap-4">
+              {screen.retryable && (
+                <Button type="button" onClick={flow.retry} disabled={flow.pending}>
+                  Thử lại
+                </Button>
+              )}
+              {screen.origin === 'exam' && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    navigate('/dictation')
+                    flow.backToHub()
+                  }}
+                >
+                  Quay lại danh sách đề
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     )
   }
