@@ -4,8 +4,17 @@
  *
  * Input file LUÔN hiện và LUÔN dùng được, kể cả khi đang có lỗi — chọn file khác
  * phải là đường thoát sẵn có, không bị lỗi khoá lại.
+ *
+ * KHÔNG thêm ảnh, font ngoài, hay bất kỳ tài nguyên nào tải từ CDN ở file này — tiêu
+ * chí kiểm là DevTools Network gần như trống (CLAUDE.md §10 bước 11). Icon lucide-react
+ * không phát request (SVG inline trong bundle) nên vẫn dùng được.
  */
+import { Scissors } from 'lucide-react'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { usePdfCutter } from './use-pdf-cutter'
 
 export function PdfCutterPanel() {
@@ -30,80 +39,87 @@ export function PdfCutterPanel() {
     start <= end
 
   return (
-    <section className="border-border bg-card space-y-3 rounded-xl border p-4">
-      <input
-        type="file"
-        accept=".pdf,application/pdf"
-        disabled={busy}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file) {
-            setStartText('')
-            setEndText('')
-            void loadFile(file)
-          }
-        }}
-        className="border-border w-full rounded-lg border p-2 text-sm disabled:opacity-50"
-      />
+    <Card className="py-4">
+      <CardContent className="space-y-3 px-4">
+        <Input
+          type="file"
+          accept=".pdf,application/pdf"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) {
+              setStartText('')
+              setEndText('')
+              void loadFile(file)
+            }
+          }}
+        />
 
-      <p className="text-muted-foreground text-xs">
-        Số trang tính theo trình xem PDF (kể cả bìa), không phải số in trên giấy.
-      </p>
+        <p className="text-muted-foreground text-xs">
+          Số trang tính theo trình xem PDF (kể cả bìa), không phải số in trên giấy.
+        </p>
 
-      {state.kind === 'loading' && <p className="text-xs">Đang đọc file…</p>}
+        {state.kind === 'loading' && <p className="text-xs">Đang đọc file…</p>}
 
-      {error !== null && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
-      )}
+        {error !== null && (
+          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
+        )}
 
-      {hasFile && (
-        <>
-          <p className="text-sm">
-            <strong>{state.fileName}</strong> — Tổng {state.pageCount} trang
-          </p>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs">
-              <span className="text-muted-foreground mb-1 block">Từ trang</span>
-              <input
-                type="number"
-                min={1}
-                max={state.pageCount}
-                value={startText}
-                disabled={busy}
-                onChange={(e) => setStartText(e.target.value)}
-                className="border-border w-24 rounded-md border bg-transparent px-2 py-1 text-sm disabled:opacity-50"
-              />
-            </label>
-            <label className="text-xs">
-              <span className="text-muted-foreground mb-1 block">Đến trang</span>
-              <input
-                type="number"
-                min={1}
-                max={state.pageCount}
-                value={endText}
-                disabled={busy}
-                onChange={(e) => setEndText(e.target.value)}
-                className="border-border w-24 rounded-md border bg-transparent px-2 py-1 text-sm disabled:opacity-50"
-              />
-            </label>
-            <button
-              type="button"
-              disabled={!rangeValid || state.kind === 'cutting'}
-              onClick={() => void cutAndDownload(start, end)}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              Cắt &amp; tải xuống
-            </button>
-          </div>
-
-          {state.kind === 'cutting' && (
-            <p className="bg-amber-500/10 rounded-lg p-3 text-xs text-amber-700 dark:text-amber-400">
-              Đang cắt — giữ tab mở. File lớn có thể mất một lúc và trang sẽ đứng hình.
+        {hasFile && (
+          <>
+            <p className="text-sm">
+              <strong>{state.fileName}</strong> — Tổng {state.pageCount} trang
             </p>
-          )}
-        </>
-      )}
-    </section>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="pdf-cutter-start" className="text-xs font-normal">
+                  Từ trang
+                </Label>
+                <Input
+                  id="pdf-cutter-start"
+                  type="number"
+                  min={1}
+                  max={state.pageCount}
+                  value={startText}
+                  disabled={busy}
+                  onChange={(e) => setStartText(e.target.value)}
+                  className="w-24"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="pdf-cutter-end" className="text-xs font-normal">
+                  Đến trang
+                </Label>
+                <Input
+                  id="pdf-cutter-end"
+                  type="number"
+                  min={1}
+                  max={state.pageCount}
+                  value={endText}
+                  disabled={busy}
+                  onChange={(e) => setEndText(e.target.value)}
+                  className="w-24"
+                />
+              </div>
+              <Button
+                type="button"
+                disabled={!rangeValid || state.kind === 'cutting'}
+                onClick={() => void cutAndDownload(start, end)}
+              >
+                <Scissors />
+                Cắt &amp; tải xuống
+              </Button>
+            </div>
+
+            {state.kind === 'cutting' && (
+              <p className="bg-primary-soft text-primary-soft-foreground rounded-lg p-3 text-xs">
+                Đang cắt — giữ tab mở. File lớn có thể mất một lúc và trang sẽ đứng hình.
+              </p>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }

@@ -16,8 +16,12 @@
  *
  * Điều phối ba bước nằm ở `use-exam-import.ts`; file này chỉ là JSX.
  */
+import { Database, ListChecks, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { ImportIssueList } from '@/features/teacher/import/components/import-issue-list'
 import { ImportMediaPanel } from '@/features/teacher/import/components/import-media-panel'
 import { ImportSummaryTable } from '@/features/teacher/import/components/import-summary-table'
@@ -55,43 +59,49 @@ export function TeacherImportExam() {
       </div>
 
       {/* ── 1. File Excel ── */}
-      <section className="border-border bg-card space-y-3 rounded-xl border p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold">1. File Excel</h2>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              Tải lên để ĐỌC — file không được lưu ở đâu cả.
-            </p>
+      <Card className="py-4">
+        <CardContent className="space-y-3 px-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Upload className="size-5" />
+                1. File Excel
+              </h2>
+              <p className="text-muted-foreground mt-0.5 text-xs">
+                Tải lên để ĐỌC — file không được lưu ở đâu cả.
+              </p>
+            </div>
+            <a
+              href={TEMPLATE_URL}
+              download
+              className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-xs font-medium"
+            >
+              Tải file mẫu
+            </a>
           </div>
-          <a
-            href={TEMPLATE_URL}
-            download
-            className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-xs font-medium"
-          >
-            Tải file mẫu
-          </a>
-        </div>
 
-        <input
-          type="file"
-          accept=".xlsx"
-          disabled={working}
-          onChange={(e) => pickXlsx(e.target.files?.[0] ?? null)}
-          className="border-border w-full rounded-lg border p-2 text-sm disabled:opacity-50"
-        />
-
-        <label className="block space-y-1">
-          <span className="text-xs font-medium">Tên đề</span>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="ETS 2024 — Test 1"
-            className="border-border focus-visible:ring-ring w-full rounded-lg border bg-transparent px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          <Input
+            type="file"
+            accept=".xlsx"
+            disabled={working}
+            onChange={(e) => pickXlsx(e.target.files?.[0] ?? null)}
           />
-        </label>
 
-        {busy.kind === 'reading' && <p className="text-muted-foreground text-xs">Đang đọc file…</p>}
-      </section>
+          <div className="space-y-1">
+            <Label htmlFor="import-exam-title" className="text-xs font-medium">
+              Tên đề
+            </Label>
+            <Input
+              id="import-exam-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="ETS 2024 — Test 1"
+            />
+          </div>
+
+          {busy.kind === 'reading' && <p className="text-muted-foreground text-xs">Đang đọc file…</p>}
+        </CardContent>
+      </Card>
 
       {/* ── 2. Media ── */}
       <ImportMediaPanel
@@ -115,7 +125,10 @@ export function TeacherImportExam() {
       {read !== null && (
         <>
           <section className="space-y-2">
-            <h2 className="text-sm font-semibold">3. Đối chiếu với hằng số TOEIC</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <ListChecks className="size-5" />
+              3. Đối chiếu với hằng số TOEIC
+            </h2>
             <ImportSummaryTable summary={read.summary} />
           </section>
 
@@ -125,21 +138,24 @@ export function TeacherImportExam() {
             issuesText={read.issuesText}
           />
 
-          <section className="border-border bg-card flex flex-wrap items-center gap-3 rounded-xl border p-4">
-            <Button type="button" disabled={!canImport} onClick={() => void submit()}>
-              {busy.kind === 'uploading'
-                ? `Đang tải media ${busy.done}/${busy.total}…`
-                : busy.kind === 'importing'
-                  ? 'Đang ghi đề…'
-                  : 'Nhập đề'}
-            </Button>
+          <Card className="py-4">
+            <CardContent className="flex flex-wrap items-center gap-3 px-4">
+              <Button type="button" disabled={!canImport} onClick={() => void submit()}>
+                <Database />
+                {busy.kind === 'uploading'
+                  ? `Đang tải media ${busy.done}/${busy.total}…`
+                  : busy.kind === 'importing'
+                    ? 'Đang ghi đề…'
+                    : 'Nhập đề'}
+              </Button>
 
-            <p className="text-muted-foreground text-xs">
-              {read.ok
-                ? 'Đề mới vào trạng thái CHƯA mở — sinh link ở trang Đề thi khi cần.'
-                : 'Sửa hết lỗi ở trên rồi chọn lại file.'}
-            </p>
-          </section>
+              <p className="text-muted-foreground text-xs">
+                {read.ok
+                  ? 'Đề mới vào trạng thái CHƯA mở — sinh link ở trang Đề thi khi cần.'
+                  : 'Sửa hết lỗi ở trên rồi chọn lại file.'}
+              </p>
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

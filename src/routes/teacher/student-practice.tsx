@@ -17,12 +17,17 @@
  */
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Card, CardContent } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
 import { PracticeHistoryTable } from '@/features/teacher/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from '@/features/teacher/components/practice-weak-questions-table'
 import { usePracticeHistory, usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { useStudents } from '@/features/teacher/use-students'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
+
+const SELECT_FIELD =
+  'border-border h-9 rounded-lg border bg-transparent px-2 py-1 text-sm'
 
 export function TeacherStudentPractice() {
   const { studentId } = useParams<{ studentId: string }>()
@@ -71,25 +76,27 @@ export function TeacherStudentPractice() {
       )}
 
       {history.data && history.data.length === 0 && (
-        <div className="border-border bg-card space-y-2 rounded-xl border p-6 text-center">
-          <p className="text-sm font-medium">Em này chưa luyện tập lần nào.</p>
-          <p className="text-muted-foreground text-xs">
-            Đề phải được <strong>mở luyện tập</strong> thì em ấy mới luyện được.{' '}
-            <Link to="/teacher/exams" className="font-medium underline">
-              Mở luyện tập cho một đề
-            </Link>
-          </p>
-        </div>
+        <Card className="py-6">
+          <CardContent className="space-y-2 px-6 text-center">
+            <p className="text-sm font-medium">Em này chưa luyện tập lần nào.</p>
+            <p className="text-muted-foreground text-xs">
+              Đề phải được <strong>mở luyện tập</strong> thì em ấy mới luyện được.{' '}
+              <Link to="/teacher/exams" className="font-medium underline">
+                Mở luyện tập cho một đề
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
       )}
 
       {history.data && history.data.length > 0 && (
         <>
-          <label className="flex items-center gap-2 text-sm">
+          <Label className="flex items-center gap-2 text-sm font-normal">
             <span className="text-muted-foreground">Lịch sử — đề:</span>
             <select
               value={historyFilter}
               onChange={(e) => setHistoryFilter(e.target.value)}
-              className="border-border rounded-lg border px-2 py-1 text-sm"
+              className={SELECT_FIELD}
             >
               <option value="all">Tất cả</option>
               {practicedExams.map((e) => (
@@ -98,16 +105,16 @@ export function TeacherStudentPractice() {
                 </option>
               ))}
             </select>
-          </label>
+          </Label>
 
           <PracticeHistoryTable attempts={filteredHistory} />
 
-          <label className="flex items-center gap-2 text-sm">
+          <Label className="flex items-center gap-2 text-sm font-normal">
             <span className="text-muted-foreground">Câu hay sai — đề:</span>
             <select
               value={effectiveWeakExamId ?? ''}
               onChange={(e) => setWeakExamId(e.target.value)}
-              className="border-border rounded-lg border px-2 py-1 text-sm"
+              className={SELECT_FIELD}
             >
               {practicedExams.map((e) => (
                 <option key={e.examId} value={e.examId}>
@@ -115,7 +122,7 @@ export function TeacherStudentPractice() {
                 </option>
               ))}
             </select>
-          </label>
+          </Label>
 
           {weak.isError && (
             <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">

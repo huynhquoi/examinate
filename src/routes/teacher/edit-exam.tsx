@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import { EditNavigator, type EditStatus } from '@/features/teacher/edit/components/edit-navigator'
 import { GroupEditCard } from '@/features/teacher/edit/components/group-edit-card'
 import { PublishedLockBanner } from '@/features/teacher/edit/components/published-lock-banner'
@@ -134,7 +134,7 @@ export function TeacherEditExam() {
       )}
       {regrade.isSuccess && !askRegrade && (
         <div className="space-y-1">
-          <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">
+          <p className="bg-success-soft text-success-soft-foreground rounded-lg p-3 text-sm">
             Đã chấm lại {regrade.data.regraded} bài — {regrade.data.changed} bài đổi điểm.
           </p>
           {regrade.data.skipped > 0 && (
@@ -154,19 +154,15 @@ export function TeacherEditExam() {
 
       <div className="flex flex-wrap gap-2">
         {parts.map((p) => (
-          <button
+          <Button
             key={p}
             type="button"
+            size="sm"
+            variant={p === activePart ? 'default' : 'outline'}
             onClick={() => setPart(p)}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-              p === activePart
-                ? 'bg-primary text-primary-foreground'
-                : 'border-border hover:bg-accent border',
-            )}
           >
             Part {p}
-          </button>
+          </Button>
         ))}
       </div>
 

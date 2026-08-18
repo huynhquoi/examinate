@@ -22,12 +22,9 @@
  * Nó là lời của băng. Part 5–7 không có băng nên không render.
  */
 import { useState } from 'react'
+import { Textarea } from '@/components/ui/textarea'
 import { normalizeText, visiblePassageSlots } from '../group-dirty-state'
 import type { EditableGroup } from '../edit-types'
-
-const FIELD =
-  'border-border bg-background w-full rounded-lg border px-2.5 py-1.5 text-sm ' +
-  'disabled:bg-muted disabled:text-muted-foreground'
 
 /** Part 7 có bài double/triple passage — ba là trần của cả TOEIC lẫn schema. */
 const MAX_PASSAGES = 3
@@ -74,13 +71,12 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
               </button>
             )}
           </div>
-          <textarea
+          <Textarea
             value={group.passages[i] ?? ''}
             onChange={(e) => setPassage(i, e.target.value)}
             disabled={disabled}
             // Bài đọc Part 7 dài; cột trái giờ rộng nên cho hẳn chỗ, đỡ phải cuộn trong ô.
             rows={i === 0 ? 12 : 6}
-            className={FIELD}
             aria-label={`Đoạn văn ${i + 1}`}
           />
         </div>
@@ -97,13 +93,12 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
       )}
 
       {isListening && (
-        <textarea
+        <Textarea
           value={group.transcript ?? ''}
           onChange={(e) => onChange({ ...group, transcript: e.target.value })}
           disabled={disabled}
           rows={3}
           placeholder="Transcript — lời của băng, chỉ lộ khi giáo viên mở phần xem lại"
-          className={FIELD}
           aria-label="Transcript"
         />
       )}

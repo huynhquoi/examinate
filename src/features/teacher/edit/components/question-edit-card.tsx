@@ -12,13 +12,11 @@
  * Nội dung nằm trong audio (§3). Ô vẫn cho nhập — GV muốn ghi chú thì cứ ghi — nhưng
  * không có gì đòi phải điền, đúng như importer.
  */
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { PART_SPEC, isPartNumber } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { EditableQuestion } from '../edit-types'
-
-const FIELD =
-  'border-border bg-background w-full rounded-lg border px-2.5 py-1.5 text-sm ' +
-  'disabled:bg-muted disabled:text-muted-foreground'
 
 type Props = {
   question: EditableQuestion
@@ -37,17 +35,16 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
   return (
     <div
       ref={(el) => registerRef(q.question_no, el)}
-      className="border-border space-y-2 rounded-lg border p-3"
+      className="border-border space-y-2 rounded-lg border p-4"
     >
       <p className="text-xs font-semibold tabular-nums">Câu {q.question_no}</p>
 
-      <textarea
+      <Textarea
         value={q.question_text ?? ''}
         onChange={(e) => set('question_text', e.target.value)}
         disabled={disabled}
         rows={2}
         placeholder={q.part <= 2 ? 'Part 1/2 thường không có đề bài trên giấy' : 'Đề bài'}
-        className={FIELD}
         aria-label={`Đề bài câu ${q.question_no}`}
       />
 
@@ -61,7 +58,7 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
                 className={cn(
                   'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold',
                   isAnswer
-                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                    ? 'border-success-soft-border bg-success-soft text-success-soft-foreground'
                     : 'border-border hover:bg-accent',
                   disabled && 'cursor-not-allowed opacity-60',
                 )}
@@ -79,12 +76,11 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
                 {/* Nhãn chữ, không chỉ màu — cùng nguyên tắc a11y với lưới câu. */}
                 {isAnswer && <span className="font-normal">đáp án</span>}
               </label>
-              <input
+              <Input
                 type="text"
                 value={(q[field] as string | null) ?? ''}
                 onChange={(e) => set(field, e.target.value as EditableQuestion[typeof field])}
                 disabled={disabled}
-                className={FIELD}
                 aria-label={`Lựa chọn ${letter} của câu ${q.question_no}`}
               />
             </div>
@@ -92,13 +88,12 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
         })}
       </div>
 
-      <textarea
+      <Textarea
         value={q.explanation ?? ''}
         onChange={(e) => set('explanation', e.target.value)}
         disabled={disabled}
         rows={2}
         placeholder="Giải thích (chỉ lộ khi giáo viên mở phần xem lại)"
-        className={FIELD}
         aria-label={`Giải thích câu ${q.question_no}`}
       />
     </div>

@@ -6,7 +6,10 @@
  *
  * Có nút copy cả khối: 80 lỗi thì đọc trên web để sửa trong Excel là bất tiện.
  */
+import { AlertCircle } from 'lucide-react'
 import { useState } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import type { ValidationIssue } from '../import-types'
 
 const SHEET_ORDER = ['(tổng thể)', 'Groups', 'Questions'] as const
@@ -37,16 +40,13 @@ export function ImportIssueList({
   return (
     <section className="border-destructive/40 bg-destructive/5 space-y-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-destructive text-sm font-semibold">
+        <h2 className="text-destructive flex items-center gap-2 text-sm font-semibold">
+          <AlertCircle className="size-4" />
           {issueCount} lỗi — chưa nhập được
         </h2>
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-xs font-medium"
-        >
+        <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
           {copied ? 'Đã copy!' : 'Copy danh sách'}
-        </button>
+        </Button>
       </div>
 
       {SHEET_ORDER.map((sheet) => {
@@ -57,12 +57,12 @@ export function ImportIssueList({
             <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               {sheet}
             </p>
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-1.5 text-sm">
               {rows.map((i, idx) => (
-                <li key={idx} className="flex gap-2">
-                  <span className="text-muted-foreground w-20 shrink-0 tabular-nums">
+                <li key={idx} className="flex items-center gap-2">
+                  <Badge variant="destructive" className="w-20 shrink-0 justify-center tabular-nums">
                     {i.row !== null ? `dòng ${i.row}` : '—'}
-                  </span>
+                  </Badge>
                   <span>{i.message}</span>
                 </li>
               ))}

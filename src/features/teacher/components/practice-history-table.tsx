@@ -11,6 +11,8 @@
  * `total_score` NULL khi `scope='part'` (CHECK ở phase 01: một part lẻ không có điểm
  * quy đổi) — hiện "—", KHÔNG hiện 0 (0 trông như một điểm số thật).
  */
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { PracticeAttemptRow } from '../use-practice-stats'
 
@@ -34,50 +36,52 @@ const scopeLabel = (scope: string, parts: number[] | null) =>
 export function PracticeHistoryTable({ attempts }: { attempts: PracticeAttemptRow[] }) {
   if (attempts.length === 0) {
     return (
-      <p className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-center text-sm">
-        Không có lượt nào khớp bộ lọc.
-      </p>
+      <Card className="py-4">
+        <CardContent className="text-muted-foreground px-4 text-center text-sm">
+          Không có lượt nào khớp bộ lọc.
+        </CardContent>
+      </Card>
     )
   }
 
   return (
-    <div className="border-border overflow-x-auto rounded-xl border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-muted-foreground">
-          <tr>
-            <th className="p-2 text-left font-medium">Ngày</th>
-            <th className="p-2 text-left font-medium">Đề</th>
-            <th className="p-2 text-left font-medium">Phạm vi</th>
-            <th className="p-2 text-right font-medium">Đúng/Tổng</th>
-            <th className="p-2 text-right font-medium">Điểm</th>
-            <th className="p-2 text-right font-medium">Thời gian làm</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="border-border overflow-hidden rounded-xl border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Ngày</TableHead>
+            <TableHead>Đề</TableHead>
+            <TableHead>Phạm vi</TableHead>
+            <TableHead className="text-right">Đúng/Tổng</TableHead>
+            <TableHead className="text-right">Điểm</TableHead>
+            <TableHead className="text-right">Thời gian làm</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {attempts.map((a) => {
             const isDraft = a.submitted_at === null
             return (
-              <tr key={a.attempt_id} className={cn('border-border border-t', isDraft && 'opacity-50')}>
-                <td className="p-2 whitespace-nowrap">
+              <TableRow key={a.attempt_id} className={cn(isDraft && 'opacity-50')}>
+                <TableCell>
                   {fmtDateTime(a.started_at)}
                   {isDraft && <span className="text-muted-foreground ml-1.5 text-[11px]">bỏ dở</span>}
-                </td>
-                <td className="p-2">{a.exam_title}</td>
-                <td className="text-muted-foreground p-2">{scopeLabel(a.scope, a.parts)}</td>
-                <td className="p-2 text-right tabular-nums">
+                </TableCell>
+                <TableCell className="whitespace-normal">{a.exam_title}</TableCell>
+                <TableCell className="text-muted-foreground">{scopeLabel(a.scope, a.parts)}</TableCell>
+                <TableCell className="text-right tabular-nums">
                   {a.raw_correct !== null && a.raw_total !== null
                     ? `${a.raw_correct}/${a.raw_total}`
                     : '—'}
-                </td>
-                <td className="p-2 text-right tabular-nums">{a.total_score ?? '—'}</td>
-                <td className="p-2 text-right tabular-nums">
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{a.total_score ?? '—'}</TableCell>
+                <TableCell className="text-right tabular-nums">
                   {!isDraft && a.submitted_at ? fmtDuration(a.started_at, a.submitted_at) : '—'}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

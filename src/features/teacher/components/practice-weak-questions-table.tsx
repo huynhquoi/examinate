@@ -14,6 +14,8 @@
  * Đã sắp theo số lần sai giảm dần TỪ RPC (`order by times_wrong desc, question_no`) —
  * không sắp lại ở đây.
  */
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { PracticeWeakQuestion } from '../use-practice-stats'
 
@@ -22,35 +24,37 @@ export function PracticeWeakQuestionsTable({ stats }: { stats: PracticeWeakQuest
 
   if (missed.length === 0) {
     return (
-      <p className="border-border bg-card text-muted-foreground rounded-xl border p-4 text-sm">
-        Đề này em ấy chưa sai câu nào.
-      </p>
+      <Card className="py-4">
+        <CardContent className="text-muted-foreground px-4 text-sm">
+          Đề này em ấy chưa sai câu nào.
+        </CardContent>
+      </Card>
     )
   }
 
   return (
-    <div className="border-border overflow-x-auto rounded-xl border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-muted-foreground">
-          <tr>
-            <th className="p-2 text-left font-medium">Câu</th>
-            <th className="p-2 text-left font-medium">Part</th>
-            <th className="p-2 text-right font-medium">Đã làm</th>
-            <th className="p-2 text-right font-medium">Sai</th>
-            <th className="p-2 text-left font-medium">Tỉ lệ</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="border-border overflow-hidden rounded-xl border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Câu</TableHead>
+            <TableHead>Part</TableHead>
+            <TableHead className="text-right">Đã làm</TableHead>
+            <TableHead className="text-right">Sai</TableHead>
+            <TableHead>Tỉ lệ</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {missed.map((s) => {
             const percent =
               s.times_answered > 0 ? Math.round((s.times_wrong / s.times_answered) * 100) : 0
             return (
-              <tr key={`${s.part}-${s.question_no}`} className="border-border border-t">
-                <td className="p-2 font-medium tabular-nums">{s.question_no}</td>
-                <td className="text-muted-foreground p-2">{s.part}</td>
-                <td className="p-2 text-right tabular-nums">{s.times_answered}</td>
-                <td className="p-2 text-right tabular-nums">{s.times_wrong}</td>
-                <td className="p-2">
+              <TableRow key={`${s.part}-${s.question_no}`}>
+                <TableCell className="font-medium tabular-nums">{s.question_no}</TableCell>
+                <TableCell className="text-muted-foreground">{s.part}</TableCell>
+                <TableCell className="text-right tabular-nums">{s.times_answered}</TableCell>
+                <TableCell className="text-right tabular-nums">{s.times_wrong}</TableCell>
+                <TableCell>
                   <div className="flex items-center gap-2">
                     <div className="bg-muted h-1.5 w-24 overflow-hidden rounded-full">
                       <div
@@ -60,12 +64,12 @@ export function PracticeWeakQuestionsTable({ stats }: { stats: PracticeWeakQuest
                     </div>
                     <span className="text-muted-foreground text-xs tabular-nums">{percent}%</span>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

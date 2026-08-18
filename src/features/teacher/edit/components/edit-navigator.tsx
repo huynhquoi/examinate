@@ -12,7 +12,14 @@
  *
  * 8% nam giới mù màu đỏ-lục. Mỗi ô có `title` + `aria-label` nói rõ bằng CHỮ, và chú
  * giải bên dưới cũng bằng chữ — cùng nguyên tắc đã dùng ở trang xem lại.
+ *
+ * ─── BA TRẠNG THÁI → BA VARIANT SẴN CÓ ─────────────────────────────────────
+ *
+ * `clean` (chưa sửa) → trung tính (`muted`), `dirty` (chưa lưu) → `destructive` (đây
+ * là "cảnh báo" theo bảng ánh xạ badge của `design-usage.md`, không phải "lỗi"),
+ * `saved` (vừa lưu) → `success`.
  */
+import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { EditableGroup } from '../edit-types'
 
@@ -20,8 +27,8 @@ export type EditStatus = 'clean' | 'dirty' | 'saved'
 
 const SQUARE: Record<EditStatus, string> = {
   clean: 'bg-muted border-border text-muted-foreground',
-  dirty: 'bg-amber-500/15 border-amber-500/60 text-amber-800 dark:text-amber-300',
-  saved: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-800 dark:text-emerald-300',
+  dirty: 'bg-destructive/15 border-destructive/60 text-destructive',
+  saved: 'bg-success-soft border-success-soft-border text-success-soft-foreground',
 }
 
 const STATUS_TEXT: Record<EditStatus, string> = {
@@ -45,7 +52,8 @@ export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Pr
   const dirtyCount = [...statusByGroup.values()].filter((s) => s === 'dirty').length
 
   return (
-    <div className="border-border bg-card space-y-3 rounded-xl border p-3">
+    <Card className="py-4">
+      <CardContent className="space-y-3 px-4">
       <div>
         <p className="text-sm font-semibold">Danh sách câu</p>
         <p className="text-muted-foreground text-xs">
@@ -99,6 +107,7 @@ export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Pr
           </span>
         ))}
       </div>
-    </div>
+      </CardContent>
+    </Card>
   )
 }

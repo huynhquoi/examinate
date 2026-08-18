@@ -11,6 +11,8 @@
  * không ai biết bên nào đúng.
  */
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { ScoreConversionTable } from '@/features/teacher/scores/score-conversion-table'
 import { useScoreEditState } from '@/features/teacher/scores/score-edit-state'
 import {
@@ -55,54 +57,55 @@ export function TeacherScores() {
 
       {query.data && query.data.rows.length > 0 && (
         <>
-          <div className="border-border bg-card sticky top-14 z-10 flex flex-wrap items-center gap-3 rounded-xl border p-3">
-            <button
-              type="button"
-              disabled={!canSave}
-              onClick={() => {
-                setDone(null)
-                save.mutate(edit.rows, {
-                  onSuccess: (r) => {
-                    setDone({ regraded: r.regraded })
-                    edit.reset()
-                  },
-                })
-              }}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {save.isPending ? 'Đang lưu và chấm lại…' : 'Lưu'}
-            </button>
-
-            {edit.dirtyCount > 0 && (
-              <button
+          <Card className="sticky top-14 z-10 py-4">
+            <CardContent className="flex flex-wrap items-center gap-3 px-4">
+              <Button
                 type="button"
-                disabled={save.isPending}
+                disabled={!canSave}
                 onClick={() => {
                   setDone(null)
-                  edit.reset()
+                  save.mutate(edit.rows, {
+                    onSuccess: (r) => {
+                      setDone({ regraded: r.regraded })
+                      edit.reset()
+                    },
+                  })
                 }}
-                className="border-border hover:bg-accent rounded-lg border px-3 py-2 text-sm"
               >
-                Hoàn tác
-              </button>
-            )}
+                {save.isPending ? 'Đang lưu và chấm lại…' : 'Lưu'}
+              </Button>
 
-            <span className="text-muted-foreground text-xs">
-              {edit.dirtyCount > 0 ? `${edit.dirtyCount} ô đã sửa` : 'Chưa sửa ô nào'}
-            </span>
+              {edit.dirtyCount > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={save.isPending}
+                  onClick={() => {
+                    setDone(null)
+                    edit.reset()
+                  }}
+                >
+                  Hoàn tác
+                </Button>
+              )}
 
-            {done && (
-              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                Đã lưu · chấm lại {done.regraded} bài đã nộp
+              <span className="text-muted-foreground text-xs">
+                {edit.dirtyCount > 0 ? `${edit.dirtyCount} ô đã sửa` : 'Chưa sửa ô nào'}
               </span>
-            )}
 
-            {save.isError && (
-              <span className="text-destructive text-xs">
-                {(save.error as Error).message}
-              </span>
-            )}
-          </div>
+              {done && (
+                <span className="text-success-soft-foreground text-xs font-medium">
+                  Đã lưu · chấm lại {done.regraded} bài đã nộp
+                </span>
+              )}
+
+              {save.isError && (
+                <span className="text-destructive text-xs">
+                  {(save.error as Error).message}
+                </span>
+              )}
+            </CardContent>
+          </Card>
 
           {blocked && (
             <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-sm">

@@ -5,8 +5,11 @@
  * không cần Edge Function. Chỉ thống kê phải đi qua RPC, vì nó cần `attempt_answers`
  * và `questions` (deny-all với `authenticated` — NEVER #2).
  */
+import { Download, Eye, EyeOff } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { QuestionStatsTable } from '@/features/teacher/components/question-stats-table'
 import { ScoreTable } from '@/features/teacher/components/score-table'
 import { UnlockReviewDialog } from '@/features/teacher/components/unlock-review-dialog'
@@ -76,49 +79,56 @@ export function TeacherResults() {
       )}
 
       {attempts.data && rows.length === 0 && (
-        <p className="border-border bg-card rounded-xl border p-6 text-center text-sm">
-          Chưa có lượt thi nào cho đề này.
-        </p>
+        <Card className="py-6">
+          <CardContent className="px-6 text-center text-sm">
+            Chưa có lượt thi nào cho đề này.
+          </CardContent>
+        </Card>
       )}
 
       {rows.length > 0 && (
         <>
-          <section className="border-border bg-card flex flex-wrap items-center gap-3 rounded-xl border p-4">
-            <button
-              type="button"
-              disabled={lockedIds.length === 0}
-              onClick={() => setConfirming(true)}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {lockedIds.length === 0
-                ? 'Đã mở xem lại cho mọi bài đã nộp'
-                : `Mở xem lại cho ${lockedIds.length} bài`}
-            </button>
-
-            {unlockedIds.length > 0 && (
-              <button
+          <Card className="py-4">
+            <CardContent className="flex flex-wrap items-center gap-3 px-4">
+              <Button
                 type="button"
-                disabled={lock.isPending}
-                onClick={() => lock.mutate(unlockedIds)}
-                className="border-border hover:bg-accent rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
+                disabled={lockedIds.length === 0}
+                onClick={() => setConfirming(true)}
               >
-                {lock.isPending ? 'Đang đóng…' : `Đóng lại ${unlockedIds.length} bài`}
-              </button>
-            )}
+                <Eye />
+                {lockedIds.length === 0
+                  ? 'Đã mở xem lại cho mọi bài đã nộp'
+                  : `Mở xem lại cho ${lockedIds.length} bài`}
+              </Button>
 
-            <button
-              type="button"
-              onClick={() =>
-                downloadCsv(
-                  resultsCsvFileName(exam?.title ?? 'de-thi', new Date()),
-                  buildResultsCsv(rows),
-                )
-              }
-              className="border-border hover:bg-accent ml-auto rounded-lg border px-3 py-2 text-sm font-medium"
-            >
-              Tải CSV
-            </button>
-          </section>
+              {unlockedIds.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={lock.isPending}
+                  onClick={() => lock.mutate(unlockedIds)}
+                >
+                  <EyeOff />
+                  {lock.isPending ? 'Đang đóng…' : `Đóng lại ${unlockedIds.length} bài`}
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="ml-auto"
+                onClick={() =>
+                  downloadCsv(
+                    resultsCsvFileName(exam?.title ?? 'de-thi', new Date()),
+                    buildResultsCsv(rows),
+                  )
+                }
+              >
+                <Download />
+                Tải CSV
+              </Button>
+            </CardContent>
+          </Card>
 
           {(unlock.isError || lock.isError) && (
             <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
