@@ -21,14 +21,33 @@ type Props = {
   published: boolean
   /** Số em đang thi dở — hiện trong hộp xác nhận để GV biết mình đang cắt ai. */
   inProgressCount?: number
+  /**
+   * State xác nhận do CHA điều khiển — dùng khi trigger nằm ở nơi khác component này
+   * không vẽ ra (menu 3 chấm trong danh sách đề, xem `exam-row.tsx`). Không truyền thì
+   * tự quản lý state như cũ (trang chi tiết `exam-attempts.tsx` vẫn dùng y nguyên).
+   */
+  confirming?: boolean
+  onConfirmingChange?: (value: boolean) => void
+  /** true: không tự vẽ nút trigger — cha đặt trigger ở nơi khác (menu item). */
+  hideTrigger?: boolean
 }
 
-export function PublishToggle({ examId, published, inProgressCount = 0 }: Props) {
+export function PublishToggle({
+  examId,
+  published,
+  inProgressCount = 0,
+  confirming: confirmingProp,
+  onConfirmingChange,
+  hideTrigger = false,
+}: Props) {
   const setPublished = useSetPublished()
-  const [confirming, setConfirming] = useState(false)
+  const [confirmingState, setConfirmingState] = useState(false)
+  const confirming = confirmingProp ?? confirmingState
+  const setConfirming = onConfirmingChange ?? setConfirmingState
   const error = setPublished.error instanceof Error ? setPublished.error.message : null
 
   if (!published) {
+    if (hideTrigger) return null
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -47,9 +66,11 @@ export function PublishToggle({ examId, published, inProgressCount = 0 }: Props)
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!confirming ? (
-        <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
-          Rút đề
-        </Button>
+        hideTrigger ? null : (
+          <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
+            Rút đề
+          </Button>
+        )
       ) : (
         <Card className="w-full border-destructive/40 bg-destructive/5">
           <CardContent className="space-y-2">

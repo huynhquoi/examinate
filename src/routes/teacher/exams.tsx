@@ -7,13 +7,11 @@
  *
  * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
  */
-import { Inbox, Link2, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { Inbox, Plus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { DeleteExamButton } from '@/features/teacher/delete/delete-exam-button'
-import { PublishToggle } from '@/features/teacher/publish-toggle'
+import { ExamRow } from '@/features/teacher/components/exam-row'
 import { useExams } from '@/features/teacher/use-attempts'
 
 export function TeacherExams() {
@@ -59,42 +57,7 @@ export function TeacherExams() {
       {exams.data && exams.data.length > 0 && (
         <div className="space-y-3">
           {exams.data.map((exam) => (
-            <Card key={exam.id}>
-              <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <p className="truncate font-medium">{exam.title}</p>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {exam.is_published ? (
-                      <Badge variant="listening">Đang mở thi</Badge>
-                    ) : (
-                      // `is_published = false` là cách rút đề sau kỳ thi (§9). Token cũ
-                      // thành vô dụng ngay, nên phải thấy được ở đây.
-                      <Badge variant="muted">Đã đóng — token không dùng được</Badge>
-                    )}
-                    {/*
-                      Chỗ rủi ro #2 thực sự bị bắt: hộp xác nhận ở PracticeToggle chỉ bảo vệ
-                      đúng giây phút bấm, còn badge này là cái làm GV PHÁT HIỆN mình đã bật
-                      nhầm ba tuần trước.
-                    */}
-                    {exam.practice_enabled && <Badge variant="reading">Luyện tập: đang mở</Badge>}
-                  </div>
-                </div>
-                <PublishToggle examId={exam.id} published={exam.is_published} />
-                <Button asChild variant="outline" size="sm">
-                  <Link to={`/teacher/exams/${exam.id}/edit`}>
-                    <Pencil />
-                    Xem &amp; sửa
-                  </Link>
-                </Button>
-                <Button asChild size="sm">
-                  <Link to={`/teacher/exams/${exam.id}/attempts`}>
-                    <Link2 />
-                    Sinh link &amp; theo dõi
-                  </Link>
-                </Button>
-                <DeleteExamButton examId={exam.id} examTitle={exam.title} />
-              </CardContent>
-            </Card>
+            <ExamRow key={exam.id} exam={exam} />
           ))}
         </div>
       )}

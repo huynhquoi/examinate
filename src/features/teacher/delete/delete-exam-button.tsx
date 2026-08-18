@@ -14,14 +14,32 @@ import { useDeleteExam } from './use-delete-exam'
 type Props = {
   examId: string
   examTitle: string
+  /**
+   * State xác nhận do CHA điều khiển — dùng khi trigger nằm ở nơi khác component này
+   * không vẽ ra (menu 3 chấm trong danh sách đề, xem `exam-row.tsx`). Không truyền thì
+   * tự quản lý state như cũ.
+   */
+  confirming?: boolean
+  onConfirmingChange?: (value: boolean) => void
+  /** true: không tự vẽ nút trigger — cha đặt trigger ở nơi khác (menu item). */
+  hideTrigger?: boolean
 }
 
-export function DeleteExamButton({ examId, examTitle }: Props) {
+export function DeleteExamButton({
+  examId,
+  examTitle,
+  confirming: confirmingProp,
+  onConfirmingChange,
+  hideTrigger = false,
+}: Props) {
   const deleteExam = useDeleteExam()
-  const [confirming, setConfirming] = useState(false)
+  const [confirmingState, setConfirmingState] = useState(false)
+  const confirming = confirmingProp ?? confirmingState
+  const setConfirming = onConfirmingChange ?? setConfirmingState
   const error = deleteExam.error instanceof Error ? deleteExam.error.message : null
 
   if (!confirming) {
+    if (hideTrigger) return null
     return (
       <Button
         type="button"
