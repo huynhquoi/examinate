@@ -1,0 +1,30 @@
+{
+  "score": 9.7,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "4 RPC moi (practice_exam_summary, practice_exam_weak_questions, practice_dashboard_overview, practice_top_wrong_questions) security definer, authenticated EXECUTE duoc, anon khong -- confirmed: schema-invariants.sql allow-list updated, SQL test asserts anon permission denied and authenticated EXECUTE succeeds",
+    "practice-submit response khong doi mot byte sau khi trich xuat buildPracticeReviewPayload -- confirmed: reviewer diffed old vs new, verify:practice-fn and verify:practice-scope stayed green through the extraction",
+    "buildPracticeReviewPayload tu kiem chu so huu + submitted_at ben trong ham, khong phu thuoc caller -- confirmed: reviewer read practice-review-payload.ts:107-128, both callers pass zero pre-checks",
+    "detail-action tra dung pham vi scope/parts, khong lo ngoai pham vi da luyen -- confirmed: verify-practice-history-fn.ts assertion (c) proves exact question count per scope/part",
+    "student_id luon lay tu resolveIdentity(identityToken), khong bao gio tu client body -- confirmed: reviewer grepped every new file, zero body.studentId reads",
+    "verify:student-bundle xanh - khong TanStack Query trong bundle hoc sinh, recharts chi qua dynamic import -- confirmed: tester + reviewer both independently verified source and dist/ bundle layers",
+    "23/23 ca kiem thu cong PASS, gom 2 nhom chan cung (cach ly dinh danh, pham vi dap an) -- confirmed: phase-05 implementer ran full matrix, tester re-verified subset after phase 6-8",
+    "text-xs doi thanh text-sm toan bo src/**/*.tsx, khong loai tru khu vuc nao -- confirmed: 159 occurrences across 61 files, 0 remaining text-xs except intentional chart.tsx (fixed post-review)",
+    "4 chart moi qua du quy trinh skill dataviz, validate_palette.js PASS ca light va dark mode -- confirmed: phase-07 implementer report cites validate_palette.js PASS both modes, reviewer confirmed no dual-axis and weighted avg_raw_percent flow",
+    "/t/:token khong tai kem chunk recharts sau khi lazy-load PracticeScoreTrendChart -- confirmed: build output shows entry chunk dropped 691kB->326kB, recharts isolated to async-only chart chunk",
+    "verify:all 100% xanh, typecheck/lint/build sach, khong hoi quy tren suite cu -- confirmed: 63 suites green, independent tester pass found zero regressions"
+  ],
+  "regressionChecked": [
+    "/t/:token real-exam flow (identity gate untouched, no chart bundle loaded, header/timer render clean at 14px floor)",
+    "src/routes/teacher/student-practice.tsx (moved practice-history-table.tsx import path, two filters still work)",
+    "practice-submit response shape byte-for-byte (existing verify:practice-fn/verify:practice-scope suites)",
+    "supabase/tests/practice-mode.sql regression suite (90/90 pass, practice_weak_questions untouched)",
+    "verify:exam-theme-isolation (new --chart-1/2/3 tokens placed inside @theme inline, not :root override, isolation scan unaffected)",
+    "empty-state handling on /teacher/practice (zero exams) and /history (zero attempts) - graceful, no crash"
+  ],
+  "contractStatus": "STABLE",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

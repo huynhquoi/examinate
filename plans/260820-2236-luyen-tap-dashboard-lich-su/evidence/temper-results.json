@@ -1,0 +1,46 @@
+{
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "tsc -b --noEmit clean, 0 errors",
+      "ts": "2026-08-25T06:00:00Z"
+    },
+    {
+      "command": "npm run lint",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "eslint 0 errors, 2 pre-existing warnings in frozen badge.tsx/button.tsx unrelated to this feature",
+      "ts": "2026-08-25T06:00:30Z"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "vite build succeeds; student entry chunk 325.75kB (gzip 100.46kB) after Phase 8 lazy-load, recharts isolated to separate dynamic chunk",
+      "ts": "2026-08-25T06:01:00Z"
+    },
+    {
+      "command": "npm run verify:all",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "63 chained sub-suites all green, zero regressions vs pre-existing suite, includes new test:practice-dashboard (39 assertions) and verify:practice-history (8 assertions)",
+      "ts": "2026-08-25T06:02:00Z"
+    },
+    {
+      "command": "manual matrix: 23-case ma tran phase-05-kiem-chung.md",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "23/23 PASS incl. hard-blocker groups (identity isolation 1.1-1.5, answer-scope 2.1-2.4); re-verified after Phase 6-8 by independent tester pass (ca 4.1, 4.5, 2.1-2.4 spot-checked again)",
+      "ts": "2026-08-25T06:03:00Z"
+    },
+    {
+      "command": "npm run verify:student-bundle",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "source + bundle layer both green; @tanstack/react-query and recharts confirmed absent from student entry chunk static closure",
+      "ts": "2026-08-25T06:04:00Z"
+    }
+  ]
+}

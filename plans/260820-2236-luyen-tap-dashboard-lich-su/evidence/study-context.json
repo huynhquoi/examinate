@@ -1,0 +1,50 @@
+{
+  "task": "Dashboard thong ke luyen tap + lich su hoc sinh (8 phase: RPC, Edge Function, UI GV, UI hoc sinh, kiem chung, font floor 14px, bieu do, lazy-load chart)",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "4 RPC moi (practice_exam_summary, practice_exam_weak_questions, practice_dashboard_overview, practice_top_wrong_questions) security definer, authenticated EXECUTE duoc, anon khong",
+    "practice-submit response khong doi mot byte sau khi trich xuat buildPracticeReviewPayload",
+    "buildPracticeReviewPayload tu kiem chu so huu + submitted_at ben trong ham, khong phu thuoc caller",
+    "detail-action tra dung pham vi scope/parts, khong lo ngoai pham vi da luyen",
+    "student_id luon lay tu resolveIdentity(identityToken), khong bao gio tu client body",
+    "verify:student-bundle xanh - khong TanStack Query trong bundle hoc sinh, recharts chi qua dynamic import",
+    "23/23 ca kiem thu cong PASS, gom 2 nhom chan cung (cach ly dinh danh, pham vi dap an)",
+    "text-xs doi thanh text-sm toan bo src/**/*.tsx, khong loai tru khu vuc nao",
+    "4 chart moi qua du quy trinh skill dataviz, validate_palette.js PASS ca light va dark mode",
+    "/t/:token khong tai kem chunk recharts sau khi lazy-load PracticeScoreTrendChart",
+    "verify:all 100% xanh, typecheck/lint/build sach, khong hoi quy tren suite cu"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20260820230000_practice_dashboard_stats.sql",
+    "supabase/tests/practice-dashboard-stats.sql",
+    "supabase/tests/schema-invariants.sql",
+    "supabase/functions/_shared/practice-review-payload.ts",
+    "supabase/functions/practice-history/",
+    "supabase/functions/practice-submit/index.ts",
+    "supabase/functions/practice-hub/index.ts",
+    "supabase/config.toml",
+    "src/routes/teacher/results.tsx",
+    "src/routes/teacher/practice-dashboard.tsx",
+    "src/routes/teacher/teacher-shell.tsx",
+    "src/routes/history.tsx",
+    "src/routes/history-detail.tsx",
+    "src/routes/practice-shell.tsx",
+    "src/app.tsx",
+    "src/features/teacher/components/*",
+    "src/features/practice/components/*",
+    "src/components/ui/chart.tsx",
+    "src/components/practice-history-table.tsx",
+    "src/components/tab-bar.tsx",
+    "src/index.css",
+    "package.json",
+    "CLAUDE.md"
+  ],
+  "blastRadius": "Chi che do luyen tap (practice_attempts/practice_answers/practice_identity_tokens) - thi thuc (exam_attempts, 5 edge function thi, grade_attempt, cron auto-grade) khong bi dung. Font-size sweep (Phase 6) va dependency recharts (Phase 7/8) la thay doi UI toan cuc nhung khong doi logic/du lieu.",
+  "contracts": [
+    "practice_exam_summary(p_exam_id uuid)",
+    "practice_exam_weak_questions(p_exam_id uuid)",
+    "practice_dashboard_overview()",
+    "practice_top_wrong_questions(p_limit integer)",
+    "POST practice-history {identityToken, action:'list'|'detail', examId?, practiceAttemptId?}"
+  ]
+}
