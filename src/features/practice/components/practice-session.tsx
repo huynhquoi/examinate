@@ -116,7 +116,7 @@ export function PracticeSessionView({
               <p className="truncate text-sm font-semibold">{examTitle}</p>
               <Badge variant="reading">Part {parts.join(', ')}</Badge>
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm">
               {answeredCount}/{totalCount} câu
             </p>
           </div>

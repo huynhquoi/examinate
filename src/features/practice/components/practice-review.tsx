@@ -11,7 +11,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { AnswerReview } from '@/features/result/components/answer-review'
 import type { PracticeResult } from '../practice-types'
 
-function ScoreLine({ result }: { result: PracticeResult }) {
+export function ScoreLine({ result }: { result: PracticeResult }) {
   const { rawCorrect, rawTotal, total, scaledListening, scaledReading } = result.score
   const correct = rawCorrect ?? 0
   const totalQuestions = rawTotal ?? 0

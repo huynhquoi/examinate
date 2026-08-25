@@ -19,9 +19,9 @@ function SectionScore({
 }) {
   return (
     <div className="border-border bg-card flex-1 rounded-xl border p-4 text-center">
-      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
+      <p className="text-muted-foreground text-sm font-medium tracking-wide uppercase">{label}</p>
       <p className="mt-1 text-3xl font-bold tabular-nums">{scaled}</p>
-      {raw !== null && <p className="text-muted-foreground mt-0.5 text-xs">{raw} câu đúng</p>}
+      {raw !== null && <p className="text-muted-foreground mt-0.5 text-sm">{raw} câu đúng</p>}
     </div>
   )
 }
@@ -33,7 +33,7 @@ export function ScoreSummary({ score }: { score: ResultScore }) {
     return (
       <div className="border-border bg-card rounded-xl border p-6 text-center">
         <p className="text-sm font-medium">Bài đang chờ chấm</p>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <p className="text-muted-foreground mt-1 text-sm">
           Bài làm đã được lưu an toàn. Giáo viên sẽ thông báo điểm sau.
         </p>
       </div>
@@ -44,11 +44,11 @@ export function ScoreSummary({ score }: { score: ResultScore }) {
     <div className="space-y-3">
       {score.total !== null && (
         <div className="border-border bg-card rounded-xl border p-6 text-center">
-          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          <p className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
             Tổng điểm TOEIC
           </p>
           <p className="mt-1 text-5xl font-bold tabular-nums">{score.total}</p>
-          <p className="text-muted-foreground mt-1 text-xs">trên 990</p>
+          <p className="text-muted-foreground mt-1 text-sm">trên 990</p>
         </div>
       )}
 
@@ -62,7 +62,7 @@ export function ScoreSummary({ score }: { score: ResultScore }) {
       </div>
 
       {score.total === null && (
-        <p className="text-muted-foreground text-center text-xs">
+        <p className="text-muted-foreground text-center text-sm">
           Đề này chỉ có phần Reading nên không có điểm tổng TOEIC.
         </p>
       )}

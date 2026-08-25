@@ -82,7 +82,7 @@ export function ExamHeader({
           <p className="truncate text-sm font-semibold">{title}</p>
           <p
             className={cn(
-              'text-xs',
+              'text-sm',
               syncStatus === 'idle' || syncStatus === 'syncing'
                 ? 'text-muted-foreground'
                 : 'text-destructive',
@@ -106,7 +106,7 @@ export function ExamHeader({
           >
             {secondsRemaining === null ? '--:--' : formatCountdown(secondsRemaining)}
           </p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             {answeredCount}/{totalCount} câu
           </p>
           {/* Đồng hồ cho screen reader: đọc theo MỐC, không theo từng giây. */}
@@ -126,7 +126,7 @@ export function ExamHeader({
         xuống 30s, nhưng vẫn phải nói ra.
       */}
       {!storageAvailable && (
-        <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-xs">
+        <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-sm">
           Trình duyệt đang chặn bộ nhớ tạm (chế độ riêng tư?). Bài vẫn được gửi lên máy chủ
           mỗi 30 giây, nhưng <strong>đừng tải lại trang</strong> nếu không cần thiết.
         </p>

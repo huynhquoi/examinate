@@ -93,7 +93,7 @@ export function PracticeListening({
             <Badge variant="listening">Part {parts.join(', ')}</Badge>
           </div>
           {playback.started && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm">
               {playback.finished ? 'Đã nghe hết — sẵn sàng nộp bài' : 'Đang phát…'}
             </p>
           )}

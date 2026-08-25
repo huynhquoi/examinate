@@ -71,7 +71,7 @@ export function ListeningIntro({ step, path, starting, error, nextLabel, onNext 
     <div className="flex min-h-svh items-center justify-center p-6">
       <div className="border-border bg-card w-full max-w-lg space-y-5 rounded-xl border p-6">
         <div className="space-y-1">
-          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+          <p className="text-muted-foreground text-sm tracking-wide uppercase">
             {isVolume ? 'Bước 1 — Chỉnh âm lượng' : 'Bước 2 — Hướng dẫn'}
           </p>
           <h1 className="text-xl font-semibold">
@@ -96,7 +96,7 @@ export function ListeningIntro({ step, path, starting, error, nextLabel, onNext 
         />
 
         {/* Trạng thái bằng CHỮ, không chỉ bằng nút — học sinh phải biết nó đang chạy hay không. */}
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           {blocked
             ? 'Trình duyệt chặn tự phát — bấm "Nghe lại" để phát.'
             : playing

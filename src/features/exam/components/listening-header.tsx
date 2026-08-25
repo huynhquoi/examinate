@@ -59,14 +59,14 @@ export function ListeningHeader({
           <p className="truncate text-sm font-semibold">
             {title}
             {currentPart !== null && (
-              <span className="bg-primary/10 text-primary ml-2 rounded px-2 py-0.5 text-xs font-semibold">
+              <span className="bg-primary/10 text-primary ml-2 rounded px-2 py-0.5 text-sm font-semibold">
                 Part {currentPart}
               </span>
             )}
           </p>
           <p
             className={cn(
-              'text-xs',
+              'text-sm',
               syncStatus === 'idle' || syncStatus === 'syncing'
                 ? 'text-muted-foreground'
                 : 'text-destructive',
@@ -86,7 +86,7 @@ export function ListeningHeader({
           >
             {secondsRemaining === null ? '--:--' : formatCountdown(secondsRemaining)}
           </p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             {answeredCount}/{totalCount} câu
           </p>
         </div>
@@ -100,14 +100,14 @@ export function ListeningHeader({
         là thêm một thứ để đi tìm.
       */}
       {audioError && (
-        <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-xs">
+        <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-sm">
           Audio đang không phát — <strong>bấm vào đâu cũng được</strong> để nghe tiếp. Vẫn
           không được thì báo giáo viên ngay, đồng hồ vẫn đang chạy.
         </p>
       )}
 
       {!storageAvailable && (
-        <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-xs">
+        <p className="bg-destructive/10 text-destructive px-4 py-2 text-center text-sm">
           Trình duyệt đang chặn bộ nhớ tạm (chế độ riêng tư?). Bài vẫn được gửi lên máy chủ mỗi
           30 giây, nhưng <strong>đừng tải lại trang</strong> nếu không cần thiết.
         </p>

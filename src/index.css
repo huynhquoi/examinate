@@ -47,6 +47,20 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  /*
+   * Phase 07 (biểu đồ): alias vào 3 token pastel ĐÃ CÓ ở trên, không phát minh hex
+   * mới. Đặt TRỰC TIẾP `--chart-N` (không qua `--color-chart-N`) vì `chart.tsx`
+   * (khuôn shadcn/ui) tham chiếu thẳng `var(--chart-1)` trong `ChartConfig` — không
+   * cần utility class `bg-chart-1`/`text-chart-1` nào. Chỉ `--chart-1` thực sự dùng
+   * ở phase này (mọi chart hiện tại đều đơn chuỗi — Key Insights phase-07.md);
+   * `--chart-2/3` đặt tên sẵn theo đúng quy ước shadcn chart (`--chart-1`..`--chart-5`)
+   * dự phòng cho sau. Đã qua `validate_palette.js` (contrast/lightness/chroma) cho
+   * `--chart-1` (#DD4E00) — PASS ở cả `--mode light` lẫn `--mode dark`.
+   */
+  --chart-1: var(--primary);
+  --chart-2: var(--accent-pink);
+  --chart-3: var(--success-soft);
 }
 
 :root {

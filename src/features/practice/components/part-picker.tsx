@@ -45,7 +45,7 @@ export function PartPicker({ examTitle, parts, starting, error, onStart, onCance
     <Card>
       <CardContent className="space-y-4">
         <div>
-          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+          <p className="text-muted-foreground text-sm tracking-wide uppercase">
             {examTitle || 'Luyện tập'}
           </p>
           <h2 className="text-lg font-semibold">

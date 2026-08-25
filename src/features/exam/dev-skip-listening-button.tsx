@@ -74,7 +74,7 @@ export function DevSkipListeningButton({ token, onSkipped }: Props) {
   }
 
   return (
-    <div className="border-amber-500/40 bg-amber-500/10 space-y-1 rounded-lg border p-2 text-xs">
+    <div className="border-amber-500/40 bg-amber-500/10 space-y-1 rounded-lg border p-2 text-sm">
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

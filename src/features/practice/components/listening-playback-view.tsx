@@ -49,14 +49,14 @@ export function ListeningPlaybackView({
         <Card className="items-center gap-4 p-6 text-center">
           <Headphones className="text-muted-foreground size-6" />
           <p className="text-sm font-medium">{waitingTitle}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Băng phát liền mạch, không tua được — giống lúc thi thật.
           </p>
           {!playback.preload.ready && (
-            <p className="text-muted-foreground text-xs">Đang tải audio…</p>
+            <p className="text-muted-foreground text-sm">Đang tải audio…</p>
           )}
           {playback.preload.failed && (
-            <p className="text-destructive text-xs">
+            <p className="text-destructive text-sm">
               Không tải được audio ngay bây giờ. Vẫn có thể bấm Bắt đầu — máy sẽ tự thử lại.
             </p>
           )}

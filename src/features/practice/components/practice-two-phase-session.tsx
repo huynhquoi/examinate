@@ -132,7 +132,7 @@ export function PracticeTwoPhaseSession({
               </Badge>
             </div>
             {phase === 'reading' && (
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-sm">
                 {answeredReadingCount}/{readingQuestions.length} câu
               </p>
             )}

@@ -55,7 +55,7 @@ function ClozeTokenView({ token, value, checked, onChange }: TokenProps) {
           checked && !isCorrect && 'border-destructive/40 bg-destructive/10 text-destructive',
         )}
       />
-      {checked && !isCorrect && <span className="text-destructive text-xs">{token.word}</span>}
+      {checked && !isCorrect && <span className="text-destructive text-sm">{token.word}</span>}
     </span>
   )
 }

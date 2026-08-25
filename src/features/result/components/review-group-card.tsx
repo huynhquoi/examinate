@@ -57,7 +57,7 @@ export function ReviewGroupCard({ group, items, registerRef }: Props) {
           phần Nghe — nghe không ra thì đọc lại. */}
       {group.transcript !== null && (
         <details className="border-border rounded-lg border">
-          <summary className="hover:bg-accent/50 cursor-pointer p-3 text-xs font-medium">
+          <summary className="hover:bg-accent/50 cursor-pointer p-3 text-sm font-medium">
             Lời thoại (transcript)
           </summary>
           <p className="bg-muted/40 p-3 text-sm leading-relaxed whitespace-pre-wrap">

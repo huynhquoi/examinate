@@ -42,7 +42,7 @@ export function ListeningStartScreen({
     <div className="flex min-h-svh items-center justify-center p-6">
       <div className="border-border bg-card w-full max-w-lg space-y-5 rounded-xl border p-6">
         <div className="space-y-1">
-          <p className="text-muted-foreground text-xs tracking-wide uppercase">Phần Nghe</p>
+          <p className="text-muted-foreground text-sm tracking-wide uppercase">Phần Nghe</p>
           <h1 className="text-xl font-semibold">{examTitle}</h1>
         </div>
 
@@ -92,7 +92,7 @@ export function ListeningStartScreen({
                 style={{ width: `${Math.max(4, percent)}%` }}
               />
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm">
               Đang tải audio Part 1… {percent}% — chờ tải xong mới bấm được, để bạn không mất
               giờ oan.
             </p>

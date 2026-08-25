@@ -57,7 +57,7 @@ export function PassagePanel({ passages, imagePath, part }: Props) {
       {passages.map((text, i) => (
         <div key={i} className="bg-muted/40 border-border rounded-lg border p-4">
           {passages.length > 1 && (
-            <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+            <p className="text-muted-foreground mb-2 text-sm font-semibold tracking-wide uppercase">
               Đoạn {i + 1}/{passages.length}
             </p>
           )}

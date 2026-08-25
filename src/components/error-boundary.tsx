@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
             Tải lại trang
           </button>
 
-          <p className="text-muted-foreground font-mono text-xs break-words">
+          <p className="text-muted-foreground font-mono text-sm break-words">
             {this.state.error.message}
           </p>
         </div>

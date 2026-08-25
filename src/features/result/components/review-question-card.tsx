@@ -39,7 +39,7 @@ export function QuestionCard({ q }: { q: ReviewQuestion }) {
     <div className="border-border space-y-2 border-t p-3">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold">Câu {q.question_no}</span>
-        <span className={cn('rounded px-2 py-0.5 text-xs font-medium', v.className)}>{v.label}</span>
+        <span className={cn('rounded px-2 py-0.5 text-sm font-medium', v.className)}>{v.label}</span>
       </div>
 
       {q.question_text && <p className="text-sm leading-relaxed">{q.question_text}</p>}
@@ -63,9 +63,9 @@ export function QuestionCard({ q }: { q: ReviewQuestion }) {
               <span className="w-5 shrink-0 font-semibold">{key}</span>
               <span className="flex-1">{q[field]}</span>
               {/* Nhãn chữ, không chỉ màu: 8% nam giới mù màu đỏ-lục. */}
-              {isRight && <span className="shrink-0 text-xs font-medium text-emerald-600">đúng</span>}
+              {isRight && <span className="shrink-0 text-sm font-medium text-emerald-600">đúng</span>}
               {isMine && !isRight && (
-                <span className="text-destructive shrink-0 text-xs font-medium">bạn chọn</span>
+                <span className="text-destructive shrink-0 text-sm font-medium">bạn chọn</span>
               )}
             </div>
           )
@@ -73,7 +73,7 @@ export function QuestionCard({ q }: { q: ReviewQuestion }) {
       </div>
 
       {q.explanation && (
-        <p className="bg-muted/50 rounded-lg p-2.5 text-xs leading-relaxed">
+        <p className="bg-muted/50 rounded-lg p-2.5 text-sm leading-relaxed">
           <strong className="mr-1">Giải thích:</strong>
           {q.explanation}
         </p>

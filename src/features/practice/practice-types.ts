@@ -13,6 +13,11 @@
  * hoàn toàn — nên khai lại ở đây chỉ là trùng lặp không cần thiết.
  */
 import type { ReviewGroup, ReviewQuestion } from '@/features/result/result-types'
+import type { PracticeAttemptRow } from './practice-history-types'
+
+// Re-export tiện cho nơi gọi — `PracticeAttemptRow` là type thuần (P3 tạo,
+// `practice-history-types.ts`), không kéo runtime nào theo (CLAUDE.md §7).
+export type { PracticeAttemptRow }
 
 export type PracticeExamCard = {
   id: string
@@ -88,4 +93,9 @@ export type PracticeResult = {
   submittedAt: string | null
   groups: ReviewGroup[]
   questions: ReviewQuestion[]
+}
+
+/** Payload `action: 'list'` của `practice-history` (phase 04) — xem `practice-history-api.ts`. */
+export type PracticeHistoryList = {
+  attempts: PracticeAttemptRow[]
 }

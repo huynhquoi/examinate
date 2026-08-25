@@ -56,7 +56,7 @@ export function ReviewNavigator({ questions, currentPart, onJump }: Props) {
     <div className="border-border bg-card space-y-3 rounded-xl border p-3">
       <div>
         <p className="text-sm font-semibold">Danh sách câu</p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           {wrongCount > 0 ? `${wrongCount} câu sai` : 'Không câu nào sai'} · bấm để tới câu đó
         </p>
       </div>
@@ -65,7 +65,7 @@ export function ReviewNavigator({ questions, currentPart, onJump }: Props) {
         <div key={part} className="space-y-1.5">
           <p
             className={cn(
-              'text-xs font-medium',
+              'text-sm font-medium',
               part === currentPart ? 'text-foreground' : 'text-muted-foreground',
             )}
           >
@@ -85,7 +85,7 @@ export function ReviewNavigator({ questions, currentPart, onJump }: Props) {
                     title={`Câu ${q.question_no} — ${STATUS_TEXT[status]}`}
                     aria-label={`Câu ${q.question_no}, ${STATUS_TEXT[status]}`}
                     className={cn(
-                      'h-8 w-8 rounded border text-xs font-medium tabular-nums',
+                      'h-8 w-8 rounded border text-sm font-medium tabular-nums',
                       'hover:ring-ring transition-shadow hover:ring-2',
                       SQUARE[status],
                     )}
@@ -100,7 +100,7 @@ export function ReviewNavigator({ questions, currentPart, onJump }: Props) {
 
       <div className="border-border flex flex-wrap gap-x-3 gap-y-1 border-t pt-2">
         {LEGEND.map(({ status, label }) => (
-          <span key={status} className="text-muted-foreground flex items-center gap-1 text-xs">
+          <span key={status} className="text-muted-foreground flex items-center gap-1 text-sm">
             <span className={cn('inline-block h-3 w-3 rounded border', SQUARE[status])} />
             {label}
           </span>

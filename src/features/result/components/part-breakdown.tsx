@@ -37,7 +37,7 @@ export function PartBreakdown({ rows }: { rows: Row[] }) {
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span>
                 Part {r.part}
-                <span className="text-muted-foreground ml-1.5 text-xs">{SECTION_OF(r.part)}</span>
+                <span className="text-muted-foreground ml-1.5 text-sm">{SECTION_OF(r.part)}</span>
               </span>
               <span className="tabular-nums">
                 <strong>{r.correct}</strong>

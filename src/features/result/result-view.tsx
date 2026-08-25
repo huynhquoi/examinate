@@ -82,7 +82,7 @@ export function ResultView({ token }: { token: string }) {
       <div className="text-center">
         <h1 className="text-lg font-semibold">Bạn đã nộp bài</h1>
         {result.submittedAt !== null && (
-          <p className="text-muted-foreground mt-0.5 text-xs">
+          <p className="text-muted-foreground mt-0.5 text-sm">
             Nộp lúc{' '}
             {new Date(result.submittedAt).toLocaleString('vi-VN', {
               hour: '2-digit',

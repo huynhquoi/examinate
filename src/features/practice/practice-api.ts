@@ -4,6 +4,10 @@
  * dùng (CLAUDE.md §7), cùng khuôn `join-api.ts` / `exam-api.ts`.
  *
  * `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `join-api.ts`.
+ *
+ * `practice-history` (phase 04, `/history`) là Edge Function RIÊNG, cố tình KHÔNG
+ * sống chung file — xem `practice-history-api.ts` (cùng tiền lệ `dictation-api.ts`
+ * tách khỏi `exam-api.ts`: một file/nhóm edge function, giữ dưới 200 dòng).
  */
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import type { PracticeHub, PracticeResult, PracticeSession } from './practice-types'
