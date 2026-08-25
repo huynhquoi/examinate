@@ -1,7 +1,7 @@
 /**
  * Khung chung của shell học sinh: sidebar + `<Outlet/>`. Mirror `TeacherShell`,
- * nhưng dọc thay vì thanh ngang trên cùng — hai mục thì cột dọc đọc rõ hơn
- * thanh ngang.
+ * nhưng dọc thay vì thanh ngang trên cùng — vài mục (nay ba, phase 04 thêm
+ * `/history`) thì cột dọc đọc rõ hơn thanh ngang.
  *
  * Không nút đăng xuất. Tên học sinh: gate (`RequireIdentity`) không gọi
  * `practiceHub` (chỉ kiểm có token, xem `use-identity-gate.ts`), nên shell tự gọi
@@ -19,7 +19,7 @@
  */
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { GraduationCap, Headphones, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { GraduationCap, Headphones, History, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { safeLocalStorage } from '@/features/exam/use-answer-store'
 import { practiceHub } from '@/features/practice/practice-api'
 import { readIdentityToken } from '@/features/practice/practice-identity-store'
@@ -28,6 +28,8 @@ import { cn } from '@/lib/utils'
 const NAV = [
   { to: '/practice', label: 'Luyện tập thi', icon: GraduationCap },
   { to: '/dictation', label: 'Luyện nghe điền từ', icon: Headphones },
+  // Mục thứ ba (phase 04): `/history` — lịch sử luyện tập, mọi đề.
+  { to: '/history', label: 'Lịch sử', icon: History },
 ]
 
 const COLLAPSE_KEY = 'examinate:practice-sidebar-collapsed'

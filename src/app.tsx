@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { RequireIdentity } from './features/practice/require-identity'
 import { Dictation } from './routes/dictation'
+import { PracticeHistoryPage } from './routes/history'
+import { PracticeHistoryDetailPage } from './routes/history-detail'
 import { JoinExam } from './routes/join-exam'
 import { Practice } from './routes/practice'
 import { PracticeShell } from './routes/practice-shell'
@@ -17,9 +19,10 @@ import { TakeExam } from './routes/take-exam'
  * - `/j/:slug`   → link lớp: nhập họ tên để đổi lấy token. KHÔNG cần auth.
  * - `/t/:token`  → làm bài. KHÔNG cần auth.
  * - `/practice`  → hub luyện tập, giờ nằm TRONG layout route ở `/`. KHÔNG cần auth.
+ * - `/history`   → lịch sử luyện tập (phase 04), CÙNG layout route. KHÔNG cần auth.
  * - `/teacher/*` → yêu cầu auth GV. Lazy-load — xem ghi chú dưới.
  *
- * ─── BA ROUTE KHÔNG AUTH — VÀ CHÚNG KHÔNG PHẢI ROUTE PUBLIC (TRỪ MỘT NGOẠI LỆ) ──
+ * ─── BỐN ROUTE KHÔNG AUTH — VÀ CHÚNG KHÔNG PHẢI ROUTE PUBLIC (TRỪ MỘT NGOẠI LỆ) ──
  *
  * Phiên sau sẽ đọc "route không auth" và tưởng đây là lỗ NEVER #8. `/j/:slug` và
  * `/t/:token` không phải: cả hai gác bằng một UUID không đoán được (2^122) và không
@@ -27,14 +30,14 @@ import { TakeExam } from './routes/take-exam'
  * attempt. Học sinh không có tài khoản (§4), nên đó là loại credential duy nhất mô
  * hình này có cho hai route đó.
  *
- * `/` (và `/practice`, `/dictation` ở phase 03) KHÁC: KHÔNG có UUID gác — ai gõ
- * đúng URL cũng mở được. Cái nó cho người lạ khi vừa mở chỉ là một ô nhập tên;
- * credential ở đây là HỌ TÊN TRONG ROSTER (nhập lại đúng tên là nhận lại token định
- * danh), không phải URL. NEVER #8 vẫn không bị phá — cái nó cấm là trang ai cũng
- * vào được mà KHÔNG CẦN BIẾT GÌ (landing page, trang liệt kê đề), và nhóm route này
- * không liệt kê hay gợi ý tên nào. Nhưng hàng rào ở đây mỏng hơn hai route kia một
- * lớp, và điều đó ghi tại đây thay vì để phiên sau tự phát hiện rồi hoảng — xem
- * phase-01.md (Key Insights) và CLAUDE.md §2.
+ * `/` (và `/practice`, `/dictation` ở phase 03, `/history` ở phase 04) KHÁC: KHÔNG
+ * có UUID gác — ai gõ đúng URL cũng mở được. Cái nó cho người lạ khi vừa mở chỉ là
+ * một ô nhập tên; credential ở đây là HỌ TÊN TRONG ROSTER (nhập lại đúng tên là
+ * nhận lại token định danh), không phải URL. NEVER #8 vẫn không bị phá — cái nó cấm
+ * là trang ai cũng vào được mà KHÔNG CẦN BIẾT GÌ (landing page, trang liệt kê đề),
+ * và nhóm route này không liệt kê hay gợi ý tên nào. Nhưng hàng rào ở đây mỏng hơn
+ * hai route kia một lớp, và điều đó ghi tại đây thay vì để phiên sau tự phát hiện
+ * rồi hoảng — xem phase-01.md (Key Insights) và CLAUDE.md §2.
  *
  * ─── VÌ SAO BỎ NHÁNH `import.meta.env.DEV` Ở `/` ────────────────────────────
  *
@@ -137,6 +140,15 @@ export function App() {
             */}
             <Route path="/dictation" element={<Dictation />} />
             <Route path="/dictation/:examId" element={<Dictation />} />
+
+            {/*
+              Phase 04: `/history` (mọi đề) + `/history/:attemptId` (chi tiết một
+              lượt). Route THẬT (khác `doing`/`review` của `/practice` ở trên) —
+              lịch sử là dữ liệu ĐÃ NỘP, đọc lại được bất cứ lúc nào nên bookmark
+              được, back/forward đúng nghĩa. Xem phase-04.md, Key Insights.
+            */}
+            <Route path="/history" element={<PracticeHistoryPage />} />
+            <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />
           </Route>
 
           <Route

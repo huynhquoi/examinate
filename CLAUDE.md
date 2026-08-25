@@ -61,21 +61,23 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 8. **NEVER tạo route public.**
    Không landing page, không trang liệt kê đề. Mọi route đều yêu cầu auth (GV) hoặc valid token (HS).
-   Có **năm** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp),
+   Có **sáu** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp),
    `/t/:token` (làm bài), `/practice` (luyện tập thi), `/` (trang chủ học sinh — identity gate
-   + sidebar), và `/dictation` (luyện nghe điền từ). Hai route đầu gác bằng một UUID không
-   đoán được và không liệt kê được từ đâu cả — đó là loại credential duy nhất mô hình này có,
-   vì học sinh không có tài khoản.
+   + sidebar), `/dictation` (luyện nghe điền từ), và `/history` (lịch sử luyện tập). Hai route
+   đầu gác bằng một UUID không đoán được và không liệt kê được từ đâu cả — đó là loại credential
+   duy nhất mô hình này có, vì học sinh không có tài khoản.
 
-   `/practice`, `/` và `/dictation` KHÁC HẲN hai route trên: chúng **KHÔNG có UUID nào gác cả.**
-   Credential duy nhất là **họ tên trong roster** — đổi ra `identityToken` qua `practice-join`,
-   TÁI DÙNG cho MỌI đề (khác `join-exam`, nơi mỗi đề một token riêng) và TÁI DÙNG giữa cả ba
-   route này (một token duy nhất trong localStorage, gate ở `/` chia sẻ cho cả `/practice` lẫn
-   `/dictation`). Ba thứ giữ nhóm route này ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt
-   kê, gợi ý hay autocomplete tên nào trong roster; (2) `noindex`; (3) chỉ đề mà GV CHỦ ĐỘNG bật
-   `practice_enabled` mới lộ diện ở cả `/practice` lẫn `/dictation` — hai route dùng CHUNG một
-   cờ gác, danh sách đề của `/dictation` luôn là tập con của `/practice`, không có điều kiện lọc
-   riêng nào khác.
+   `/practice`, `/`, `/dictation` và `/history` KHÁC HẲN hai route trên: chúng **KHÔNG có UUID
+   nào gác cả.** Credential duy nhất là **họ tên trong roster** — đổi ra `identityToken` qua
+   `practice-join`, TÁI DÙNG cho MỌI đề (khác `join-exam`, nơi mỗi đề một token riêng) và TÁI
+   DÙNG giữa cả bốn route này (một token duy nhất trong localStorage, gate ở `/` chia sẻ cho cả
+   `/practice`, `/dictation` lẫn `/history`). Ba thứ giữ nhóm route này ở mức chấp nhận được: (1)
+   form nhập tên KHÔNG liệt kê, gợi ý hay autocomplete tên nào trong roster; (2) `noindex`; (3)
+   chỉ đề mà GV CHỦ ĐỘNG bật `practice_enabled` mới lộ diện ở cả `/practice` lẫn `/dictation` —
+   hai route dùng CHUNG một cờ gác, danh sách đề của `/dictation` luôn là tập con của
+   `/practice`, không có điều kiện lọc riêng nào khác. **`/history` KHÔNG đi qua cờ
+   `practice_enabled`** — nó liệt kê các lượt ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền
+   xem lại những lượt cũ (xem §9).
 
    Cái NEVER này cấm là trang ai cũng vào được mà không cần biết gì.
 
@@ -406,6 +408,17 @@ luyện, không phải cả đề). Thiếu điều kiện thứ ba là hỏng n
 mà nhận đáp án cả 200 câu. Đây là gate của **§8 được nới cho luyện tập** — KHÔNG PHẢI NEVER #1
 (NEVER #1 vẫn đúng y nguyên cho cả hai đường, xem §2).
 
+**`/history/:attemptId` (lịch sử luyện tập, phase 04) dùng CHUNG cổng với `practice-submit`,
+NHƯNG bỏ điều kiện đầu.** `practice-history?action=detail` gọi thẳng `buildPracticeReviewPayload`
++ `filterToParts` (qua `_shared/practice-review-payload.ts`) — không có lối lộ riêng nào, nên
+điều kiện `submitted_at` + lọc theo scope vẫn giữ nguyên y hệt. Khác biệt DUY NHẤT: **KHÔNG kiểm
+`practice_enabled`.** Tắt cờ đó chỉ ẩn đề khỏi `practice-hub` (chặn luyện MỚI), KHÔNG xoá quyền
+xem lại các lượt ĐÃ NỘP trước đó — học sinh giữ quyền xem điểm + đáp án + giải thích của mọi lượt
+đã hoàn thành, vĩnh viễn, bất kể GV sau đó tắt cờ hay không (quyết định SẢN PHẨM đã chốt ở Phase
+2, nhắc lại ở §9). Gate còn lại là quyền sở hữu: `studentId` LUÔN suy từ `identityToken`
+(`resolveIdentity`), KHÔNG BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity()`),
+client hiện thông báo tại chỗ, KHÔNG xoá token, KHÔNG đá về form nhập tên.
+
 **`/dictation` (luyện nghe điền từ) nới §8 THÊM MỘT LẦN NỮA — cho `transcript`, KHÔNG PHẢI
 NEVER #1.** Edge Function `dictation-start` trả transcript của group Listening (Part 1-4) NGAY LÚC
 MỞ, không cần nộp gì cả — khác hẳn cơ chế "nộp xong mới thấy" ở bảng trên. Chấp nhận được vì gate
@@ -450,6 +463,11 @@ lưới an toàn quen thuộc rồi thêm `assertNoSecretsInPayload` vào là sa
       mọi đề, không hết hạn — `practice_identity_tokens`). Câu cảnh báo ở `practice-toggle.tsx`
       (trang sửa đề) đã nhắc rõ cả hai hệ quả — đáp án/giải thích VÀ transcript — không phải chỉ
       hệ quả cũ
+- [ ] **Tắt `practice_enabled` KHÔNG ảnh hưởng các lượt đã nộp trước đó, chỉ chặn việc bắt đầu
+      lượt luyện MỚI** (quyết định đã chốt ở Phase 2, `practice-history/detail-action.ts`). Học
+      sinh vẫn xem được điểm, đáp án, giải thích của mọi lượt đã nộp qua `/history` (phase 04),
+      vĩnh viễn, kể cả sau khi GV tắt cờ hoặc đề đã đóng hẳn — đừng bàn lại thành "nên chặn luôn
+      xem lại khi tắt cờ", đó không phải một gate bị quên
 
 ---
 
@@ -471,6 +489,7 @@ Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một b
 | 10 | Chế độ luyện tập (`/practice`, 4 Edge Function, 3 bảng riêng — §4/§8) | Luyện Part 5 nhận ĐÚNG 30 câu (không phải 200), ở cả `practice-start` lẫn `practice-submit`. Tắt `practice_enabled` giữa lúc đang làm dở → vẫn nộp được |
 | 11 | Công cụ cắt trang PDF cho GV (`/teacher/tools/pdf-cutter`, chạy hoàn toàn client-side) | Cắt một khoảng từ PDF thật → tải về đúng số trang, đúng nội dung. DevTools Network **gần như trống**: 2 request `.woff2` từ chính dev server (font đậm tải lần đầu render chữ, cùng nguồn gốc app) là bình thường — chỉ soi nếu thấy request tới nơi khác `localhost`/domain của app |
 | 12 | Shell gốc `/` (identity gate + sidebar) + `/dictation` (luyện nghe điền từ, Edge Function `dictation-start` — §4/§8) | Xoá localStorage → `/` hỏi tên; `/practice` bookmark thẳng vẫn chạy, không bị hỏi tên lại; `/t/:token` **KHÔNG** bị hỏi tên. Luyện một đoạn Part 3 → payload `dictation-start` có `transcript`, không có `correct_answer`. Tắt `practice_enabled` giữa lúc học sinh đang xem `/dictation` → thông báo tại chỗ, KHÔNG bị đá về `/` |
+| 13 | Lịch sử luyện tập học sinh (`/history`, `/history/:attemptId`, tab "Lịch sử" trong `/practice/:examId`, Edge Function `practice-history` — §4/§8/§9) | `/history` liệt kê mọi lượt của đúng em đang định danh, mới nhất trên đầu; lượt bỏ dở mờ + không bấm được. Bấm một lượt đã nộp → `/history/:attemptId` hiện đáp án đúng phạm vi đã luyện. Đổi `attemptId` trong URL sang lượt của em khác → thông báo từ chối tại chỗ, KHÔNG đá về form nhập tên. Tắt `practice_enabled` giữa lúc HS đang xem `/history` → vẫn xem bình thường (§9) |
 
 ### Link lớp — đường "sinh link từng em" ĐÃ BỎ
 

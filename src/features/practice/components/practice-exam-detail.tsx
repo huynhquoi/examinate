@@ -7,13 +7,17 @@
  * "Full test" giữ nguyên là một nút bấm-là-đi-ngay riêng, không liên quan tới các ô
  * đã chọn — full test luôn nghĩa là CẢ đề, không phải "chọn hết mọi part tay".
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, Headphones } from 'lucide-react'
+import { TabBar } from '@/components/tab-bar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { PracticeExamCard } from '../practice-types'
+import { ExamPracticeHistory } from './exam-practice-history'
+
+const TABS = ['Luyện tập', 'Lịch sử']
 
 const LISTENING = new Set<number>(LISTENING_PARTS)
 const READING = new Set<number>(READING_PARTS)
@@ -70,6 +74,12 @@ type Props = {
 
 export function PracticeExamDetail({ exam, onPracticeParts, onPracticeFullTest, onBack }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [tab, setTab] = useState(0)
+
+  // React Router KHÔNG remount component này khi HS mở đề này rồi mở đề khác qua
+  // hub (chỉ `exam` đổi) — thiếu effect này, tab "Lịch sử" đang chọn ở đề trước giữ
+  // nguyên khi mở đề sau, hiện nhầm ngữ cảnh (cùng lý do reset ở `results.tsx`, P3).
+  useEffect(() => setTab(0), [exam.id])
 
   const readingParts = exam.parts.filter((p) => READING.has(p))
   // Nghe chỉ hiện khi part có trong đề VÀ server xác nhận đề có audio (`hasListening`).
@@ -92,70 +102,76 @@ export function PracticeExamDetail({ exam, onPracticeParts, onPracticeFullTest, 
 
       <div>
         <h1 className="text-lg font-semibold">{exam.title}</h1>
-        <p className="text-muted-foreground text-xs">Đã luyện {exam.practiceCount} lượt</p>
+        <p className="text-muted-foreground text-sm">Đã luyện {exam.practiceCount} lượt</p>
       </div>
 
-      <Card>
-        <CardContent className="space-y-4">
-          {listeningParts.length > 0 && (
-            <div>
-              <p className="mb-2 flex items-center gap-2 text-sm font-medium">
-                <Headphones className="size-4" />
-                Nghe
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {listeningParts.map((part) => (
-                  <PartToggle
-                    key={part}
-                    part={part}
-                    selected={selected.has(part)}
-                    onToggle={() => toggle(part)}
-                    tone="listening"
-                  />
-                ))}
+      <TabBar tabs={TABS} active={tab} onChange={setTab} />
+
+      {tab === 1 && <ExamPracticeHistory examId={exam.id} />}
+
+      {tab === 0 && (
+        <Card>
+          <CardContent className="space-y-4">
+            {listeningParts.length > 0 && (
+              <div>
+                <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+                  <Headphones className="size-4" />
+                  Nghe
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {listeningParts.map((part) => (
+                    <PartToggle
+                      key={part}
+                      part={part}
+                      selected={selected.has(part)}
+                      onToggle={() => toggle(part)}
+                      tone="listening"
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {readingParts.length > 0 && (
-            <div>
-              <p className="mb-2 flex items-center gap-2 text-sm font-medium">
-                <BookOpen className="size-4" />
-                Đọc
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {readingParts.map((part) => (
-                  <PartToggle
-                    key={part}
-                    part={part}
-                    selected={selected.has(part)}
-                    onToggle={() => toggle(part)}
-                    tone="reading"
-                  />
-                ))}
+            {readingParts.length > 0 && (
+              <div>
+                <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+                  <BookOpen className="size-4" />
+                  Đọc
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {readingParts.map((part) => (
+                    <PartToggle
+                      key={part}
+                      part={part}
+                      selected={selected.has(part)}
+                      onToggle={() => toggle(part)}
+                      tone="reading"
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <Button
-            type="button"
-            disabled={selected.size === 0}
-            onClick={() => onPracticeParts([...selected].sort((a, b) => a - b))}
-            className="w-full"
-          >
-            {selected.size === 0 ? 'Chọn ít nhất một part' : `Luyện ${selected.size} part đã chọn`}
-          </Button>
+            <Button
+              type="button"
+              disabled={selected.size === 0}
+              onClick={() => onPracticeParts([...selected].sort((a, b) => a - b))}
+              className="w-full"
+            >
+              {selected.size === 0 ? 'Chọn ít nhất một part' : `Luyện ${selected.size} part đã chọn`}
+            </Button>
 
-          {showFullTest && (
-            <div>
-              <p className="mb-2 text-sm font-medium">Cả đề</p>
-              <Button type="button" variant="outline" onClick={onPracticeFullTest}>
-                Full test
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            {showFullTest && (
+              <div>
+                <p className="mb-2 text-sm font-medium">Cả đề</p>
+                <Button type="button" variant="outline" onClick={onPracticeFullTest}>
+                  Full test
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }
