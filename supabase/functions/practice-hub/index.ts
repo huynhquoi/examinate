@@ -5,8 +5,9 @@
  * GV vẫn mở luyện tập (phase 01, Key Insights) — lọc theo `is_published` là chặn
  * đúng thứ tính năng này ra đời để làm.
  *
- * Trả ĐỀ + số lượt đã luyện, KHÔNG trả lịch sử chi tiết — đó là việc của trang GV
- * (`practice_history`/`practice_weak_questions`, phase 05). Hai bản của cùng một
+ * Trả ĐỀ + số lượt đã luyện, KHÔNG trả lịch sử chi tiết — học sinh xem lịch sử qua
+ * `practice-history` (phase 02, action `list`/`detail`), GV xem qua
+ * `practice_history`/`practice_weak_questions` (phase 05). Nhiều bản của cùng một
  * báo cáo là thứ không ai cần.
  *
  * KHÔNG yêu cầu JWT: học sinh không có tài khoản.

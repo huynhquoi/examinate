@@ -20,19 +20,10 @@
  * KHÔNG yêu cầu JWT: học sinh không có tài khoản.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import {
-  fetchExamForReview,
-  type ExamForClient,
-  type ReviewGroup,
-  type ReviewQuestion,
-} from '../_shared/exam-payload.ts'
-import { filterToParts, LISTENING_PARTS, READING_PARTS } from '../_shared/exam-sections.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { practiceErrorResponse } from '../_shared/practice-errors.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
-import { signMediaPaths } from '../_shared/signed-urls.ts'
-
-const ALL_PARTS = [...LISTENING_PARTS, ...READING_PARTS]
+import { buildPracticeReviewPayload } from '../_shared/practice-review-payload.ts'
 
 /**
  * `grade_practice_attempt` KHÔNG tự validate dạng `p_answers` (phase 01 review M1):
@@ -107,7 +98,7 @@ Deno.serve(async (req) => {
   // Cast an toàn: guard phía trên đã xác nhận runtime là object, không null/mảng —
   // TS chỉ thu hẹp `unknown` về `object`, thiếu index signature `sanitizeAnswers` cần.
   const cleanAnswers = sanitizeAnswers(answers as Record<string, unknown>)
-  const { data: scoreData, error: rpcError } = await admin.rpc('grade_practice_attempt', {
+  const { error: rpcError } = await admin.rpc('grade_practice_attempt', {
     p_attempt_id: practiceAttemptId,
     p_answers: cleanAnswers,
   })
@@ -119,78 +110,12 @@ Deno.serve(async (req) => {
     return json({ error: 'server_error' }, 500)
   }
 
-  const score = (scoreData ?? {}) as {
-    rawCorrect?: number | null
-    rawTotal?: number | null
-    scaledListening?: number | null
-    scaledReading?: number | null
-    totalScore?: number | null
-    submittedAt?: string | null
-  }
-
-  const scope = attemptRow.scope as 'full' | 'part'
-  const parts = attemptRow.parts as number[] | null
-  const allowedParts = scope === 'full' ? ALL_PARTS : (parts as number[])
-
+  // `grade_practice_attempt` vừa ghi đè raw_correct/.../total_score vào hàng —
+  // `buildPracticeReviewPayload` đọc lại ĐÚNG hàng đó để dựng `score`, cùng cổng
+  // `_shared/practice-review-payload.ts` mà `practice-history?action=detail` dùng.
+  // Không tự dựng `score`/payload thủ công ở đây nữa (Key Insights phase 02).
   try {
-    const review = await fetchExamForReview(admin, attemptRow.exam_id)
-
-    // ── Điều kiện 4 ─────────────────────────────────────────────────────────
-    // `filterToParts` đòi hình dạng `ExamForClient` (có field `exam`) nhưng chỉ
-    // đọc `.groups`/`.questions` — `ExamForReview` thiếu đúng field không dùng đó.
-    // Ép kiểu qua `unknown` để KHÔNG viết một hàm lọc thứ hai (đúng ý phase-02.md);
-    // an toàn vì `filterToParts` không bao giờ đọc `.exam` (xem thân hàm ở
-    // `exam-sections.ts`).
-    const filtered = filterToParts(review as unknown as ExamForClient, allowedParts) as unknown as {
-      groups: ReviewGroup[]
-      questions: ReviewQuestion[]
-    }
-
-    const mediaPaths = filtered.groups
-      .flatMap((g) => [g.image_url, g.audio_url])
-      .filter((u): u is string => u !== null)
-    const signed = await signMediaPaths(admin, mediaPaths)
-
-    const { data: savedAnswers, error: savedError } = await admin
-      .from('practice_answers')
-      .select('question_id, selected, is_correct')
-      .eq('attempt_id', practiceAttemptId)
-    if (savedError) {
-      console.error(`practice-submit: doc practice_answers loi ${savedError.code ?? '?'}`)
-      return json({ error: 'server_error' }, 500)
-    }
-    const answerByQuestion = new Map((savedAnswers ?? []).map((a) => [a.question_id, a]))
-
-    const payload = {
-      scope,
-      parts,
-      score: {
-        rawCorrect: score.rawCorrect ?? null,
-        rawTotal: score.rawTotal ?? null,
-        scaledListening: score.scaledListening ?? null,
-        scaledReading: score.scaledReading ?? null,
-        total: score.totalScore ?? null,
-      },
-      submittedAt: score.submittedAt ?? null,
-      groups: filtered.groups.map(({ image_url, audio_url, ...rest }) => ({
-        ...rest,
-        image_path: image_url !== null ? signed.get(image_url) ?? null : null,
-        audio_path: audio_url !== null ? signed.get(audio_url) ?? null : null,
-      })),
-      questions: filtered.questions.map((q) => {
-        const a = answerByQuestion.get(q.id)
-        return {
-          ...q,
-          selected: a?.selected ?? null,
-          isCorrect: a?.is_correct ?? null,
-        }
-      }),
-    }
-
-    // KHÔNG gọi `assertNoSecretsInPayload` Ở ĐÂY — nhánh này CỐ Ý chứa
-    // `correct_answer`/`explanation`/`transcript` (§8, sau khi `submitted_at` đã
-    // đóng dấu ở bước chấm phía trên). Đây là sự bất đối xứng của `result-payload.ts`
-    // lặp lại y nguyên — đừng "sửa" nó thành gọi, function sẽ ném và chết.
+    const payload = await buildPracticeReviewPayload(admin, identity.studentId, practiceAttemptId)
     return json(payload)
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err))

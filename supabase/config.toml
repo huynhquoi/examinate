@@ -500,6 +500,13 @@ verify_jwt = false
 [functions.practice-submit]
 verify_jwt = false
 
+# Lich su luyen tap cho HOC SINH (phase 02). Function MOI, KHONG phai action them
+# vao practice-hub — xem comment dau practice-history/index.ts. Cung dinh danh
+# identityToken nhu 4 function tren, KHONG kiem practice_enabled: tat co chi an de
+# khoi practice-hub, KHONG xoa quyen xem lai lich su/chi tiet cac luot DA NOP.
+[functions.practice-history]
+verify_jwt = false
+
 # Luyen nghe dien tu (phase 02). CHI DOC — khong tao hang nao, khong phai endpoint
 # ghi thu ba cho `anon`. Phanh cua no la `practice_enabled` + token dinh danh trong
 # roster, dung nguyen phanh cua ho `practice-*` — khong them gate rieng.
