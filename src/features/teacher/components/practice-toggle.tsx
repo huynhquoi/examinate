@@ -55,13 +55,13 @@ export function PracticeToggle({ examId, practiceEnabled, isPublished }: Props) 
         {/* Thường trực — không phải hộp xác nhận: bắt được ca "bật rồi quên tắt" mà
             badge ở /teacher/exams chỉ bắt được nếu GV chịu ghé qua đó. */}
         {isPublished && (
-          <p className="flex w-full items-start gap-1.5 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
+          <p className="flex w-full items-start gap-1.5 rounded-lg bg-destructive/10 p-2 text-sm text-destructive">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             Đề đang mở thi VÀ đang mở luyện tập — đáp án đã lộ cho cả roster trong lúc lớp còn
             có em chưa nộp.
           </p>
         )}
-        {error !== null && <span className="text-xs text-destructive">{error}</span>}
+        {error !== null && <span className="text-sm text-destructive">{error}</span>}
       </div>
     )
   }
@@ -121,7 +121,7 @@ export function PracticeToggle({ examId, practiceEnabled, isPublished }: Props) 
                 Thôi
               </Button>
             </div>
-            {error !== null && <p className="text-xs text-destructive">{error}</p>}
+            {error !== null && <p className="text-sm text-destructive">{error}</p>}
           </CardContent>
         </Card>
       )}

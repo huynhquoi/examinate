@@ -32,6 +32,7 @@ import { TeacherImportExam } from './import-exam'
 import { TeacherEditExam } from './edit-exam'
 import { TeacherExamAttempts } from './exam-attempts'
 import { TeacherResults } from './results'
+import { TeacherPracticeDashboard } from './practice-dashboard'
 import { TeacherScores } from './scores'
 import { TeacherToolsPdfCutter } from './tools-pdf-cutter'
 
@@ -73,6 +74,7 @@ export default function TeacherApp() {
           <Route path="exams/:examId/edit" element={<TeacherEditExam />} />
           <Route path="exams/:examId/attempts" element={<TeacherExamAttempts />} />
           <Route path="exams/:examId/results" element={<TeacherResults />} />
+          <Route path="practice" element={<TeacherPracticeDashboard />} />
           <Route path="scores" element={<TeacherScores />} />
           <Route path="tools/pdf-cutter" element={<TeacherToolsPdfCutter />} />
         </Route>

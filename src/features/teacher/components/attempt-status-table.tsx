@@ -72,22 +72,22 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                 <TableCell>
                   {a.student?.full_name ?? '—'}
                   {a.student?.student_code && (
-                    <span className="ml-1.5 text-xs text-muted-foreground">
+                    <span className="ml-1.5 text-sm text-muted-foreground">
                       {a.student.student_code}
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className="text-sm text-muted-foreground">
                   {a.link?.label ?? (a.link !== null ? 'Link không tên' : '—')}
                 </TableCell>
                 <TableCell>
                   <Badge variant={STATUS_TONE_VARIANT[st.tone]}>{st.label}</Badge>
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">{time(started)}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className="text-sm text-muted-foreground">{time(started)}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">
                   {time(a.submitted_at)}
                 </TableCell>
-                <TableCell className="text-xs">
+                <TableCell className="text-sm">
                   {a.total_score !== null ? (
                     <strong>{a.total_score}</strong>
                   ) : a.scaled_reading !== null ? (
@@ -100,7 +100,7 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="text-xs">
+                <TableCell className="text-sm">
                   {a.rejoin_count > 0 ? (
                     <strong
                       className="text-destructive"

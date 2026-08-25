@@ -19,15 +19,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 import type { PracticeWeakQuestion } from '../use-practice-stats'
 
-export function PracticeWeakQuestionsTable({ stats }: { stats: PracticeWeakQuestion[] }) {
+export function PracticeWeakQuestionsTable({
+  stats,
+  emptyMessage = 'Đề này em ấy chưa sai câu nào.',
+}: {
+  stats: PracticeWeakQuestion[]
+  /** Câu rỗng mặc định giả định NGỮ CẢNH MỘT HS — sai khi gộp cả lớp (Phase 03). */
+  emptyMessage?: string
+}) {
   const missed = stats.filter((s) => s.times_wrong > 0)
 
   if (missed.length === 0) {
     return (
       <Card className="py-4">
-        <CardContent className="text-muted-foreground px-4 text-sm">
-          Đề này em ấy chưa sai câu nào.
-        </CardContent>
+        <CardContent className="text-muted-foreground px-4 text-sm">{emptyMessage}</CardContent>
       </Card>
     )
   }
@@ -62,7 +67,7 @@ export function PracticeWeakQuestionsTable({ stats }: { stats: PracticeWeakQuest
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span className="text-muted-foreground text-xs tabular-nums">{percent}%</span>
+                    <span className="text-muted-foreground text-sm tabular-nums">{percent}%</span>
                   </div>
                 </TableCell>
               </TableRow>

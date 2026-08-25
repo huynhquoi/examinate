@@ -8,20 +8,12 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
+import type { PracticeAttemptRow } from '@/features/practice/practice-history-types'
 
-export type PracticeAttemptRow = {
-  attempt_id: string
-  exam_id: string
-  exam_title: string
-  scope: 'full' | 'part'
-  /** 1 hoặc nhiều part, đã sắp tăng. `null` khi scope='full'. */
-  parts: number[] | null
-  started_at: string
-  submitted_at: string | null
-  raw_correct: number | null
-  raw_total: number | null
-  total_score: number | null
-}
+// Re-export để chỗ khác đang import `PracticeAttemptRow` từ đây không vỡ — định nghĩa
+// thật đã chuyển sang `practice-history-types.ts` (file thuần type, không kéo TanStack
+// Query vào bundle học sinh — CLAUDE.md §7).
+export type { PracticeAttemptRow }
 
 export type PracticeWeakQuestion = {
   question_no: number
@@ -33,12 +25,22 @@ export type PracticeWeakQuestion = {
 const NOT_YOURS = 'Học sinh này không phải của bạn.'
 
 /**
- * Hàm raise ASCII thuần `'student not found or not yours'` errcode 42501
- * (PostgREST không serialize được tiếng Việt trong `raise` — HANDOFF §2). Dịch lại ở
- * đây, cùng khuôn `useQuestionStats`.
+ * Hàm raise ASCII thuần `'... not found or not yours'` errcode 42501 (PostgREST không
+ * serialize được tiếng Việt trong `raise` — HANDOFF §2). Dịch lại ở đây, cùng khuôn
+ * `useQuestionStats`.
+ *
+ * `notYoursMessage` cho phép RPC ở ngữ cảnh khác (đề, thay vì học sinh — xem
+ * `use-practice-dashboard.ts`) dùng đúng danh từ, không lặp lại y nguyên câu
+ * "Học sinh này..." sai ngữ cảnh. Export để dùng chung (DRY) thay vì copy nguyên hàm.
  */
-function translateOwnershipError(error: { message: string }): string {
-  if (error.message.includes('not yours')) return NOT_YOURS
+export function translateOwnershipError(
+  error: { message: string },
+  notYoursMessage: string = NOT_YOURS,
+): string {
+  if (error.message.includes('not yours')) return notYoursMessage
+  if (error.message.includes('not authenticated')) {
+    return 'Phiên đăng nhập đã hết hạn, tải lại trang.'
+  }
   return error.message
 }
 

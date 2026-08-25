@@ -31,7 +31,7 @@ export function QuestionStatsTable({ stats }: { stats: QuestionStat[] }) {
       <Card className="py-4">
         <CardContent className="space-y-1 px-4">
           <h2 className="text-sm font-semibold">Câu sai nhiều nhất</h2>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Cả lớp làm đúng hết. Không có gì để dạy lại.
           </p>
         </CardContent>
@@ -46,7 +46,7 @@ export function QuestionStatsTable({ stats }: { stats: QuestionStat[] }) {
       <CardContent className="space-y-3 px-4">
         <div>
           <h2 className="text-sm font-semibold">Câu sai nhiều nhất</h2>
-          <p className="text-muted-foreground mt-0.5 text-xs">
+          <p className="text-muted-foreground mt-0.5 text-sm">
             Trên {graded} bài đã nộp. "Sai" gồm cả bỏ trống và gửi muộn bị loại.
           </p>
         </div>
@@ -82,7 +82,7 @@ export function QuestionStatsTable({ stats }: { stats: QuestionStat[] }) {
                             style={{ width: `${percent}%` }}
                           />
                         </div>
-                        <span className="text-muted-foreground text-xs tabular-nums">{percent}%</span>
+                        <span className="text-muted-foreground text-sm tabular-nums">{percent}%</span>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -96,7 +96,7 @@ export function QuestionStatsTable({ stats }: { stats: QuestionStat[] }) {
           <button
             type="button"
             onClick={() => setShowAll(!showAll)}
-            className="text-muted-foreground hover:text-foreground text-xs underline"
+            className="text-muted-foreground hover:text-foreground text-sm underline"
           >
             {showAll ? `Chỉ hiện ${TOP_N} câu đầu` : `Hiện đủ ${missed.length} câu có người sai`}
           </button>

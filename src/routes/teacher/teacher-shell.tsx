@@ -1,13 +1,14 @@
 /**
  * Khung chung của các trang GV: nav + đăng xuất.
  *
- * Bốn mục nav — Đề, Học sinh, Bảng quy đổi điểm, Công cụ. Không có dashboard, không
- * có trang tổng quan: GV này dạy một lớp, mở trang lên là để làm đúng một việc (YAGNI).
+ * Năm mục nav — Đề, Học sinh, Luyện tập (dashboard thống kê luyện tập toàn hệ thống,
+ * Phase 03 của `plans/260820-2236-luyen-tap-dashboard-lich-su/`), Bảng quy đổi điểm,
+ * Công cụ.
  *
  * Thanh ngang sticky (khác `practice-shell.tsx` — cột dọc), cùng công thức active state
  * `primary-soft` với phase 02 (`design-usage.md`).
  */
-import { FileText, LogOut, Table2, Users, Wrench } from 'lucide-react'
+import { BarChart3, FileText, LogOut, Table2, Users, Wrench } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -16,6 +17,7 @@ import { signOut, useTeacherSession } from '@/features/teacher/use-teacher-sessi
 const NAV = [
   { to: '/teacher/exams', label: 'Đề thi', icon: FileText },
   { to: '/teacher/students', label: 'Học sinh', icon: Users },
+  { to: '/teacher/practice', label: 'Luyện tập', icon: BarChart3 },
   { to: '/teacher/scores', label: 'Bảng điểm', icon: Table2 },
   { to: '/teacher/tools/pdf-cutter', label: 'Công cụ', icon: Wrench },
 ]
@@ -49,7 +51,7 @@ export function TeacherShell() {
 
           <div className="ml-auto flex items-center gap-2">
             {session.status === 'signed-in' && (
-              <span className="hidden text-xs text-muted-foreground sm:inline">
+              <span className="hidden text-sm text-muted-foreground sm:inline">
                 {session.email}
               </span>
             )}
