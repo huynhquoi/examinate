@@ -75,7 +75,7 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
     <div className="space-y-2">
       {canHaveAudio && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground w-16 shrink-0 text-xs font-medium">Audio</span>
+          <span className="text-muted-foreground w-16 shrink-0 text-sm font-medium">Audio</span>
           {group.audio_path ? (
             <>
               {/*
@@ -95,12 +95,12 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
                 định timeline bài nghe (§6) — lệch nhau nghĩa là import sai, và chỉ thấy
                 được khi bày cả hai cạnh nhau.
               */}
-              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+              <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
                 {group.audio_duration_seconds ?? '?'}s
               </span>
             </>
           ) : (
-            <span className="text-muted-foreground flex-1 text-xs">
+            <span className="text-muted-foreground flex-1 text-sm">
               {group.audio_url
                 ? `${mediaHint(dirty, 'audio')} (${group.audio_duration_seconds ?? '?'}s)`
                 : 'Chưa có audio'}
@@ -145,7 +145,7 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground w-16 shrink-0 text-xs font-medium">Ảnh</span>
+        <span className="text-muted-foreground w-16 shrink-0 text-sm font-medium">Ảnh</span>
         {group.image_path ? (
           <img
             src={mediaUrl(group.image_path)}
@@ -153,7 +153,7 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
             className="border-border max-h-32 rounded border"
           />
         ) : (
-          <span className="text-muted-foreground flex-1 text-xs">
+          <span className="text-muted-foreground flex-1 text-sm">
             {group.image_url ? mediaHint(dirty, 'ảnh') : 'Chưa có ảnh'}
           </span>
         )}
@@ -186,8 +186,8 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
         )}
       </div>
 
-      {busy && <p className="text-muted-foreground text-xs">Đang tải file lên…</p>}
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {busy && <p className="text-muted-foreground text-sm">Đang tải file lên…</p>}
+      {error && <p className="text-destructive text-sm">{error}</p>}
     </div>
   )
 }

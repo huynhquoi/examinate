@@ -39,7 +39,7 @@ export function StudentBulkImport() {
       <CardContent className="space-y-3">
         <div>
           <h2 className="text-sm font-semibold">Dán danh sách</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Mỗi dòng một em: <code>Họ tên</code>, hoặc <code>Họ tên, mã HS</code>, hoặc{' '}
             <code>Họ tên, mã HS, lớp</code>. Dán trực tiếp từ Excel cũng được.
           </p>
@@ -53,11 +53,11 @@ export function StudentBulkImport() {
           }}
           rows={6}
           placeholder={PLACEHOLDER}
-          className="font-mono text-xs"
+          className="font-mono text-sm"
         />
 
         {parsed.issues.length > 0 && (
-          <ul className="space-y-1 rounded-lg bg-destructive/10 p-4 text-xs text-destructive">
+          <ul className="space-y-1 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
             {parsed.issues.map((issue, i) => (
               <li key={i}>
                 {issue.line > 0 && <strong>Dòng {issue.line}: </strong>}
@@ -71,7 +71,7 @@ export function StudentBulkImport() {
         {/* PREVIEW: máy hiểu gì, trước khi ghi. */}
         {parsed.students.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Sẽ thêm <strong className="text-foreground">{parsed.students.length}</strong> học
               sinh:
             </p>
@@ -103,12 +103,12 @@ export function StudentBulkImport() {
         )}
 
         {bulkAdd.isError && (
-          <p className="rounded-lg bg-destructive/10 p-4 text-xs text-destructive">
+          <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
             {bulkAdd.error instanceof Error ? bulkAdd.error.message : 'Ghi thất bại.'}
           </p>
         )}
         {done !== null && (
-          <p className="rounded-lg bg-success-soft p-4 text-xs text-success-soft-foreground">
+          <p className="rounded-lg bg-success-soft p-4 text-sm text-success-soft-foreground">
             Đã thêm {done} học sinh.
           </p>
         )}

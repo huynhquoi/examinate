@@ -60,12 +60,12 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
       {Array.from({ length: slots }, (_, i) => (
         <div key={i} className="space-y-1">
           <div className="flex items-baseline justify-between">
-            <span className="text-muted-foreground text-xs font-medium">Đoạn văn {i + 1}</span>
+            <span className="text-muted-foreground text-sm font-medium">Đoạn văn {i + 1}</span>
             {!disabled && i === slots - 1 && normalizeText(group.passages[i]) === null && (
               <button
                 type="button"
                 onClick={closeLast}
-                className="text-muted-foreground hover:text-foreground text-xs"
+                className="text-muted-foreground hover:text-foreground text-sm"
               >
                 Đóng ô này
               </button>
@@ -86,7 +86,7 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpened(slots + 1)}
-          className="border-foreground/60 text-muted-foreground hover:border-foreground hover:text-foreground w-full rounded-lg border-2 border-dashed bg-transparent px-3 py-2 text-xs font-medium transition-colors"
+          className="border-foreground/60 text-muted-foreground hover:border-foreground hover:text-foreground w-full rounded-lg border-2 border-dashed bg-transparent px-3 py-2 text-sm font-medium transition-colors"
         >
           + Thêm đoạn văn{slots > 0 && ` ${slots + 1}`}
         </button>

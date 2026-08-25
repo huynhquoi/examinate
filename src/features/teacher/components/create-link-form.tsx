@@ -67,7 +67,7 @@ export function CreateLinkForm({ students, pending, onCreate }: Props) {
             <Link2 className="size-4" />
             Tạo link cho lớp
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Một link cho cả lớp. Học sinh mở link, nhập họ tên, là vào bài.
           </p>
         </div>
@@ -80,7 +80,7 @@ export function CreateLinkForm({ students, pending, onCreate }: Props) {
           className="flex flex-wrap items-end gap-4"
         >
           <div className="space-y-1">
-            <Label htmlFor="link-label" className="text-xs">
+            <Label htmlFor="link-label" className="text-sm">
               Tên link (tuỳ chọn)
             </Label>
             <Input
@@ -95,7 +95,7 @@ export function CreateLinkForm({ students, pending, onCreate }: Props) {
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="link-class" className="text-xs">
+            <Label htmlFor="link-class" className="text-sm">
               Lớp
             </Label>
             <select
@@ -114,7 +114,7 @@ export function CreateLinkForm({ students, pending, onCreate }: Props) {
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="link-hours" className="text-xs">
+            <Label htmlFor="link-hours" className="text-sm">
               Hết hạn sau
             </Label>
             <select
@@ -132,7 +132,7 @@ export function CreateLinkForm({ students, pending, onCreate }: Props) {
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="link-max-uses" className="text-xs">
+            <Label htmlFor="link-max-uses" className="text-sm">
               Số lượt
             </Label>
             <Input
@@ -154,7 +154,7 @@ export function CreateLinkForm({ students, pending, onCreate }: Props) {
           </Button>
         </form>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {maxUsesTyped === null ? (
             <>
               Số lượt tự điền theo {classLabel === null ? 'cả danh sách' : `lớp ${classLabel}`} (

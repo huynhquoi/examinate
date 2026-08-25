@@ -84,7 +84,7 @@ export function DeleteExamButton({
             Thôi
           </Button>
         </div>
-        {error !== null && <p className="text-xs text-destructive">{error}</p>}
+        {error !== null && <p className="text-sm text-destructive">{error}</p>}
       </CardContent>
     </Card>
   )

@@ -50,7 +50,7 @@ export function ImportMediaPanel({
             <Upload className="size-5" />
             2. Chọn file audio và ảnh
           </h2>
-          <p className="text-muted-foreground mt-0.5 text-xs">
+          <p className="text-muted-foreground mt-0.5 text-sm">
             Đề đầy đủ cần 54 file audio (một file mỗi câu ở Part 1–2, một file mỗi đoạn hội
             thoại ở Part 3–4) cộng ảnh Part 1 và Part 7. Chọn cả thư mục một lần.
             Chọn nhiều lần thì các file GỘP lại, không thay thế nhau.
@@ -66,7 +66,7 @@ export function ImportMediaPanel({
         />
 
         {measuring !== null && (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Đang đo độ dài audio… {measuring.done}/{measuring.total}
           </p>
         )}
@@ -88,7 +88,7 @@ export function ImportMediaPanel({
                 type="button"
                 disabled={disabled}
                 onClick={onClear}
-                className="text-muted-foreground text-xs underline disabled:opacity-50"
+                className="text-muted-foreground text-sm underline disabled:opacity-50"
               >
                 Bỏ hết
               </button>
@@ -103,7 +103,7 @@ export function ImportMediaPanel({
         )}
 
         {missing.length > 0 && (
-          <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-xs">
+          <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-sm">
             <p className="font-semibold">Thiếu {missing.length} file đề đang tham chiếu:</p>
             <ul className="max-h-32 space-y-0.5 overflow-y-auto font-mono">
               {missing.map((f) => (
@@ -114,7 +114,7 @@ export function ImportMediaPanel({
         )}
 
         {extra.length > 0 && (
-          <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-xs">
+          <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-sm">
             <p className="font-semibold">
               {extra.length} file đã chọn nhưng đề KHÔNG dùng — thường là tên trong Excel gõ sai:
             </p>

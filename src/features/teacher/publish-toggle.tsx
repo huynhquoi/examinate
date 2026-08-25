@@ -58,7 +58,7 @@ export function PublishToggle({
         >
           {setPublished.isPending ? 'Đang mở…' : 'Mở đề'}
         </Button>
-        {error !== null && <span className="text-xs text-destructive">{error}</span>}
+        {error !== null && <span className="text-sm text-destructive">{error}</span>}
       </div>
     )
   }
@@ -78,7 +78,7 @@ export function PublishToggle({
               <TriangleAlert className="size-4 shrink-0" />
               Rút đề là mọi link ngừng hoạt động NGAY.
             </p>
-            <p className="text-xs text-destructive/90">
+            <p className="text-sm text-destructive/90">
               {inProgressCount > 0
                 ? `${inProgressCount} em đang thi dở sẽ bị đẩy ra ngoài, phần chưa kịp lưu sẽ mất.`
                 : 'Hiện không có em nào đang thi dở. Đây là việc đúng khi cả lớp đã nộp xong (§9).'}
@@ -108,7 +108,7 @@ export function PublishToggle({
                 Thôi
               </Button>
             </div>
-            {error !== null && <p className="text-xs text-destructive">{error}</p>}
+            {error !== null && <p className="text-sm text-destructive">{error}</p>}
           </CardContent>
         </Card>
       )}

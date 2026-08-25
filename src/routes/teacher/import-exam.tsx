@@ -52,7 +52,7 @@ export function TeacherImportExam() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <div>
-        <Link to="/teacher/exams" className="text-muted-foreground text-xs hover:underline">
+        <Link to="/teacher/exams" className="text-muted-foreground text-sm hover:underline">
           ← Đề thi
         </Link>
         <h1 className="text-lg font-semibold">Nhập đề mới</h1>
@@ -67,14 +67,14 @@ export function TeacherImportExam() {
                 <Upload className="size-5" />
                 1. File Excel
               </h2>
-              <p className="text-muted-foreground mt-0.5 text-xs">
+              <p className="text-muted-foreground mt-0.5 text-sm">
                 Tải lên để ĐỌC — file không được lưu ở đâu cả.
               </p>
             </div>
             <a
               href={TEMPLATE_URL}
               download
-              className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm font-medium"
             >
               Tải file mẫu
             </a>
@@ -88,7 +88,7 @@ export function TeacherImportExam() {
           />
 
           <div className="space-y-1">
-            <Label htmlFor="import-exam-title" className="text-xs font-medium">
+            <Label htmlFor="import-exam-title" className="text-sm font-medium">
               Tên đề
             </Label>
             <Input
@@ -99,7 +99,7 @@ export function TeacherImportExam() {
             />
           </div>
 
-          {busy.kind === 'reading' && <p className="text-muted-foreground text-xs">Đang đọc file…</p>}
+          {busy.kind === 'reading' && <p className="text-muted-foreground text-sm">Đang đọc file…</p>}
         </CardContent>
       </Card>
 
@@ -149,7 +149,7 @@ export function TeacherImportExam() {
                     : 'Nhập đề'}
               </Button>
 
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-sm">
                 {read.ok
                   ? 'Đề mới vào trạng thái CHƯA mở — sinh link ở trang Đề thi khi cần.'
                   : 'Sửa hết lỗi ở trên rồi chọn lại file.'}

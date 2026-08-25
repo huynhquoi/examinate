@@ -120,7 +120,7 @@ export function JoinExam() {
       <Card>
         <CardContent className="space-y-6">
           <div className="space-y-1">
-            <p className="text-muted-foreground text-xs tracking-wide uppercase">Vào bài thi</p>
+            <p className="text-muted-foreground text-sm tracking-wide uppercase">Vào bài thi</p>
             <h1 className="text-xl font-semibold">Nhập họ và tên của bạn</h1>
           </div>
 

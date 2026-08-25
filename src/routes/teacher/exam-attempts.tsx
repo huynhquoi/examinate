@@ -63,7 +63,7 @@ export function TeacherExamAttempts() {
         <div className="space-y-1">
           <Link
             to="/teacher/exams"
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
           >
             <ArrowLeft className="size-3" />
             Đề thi
@@ -170,7 +170,7 @@ export function TeacherExamAttempts() {
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Theo dõi</h2>
-            <p className="text-xs text-muted-foreground">Tự cập nhật mỗi 30 giây</p>
+            <p className="text-sm text-muted-foreground">Tự cập nhật mỗi 30 giây</p>
           </div>
           <AttemptStatusTable
             attempts={attempts.data}

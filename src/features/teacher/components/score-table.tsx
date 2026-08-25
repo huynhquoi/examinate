@@ -101,7 +101,7 @@ export function ScoreTable({ rows }: { rows: AttemptRow[] }) {
               <TableCell className="whitespace-normal">
                 {a.student?.full_name ?? '—'}
                 {a.student?.student_code && (
-                  <span className="text-muted-foreground ml-1.5 text-xs">
+                  <span className="text-muted-foreground ml-1.5 text-sm">
                     {a.student.student_code}
                   </span>
                 )}
@@ -119,8 +119,8 @@ export function ScoreTable({ rows }: { rows: AttemptRow[] }) {
                   <span className="text-muted-foreground">—</span>
                 )}
               </TableCell>
-              <TableCell className="text-muted-foreground text-xs">{time(a.submitted_at)}</TableCell>
-              <TableCell className="text-xs">
+              <TableCell className="text-muted-foreground text-sm">{time(a.submitted_at)}</TableCell>
+              <TableCell className="text-sm">
                 {a.review_unlocked_at !== null ? (
                   <Badge variant="success">đã mở</Badge>
                 ) : (

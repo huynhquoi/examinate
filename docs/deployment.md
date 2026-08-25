@@ -21,7 +21,7 @@
 - **Project:** `examinate` (ref `qufximgmstophbdysilg`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref qufximgmstophbdysilg` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 17 functions (gồm `dictation-start`, thêm ở tính năng luyện nghe điền từ), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay
+- **Edge Functions:** `supabase functions deploy` — 18 functions (gồm `practice-history`, thêm ở tính năng dashboard luyện tập GV + lịch sử luyện tập học sinh), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được (không ảnh hưởng vì app không dùng vector/S3 protocol).
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)

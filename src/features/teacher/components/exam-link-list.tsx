@@ -80,13 +80,13 @@ export function ExamLinkList({ links, onBlock, onReopen, onDelete, busy }: Props
       </div>
 
       {anyReopenable && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           <strong>Mở lại</strong> giữ nguyên chính link đó, nên link đã gửi cho lớp vào được
           lại. Gia hạn chỉ mở cửa vào — không cộng giờ làm bài cho em nào.
         </p>
       )}
       {anyFull && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Link <strong>hết lượt</strong> thì gia hạn không thêm được lượt nào. Cần cho thêm em
           vào thì tạo link mới.
         </p>

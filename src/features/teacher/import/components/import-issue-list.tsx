@@ -54,7 +54,7 @@ export function ImportIssueList({
         if (rows.length === 0) return null
         return (
           <div key={sheet} className="space-y-1">
-            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            <p className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
               {sheet}
             </p>
             <ul className="space-y-1.5 text-sm">
@@ -72,7 +72,7 @@ export function ImportIssueList({
       })}
 
       {issueCount > issues.length && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           … và {issueCount - issues.length} lỗi nữa. Sửa số này trước rồi đọc lại file.
         </p>
       )}

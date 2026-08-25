@@ -89,18 +89,18 @@ export function TeacherScores() {
                 </Button>
               )}
 
-              <span className="text-muted-foreground text-xs">
+              <span className="text-muted-foreground text-sm">
                 {edit.dirtyCount > 0 ? `${edit.dirtyCount} ô đã sửa` : 'Chưa sửa ô nào'}
               </span>
 
               {done && (
-                <span className="text-success-soft-foreground text-xs font-medium">
+                <span className="text-success-soft-foreground text-sm font-medium">
                   Đã lưu · chấm lại {done.regraded} bài đã nộp
                 </span>
               )}
 
               {save.isError && (
-                <span className="text-destructive text-xs">
+                <span className="text-destructive text-sm">
                   {(save.error as Error).message}
                 </span>
               )}
@@ -110,7 +110,7 @@ export function TeacherScores() {
           {blocked && (
             <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-sm">
               <p className="font-medium">Chưa lưu được — {edit.issues.length} lỗi:</p>
-              <ul className="list-inside list-disc space-y-0.5 text-xs">
+              <ul className="list-inside list-disc space-y-0.5 text-sm">
                 {edit.issues.slice(0, 10).map((issue) => (
                   <li key={issue}>{issue}</li>
                 ))}

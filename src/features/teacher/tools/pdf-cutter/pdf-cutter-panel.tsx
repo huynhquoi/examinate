@@ -55,11 +55,11 @@ export function PdfCutterPanel() {
           }}
         />
 
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           Số trang tính theo trình xem PDF (kể cả bìa), không phải số in trên giấy.
         </p>
 
-        {state.kind === 'loading' && <p className="text-xs">Đang đọc file…</p>}
+        {state.kind === 'loading' && <p className="text-sm">Đang đọc file…</p>}
 
         {error !== null && (
           <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
@@ -73,7 +73,7 @@ export function PdfCutterPanel() {
 
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <Label htmlFor="pdf-cutter-start" className="text-xs font-normal">
+                <Label htmlFor="pdf-cutter-start" className="text-sm font-normal">
                   Từ trang
                 </Label>
                 <Input
@@ -88,7 +88,7 @@ export function PdfCutterPanel() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="pdf-cutter-end" className="text-xs font-normal">
+                <Label htmlFor="pdf-cutter-end" className="text-sm font-normal">
                   Đến trang
                 </Label>
                 <Input
@@ -113,7 +113,7 @@ export function PdfCutterPanel() {
             </div>
 
             {state.kind === 'cutting' && (
-              <p className="bg-primary-soft text-primary-soft-foreground rounded-lg p-3 text-xs">
+              <p className="bg-primary-soft text-primary-soft-foreground rounded-lg p-3 text-sm">
                 Đang cắt — giữ tab mở. File lớn có thể mất một lúc và trang sẽ đứng hình.
               </p>
             )}

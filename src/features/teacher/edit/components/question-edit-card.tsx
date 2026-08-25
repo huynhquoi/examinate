@@ -37,7 +37,7 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
       ref={(el) => registerRef(q.question_no, el)}
       className="border-border space-y-2 rounded-lg border p-4"
     >
-      <p className="text-xs font-semibold tabular-nums">Câu {q.question_no}</p>
+      <p className="text-sm font-semibold tabular-nums">Câu {q.question_no}</p>
 
       <Textarea
         value={q.question_text ?? ''}
@@ -56,7 +56,7 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
             <div key={letter} className="flex items-center gap-2">
               <label
                 className={cn(
-                  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold',
+                  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-sm font-semibold',
                   isAnswer
                     ? 'border-success-soft-border bg-success-soft text-success-soft-foreground'
                     : 'border-border hover:bg-accent',

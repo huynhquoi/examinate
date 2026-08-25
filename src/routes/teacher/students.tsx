@@ -70,7 +70,7 @@ export function TeacherStudents() {
           ] as const
         ).map(([key, label, required]) => (
           <div key={key} className="min-w-32 flex-1 space-y-1">
-            <Label htmlFor={`new-student-${key}`} className="text-xs">
+            <Label htmlFor={`new-student-${key}`} className="text-sm">
               {label}
             </Label>
             <Input

@@ -35,12 +35,12 @@ export function RegradePrompt({
     <Card className="border-destructive/40 bg-destructive/10 py-4">
       <CardContent className="space-y-2 px-4">
         <p className="text-sm font-semibold">Đáp án vừa đổi</p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           Đề này có <strong>{submittedCount}</strong> bài đã nộp. Điểm của những bài đó đang tính
           theo đáp án CŨ cho tới khi bạn bấm chấm lại.
         </p>
         {reviewUnlockedCount > 0 && (
-          <p className="text-destructive text-xs">
+          <p className="text-destructive text-sm">
             ⚠ {reviewUnlockedCount} bài đã được mở phần xem lại — học sinh có thể đã chép đáp án cũ
             về. Chấm lại sửa được bảng điểm, không sửa được thứ các em đã ghi.
           </p>

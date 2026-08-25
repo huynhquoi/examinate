@@ -42,7 +42,7 @@ export function TeacherExams() {
           <CardContent className="space-y-2 text-center">
             <Inbox className="mx-auto size-6 text-muted-foreground" />
             <p className="text-sm font-medium">Chưa có đề nào</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Bấm <strong>Nhập đề</strong> ở trên: tải file mẫu, điền, rồi tải lên.
               <br />
               Hoặc bằng dòng lệnh:{' '}

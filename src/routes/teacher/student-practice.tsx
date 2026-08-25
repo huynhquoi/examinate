@@ -19,7 +19,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { PracticeHistoryTable } from '@/features/teacher/components/practice-history-table'
+import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from '@/features/teacher/components/practice-weak-questions-table'
 import { usePracticeHistory, usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { useStudents } from '@/features/teacher/use-students'
@@ -62,7 +62,7 @@ export function TeacherStudentPractice() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <div>
-        <Link to="/teacher/students" className="text-muted-foreground text-xs hover:underline">
+        <Link to="/teacher/students" className="text-muted-foreground text-sm hover:underline">
           ← Học sinh
         </Link>
         <h1 className="text-lg font-semibold">{student?.full_name ?? 'Học sinh'} · Luyện tập</h1>
@@ -79,7 +79,7 @@ export function TeacherStudentPractice() {
         <Card className="py-6">
           <CardContent className="space-y-2 px-6 text-center">
             <p className="text-sm font-medium">Em này chưa luyện tập lần nào.</p>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm">
               Đề phải được <strong>mở luyện tập</strong> thì em ấy mới luyện được.{' '}
               <Link to="/teacher/exams" className="font-medium underline">
                 Mở luyện tập cho một đề

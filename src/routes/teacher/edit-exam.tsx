@@ -95,7 +95,7 @@ export function TeacherEditExam() {
     return (
       <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-sm">
         <p>Không tải được đề.</p>
-        <p className="text-xs">
+        <p className="text-sm">
           {editor.error instanceof Error ? editor.error.message : 'Tải lại trang để thử lại.'}
         </p>
       </div>
@@ -109,7 +109,7 @@ export function TeacherEditExam() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
           <h1 className="truncate text-lg font-semibold">{payload.exam.title}</h1>
-          <p className="text-muted-foreground mt-0.5 text-xs">
+          <p className="text-muted-foreground mt-0.5 text-sm">
             {payload.attempts.total} lượt · {payload.attempts.submitted} đã nộp
             {payload.attempts.in_progress > 0 && ` · ${payload.attempts.in_progress} đang thi`}
           </p>

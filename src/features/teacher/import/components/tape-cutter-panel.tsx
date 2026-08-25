@@ -35,7 +35,7 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
             <Scissors className="size-5" />
             Hoặc: cắt một băng dài thành 54 file
           </h2>
-          <p className="text-muted-foreground mt-0.5 text-xs">
+          <p className="text-muted-foreground mt-0.5 text-sm">
             Chọn một file .mp3 chứa cả bài nghe. Máy dò khoảng nghỉ trả lời rồi suy ra biên
             từng nhóm câu, cắt sẵn cho bạn nghe lại. Chưa có gì được tải lên.
           </p>
@@ -52,13 +52,13 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
         />
 
         {groups === undefined && (
-          <p className="text-muted-foreground text-xs">Chọn file Excel trước — tên file lấy từ cột audio_file.</p>
+          <p className="text-muted-foreground text-sm">Chọn file Excel trước — tên file lấy từ cột audio_file.</p>
         )}
 
-        {stage.kind === 'decoding' && <p className="text-xs">Đang giải mã băng… (file dài mất một lúc)</p>}
-        {stage.kind === 'detecting' && <p className="text-xs">Đang dò khoảng nghỉ trả lời…</p>}
+        {stage.kind === 'decoding' && <p className="text-sm">Đang giải mã băng… (file dài mất một lúc)</p>}
+        {stage.kind === 'detecting' && <p className="text-sm">Đang dò khoảng nghỉ trả lời…</p>}
         {stage.kind === 'slicing' && (
-          <p className="text-xs">
+          <p className="text-sm">
             Đang cắt {stage.done}/{stage.total}…
           </p>
         )}
@@ -72,8 +72,8 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
             <div
               className={
                 outcome.method === 'counted'
-                  ? 'bg-success-soft text-success-soft-foreground rounded-lg p-3 text-xs'
-                  : 'bg-destructive/10 text-destructive rounded-lg p-3 text-xs'
+                  ? 'bg-success-soft text-success-soft-foreground rounded-lg p-3 text-sm'
+                  : 'bg-destructive/10 text-destructive rounded-lg p-3 text-sm'
               }
             >
               <p className="font-semibold">
@@ -83,7 +83,7 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
             </div>
 
             {outcome.issues.length > 0 && (
-              <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-xs">
+              <div className="bg-destructive/10 text-destructive space-y-1 rounded-lg p-3 text-sm">
                 <p className="font-semibold">{outcome.issues.length} chỗ đáng ngờ:</p>
                 <ul className="list-inside list-disc">
                   {outcome.issues.slice(0, 6).map((m) => (
@@ -102,8 +102,8 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
               một tầng Card" áp cho trang sửa đề.
             */}
             <div className="border-border space-y-2 border-t pt-3">
-              <p className="text-xs font-semibold">File đầu bắt đầu từ</p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-sm font-semibold">File đầu bắt đầu từ</p>
+              <p className="text-muted-foreground text-sm">
                 Đang dùng <strong>{formatTimecode(outcome.startSeconds)}</strong> — suy ra từ phép
                 đếm ngược, tức chỗ câu 1 bắt đầu. Phần đọc yêu cầu trước đó đã được bỏ (nó là
                 file riêng ở phần mở đầu). Chỉ nhập mốc khác nếu nghe thử thấy lệch.
@@ -136,14 +136,14 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
                 >
                   Cắt lại từ mốc này
                 </Button>
-                <span className="text-muted-foreground text-xs">dạng 1:35 hoặc 95</span>
+                <span className="text-muted-foreground text-sm">dạng 1:35 hoặc 95</span>
               </div>
-              {startError !== null && <p className="text-destructive text-xs">{startError}</p>}
+              {startError !== null && <p className="text-destructive text-sm">{startError}</p>}
             </div>
 
             <div className="border-border max-h-80 divide-y overflow-y-auto rounded-lg border">
               {outcome.pieces.map((p) => (
-                <div key={p.cue.file} className="flex flex-wrap items-center gap-2 p-2 text-xs">
+                <div key={p.cue.file} className="flex flex-wrap items-center gap-2 p-2 text-sm">
                   <span className="w-14 shrink-0 font-medium">Part {p.cue.part}</span>
                   <span className="w-40 shrink-0 truncate font-mono">{p.cue.file}</span>
                   <span className="text-muted-foreground w-28 shrink-0 tabular-nums">
@@ -162,7 +162,7 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
               <Button type="button" variant="outline" disabled={disabled} onClick={reset}>
                 Bỏ, chọn băng khác
               </Button>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-sm">
                 Bấm đồng ý là 54 file này vào danh sách media. Ảnh Part 1/7 vẫn chọn riêng ở trên.
               </p>
             </div>

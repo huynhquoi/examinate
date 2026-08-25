@@ -71,7 +71,7 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
         <TableCell>
           <Link
             to={`/teacher/students/${student.id}/practice`}
-            className="text-xs font-medium text-primary hover:underline"
+            className="text-sm font-medium text-primary hover:underline"
           >
             Luyện tập
           </Link>
@@ -132,7 +132,7 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
       <TableCell>
         <Link
           to={`/teacher/students/${student.id}/practice`}
-          className="text-xs font-medium text-primary hover:underline"
+          className="text-sm font-medium text-primary hover:underline"
         >
           Luyện tập
         </Link>

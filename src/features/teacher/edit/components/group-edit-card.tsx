@@ -52,7 +52,7 @@ export function GroupEditCard({
         <h3 className="text-sm font-semibold">
           Part {group.part} · câu {range}
         </h3>
-        {dirty && <span className="text-destructive text-xs font-medium">chưa lưu</span>}
+        {dirty && <span className="text-destructive text-sm font-medium">chưa lưu</span>}
       </div>
 
       {/*

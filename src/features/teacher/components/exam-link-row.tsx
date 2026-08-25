@@ -107,17 +107,17 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
         {l.label ?? <span className="text-muted-foreground">Không tên</span>}
       </TableCell>
 
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="text-sm text-muted-foreground">
         {l.class_label ?? 'cả danh sách'}
       </TableCell>
 
-      <TableCell className="text-xs">
+      <TableCell className="text-sm">
         <strong className={cn(atCap && 'text-destructive')}>
           {l.uses}/{l.max_uses}
         </strong>
       </TableCell>
 
-      <TableCell className="text-xs text-muted-foreground">{fmt(l.expires_at)}</TableCell>
+      <TableCell className="text-sm text-muted-foreground">{fmt(l.expires_at)}</TableCell>
 
       <TableCell>
         <div className="flex items-center gap-1.5">
@@ -126,7 +126,7 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
             value={url}
             onFocus={(e) => e.currentTarget.select()}
             aria-label="Địa chỉ link"
-            className={cn('h-8 w-56 min-w-0 font-mono text-xs', dead && 'text-muted-foreground')}
+            className={cn('h-8 w-56 min-w-0 font-mono text-sm', dead && 'text-muted-foreground')}
           />
           <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
             <Copy />
@@ -157,7 +157,7 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
                 value={hours}
                 onChange={(e) => setHours(Number(e.target.value))}
                 aria-label="Hạn mới khi mở lại"
-                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none"
+                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-sm outline-none"
               >
                 {EXPIRY_PRESETS.map((p) => (
                   <option key={p.hours} value={p.hours}>
