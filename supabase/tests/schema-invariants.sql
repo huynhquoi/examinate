@@ -276,15 +276,23 @@ select pg_temp.expect_true(
 -- `practice_history`/`practice_weak_questions` thêm ở `20260805180000`: trang GV
 -- đọc lịch sử/thống kê luyện tập của HS mình sở hữu, cùng posture với
 -- `exam_question_stats` (SECURITY DEFINER, gate `created_by` dòng đầu).
+--
+-- `practice_exam_summary`/`practice_exam_weak_questions`/`practice_dashboard_overview`/
+-- `practice_top_wrong_questions` thêm ở `20260820230000`: thống kê luyện tập gộp
+-- THEO ĐỀ và THEO GV (trực giao với `practice_weak_questions` gộp theo HỌC SINH) —
+-- cùng posture SECURITY DEFINER, chỉ khác gate ("raise 42501" với 2 hàm theo-đề,
+-- "0 hàng" với 2 hàm toàn-hệ-thống, xem migration).
 select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_routine_grants
     where routine_schema = 'public'
       and grantee in ('anon', 'authenticated')
       and routine_name not in ('exam_question_stats', 'practice_history',
-                                'practice_weak_questions')
+                                'practice_weak_questions', 'practice_exam_summary',
+                                'practice_exam_weak_questions', 'practice_dashboard_overview',
+                                'practice_top_wrong_questions')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 3 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 7 hàm cho phép, không hàm nào khác');
 
 -- `anon` thì KHÔNG được gì cả, kể cả hàm trong allow-list.
 select pg_temp.expect_true(
@@ -322,6 +330,42 @@ select pg_temp.expect_true(
       and routine_name = 'practice_weak_questions'
   ),
   'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_weak_questions');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_exam_summary'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_exam_summary');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_exam_weak_questions'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_exam_weak_questions');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_dashboard_overview'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_dashboard_overview');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_top_wrong_questions'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_top_wrong_questions');
 
 -- ── Báo cáo ─────────────────────────────────────────────────────────────────
 \set QUIET off
