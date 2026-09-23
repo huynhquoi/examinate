@@ -10,6 +10,11 @@
  * flex-1`, `main overflow-y-auto`) — sidebar tự cao = 100vh − header nhờ
  * `align-items: stretch` mặc định của flex, không cần hằng số chiều cao header
  * (phase-03.md, Key Insight #2).
+ *
+ * `main` PHẢI `relative`: phần tử `absolute` bên trong (vd. radio `sr-only` ở
+ * `question-edit-card.tsx`) không có tổ tiên định vị thì neo vào viewport, thoát khỏi
+ * `overflow-y-auto` của `main` và kéo dài document → body cuộn thừa ngoài 100vh,
+ * `scrollIntoView` đẩy cả khung lên. `relative` giữ chúng trong vùng cuộn của `main`.
  */
 import { useState, type ReactNode } from 'react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -48,7 +53,7 @@ export function AppShellLayout({ nav, breadcrumbRoutes, account, children }: Pro
               </div>
             </SheetContent>
 
-            <main className="flex min-w-0 flex-[1_0_0] flex-col items-start gap-10 self-stretch overflow-y-auto p-6">
+            <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start gap-10 self-stretch overflow-y-auto p-6">
               {children}
             </main>
           </div>
