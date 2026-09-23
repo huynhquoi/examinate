@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { RequireIdentity } from './features/practice/require-identity'
+import { ThemeClassSync } from './lib/theme/theme-class-sync'
 import { Dictation } from './routes/dictation'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
@@ -75,6 +76,15 @@ function ExamNotFound() {
 export function App() {
   return (
     <BrowserRouter>
+      {/*
+        Phase 02 (dark/light mode). Cần `useLocation` (react-router) nên phải nằm
+        TRONG `BrowserRouter`, nhưng đứng NGOÀI `<Routes>` — không chạm khối
+        `/t/:token` bên dưới. Áp lại `.dark`/`color-scheme` mỗi khi route hoặc theme
+        preference đổi (điều hướng SPA, vd `/j/:slug` → `/t/:token`); lần tải đầu đã
+        được `public/theme-init.js` lo trước React mount, tránh nháy màu. Render null,
+        không có UI.
+      */}
+      <ThemeClassSync />
       {/*
         Boundary bọc TOÀN BỘ route, không phải chỉ route thi. Một exception lúc
         render mà không có nó là trang trắng — với học sinh đang thi giữa chừng thì

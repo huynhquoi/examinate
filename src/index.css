@@ -1,7 +1,17 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:is(.dark *));
+/**
+ * Rào cấu trúc phase 02 (dark/light mode): `dark:` KHÔNG BAO GIỜ khớp bên trong
+ * `.theme-exam-neutral` (khối bọc `/t/:token`, phase 01), kể cả khi rào ROUTE
+ * (`isExamRoute` ở theme-init.js + theme-class-sync.tsx) hỏng vì lý do nào đó — hai
+ * lớp phòng thủ độc lập cho cùng một bất biến "màn thi luôn sáng". `button.tsx` (đóng
+ * bao `/t/:token`) có `dark:bg-input/30` v.v. — không có `:not()` này, bật `.dark` ở
+ * `<html>` trong lúc `/j/:slug` → `/t/:token` (điều hướng SPA) sẽ nhuộm tối những chỗ
+ * đó dù token màu đã cô lập. Selector `:not()` phức hợp: Chrome 88+/Safari 9+/Firefox
+ * 84+ — đủ cho trình duyệt học sinh dùng thi tại nhà.
+ */
+@custom-variant dark (&:is(.dark *):not(.theme-exam-neutral *));
 
 /**
  * `inline` LÀ THỨ LÀM CÔ LẬP `.theme-exam-neutral` KHẢ THI (phase 01). Với `inline`,
@@ -64,6 +74,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.875rem;
   /* Bề rộng viền Card — nướng vào 1 biến để chỉnh tăng/giảm một chỗ (yêu cầu chủ dự án).
      Chỉ Card dùng; button/input cố ý mảnh hơn (mặc định `border` 1px của Tailwind). */
@@ -126,6 +137,11 @@
   /* Phase 01: body toàn app tụt còn 14px (text-sm) — giữ màn thi thật ở base 16px cũ bằng thuộc tính thừa kế thường (không phải custom property, `display: contents` vẫn truyền xuống con). */
   font-size: 1rem;
   line-height: 1.5rem;
+  /* Phase 02: màn thi LUÔN sáng, kể cả khi `.dark` lỡ có mặt ở `<html>` — đây là
+     thuộc tính trình duyệt thường (không phải custom property `--*`), không đụng
+     bảng snapshot hardcode ở verify-exam-theme-isolation.ts (phép kiểm #3 chỉ đọc
+     property `--tên`). KHÔNG thêm giá trị `--*` nào khác vào khối này ở phase này. */
+  color-scheme: light;
   --radius: 0.625rem;
   --border-width-card: 1.5px;
   --background: oklch(1 0 0);
@@ -158,25 +174,52 @@
   --success-soft-foreground: oklch(0.145 0 0);
 }
 
+/**
+ * Bản dark thương hiệu — thay bản xám shadcn gốc (phase 02, Key Insight #2 trong
+ * phase-02-dark-light-mode.md). Khai ĐỦ mọi token `--*` mà `:root` khai, trừ
+ * `--radius`/`--border-width-card` (hai token hình học, không đổi theo theme — guard
+ * verify-dark-mode-isolation.ts phép kiểm b cưỡng chế điều này).
+ *
+ * Mọi cặp nền/chữ dưới đây đã đo bằng công thức tương phản WCAG (oklch → linear sRGB
+ * → relative luminance, script tạm dùng lúc implement) và đạt ≥ 4.5:1, TRỪ
+ * `--destructive` (giữ nguyên giá trị shadcn gốc — không nằm trong 10 token còn thiếu
+ * mà Key Insight #2 nêu, không đổi ở phase này; `button.tsx` dùng nó ở
+ * `dark:bg-destructive/60`, tức đã pha loãng 60% chứ không phải nền đặc).
+ *
+ * `color-scheme: dark` để form control/scrollbar mặc định trình duyệt cũng theo tối.
+ */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  color-scheme: dark;
+  --background: oklch(0.17 0.015 260);
+  --foreground: oklch(0.95 0.01 260);
+  --card: oklch(0.21 0.015 260);
+  --card-foreground: oklch(0.95 0.01 260);
+  --popover: oklch(0.21 0.015 260);
+  --popover-foreground: oklch(0.95 0.01 260);
+  /* Họ cam thương hiệu (#DD4E00) giữ nguyên hue ở dark — chỉ nâng lightness cho đủ
+     tương phản trên nền tối, KHÔNG tụt về xám gần trắng như bản shadcn gốc. */
+  --primary: oklch(0.7 0.17 45);
+  --primary-foreground: oklch(0.18 0.02 40);
+  --primary-soft: oklch(0.3 0.07 40);
+  --primary-soft-border: oklch(0.42 0.1 40);
+  --primary-soft-foreground: oklch(0.88 0.06 50);
+  --accent-pink: oklch(0.65 0.15 65);
+  --accent-pink-soft: oklch(0.32 0.06 85);
+  --accent-pink-soft-border: oklch(0.45 0.09 85);
+  --accent-pink-soft-foreground: oklch(0.88 0.07 88);
+  --success-soft: oklch(0.28 0.05 155);
+  --success-soft-border: oklch(0.42 0.09 155);
+  --success-soft-foreground: oklch(0.85 0.08 155);
+  --secondary: oklch(0.26 0.015 260);
+  --secondary-foreground: oklch(0.95 0.01 260);
+  --muted: oklch(0.26 0.015 260);
+  --muted-foreground: oklch(0.66 0.02 260);
+  --accent: oklch(0.26 0.015 260);
+  --accent-foreground: oklch(0.95 0.01 260);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.7 0.17 45);
 }
 
 @layer base {
