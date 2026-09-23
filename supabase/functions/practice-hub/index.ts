@@ -1,9 +1,9 @@
 /**
  * `practice-hub` — thẻ các đề đang mở luyện tập, cho học sinh đã định danh.
  *
- * KHÔNG lọc theo `is_published`. Ca dùng chính là đề CŨ đã đóng chu kỳ thi thật mà
- * GV vẫn mở luyện tập (phase 01, Key Insights) — lọc theo `is_published` là chặn
- * đúng thứ tính năng này ra đời để làm.
+ * Lọc theo `is_disabled = false` — MỘT cờ duy nhất (CLAUDE.md §2/§9, A2). Không
+ * còn hai cờ tách rời của bản cũ: đề mới tạo hiện ngay, GV bật `is_disabled` để
+ * ẩn khỏi hub + `/dictation`.
  *
  * Trả ĐỀ + số lượt đã luyện, KHÔNG trả lịch sử chi tiết — học sinh xem lịch sử qua
  * `practice-history` (phase 02, action `list`/`detail`), GV xem qua
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
   const { data: exams, error: examsError } = await admin
     .from('exams')
     .select('id, title, created_at')
-    .eq('practice_enabled', true)
+    .eq('is_disabled', false)
     .order('created_at', { ascending: false })
 
   if (examsError) {

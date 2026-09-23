@@ -3,7 +3,7 @@
  * route `/dictation` nằm ngoài subtree `/teacher` nên không có `QueryClientProvider`
  * nào để dùng (CLAUDE.md §7), cùng khuôn `practice-api.ts`.
  *
- * `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `practice-api.ts`/`join-api.ts`.
+ * `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `practice-api.ts`.
  */
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from '@/features/practice/practice-api'

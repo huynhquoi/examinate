@@ -8,19 +8,18 @@
  * Function, không phải một policy". Và `authenticated` không được cấp quyền nào
  * trên bảng, nên client có policy cũng vẫn không đọc nổi.
  *
- * Thêm nữa việc chấm lại điểm (`remap_scaled_scores`) chỉ cấp EXECUTE cho
- * `service_role` — không có đường nào khác ngoài đây.
- *
  * ─── YÊU CẦU JWT ───────────────────────────────────────────────────────────
  *
  * Giống `import-exam`: không có entry trong `config.toml` nên giữ mặc định
  * `verify_jwt = true`. Đây là function của GIÁO VIÊN.
  *
- * ─── LƯU LÀ CHẤM LẠI, KHÔNG CHỈ LÀ GHI ─────────────────────────────────────
+ * ─── PHASE 01: BỎ CHẤM LẠI (`remap_scaled_scores`) ──────────────────────────
  *
- * Sửa một ô trong bảng mà điểm đã chấm giữ nguyên thì bảng và bảng điểm nói hai
- * điều khác nhau, và không ai biết bên nào đúng. Nên `save` luôn chạy
- * `remap_scaled_scores()` ngay sau khi ghi, trong cùng một lời gọi.
+ * Hàm đó chấm lại điểm đã LƯU trên bảng lượt thi thử cũ — bảng đã bị drop cùng
+ * chế độ thi thử. Luyện tập không có khái niệm "điểm cũ cần chấm lại": `practice_attempts`
+ * chấm ngay lúc nộp (`grade_practice_attempt`), và lịch sử cũ giữ nguyên điểm đã
+ * chấm tại thời điểm đó dù bảng quy đổi đổi sau này (A2 — is_correct ghi lúc nộp,
+ * không tính lại theo bảng mới). `save` giờ chỉ ghi, không còn gọi RPC nào khác.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
@@ -104,19 +103,5 @@ Deno.serve(async (req) => {
     return json({ error: 'db_error', message: `Ghi bảng thất bại: ${upsertErr.message}` }, 500)
   }
 
-  // Chấm lại NGAY. Bảng đã đổi mà điểm cũ ở lại là hai nguồn sự thật mâu thuẫn.
-  const { data: regraded, error: remapErr } = await admin.rpc('remap_scaled_scores')
-  if (remapErr) {
-    return json(
-      {
-        error: 'regrade_failed',
-        message:
-          `Bảng ĐÃ lưu nhưng chấm lại thất bại: ${remapErr.message}. ` +
-          'Điểm cũ vẫn theo bảng cũ — lưu lại lần nữa để thử chấm lại.',
-      },
-      500,
-    )
-  }
-
-  return json({ ok: true, saved: rows.length, regraded: regraded ?? 0 })
+  return json({ ok: true, saved: rows.length })
 })

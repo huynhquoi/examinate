@@ -62,18 +62,6 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Đề thi', 'TOEIC Test 1', 'Sửa đề'],
   },
-  {
-    path: '/teacher/exams/e1/attempts',
-    routes: TEACHER_BREADCRUMBS,
-    dynamicLabel: 'TOEIC Test 1',
-    expected: ['Đề thi', 'TOEIC Test 1', 'Lượt thi'],
-  },
-  {
-    path: '/teacher/exams/e1/results',
-    routes: TEACHER_BREADCRUMBS,
-    dynamicLabel: 'TOEIC Test 1',
-    expected: ['Đề thi', 'TOEIC Test 1', 'Kết quả'],
-  },
   { path: '/teacher/students', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Học sinh'] },
   {
     path: '/teacher/students/s1/practice',
@@ -143,7 +131,7 @@ for (const c of CASES) {
   )
 }
 
-want(CASES.length === 19, 'ĐỐI CHỨNG: đủ 19 ca (10 route GV + 6 route HS, một số có 2 biến thể nhãn)', String(CASES.length))
+want(CASES.length === 17, 'ĐỐI CHỨNG: đủ 17 ca (8 route GV + 6 route HS, một số có 2 biến thể nhãn)', String(CASES.length))
 
 // ════════════════════════════════════════════════════════════════════════════════
 // 2. Crumb CUỐI không bao giờ mang `to`

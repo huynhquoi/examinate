@@ -26,7 +26,7 @@ export function PracticeOverviewTable({ rows }: { rows: PracticeOverviewRow[] })
         <TableHeader>
           <TableRow>
             <TableHead>Đề</TableHead>
-            <TableHead>Luyện tập</TableHead>
+            <TableHead>Trạng thái</TableHead>
             <TableHead className="text-right">Lượt</TableHead>
             <TableHead className="text-right">Đã nộp</TableHead>
             <TableHead className="text-right">Số HS</TableHead>
@@ -37,18 +37,15 @@ export function PracticeOverviewTable({ rows }: { rows: PracticeOverviewRow[] })
           {rows.map((r) => (
             <TableRow key={r.exam_id}>
               <TableCell className="whitespace-normal font-medium">
-                <Link
-                  to={`/teacher/exams/${r.exam_id}/results`}
-                  className="hover:underline"
-                >
+                <Link to={`/teacher/exams/${r.exam_id}/edit`} className="hover:underline">
                   {r.exam_title}
                 </Link>
               </TableCell>
               <TableCell>
-                {r.practice_enabled ? (
-                  <Badge variant="reading">Đang mở</Badge>
+                {r.is_disabled ? (
+                  <Badge variant="muted">Đã ẩn</Badge>
                 ) : (
-                  <Badge variant="muted">Đã tắt</Badge>
+                  <Badge variant="reading">Đang hiện</Badge>
                 )}
               </TableCell>
               <TableCell className="text-right tabular-nums">{r.total_attempts}</TableCell>

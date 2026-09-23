@@ -9,26 +9,15 @@
  *
  *   1. Token từ `practice-join` THẬT SỰ đi được trọn đường: hub → start → submit
  *      → có đáp án — qua đúng những HTTP call thật, không phải gọi RPC trực tiếp.
- *   2. `practice_enabled` tắt GIỮA LÚC học sinh đang làm dở vẫn nộp được (RPC
- *      chấm điểm cố ý không kiểm cờ này — chỉ RPC mở lượt mới kiểm).
- *   3. Đường thi thật (5 Edge Function + 2 migration) hoàn toàn không bị đụng bởi
- *      việc thêm luyện tập — bằng cả `git diff` rỗng LẪN đếm hàng DB không phình.
+ *   2. `is_disabled` bật GIỮA LÚC học sinh đang làm dở vẫn nộp được (RPC chấm
+ *      điểm cố ý không kiểm cờ này — chỉ RPC mở lượt mới kiểm).
  *
  * Chạy: npm run verify:practice-flow
  */
-import { execFileSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
-import {
-  buildAttempt,
-  buildExam,
-  cleanupAttempt,
-  cleanupExam,
-  getTeacherId,
-  postFunction,
-  type BuiltAttempt,
-} from './lib/exam-fixtures.ts'
+import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { buildFullExam } from './lib/full-exam-fixture.ts'
 import {
   cleanupScoreConversion,
@@ -49,7 +38,6 @@ const JOIN = `${env.apiUrl}/functions/v1/practice-join`
 const HUB = `${env.apiUrl}/functions/v1/practice-hub`
 const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
-const START_ATTEMPT = `${env.apiUrl}/functions/v1/start-attempt`
 
 /** Chỉ những field script này thật sự đọc — xem `verify-practice-functions.ts`. */
 type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
@@ -70,8 +58,6 @@ type SubmitResponse = {
   questions?: { id: string; part: number; correct_answer?: string }[]
   error?: string
 }
-type SessionResponse = { phase?: string; questions?: unknown[] }
-
 async function typedPost<T>(url: string, body: unknown) {
   const r = await postFunction(url, body)
   return { status: r.status, text: r.text, json: r.json as T | null }
@@ -89,16 +75,6 @@ function checkNoSecrets(text: string, label: string) {
   }
 }
 
-async function countExamAttempts(): Promise<number> {
-  const { count, error } = await admin.from('exam_attempts').select('*', { count: 'exact', head: true })
-  if (error) throw new Error(`đếm exam_attempts thất bại: ${error.message}`)
-  return count ?? 0
-}
-async function countAttemptAnswers(): Promise<number> {
-  const { count, error } = await admin.from('attempt_answers').select('*', { count: 'exact', head: true })
-  if (error) throw new Error(`đếm attempt_answers thất bại: ${error.message}`)
-  return count ?? 0
-}
 async function countIdentityTokensFor(studentId: string): Promise<number> {
   const { count, error } = await admin
     .from('practice_identity_tokens')
@@ -110,7 +86,6 @@ async function countIdentityTokensFor(studentId: string): Promise<number> {
 
 const teacherId = await getTeacherId(admin)
 const studentIds: string[] = []
-let realAttempt: BuiltAttempt | null = null
 
 async function mkStudent(fullName: string): Promise<string> {
   const { data, error } = await admin
@@ -123,17 +98,13 @@ async function mkStudent(fullName: string): Promise<string> {
   return data!.id as string
 }
 
-// Đề chính: ĐỦ 200 câu, 7 part, có audio Part 1-4 — is_published=false + practice_enabled=true,
-// đúng tổ hợp "đề cũ đã đóng thi thật, còn mở luyện tập" (phase 01, Key Insights).
+// Đề chính: ĐỦ 200 câu, 7 part, có audio Part 1-4 — `is_disabled` mặc định `false`
+// (hiện ngay khi tạo, phase 01 Key Insight 3), không cần bật tay.
 const exam = await buildFullExam(admin, teacherId, '[PRACTICE-FLOW] Đề đủ 200 câu')
-await admin.from('exams').update({ is_published: false, practice_enabled: true }).eq('id', exam.examId)
 
-// Đề chưa bật luyện tập (mặc định practice_enabled=false).
-const closedExam = await buildExam(admin, teacherId, '[PRACTICE-FLOW] Chưa bật luyện tập', 2)
-
-// Đề THI THẬT riêng — Reading-only 3 câu, is_published=true (mặc định của buildExam) —
-// dùng để chứng minh đường thi thật không bị đụng (bước 15).
-const realExam = await buildExam(admin, teacherId, '[PRACTICE-FLOW] Đề thi thật', 3)
+// Đề đã ẩn — GV bật `is_disabled` tay, khác mặc định.
+const closedExam = await buildExam(admin, teacherId, '[PRACTICE-FLOW] Đã ẩn', 2)
+await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 
 const scoresBefore = await snapshotScoreConversion(admin)
 
@@ -142,10 +113,6 @@ try {
 
   const studentAId = await mkStudent('Practice Flow A')
   await mkStudent('Practice Flow B')
-
-  // Mốc trước khi chạm bất kỳ endpoint luyện tập nào — để bước 15 so sánh.
-  const attemptsBefore = await countExamAttempts()
-  const answersBefore = await countAttemptAnswers()
 
   // ── 2. join lặp lại → CÙNG token, bảng vẫn 1 hàng ─────────────────────────
   console.log('\n══ 2) practice-join: gọi lại → CÙNG token ══')
@@ -165,14 +132,14 @@ try {
   const tokenB = String(joinB.json?.identityToken ?? '')
   check(tokenB !== '' && tokenB !== tokenA, 'em B có token riêng, khác A')
 
-  // ── 3. practice-hub → đề CÓ trong danh sách dù is_published = false ───────
-  console.log('\n══ 3) practice-hub: đề chưa publish vẫn hiện ══')
+  // ── 3. practice-hub → đề CÓ trong danh sách khi is_disabled = false ───────
+  console.log('\n══ 3) practice-hub: đề đang hiện thì có, đề đã ẩn thì không ══')
   {
     const r = await hub({ identityToken: tokenA })
     check(r.status === 200, 'HTTP 200', String(r.status))
     const ids = (r.json?.exams ?? []).map((e) => e.id)
-    check(ids.includes(exam.examId), 'đề is_published=false + practice_enabled=true → CÓ trong hub')
-    check(!ids.includes(closedExam.examId), 'đề practice_enabled=false → KHÔNG có trong hub')
+    check(ids.includes(exam.examId), 'đề is_disabled=false → CÓ trong hub')
+    check(!ids.includes(closedExam.examId), 'đề is_disabled=true → KHÔNG có trong hub')
   }
 
   // ── 4-5. practice-start scope=part part=5 → ĐẾM đúng 30 câu, KHÔNG lộ đáp án ─
@@ -294,27 +261,27 @@ try {
     check(r.json?.error === 'invalid_identity', 'invalid_identity', String(r.json?.error))
   }
 
-  // ── 11. start trên đề practice_enabled=false → practice_closed ────────────
-  console.log('\n══ 11) practice-start trên đề CHƯA bật luyện tập → practice_closed ══')
+  // ── 11. start trên đề is_disabled=true → practice_closed ──────────────────
+  console.log('\n══ 11) practice-start trên đề ĐÃ ẨN → practice_closed ══')
   {
     const r = await start({ identityToken: tokenA, examId: closedExam.examId, scope: 'full' })
     check(r.status === 403, 'HTTP 403', String(r.status))
     check(r.json?.error === 'practice_closed', 'practice_closed', String(r.json?.error))
   }
 
-  // ── 12. Tắt practice_enabled GIỮA LÚC đang làm dở → vẫn nộp được ──────────
-  console.log('\n══ 12) tắt practice_enabled giữa lúc đang làm → vẫn nộp được ══')
+  // ── 12. Bật is_disabled GIỮA LÚC đang làm dở → vẫn nộp được ───────────────
+  console.log('\n══ 12) ẩn đề giữa lúc đang làm → vẫn nộp được ══')
   {
     const started = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [6] })
-    check(started.status === 200, 'mở lượt part=6 lúc còn bật → 200', String(started.status))
+    check(started.status === 200, 'mở lượt part=6 lúc còn hiện → 200', String(started.status))
     const attemptPart6 = String(started.json?.practiceAttemptId ?? '')
 
-    await admin.from('exams').update({ practice_enabled: false }).eq('id', exam.examId)
+    await admin.from('exams').update({ is_disabled: true }).eq('id', exam.examId)
 
     const answers: Record<string, string> = {}
     for (let i = 0; i < 16; i++) answers[exam.byNo.get(131 + i)!] = exam.answerByNo.get(131 + i)!
     const r = await submit({ identityToken: tokenA, practiceAttemptId: attemptPart6, answers })
-    check(r.status === 200, 'practice_enabled=false GIỮA lượt → nộp VẪN 200', String(r.status))
+    check(r.status === 200, 'is_disabled=true GIỮA lượt → nộp VẪN 200', String(r.status))
     check(r.json?.score?.rawTotal === 16, 'rawTotal = 16 (PART_SPEC[6].count)', String(r.json?.score?.rawTotal))
     check(r.json?.score?.rawCorrect === 16, 'rawCorrect = 16 (trả lời đúng hết)', String(r.json?.score?.rawCorrect))
   }
@@ -340,72 +307,13 @@ try {
     )
   }
 
-  // ── 15. Đường thi thật KHÔNG bị đụng ───────────────────────────────────────
-  console.log('\n══ 15) đường thi thật KHÔNG bị đụng ══')
-  {
-    // 15a. Toàn bộ luồng luyện tập ở trên KHÔNG thêm hàng nào vào exam_attempts /
-    // attempt_answers — hai bảng của đường thi thật.
-    const attemptsAfterPractice = await countExamAttempts()
-    const answersAfterPractice = await countAttemptAnswers()
-    check(
-      attemptsAfterPractice === attemptsBefore,
-      'luyện tập KHÔNG thêm hàng nào vào exam_attempts',
-      `${attemptsBefore} → ${attemptsAfterPractice}`,
-    )
-    check(
-      answersAfterPractice === answersBefore,
-      'luyện tập KHÔNG thêm hàng nào vào attempt_answers',
-      `${answersBefore} → ${answersAfterPractice}`,
-    )
-
-    // 15b. `start-attempt` (đường thi thật) vẫn chạy bình thường.
-    realAttempt = await buildAttempt(admin, teacherId, realExam.examId)
-    const rs = await typedPost<SessionResponse>(START_ATTEMPT, { token: realAttempt.token })
-    check(rs.status === 200, 'start-attempt (thi thật) vẫn 200', String(rs.status))
-    check(rs.json?.phase === 'reading', 'attempt thi thật vào đúng phase', String(rs.json?.phase))
-    check(
-      (rs.json?.questions ?? []).length === 3,
-      'attempt thi thật trả đúng 3 câu Part 5 của chính nó',
-      String((rs.json?.questions ?? []).length),
-    )
-    check(
-      (await countExamAttempts()) === attemptsAfterPractice + 1,
-      'đúng MỘT attempt mới sinh ra — của chính bước kiểm này, không phải rò rỉ từ luyện tập',
-    )
-
-    // 15c. `git diff` rỗng trên 5 Edge Function + 2 migration của đường thi thật.
-    const REAL_EXAM_PATHS = [
-      'supabase/functions/start-attempt',
-      'supabase/functions/sync-answers',
-      'supabase/functions/submit-attempt',
-      'supabase/functions/start-listening',
-      'supabase/functions/report-stall',
-      'supabase/migrations/20260731100000_grade_attempt_function.sql',
-      'supabase/migrations/20260731160000_audio_per_group.sql',
-    ]
-    const diff = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', ...REAL_EXAM_PATHS], {
-      encoding: 'utf8',
-    }).trim()
-    check(diff === '', 'git diff RỖNG trên 5 Edge Function + 2 migration thi thật', diff || '(rỗng)')
-
-    // 15d. Luyện tập không mượn gate `review_unlocked_at` của §8.
-    const grepOut = execFileSync(
-      'bash',
-      ['-c', 'grep -rn "review_unlocked_at" supabase/functions/practice-*/ || true'],
-      { encoding: 'utf8' },
-    ).trim()
-    check(grepOut === '', 'luyện tập KHÔNG mượn gate review_unlocked_at', grepOut || '(rỗng)')
-  }
-
   console.log('\n══ harness tự kiểm ══')
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   await cleanupScoreConversion(admin, scoresBefore)
-  if (realAttempt) await cleanupAttempt(admin, realAttempt)
   for (const id of studentIds) await admin.from('students').delete().eq('id', id)
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)
-  await cleanupExam(admin, realExam.examId)
 }
 
-process.exit(h.summary('luồng luyện tập đúng từ đầu tới cuối, đường thi thật không bị đụng'))
+process.exit(h.summary('luồng luyện tập đúng từ đầu tới cuối'))

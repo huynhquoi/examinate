@@ -71,11 +71,11 @@ from (values
   ('bbbbbbbb-0000-4000-8000-0000000000d2'::uuid, 'gv-b-dash@test.local')
 ) as u(id, email);
 
-insert into exams (id, title, created_by, practice_enabled) values
-  ('d1000000-0000-4000-8000-00000000a001', 'Đề A1', 'aaaaaaaa-0000-4000-8000-0000000000d1', true),
-  ('d1000000-0000-4000-8000-00000000a002', 'Đề A2', 'aaaaaaaa-0000-4000-8000-0000000000d1', true),
-  -- A3: đã bật luyện tập nhưng CHƯA AI luyện — kiểm left join trong overview.
-  ('d1000000-0000-4000-8000-00000000a003', 'Đề A3', 'aaaaaaaa-0000-4000-8000-0000000000d1', true);
+insert into exams (id, title, created_by, is_disabled) values
+  ('d1000000-0000-4000-8000-00000000a001', 'Đề A1', 'aaaaaaaa-0000-4000-8000-0000000000d1', false),
+  ('d1000000-0000-4000-8000-00000000a002', 'Đề A2', 'aaaaaaaa-0000-4000-8000-0000000000d1', false),
+  -- A3: đang HIỆN nhưng CHƯA AI luyện — kiểm left join trong overview.
+  ('d1000000-0000-4000-8000-00000000a003', 'Đề A3', 'aaaaaaaa-0000-4000-8000-0000000000d1', false);
 
 insert into question_groups (id, exam_id, part, order_index) values
   ('d3000000-0000-4000-8000-0000000a1000', 'd1000000-0000-4000-8000-00000000a001', 5, 0),
@@ -210,8 +210,8 @@ select pg_temp.want(
   and (select avg_total_score from _overview_a where exam_id = 'd1000000-0000-4000-8000-00000000a003') is null,
   'overview A3 (0 lượt): LEFT JOIN vẫn hiện hàng với số 0, không bị lọc mất');
 select pg_temp.want(
-  (select practice_enabled from _overview_a where exam_id = 'd1000000-0000-4000-8000-00000000a003') = true,
-  'overview A3: practice_enabled đúng giá trị thật (true)');
+  (select is_disabled from _overview_a where exam_id = 'd1000000-0000-4000-8000-00000000a003') = false,
+  'overview A3: is_disabled đúng giá trị thật (false)');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- practice_top_wrong_questions(p_limit) — toàn hệ thống, gọi bởi GV A

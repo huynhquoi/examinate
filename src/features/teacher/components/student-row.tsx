@@ -5,11 +5,11 @@
  * đóng/mở riêng — giữ trong route thì phải quản một `Map<id, form>` cho cả bảng, và
  * đó là cách để một lần render lại làm mất thứ GV đang gõ ở hàng khác.
  *
- * ─── VÌ SAO SỬA TẠI CHỖ MỚI ĐỦ ─────────────────────────────────────────────
+ * ─── XOÁ PHẢI XÁC NHẬN ─────────────────────────────────────────────────────
  *
- * Từ khi có link lớp, học sinh vào bài bằng cách nhập họ tên khớp CHÍNH XÁC hàng này.
- * Một cái tên gõ lệch dấu là em ấy đứng ngoài giữa buổi thi. Đường cũ (xoá rồi thêm
- * lại) không đi được với em đã có lượt thi: FK `on delete restrict` chặn.
+ * Xoá HS giờ cascade xoá luôn TOÀN BỘ lịch sử luyện tập của em ấy
+ * (`practice_attempts.student_id … on delete cascade`, xem `use-students.ts`) —
+ * không hoàn tác được, nên bấm Xoá không được thi hành ngay.
  */
 import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
@@ -62,6 +62,12 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
     setEditing(false)
   }
 
+  const confirmDelete = () => {
+    if (window.confirm('Xoá học sinh sẽ xoá toàn bộ lịch sử luyện tập của em này. Xoá?')) {
+      onDelete()
+    }
+  }
+
   if (!editing) {
     return (
       <TableRow>
@@ -87,7 +93,7 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
               variant="ghost"
               size="sm"
               className="text-destructive hover:bg-destructive/10"
-              onClick={onDelete}
+              onClick={confirmDelete}
             >
               <Trash2 />
               Xoá

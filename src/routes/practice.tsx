@@ -2,17 +2,16 @@
  * `/practice` — hub luyện tập: gõ tên một lần → thẻ đề → chọn 1+ part (trộn Nghe+Đọc
  * tự do) hoặc full test → làm bài → nộp là thấy đáp án ngay.
  *
- * ─── ROUTE KHÔNG AUTH THỨ BA CỦA CẢ APP, VÀ YẾU HƠN HAI CÁI KIA ─────────────
+ * ─── ROUTE KHÔNG AUTH, KHÔNG CÓ UUID NÀO GÁC ────────────────────────────────
  *
- * `/j/:slug` và `/t/:token` gác bằng một UUID không đoán được. `/practice` không có
- * gì cả — ai cũng mở được; cái nó cho người lạ là một ô nhập tên. Credential ở đây
- * là HỌ TÊN TRONG ROSTER, không phải URL — cùng loại credential quyết định #2 của
- * plan link lớp đã chấp nhận. NEVER #8 không bị phá (nó cấm trang liệt kê/landing
- * page, không có gì như vậy ở đây), nhưng hàng rào mỏng hơn hai cái kia, và điều đó
- * ghi ở `app.tsx` để phiên sau không tự phát hiện rồi hoảng.
+ * `/practice` không có gì cả — ai cũng mở được; cái nó cho người lạ là một ô nhập
+ * tên. Credential ở đây là HỌ TÊN TRONG ROSTER, không phải URL. NEVER #8 không bị
+ * phá (nó cấm trang liệt kê/landing page, không có gì như vậy ở đây), nhưng hàng rào
+ * mỏng hơn `/teacher/*` (đứng sau auth GV), và điều đó ghi ở `app.tsx` để phiên sau
+ * không tự phát hiện rồi hoảng.
  *
- * KHÔNG có TanStack Query ở đây (CLAUDE.md §7) — `fetch` thuần, cùng khuôn
- * `take-exam.tsx`. `verify:student-bundle` canh việc này.
+ * KHÔNG có TanStack Query ở đây (CLAUDE.md §7) — `fetch` thuần. `verify:student-bundle`
+ * canh việc này.
  *
  * `/practice/:examId` (URL, xem `app.tsx`) chỉ để ĐÁNH DẤU đang xem đề nào — KHÔNG
  * phải resume một lượt đang làm. `doing`/`review` KHÔNG có URL riêng: phiên sống

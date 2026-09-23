@@ -5,8 +5,10 @@
  * nội dung bên phải. Lọc theo part để không phải cuộn qua 200 câu.
  *
  * Trang này HIỆN `correct_answer` trên màn hình. Hợp lệ vì NEVER #1 nói về học sinh
- * đang làm bài; đây là GV chủ đề. Nó nằm trong `RequireAuth` + subtree `/teacher`
- * lazy, nên chunk này không đi vào bundle của trang thi (`verify:student-bundle`).
+ * đang luyện tập; đây là GV chủ đề. Nó nằm trong `RequireAuth` + subtree `/teacher`
+ * lazy, nên chunk này không đi vào bundle của trang luyện tập (`verify:student-bundle`).
+ *
+ * Sửa được MỌI LÚC — không còn khoá theo trạng thái đề (đã gỡ cùng đường thi).
  *
  * KHÔNG `console.log` payload ở đây — đó là in đáp án ra DevTools.
  */
@@ -16,20 +18,18 @@ import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-cont
 import { Button } from '@/components/ui/button'
 import { EditNavigator, type EditStatus } from '@/features/teacher/edit/components/edit-navigator'
 import { GroupEditCard } from '@/features/teacher/edit/components/group-edit-card'
-import { PublishedLockBanner } from '@/features/teacher/edit/components/published-lock-banner'
-import { RegradePrompt } from '@/features/teacher/edit/components/regrade-prompt'
+import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
 import { useExamEditor } from '@/features/teacher/edit/use-exam-editor'
 import { PageHeader } from '@/components/page-header'
 
 export function TeacherEditExam() {
   const { examId = '' } = useParams()
   const editor = useExamEditor(examId)
-  const { payload, groupView, setGroupDraft, resetGroup, dirtyGroupIds, save, regrade } = editor
+  const { payload, groupView, setGroupDraft, resetGroup, dirtyGroupIds, save } = editor
   useBreadcrumbLabel(payload?.exam.title)
 
   const [part, setPart] = useState<number | null>(null)
   const [savedGroupIds, setSavedGroupIds] = useState<Set<string>>(new Set())
-  const [askRegrade, setAskRegrade] = useState<{ submitted: number } | null>(null)
 
   const parts = useMemo(
     () => [...new Set(payload?.groups.map((g) => g.part) ?? [])].sort((a, b) => a - b),
@@ -78,14 +78,7 @@ export function TeacherEditExam() {
   const onSave = useCallback(
     (groupId: string) => {
       save.mutate(groupId, {
-        onSuccess: (result) => {
-          setSavedGroupIds((prev) => new Set(prev).add(groupId))
-          // Chỉ hỏi khi CÓ bài để chấm lại. Đề chưa ai nộp thì đổi đáp án không kéo
-          // theo gì cả — hỏi là làm phiền.
-          if (result.answers_changed && result.submitted_count > 0) {
-            setAskRegrade({ submitted: result.submitted_count })
-          }
-        },
+        onSuccess: () => setSavedGroupIds((prev) => new Set(prev).add(groupId)),
       })
     },
     [save],
@@ -111,40 +104,11 @@ export function TeacherEditExam() {
     <div className="w-full space-y-4">
       <PageHeader
         title={payload.exam.title}
-        meta={<>
-          {payload.attempts.total} lượt · {payload.attempts.submitted} đã nộp
-          {payload.attempts.in_progress > 0 && ` · ${payload.attempts.in_progress} đang thi`}
-        </>}
         back={{ label: 'Danh sách đề', to: '/teacher/exams' }}
       />
 
-      {editor.readOnly && <PublishedLockBanner />}
+      <ExamVisibilityToggle examId={examId} disabled={payload.exam.is_disabled} />
 
-      {askRegrade && (
-        <RegradePrompt
-          submittedCount={askRegrade.submitted}
-          reviewUnlockedCount={payload.attempts.review_unlocked}
-          busy={regrade.isPending}
-          onRegrade={() =>
-            regrade.mutate(undefined, { onSuccess: () => setAskRegrade(null) })
-          }
-          onDismiss={() => setAskRegrade(null)}
-        />
-      )}
-      {regrade.isSuccess && !askRegrade && (
-        <div className="space-y-1">
-          <p className="bg-success-soft text-success-soft-foreground rounded-lg p-3 text-sm">
-            Đã chấm lại {regrade.data.regraded} bài — {regrade.data.changed} bài đổi điểm.
-          </p>
-          {regrade.data.skipped > 0 && (
-            <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-              ⚠ {regrade.data.skipped} bài KHÔNG chấm lại được: bảng quy đổi thiếu dòng cho số câu
-              đúng của những bài đó. Điểm cũ được giữ nguyên. Nạp lại bảng ở trang Bảng điểm rồi
-              chấm lại.
-            </p>
-          )}
-        </div>
-      )}
       {save.isError && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
           {save.error instanceof Error ? save.error.message : 'Lưu thất bại.'}
@@ -185,7 +149,7 @@ export function TeacherEditExam() {
                 group={view}
                 dirty={dirtyGroupIds.includes(original.id)}
                 saving={save.isPending && save.variables === original.id}
-                disabled={editor.readOnly}
+                disabled={false}
                 onChange={(next) => setGroupDraft(original.id, () => next)}
                 onSave={() => onSave(original.id)}
                 onReset={() => resetGroup(original.id)}

@@ -1,14 +1,10 @@
 /**
  * Bảng quy đổi điểm — xem và sửa.
  *
- * ─── SỬA BẢNG LÀ CHẤM LẠI ──────────────────────────────────────────────────
- *
- * Lưu xong, server chạy `remap_scaled_scores()` ngay: mọi attempt đã chấm được ánh
- * xạ lại raw → scaled theo bảng mới. Không đếm lại câu đúng, không clamp lại — bài
- * làm không đổi, chỉ phép quy đổi đổi.
- *
- * Nếu không chấm lại thì bảng và bảng điểm nói hai điều khác nhau, và vài tuần sau
- * không ai biết bên nào đúng.
+ * Đúng bao nhiêu câu thì được bấy nhiêu điểm — tra thẳng bảng này, không có công
+ * thức nào. Bảng phục vụ quy đổi raw → scaled lúc CHẤM một lượt luyện tập
+ * (`practice-submit`); sửa bảng KHÔNG chấm lại các lượt đã nộp trước đó — đường thi
+ * cũ có bước chấm lại, chế độ luyện tập thì không (§4).
  */
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -24,7 +20,7 @@ export function TeacherScores() {
   const query = useScoreConversion()
   const save = useSaveScoreConversion()
   const edit = useScoreEditState(query.data?.rows)
-  const [done, setDone] = useState<{ regraded: number } | null>(null)
+  const [done, setDone] = useState(false)
 
   const empty = query.data && query.data.rows.length === 0
   const blocked = edit.issues.length > 0
@@ -36,7 +32,8 @@ export function TeacherScores() {
         <h1 className="text-xl font-bold">Bảng quy đổi điểm</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">
           Đúng bao nhiêu câu thì được bấy nhiêu điểm — tra thẳng bảng này, không có công thức
-          nào. Sửa xong bấm Lưu, những bài đã chấm sẽ được quy đổi lại theo bảng mới.
+          nào. Bảng dùng để quy đổi điểm lúc chấm lượt luyện tập; sửa bảng không đổi điểm các
+          lượt đã nộp trước đó.
         </p>
       </div>
 
@@ -63,16 +60,16 @@ export function TeacherScores() {
                 type="button"
                 disabled={!canSave}
                 onClick={() => {
-                  setDone(null)
+                  setDone(false)
                   save.mutate(edit.rows, {
-                    onSuccess: (r) => {
-                      setDone({ regraded: r.regraded })
+                    onSuccess: () => {
+                      setDone(true)
                       edit.reset()
                     },
                   })
                 }}
               >
-                {save.isPending ? 'Đang lưu và chấm lại…' : 'Lưu'}
+                {save.isPending ? 'Đang lưu…' : 'Lưu'}
               </Button>
 
               {edit.dirtyCount > 0 && (
@@ -81,7 +78,7 @@ export function TeacherScores() {
                   variant="outline"
                   disabled={save.isPending}
                   onClick={() => {
-                    setDone(null)
+                    setDone(false)
                     edit.reset()
                   }}
                 >
@@ -94,9 +91,7 @@ export function TeacherScores() {
               </span>
 
               {done && (
-                <span className="text-success-soft-foreground text-sm font-medium">
-                  Đã lưu · chấm lại {done.regraded} bài đã nộp
-                </span>
+                <span className="text-success-soft-foreground text-sm font-medium">Đã lưu</span>
               )}
 
               {save.isError && (

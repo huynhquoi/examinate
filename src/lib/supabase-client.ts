@@ -30,9 +30,9 @@ assertClientSafeKey(key)
 /**
  * Client dùng publishable/anon key. Chỉ phục vụ:
  *   - Auth của GV
- *   - Các bảng GV được RLS cho phép (exams, students, exam_attempts)
+ *   - Các bảng GV được RLS cho phép (exams, students)
  *
- * KHÔNG dùng client này để đọc `questions` — bảng đó deny-all và anon không có
- * GRANT nào (CLAUDE.md NEVER #2). Đề đi qua Edge Function.
+ * KHÔNG dùng client này để đọc `questions`/`question_groups` — hai bảng đó deny-all
+ * và anon không có GRANT nào (CLAUDE.md NEVER #2). Đề đi qua Edge Function.
  */
 export const supabase = createClient(url, key)

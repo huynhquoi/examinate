@@ -159,7 +159,7 @@ export type ExamForReview = {
  *
  *   · `get-result` (§8): CHỈ gọi khi `review_unlocked_at` KHÁC NULL. Xem khối
  *     comment ở `REVIEW_QUESTION_COLUMNS`.
- *   · `practice-submit` (phase 02): CHỈ gọi khi đề có `practice_enabled = true`
+ *   · `practice-submit` (phase 02): CHỈ gọi khi đề có `is_disabled = false`
  *     VÀ `submitted_at` của lượt luyện đã đóng dấu TRONG lời gọi đó, rồi lọc kết
  *     quả theo `scope`/`part` bằng `filterToParts` trước khi trả về — KHÔNG bao
  *     giờ trả nguyên cả đề cho một lượt luyện một phần.
@@ -199,6 +199,6 @@ export async function fetchExamForReview(
 
   return {
     groups: (groupsRes.data ?? []) as ReviewGroup[],
-    questions: (questionsRes.data ?? []) as ReviewQuestion[],
+    questions: (questionsRes.data ?? []) as unknown as ReviewQuestion[],
   }
 }

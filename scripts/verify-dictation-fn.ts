@@ -10,7 +10,7 @@
  *   2. Đối chứng ÂM: không chỉ `correct_answer`, còn `question_text`/`option_d`/
  *      `answer_key` — ai đó nối bảng `questions` vào hàm này là lỗi nặng nhất có
  *      thể xảy ra ở đây (function này được thiết kế để KHÔNG BAO GIỜ đọc bảng đó).
- *   3. `practice_enabled = false` VÀ `examId` không tồn tại phải trả CÙNG một 403,
+ *   3. `is_disabled = true` VÀ `examId` không tồn tại phải trả CÙNG một 403,
  *      giống hệt từng byte — không cho người dò `examId` biết họ đang dò đúng hướng.
  *
  * Chạy: npm run verify:dictation-fn (cần Supabase local đang chạy)
@@ -77,17 +77,12 @@ const TRANSCRIPT_PART3 =
 const TRANSCRIPT_PART4 =
   'W-Br  Day la doan doc thoai Part 4, dung de kiem tra thu tu group theo (part, order_index).'
 
-// Đề chính: is_published=false + practice_enabled=true — đúng tổ hợp "đề cũ đã
-// đóng thi thật, còn mở luyện tập" (phase 01, Key Insights), cùng tiền lệ
-// verify-practice-functions.ts. buildExam tự tạo Part 5 (2 câu, transcript NULL —
-// không phải Listening nên KHÔNG BAO GIỜ được xuất hiện) + Part 2 (1 câu,
+// Đề chính: `is_disabled` mặc định `false` (hiện ngay khi tạo, phase 01 Key
+// Insight 3) — không cần bật tay. buildExam tự tạo Part 5 (2 câu, transcript
+// NULL — không phải Listening nên KHÔNG BAO GIỜ được xuất hiện) + Part 2 (1 câu,
 // transcript NULL — dùng riêng để kiểm "group Part 2 không có transcript thì
 // không xuất hiện", KHÁC với group Part 2 CÓ transcript được tạo thêm bên dưới).
 const exam = await buildExam(admin, teacherId, '[DICTATION-TEST] Đề luyện nghe', 2)
-await admin
-  .from('exams')
-  .update({ is_published: false, practice_enabled: true })
-  .eq('id', exam.examId)
 
 // `addAudioPart` chèn group ở order_index CỐ ĐỊNH `900 + part`, không set
 // transcript và không trả lại hàng vừa insert (Red Team #15) — 3 bước bắt buộc:
@@ -176,22 +171,21 @@ if (nullTranscriptError) {
   throw new Error(`chèn group transcript NULL thất bại: ${nullTranscriptError.message}`)
 }
 
-// Đề chưa bật luyện tập.
-const closedExam = await buildExam(admin, teacherId, '[DICTATION-TEST] Chưa bật', 2)
+// Đề đã ẩn — GV bật `is_disabled` tay, khác mặc định.
+const closedExam = await buildExam(admin, teacherId, '[DICTATION-TEST] Đã ẩn', 2)
+await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 
-// Đề mở luyện tập nhưng KHÔNG có group Listening nào CÓ transcript (chỉ Part 5 +
-// Part 2 mặc định của buildExam, cả hai transcript NULL) — nhánh "groups: [] hợp
-// lệ, không phải lỗi".
+// Đề đang hiện (mặc định) nhưng KHÔNG có group Listening nào CÓ transcript (chỉ
+// Part 5 + Part 2 mặc định của buildExam, cả hai transcript NULL) — nhánh
+// "groups: [] hợp lệ, không phải lỗi".
 const readingOnlyExam = await buildExam(admin, teacherId, '[DICTATION-TEST] Chỉ Đọc', 2)
-await admin.from('exams').update({ practice_enabled: true }).eq('id', readingOnlyExam.examId)
 
 async function tableCounts() {
-  const [pa, pans, ea] = await Promise.all([
+  const [pa, pans] = await Promise.all([
     admin.from('practice_attempts').select('id', { count: 'exact', head: true }),
     admin.from('practice_answers').select('attempt_id', { count: 'exact', head: true }),
-    admin.from('exam_attempts').select('id', { count: 'exact', head: true }),
   ])
-  return { practiceAttempts: pa.count ?? 0, practiceAnswers: pans.count ?? 0, examAttempts: ea.count ?? 0 }
+  return { practiceAttempts: pa.count ?? 0, practiceAnswers: pans.count ?? 0 }
 }
 
 try {
@@ -286,7 +280,7 @@ try {
     const notFound = await dictationStart({ identityToken: token, examId: crypto.randomUUID() })
     const closed = await dictationStart({ identityToken: token, examId: closedExam.examId })
     check(notFound.status === 403, 'examId không tồn tại → 403', String(notFound.status))
-    check(closed.status === 403, 'practice_enabled=false → 403', String(closed.status))
+    check(closed.status === 403, 'is_disabled=true → 403', String(closed.status))
     check(notFound.json?.error === 'practice_closed', 'error = practice_closed', String(notFound.json?.error))
     check(notFound.json?.message === 'Đề này không mở luyện tập.', 'message đúng bảng PRACTICE_ERRORS')
     check(notFound.text === closed.text, 'HAI lý do trả response GIỐNG NHAU TỪNG BYTE')
@@ -349,11 +343,6 @@ try {
       countsAfter.practiceAnswers === countsBefore.practiceAnswers,
       'practice_answers KHÔNG đổi số hàng',
       `${countsBefore.practiceAnswers} → ${countsAfter.practiceAnswers}`,
-    )
-    check(
-      countsAfter.examAttempts === countsBefore.examAttempts,
-      'exam_attempts KHÔNG đổi số hàng',
-      `${countsBefore.examAttempts} → ${countsAfter.examAttempts}`,
     )
   }
 

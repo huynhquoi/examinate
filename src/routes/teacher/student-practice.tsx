@@ -81,9 +81,9 @@ export function TeacherStudentPractice() {
           <CardContent className="space-y-2 px-6 text-center">
             <p className="text-sm font-medium">Em này chưa luyện tập lần nào.</p>
             <p className="text-muted-foreground text-sm">
-              Đề phải được <strong>mở luyện tập</strong> thì em ấy mới luyện được.{' '}
+              Đề phải được <strong>hiện</strong> thì em ấy mới luyện được.{' '}
               <Link to="/teacher/exams" className="font-medium underline">
-                Mở luyện tập cho một đề
+                Hiện một đề
               </Link>
             </p>
           </CardContent>

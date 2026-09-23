@@ -64,7 +64,8 @@ export function PracticeSessionView({
 
   /**
    * Chống nộp hai lần qua `useSubmitGuard` — đồng hồ hết giờ gọi `doSubmit()` TRỰC
-   * TIẾP bên dưới, bỏ qua cả nút (cùng bẫy đã trả giá ở `reading-exam.tsx`).
+   * TIẾP bên dưới, bỏ qua cả nút. Thiếu guard này thì hết giờ đúng lúc học sinh bấm
+   * Nộp là gửi hai request `practice-submit` cùng lúc.
    */
   const doSubmit = useCallback(async () => {
     setSubmitError(null)

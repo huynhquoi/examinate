@@ -20,8 +20,8 @@ const MIN_ATTEMPTS_FOR_TREND = 2
 
 /**
  * Lazy — CHỈ điểm nhập này (`recharts` + `chart.tsx`) mới cần tách chunk riêng
- * (phase-08.md). `/t/:token` (thi thật), `/practice`, `/dictation` không có lý do
- * tải kèm `recharts` (CLAUDE.md §6). Cùng pattern `TeacherApp` ở `src/app.tsx`.
+ * (phase-08.md). `/practice`, `/dictation` không có lý do tải kèm `recharts`
+ * (CLAUDE.md §6). Cùng pattern `TeacherApp` ở `src/app.tsx`.
  */
 const PracticeScoreTrendChart = lazy(() => import('./practice-score-trend-chart'))
 

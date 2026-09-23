@@ -22,22 +22,6 @@ export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Sửa đề' },
     ],
   },
-  {
-    pattern: '/teacher/exams/:examId/attempts',
-    crumbs: [
-      { kind: 'static', label: 'Đề thi', to: '/teacher/exams' },
-      { kind: 'dynamic' },
-      { kind: 'static', label: 'Lượt thi' },
-    ],
-  },
-  {
-    pattern: '/teacher/exams/:examId/results',
-    crumbs: [
-      { kind: 'static', label: 'Đề thi', to: '/teacher/exams' },
-      { kind: 'dynamic' },
-      { kind: 'static', label: 'Kết quả' },
-    ],
-  },
   { pattern: '/teacher/students', crumbs: [{ kind: 'static', label: 'Học sinh' }] },
   {
     pattern: '/teacher/students/:studentId/practice',

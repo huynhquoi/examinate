@@ -6,20 +6,12 @@
 // này nằm trong public/ → cùng origin → qua CSP mà không cần `unsafe-inline`/hash.
 //
 // File này KHÔNG qua bundler nên KHÔNG import được hằng số TypeScript. Key
-// `examinate:theme` và luật route (`/t/`, `/j/` luôn sáng) PHẢI khớp NGUYÊN VĂN với
+// `examinate:theme` PHẢI khớp NGUYÊN VĂN với
 // `src/lib/theme/theme-preference-store.ts` — guard
-// `scripts/verify-dark-mode-isolation.ts` (phép kiểm c) kiểm cả hai file chứa cùng
-// chuỗi. Sửa luật ở một trong hai nơi mà quên nơi kia → guard đỏ.
+// `scripts/verify-dark-mode-isolation.ts` kiểm cả hai file chứa cùng chuỗi.
 ;(function () {
   try {
     var STORAGE_KEY = 'examinate:theme'
-    var pathname = window.location.pathname
-    var isExamRoute = pathname.indexOf('/t/') === 0 || pathname.indexOf('/j/') === 0
-
-    if (isExamRoute) {
-      document.documentElement.style.colorScheme = 'light'
-      return
-    }
 
     var stored = null
     try {

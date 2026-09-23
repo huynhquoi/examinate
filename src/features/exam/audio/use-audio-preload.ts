@@ -3,9 +3,10 @@
  *
  * ─── VÌ SAO PHẢI CHỜ ────────────────────────────────────────────────────────
  *
- * Đồng hồ Listening chạy từ lúc bấm Bắt đầu. Nếu cho bấm khi Part 1 chưa có bytes
- * nào, học sinh mạng yếu sẽ ngồi nhìn màn hình im lặng trong lúc 45 phút đã bắt đầu
- * đếm — và `stall_credit` không bù được vì audio chưa từng chạy để mà "đứng".
+ * Đồng hồ tự chọn (nếu có) chạy từ lúc bấm Bắt đầu. Nếu cho bấm khi Part 1 chưa có
+ * bytes nào, học viên mạng yếu sẽ ngồi nhìn màn hình im lặng trong lúc thời gian đã
+ * bắt đầu đếm — không có cách nào bù lại giây đã mất vì audio chưa từng chạy để mà
+ * "đứng".
  *
  * CHỈ chờ Part 1 (~3 MB), không chờ cả 21 MB: ba file còn lại preload nền trong lúc
  * đang phát (§6). Chờ hết là màn hình Bắt đầu treo vài phút trên mạng yếu.

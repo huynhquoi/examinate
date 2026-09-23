@@ -8,7 +8,9 @@
  *   4. Lỗi kèm SỐ DÒNG EXCEL — thứ duy nhất làm GV sửa được
  *   5. `mediaPaths` PHẢI nằm dưới `examId` của lần nhập này (bằng không: audio của GV
  *      khác phát trong đề mình)
- *   6. Đề nhập qua web chạy được thật: `start-attempt` trả đúng đoạn audio
+ *   6. Đề nhập qua web ghi đúng audio: 54 group Listening, MỖI group MỘT file
+ *      riêng (không group nào dùng lại file của group khác), path nằm dưới
+ *      `examId`, và mọi group có `audio_duration_seconds > 0`
  *
  * Chạy: npm run verify:import-exam-web
  */
@@ -249,10 +251,10 @@ try {
     createdExams.push(plan.examId)
 
     const { data: exam } = await admin
-      .from('exams').select('title, created_by, is_published').eq('id', plan.examId).single()
+      .from('exams').select('title, created_by, is_disabled').eq('id', plan.examId).single()
     check(exam?.created_by === gvId, 'created_by = GV ĐANG ĐĂNG NHẬP (từ JWT)', String(exam?.created_by))
     check(exam?.created_by !== otherId, 'ĐỐI CHỨNG: KHÔNG phải GV kia')
-    check(exam?.is_published === false, 'đề mới CHƯA mở', String(exam?.is_published))
+    check(exam?.is_disabled === false, 'đề mới HIỆN NGAY (is_disabled mặc định false)', String(exam?.is_disabled))
 
     const { count: qCount } = await admin
       .from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', plan.examId)

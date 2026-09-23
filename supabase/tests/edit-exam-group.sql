@@ -1,16 +1,13 @@
--- Test `edit_exam_group(jsonb)` và `regrade_exam_answers(uuid, uuid)`.
+-- Test `edit_exam_group(jsonb)`.
 --
--- HAI THỨ FILE NÀY BẢO VỆ:
+-- THỨ FILE NÀY BẢO VỆ: CẤU TRÚC ĐỀ KHÔNG SỬA ĐƯỢC. Tập `questions[].id` gửi lên
+-- phải khớp CHÍNH XÁC tập câu đang thuộc group. Lọt một payload thiếu câu = câu
+-- đó giữ nội dung cũ trong im lặng, và GV tưởng đã sửa. Lọt một payload thừa câu
+-- = ghi đè câu của group khác.
 --
---   1. CẤU TRÚC ĐỀ KHÔNG SỬA ĐƯỢC. Tập `questions[].id` gửi lên phải khớp CHÍNH XÁC
---      tập câu đang thuộc group. Lọt một payload thiếu câu = câu đó giữ nội dung cũ
---      trong im lặng, và GV tưởng đã sửa. Lọt một payload thừa câu = ghi đè câu của
---      group khác.
---
---   2. CHẤM LẠI KHÔNG PHÁ QUYẾT ĐỊNH CLAMP. Câu gửi muộn (`is_correct` NULL) phải
---      VẪN không được tính sau khi GV sửa đáp án. Làm lại cả bài bằng `grade_attempt`
---      là cách chắc chắn nhất để mất điều đó — nên hàm này cố ý KHÔNG gọi nó, và test
---      dưới đây kiểm đúng chỗ đó.
+-- Phase 01 (gỡ chế độ thi) đã bỏ cổng `EDIT_PUBLISHED` (đề đang hiện vẫn sửa được
+-- mọi lúc — A2) và bỏ hàm chấm lại cùng bảng lượt thi cũ (đã drop cùng chế độ
+-- thi) — hàm giờ chỉ còn MỘT việc: ghi một nhóm câu, all-or-nothing.
 --
 -- Chạy: npm run test:edit-exam-group  /  :remote
 
@@ -68,13 +65,6 @@ values
   ('bbbbbbbb-0000-4000-8000-00000000000b', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'gv-b-edit@test.local', 'x', now(), now(), now(),
    '', '', '', '', '', '', '', '');
-
--- Bảng quy đổi: đủ dòng cho raw 0..3 hai section. Thiếu dòng thì `regrade_exam_answers`
--- BỎ QUA attempt (có chủ đích) và mọi phép thử chấm lại sẽ im lặng không đổi gì.
-insert into score_conversion (section, raw_correct, scaled)
-select s, r, (5 + r * 10)::smallint
-from unnest(array['listening','reading']) s, generate_series(0, 3) r
-on conflict do nothing;
 
 -- Đề: 1 group Part 2 (có audio, 1 câu) + 1 group Part 5 (2 câu). Nhỏ nhất mà vẫn
 -- có đủ: một group Listening để test ràng buộc audio, một group nhiều câu để test
@@ -146,32 +136,6 @@ create or replace function pg_temp.p5(p_teacher uuid default 'aaaaaaaa-0000-4000
     )
   );
 $f$ language sql;
-
--- Học sinh + 2 attempt trên đề A: một ĐÃ NỘP (chấm lại được), một ĐANG THI (không).
-insert into students (id, full_name, created_by)
-values ('11111111-0000-4000-8000-000000000001', 'HS Mot',
-        'aaaaaaaa-0000-4000-8000-00000000000a');
-
-insert into exam_attempts (id, exam_id, student_id, status, expires_at,
-                           reading_started_at, submitted_at,
-                           raw_listening, raw_reading, scaled_listening, scaled_reading, total_score)
-select '22222222-0000-4000-8000-000000000002', exam_a, '11111111-0000-4000-8000-000000000001',
-       'submitted', now() + interval '1 day', now() - interval '1 hour', now(),
-       null, 2, null, 25, null   -- Reading-only: raw_listening NULL (§ quy ước grade_attempt)
-from _fx;
-
-insert into exam_attempts (id, exam_id, student_id, status, expires_at)
-select '33333333-0000-4000-8000-000000000003', exam_a, '11111111-0000-4000-8000-000000000001',
-       'in_progress', now() + interval '1 day'
-from _fx;
-
--- Bài đã nộp: câu 101 chọn A (đúng, đã qua clamp), câu 102 chọn B (đúng, đã qua clamp),
--- câu 7 chọn A nhưng GỬI MUỘN → `is_correct` NULL. Câu muộn đó là phép thử quan trọng
--- nhất của phần chấm lại.
-insert into attempt_answers (attempt_id, question_id, selected, is_correct)
-values ('22222222-0000-4000-8000-000000000002', pg_temp.qid(101), 'A', true),
-       ('22222222-0000-4000-8000-000000000002', pg_temp.qid(102), 'B', true),
-       ('22222222-0000-4000-8000-000000000002', pg_temp.qid(7),   'A', null);
 
 \o /dev/null
 
@@ -256,7 +220,7 @@ select pg_temp.want(
   (select question_text from questions where id = pg_temp.qid(101)) = 'q101'
   and (select correct_answer from questions where id = pg_temp.qid(102)) = 'B'
   and (select audio_url from question_groups where id = pg_temp.g5()) is null,
-  'sau 12 lần từ chối: KHÔNG dòng nào bị ghi');
+  'sau 10 lần từ chối: KHÔNG dòng nào bị ghi');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- edit_exam_group — ĐỐI CHỨNG: payload hợp lệ PHẢI ghi được
@@ -271,10 +235,8 @@ begin
   perform pg_temp.want(
     (select explanation from questions where id = pg_temp.qid(101)) = 'giai thich moi',
     'ĐỐI CHỨNG: sửa explanation ghi được');
-  perform pg_temp.want((v_out ->> 'answers_changed')::boolean = false,
-    'answers_changed = false khi chỉ đổi explanation');
-  perform pg_temp.want((v_out ->> 'submitted_count')::integer = 1,
-    'submitted_count đếm đúng 1 bài đã nộp (không tính bài đang thi)');
+  perform pg_temp.want((v_out ->> 'ok')::boolean = true,
+    'ok = true khi ghi thành công');
   perform pg_temp.want(jsonb_array_length(v_out -> 'orphaned_media') = 0,
     'ĐỐI CHỨNG: không đổi media → orphaned_media rỗng');
 exception when others then
@@ -319,166 +281,25 @@ exception when others then
 end $$;
 
 -- ════════════════════════════════════════════════════════════════════════════
--- regrade_exam_answers
+-- Đề ĐANG HIỆN vẫn sửa được (A2 — khoá đề-đang-mở kiểu cũ / `EDIT_PUBLISHED` đã gỡ)
 -- ════════════════════════════════════════════════════════════════════════════
 
-select pg_temp.want_error(
-  $$ select regrade_exam_answers(pg_temp.exam_a(), 'bbbbbbbb-0000-4000-8000-00000000000b') $$,
-  'chấm lại đề của GV khác → EDIT_NOT_OWNER', '42501');
-
--- Đổi đáp án câu 102 từ B sang C → HS chọn B nên câu đó thành SAI. raw_reading 2 → 1.
-do $$
-declare v_edit jsonb; v_out jsonb;
-begin
-  v_edit := edit_exam_group(jsonb_set(pg_temp.p5(), '{questions,1,correct_answer}', '"C"'));
-  perform pg_temp.want((v_edit ->> 'answers_changed')::boolean,
-    'đổi correct_answer → answers_changed = true');
-
-  -- TRƯỚC khi bấm chấm lại: điểm CHƯA đổi. Đây là điều kiện của "không tự động".
-  perform pg_temp.want((select raw_reading from exam_attempts
-                         where id = '22222222-0000-4000-8000-000000000002') = 2,
-    'ghi xong mà CHƯA chấm lại → điểm giữ nguyên');
-
-  v_out := regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
-  perform pg_temp.want((v_out ->> 'regraded')::integer = 1, 'chấm lại đúng 1 bài đã nộp');
-  perform pg_temp.want((v_out ->> 'changed')::integer = 1, 'đếm đúng 1 bài đổi điểm');
-exception when others then
-  perform pg_temp.want(false, 'chấm lại thất bại: ' || left(sqlerrm, 90));
-end $$;
-
 select pg_temp.want(
-  (select raw_reading from exam_attempts where id = '22222222-0000-4000-8000-000000000002') = 1,
-  'raw_reading 2 → 1 sau khi đáp án đổi');
--- So với CHÍNH bảng quy đổi, không với một con số cứng.
---
--- Bản trước hardcode 15 theo công thức giả `5 + raw*10` mà fixture chèn. Nhưng fixture
--- dùng `on conflict do nothing`: khi bảng THẬT đã nạp (`npm run seed:scores`), giá trị
--- thật thắng và phép thử đỏ — trong khi hàm chạy hoàn toàn đúng. Thứ cần kiểm là "có
--- tra bảng không", không phải "bảng chứa số nào".
-select pg_temp.want(
-  (select scaled_reading from exam_attempts where id = '22222222-0000-4000-8000-000000000002')
-  = (select scaled from score_conversion where section = 'reading' and raw_correct = 1),
-  'scaled_reading tra ĐÚNG bảng quy đổi cho raw = 1');
-select pg_temp.want(
-  (select is_correct from attempt_answers
-    where attempt_id = '22222222-0000-4000-8000-000000000002' and question_id = pg_temp.qid(102))
-  = false,
-  'is_correct câu 102 đổi thành false');
+  (select not is_disabled from exams where id = pg_temp.exam_a()),
+  'exam_a đang HIỆN (is_disabled=false, mặc định A2) — điều kiện cần cho phép thử dưới');
 
--- ── PHÉP THỬ QUAN TRỌNG NHẤT ────────────────────────────────────────────────
--- Câu 7 gửi MUỘN (`is_correct` NULL = bị clamp). Nó chọn A và đáp án vẫn là A —
--- nếu chấm lại làm lại cả bài thì nó sẽ thành `true` và học sinh được thêm điểm
--- cho một câu đã quá hạn.
-select pg_temp.want(
-  (select is_correct from attempt_answers
-    where attempt_id = '22222222-0000-4000-8000-000000000002' and question_id = pg_temp.qid(7))
-  is null,
-  'câu bị CLAMP giữ nguyên NULL sau khi chấm lại (không được hồi sinh)');
-
-select pg_temp.want(
-  (select raw_listening is null and total_score is null
-     from exam_attempts where id = '22222222-0000-4000-8000-000000000002'),
-  'đề Reading-only giữ raw_listening/total_score NULL');
-
-select pg_temp.want(
-  (select status from exam_attempts where id = '33333333-0000-4000-8000-000000000003')
-  = 'in_progress'
-  and (select raw_reading from exam_attempts
-        where id = '33333333-0000-4000-8000-000000000003') is null,
-  'ĐỐI CHỨNG: bài ĐANG THI không bị chạm');
-
-select pg_temp.want(
-  (select submitted_at is not null from exam_attempts
-    where id = '22222222-0000-4000-8000-000000000002'),
-  'submitted_at không bị xoá / dời');
-
--- Chấm lại lần hai không đổi gì thêm — idempotent.
 do $$
 declare v_out jsonb;
 begin
-  v_out := regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
-  perform pg_temp.want((v_out ->> 'changed')::integer = 0,
-    'chấm lại lần hai → changed = 0 (idempotent)');
+  v_out := edit_exam_group(jsonb_set(pg_temp.p5(), '{questions,0,explanation}', '"sua khi dang hien"'));
+  perform pg_temp.want((v_out ->> 'ok')::boolean = true,
+    'ĐỐI CHỨNG: sửa group của đề ĐANG HIỆN vẫn ghi được, không có khoá nào chặn');
 exception when others then
-  perform pg_temp.want(false, 'chấm lại lần hai thất bại: ' || left(sqlerrm, 90));
-end $$;
-
--- ── Bảng quy đổi THIẾU dòng → BỎ QUA, và phải NÓI RA ───────────────────────
---
--- Điều kiện `exists` trong hàm cố ý bỏ qua attempt thiếu dòng thay vì ghi NULL đè
--- lên điểm cũ. Nhưng nếu vẫn đếm nó vào `regraded` thì nhánh phòng thủ thành nhánh
--- nói dối: GV thấy "đã chấm lại 30 bài" trong khi 5 bài không được chạm.
-do $$
-declare v_out jsonb; v_scaled_truoc smallint; v_raw smallint;
-begin
-  select raw_reading, scaled_reading into v_raw, v_scaled_truoc
-    from exam_attempts where id = '22222222-0000-4000-8000-000000000002';
-
-  delete from score_conversion where section = 'reading' and raw_correct = v_raw;
-
-  v_out := regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
-  perform pg_temp.want((v_out ->> 'skipped')::integer = 1,
-    'thiếu dòng quy đổi → skipped = 1 (nói ra, không im lặng)');
-  perform pg_temp.want((v_out ->> 'regraded')::integer = 0,
-    'thiếu dòng quy đổi → regraded = 0, KHÔNG khai khống');
-  perform pg_temp.want(
-    (select scaled_reading from exam_attempts
-      where id = '22222222-0000-4000-8000-000000000002') = v_scaled_truoc,
-    'thiếu dòng quy đổi → điểm CŨ giữ nguyên, không bị ghi NULL đè');
-
-  insert into score_conversion (section, raw_correct, scaled)
-    values ('reading', v_raw, v_scaled_truoc);
-exception when others then
-  perform pg_temp.want(false, 'nhánh thiếu dòng quy đổi lỗi: ' || left(sqlerrm, 90));
-end $$;
-
--- ĐỐI CHỨNG: nạp lại dòng đó thì chấm lại chạm tới bài đó như thường.
-do $$
-declare v_out jsonb;
-begin
-  v_out := regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
-  perform pg_temp.want((v_out ->> 'skipped')::integer = 0,
-    'ĐỐI CHỨNG: bảng đủ dòng → skipped = 0');
-  perform pg_temp.want((v_out ->> 'regraded')::integer = 1,
-    'ĐỐI CHỨNG: bảng đủ dòng → regraded = 1');
-exception when others then
-  perform pg_temp.want(false, 'đối chứng skipped lỗi: ' || left(sqlerrm, 90));
-end $$;
-
--- Đề không có bài nộp nào → 0/0, không lỗi.
-do $$
-declare v_out jsonb;
-begin
-  v_out := regrade_exam_answers(pg_temp.exam_b(), 'bbbbbbbb-0000-4000-8000-00000000000b');
-  perform pg_temp.want((v_out ->> 'regraded')::integer = 0,
-    'đề chưa ai nộp → regraded = 0, không lỗi');
-exception when others then
-  perform pg_temp.want(false, 'đề chưa ai nộp bị lỗi: ' || left(sqlerrm, 90));
+  perform pg_temp.want(false, 'sửa đề đang hiện bị chặn oan: ' || left(sqlerrm, 90));
 end $$;
 
 -- ════════════════════════════════════════════════════════════════════════════
--- Cổng `is_published` — để CUỐI vì nó khoá đề lại
--- ════════════════════════════════════════════════════════════════════════════
-
-update exams set is_published = true where id = pg_temp.exam_a();
-
-select pg_temp.want_error($$ select edit_exam_group(pg_temp.p5()) $$,
-  'đề đang mở → EDIT_PUBLISHED', '42501');
-
--- Chấm lại KHÔNG bị cổng này chặn: nó không sửa đề, và GV cần chấm lại được sau khi
--- đã mở đề lại cho lớp sau.
-do $$
-begin
-  perform regrade_exam_answers(pg_temp.exam_a(), 'aaaaaaaa-0000-4000-8000-00000000000a');
-  perform pg_temp.want(true, 'ĐỐI CHỨNG: đề đang mở VẪN chấm lại được');
-exception when others then
-  perform pg_temp.want(false, 'chấm lại bị chặn oan khi đề đang mở: ' || left(sqlerrm, 90));
-end $$;
-
-update exams set is_published = false where id = pg_temp.exam_a();
-
--- ════════════════════════════════════════════════════════════════════════════
--- GRANT — hai hàm mới KHÔNG được lọt ra `authenticated`
+-- GRANT — hàm KHÔNG được lọt ra `authenticated`/`anon`
 -- ════════════════════════════════════════════════════════════════════════════
 
 select pg_temp.want(
@@ -486,13 +307,8 @@ select pg_temp.want(
   and not has_function_privilege('anon', 'public.edit_exam_group(jsonb)', 'execute'),
   'GRANT: edit_exam_group KHÔNG cấp cho authenticated/anon');
 select pg_temp.want(
-  not has_function_privilege('authenticated', 'public.regrade_exam_answers(uuid,uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.regrade_exam_answers(uuid,uuid)', 'execute'),
-  'GRANT: regrade_exam_answers KHÔNG cấp cho authenticated/anon');
-select pg_temp.want(
-  has_function_privilege('service_role', 'public.edit_exam_group(jsonb)', 'execute')
-  and has_function_privilege('service_role', 'public.regrade_exam_answers(uuid,uuid)', 'execute'),
-  'ĐỐI CHỨNG: service_role EXECUTE được cả hai');
+  has_function_privilege('service_role', 'public.edit_exam_group(jsonb)', 'execute'),
+  'ĐỐI CHỨNG: service_role EXECUTE được');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- Tự kiểm bộ đo — suite luôn-xanh còn tệ hơn không có suite

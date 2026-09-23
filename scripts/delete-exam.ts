@@ -11,16 +11,16 @@
  * và trang GV thì hiện cả hai với cùng cái tên. Không có đường dọn nào ngoài mở
  * Studio bấm tay, mà bấm tay thì không ai dọn bucket.
  *
- * ─── ĐỀ CÓ LƯỢT THI THÌ KHÔNG XOÁ ĐƯỢC ──────────────────────────────────────
+ * ─── ĐỀ CÓ LƯỢT LUYỆN TẬP THÌ KHÔNG XOÁ ĐƯỢC ────────────────────────────────
  *
- * `exam_attempts.exam_id` là `on delete restrict` (§4: "xoá đề mà mất điểm học
- * sinh là không chấp nhận được"). Script này KHÔNG lách ràng buộc đó — nó kiểm
- * trước để nói cho GV biết lý do bằng tiếng Việt, thay vì để Postgres trả 23503.
+ * `practice_attempts.exam_id` là `on delete restrict` (§4: lịch sử luyện tập của
+ * học sinh đi theo đề, xoá đề mà mất lịch sử là không chấp nhận được). Script này
+ * KHÔNG lách ràng buộc đó — nó kiểm trước để nói cho GV biết lý do bằng tiếng
+ * Việt, thay vì để Postgres trả 23503.
  *
- * `exam_links.exam_id` cũng là `restrict` (migration `20260805170000`) nhưng KHÔNG
- * phải rào chặn: link không mang dữ liệu học sinh, nên script xoá chúng tường minh
- * ngay trước khi xoá đề. Bỏ bước đó thì đề có link sẽ chết ở câu delete cuối — SAU
- * khi media đã bị xoá, tức là dừng ở đúng chỗ không hoàn tác được.
+ * Phase 01 đã gỡ chế độ thi thử: không còn `exam_attempts`/`exam_links` để đếm
+ * hay xoá tường minh trước `exams`. Bản Edge Function tương ứng:
+ * `supabase/functions/delete-exam/index.ts` — cùng thứ tự, cùng thông điệp.
  *
  * Chạy bằng service_role → CHỈ chạy local trên máy GV.
  */
@@ -43,7 +43,7 @@ const supabase = createClient(env.apiUrl, env.serviceRoleKey, {
 async function listExams(client: SupabaseClient): Promise<void> {
   const { data, error } = await client
     .from('exams')
-    .select('id, title, is_published, created_at')
+    .select('id, title, is_disabled, created_at')
     .order('created_at', { ascending: false })
   if (error) {
     console.error(`✗ Không đọc được danh sách đề: ${error.message}`)
@@ -52,10 +52,10 @@ async function listExams(client: SupabaseClient): Promise<void> {
   console.log(`\n${data?.length ?? 0} đề trên ${useRemote ? 'REMOTE' : 'LOCAL'}:\n`)
   for (const e of data ?? []) {
     const { count } = await client
-      .from('exam_attempts').select('*', { count: 'exact', head: true }).eq('exam_id', e.id)
-    console.log(`  ${e.id}  ${e.is_published ? '●' : '○'} ${e.title}  (${count ?? 0} lượt thi)`)
+      .from('practice_attempts').select('*', { count: 'exact', head: true }).eq('exam_id', e.id)
+    console.log(`  ${e.id}  ${e.is_disabled ? '○' : '●'} ${e.title}  (${count ?? 0} lượt luyện tập)`)
   }
-  console.log('\n  ● đang mở · ○ đã rút\n')
+  console.log('\n  ● đang hiện · ○ đã ẩn\n')
 }
 
 if (wantList) {
@@ -86,34 +86,22 @@ const countFor = async (table: string): Promise<number> => {
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
   return count ?? 0
 }
-const [attempts, groups, questions, links, practiceAttempts] = await Promise.all([
-  countFor('exam_attempts'), countFor('question_groups'), countFor('questions'),
-  countFor('exam_links'), countFor('practice_attempts'),
+const [groups, questions, practiceAttempts] = await Promise.all([
+  countFor('question_groups'), countFor('questions'), countFor('practice_attempts'),
 ])
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
 console.log(`  Đề: ${exam.title}`)
-console.log(
-  `  ${groups} group · ${questions} câu · ${attempts} lượt thi · ${links} link lớp · ` +
-    `${practiceAttempts} lượt luyện tập`,
-)
+console.log(`  ${groups} group · ${questions} câu · ${practiceAttempts} lượt luyện tập`)
 
-if (attempts > 0) {
-  console.error(
-    `\n✗ Đề này có ${attempts} lượt thi nên KHÔNG xoá được — điểm học sinh đi theo đề.\n` +
-      '  Muốn ẩn đề: đặt is_published = false (token cũ thành vô dụng ngay).\n' +
-      '  Thật sự cần xoá: xoá từng lượt thi trước, ở trang GV hoặc Studio.\n',
-  )
-  process.exit(1)
-}
-
-// `practice_attempts.exam_id` cũng là `on delete restrict` (phase 01 chế độ luyện
-// tập) — cùng lý do exam_attempts: xoá đề mà mất lịch sử luyện tập là không cần
-// thiết phải chấp nhận, và FK sẽ chặn ở câu delete cuối nếu bỏ qua kiểm tra này.
+// `practice_attempts.exam_id` là `on delete restrict` — cùng lý do như đường
+// thi thật cũ: xoá đề mà mất lịch sử luyện tập là không chấp nhận được, và FK
+// sẽ chặn ở câu delete cuối nếu bỏ qua kiểm tra này (sau khi media đã bị xoá,
+// tức là dừng ở đúng chỗ không hoàn tác được).
 if (practiceAttempts > 0) {
   console.error(
     `\n✗ Đề này có ${practiceAttempts} lượt luyện tập nên KHÔNG xoá được (FK restrict).\n` +
-      '  Muốn ẩn đề: đặt is_published = false hoặc practice_enabled = false.\n' +
+      '  Muốn ẩn đề: bật "Ẩn đề" (is_disabled) ở trang sửa đề.\n' +
       '  Thật sự cần xoá: xoá từng lượt luyện tập trước, ở Studio.\n',
   )
   process.exit(1)
@@ -149,22 +137,6 @@ if (paths.length === 0) {
     for (const p of cleanup.failedPaths) console.error(`      ${p}`)
     console.error(`    Storage nói: ${cleanup.message ?? '(không có thông điệp)'}`)
     console.error('  DỪNG — chưa xoá DB, để còn truy vết được đống rác trên.\n')
-    process.exit(1)
-  }
-}
-
-// `exam_links` KHÔNG cascade: `exam_links.exam_id` là `on delete restrict`, cùng lý
-// do như `exam_attempts` — xoá đề mà mất dấu vết link đã phát là không chấp nhận được.
-// Nên phải xoá tường minh, và phải xoá TRƯỚC `exams`.
-//
-// An toàn ở đây vì đã chặn `attempts > 0` phía trên: link còn attempt thì FK
-// `exam_attempts.link_id` chặn, và trường hợp đó không tới được dòng này.
-if (links > 0) {
-  console.log(`→ Xoá ${links} link lớp`)
-  const { error: linkError } = await supabase.from('exam_links').delete().eq('exam_id', examId)
-  if (linkError) {
-    console.error(`\n✗ Xoá link thất bại: ${linkError.message}`)
-    console.error('  DỪNG — chưa xoá đề. Media đã xoá, chạy lại import:exam để ghi đè.\n')
     process.exit(1)
   }
 }

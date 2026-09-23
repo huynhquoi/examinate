@@ -1,12 +1,10 @@
 /**
- * Nhớ token định danh luyện tập trong localStorage — MỘT khoá duy nhất, KHÔNG theo
- * đề (khác `join-token-store.ts`, theo từng slug link).
+ * Nhớ token định danh luyện tập trong localStorage — MỘT khoá duy nhất, KHÔNG theo đề.
  *
  * `/practice` tái dùng CÙNG một token cho MỌI đề (phase-03.md, quyết định #8 của
  * plan): gõ tên một lần, luyện bao nhiêu đề cũng không phải gõ lại.
  *
- * KHÔNG lưu tên. Tên là credential — nhập lại đúng tên là nhận lại token
- * (CLAUDE.md §4, cùng lý do áp cho `join-token-store.ts`).
+ * KHÔNG lưu tên. Tên là credential — nhập lại đúng tên là nhận lại token (CLAUDE.md §4).
  */
 import { safeLocalStorage } from '@/features/exam/use-answer-store'
 
@@ -47,11 +45,10 @@ export function saveIdentityToken(token: string): void {
  * Quên token đã chết — gọi khi `practice-hub` trả 403 (token rác, hoặc GV đã xoá
  * em này khỏi roster nên `practice_identity_tokens` cascade theo).
  *
- * Caller phải hiện lại form nhập tên NGAY sau khi gọi hàm này, TRONG CÙNG một bước —
- * khác `/j/:slug` (hai bước, vì ở đó `start-attempt` đóng dấu giờ nên phải tách
- * riêng). `practice-hub` không đóng dấu gì, nên không có lý do gì phải tách hai bước
- * ở đây. Token chết mà không có lối ra là khoá học sinh ngoài vĩnh viễn
- * (phase-03.md, Key Insights — bài học đã trả giá ở plan link lớp).
+ * Caller phải hiện lại form nhập tên NGAY sau khi gọi hàm này, TRONG CÙNG một bước.
+ * `practice-hub` không đóng dấu gì nên không có lý do gì phải tách hai bước ở đây.
+ * Token chết mà không có lối ra là khoá học sinh ngoài vĩnh viễn — bài học đã trả
+ * giá ở plan link lớp cũ (đã gỡ cùng đường thi).
  */
 export function forgetIdentityToken(): void {
   const store = safeLocalStorage()

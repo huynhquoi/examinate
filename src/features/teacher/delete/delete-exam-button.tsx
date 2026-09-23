@@ -2,8 +2,8 @@
  * Nút xoá hẳn một đề. Cùng nếp xác nhận hai bước như `PublishToggle` (rút đề):
  * bấm lần một chỉ hiện hộp cảnh báo, bấm lần hai (nút đỏ) mới thật sự xoá.
  *
- * Server tự chặn nếu đề còn lượt thi/luyện tập (409, xem `delete-exam`) — nút này
- * không tự đoán trước, chỉ hiện lại đúng lý do server trả về.
+ * Server tự chặn nếu đề còn lượt luyện tập (409 `has_practice_attempts`, xem
+ * `delete-exam`) — nút này không tự đoán trước, chỉ hiện lại đúng lý do server trả về.
  */
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'

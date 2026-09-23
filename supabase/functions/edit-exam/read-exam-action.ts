@@ -5,8 +5,9 @@
  * ĐÂY LÀ LỐI RA THỨ HAI CỦA `correct_answer` TRONG CẢ HỆ THỐNG
  * ════════════════════════════════════════════════════════════════════════════
  *
- * Lối thứ nhất là `get-result`, gác bằng token + `review_unlocked_at`. Lối này gác
- * bằng MỘT điều kiện duy nhất: **đề phải thuộc về GV đang gọi**.
+ * Lối thứ nhất là `practice-submit`/`practice-history?action=detail` (§8, tự do
+ * cho học sinh đã định danh). Lối này gác bằng MỘT điều kiện duy nhất: **đề phải
+ * thuộc về GV đang gọi**.
  *
  *   `verify_jwt = true` chỉ nói "có người đăng nhập", KHÔNG nói người đó là ai.
  *   Thiếu `ownsExam` ở đây = mọi tài khoản GV đọc được đáp án của mọi đề.
@@ -34,14 +35,13 @@ import { signMediaPaths } from '../_shared/signed-urls.ts'
 import { json } from '../_shared/http.ts'
 
 export async function handleRead(admin: SupabaseClient, examId: string): Promise<Response> {
-  const [examRes, review, counts] = await Promise.all([
+  const [examRes, review] = await Promise.all([
     admin
       .from('exams')
-      .select('id, title, is_published, duration_listening, duration_reading')
+      .select('id, title, is_disabled, duration_listening, duration_reading')
       .eq('id', examId)
       .single(),
     fetchExamForReview(admin, examId),
-    countAttempts(admin, examId),
   ])
 
   if (examRes.error || !examRes.data) {
@@ -77,33 +77,5 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
       image_path: g.image_url ? (signed.get(g.image_url) ?? null) : null,
       questions: questionsOf.get(g.id) ?? [],
     })),
-    attempts: counts,
   })
-}
-
-/**
- * Đếm attempt theo trạng thái — để trang sửa biết có nên cảnh báo không.
- *
- * `review_unlocked` là con số quan trọng nhất: nếu > 0 thì học sinh ĐÃ xem đáp án
- * cũ. Sửa đáp án xong, thứ các em đã chép về là sai — code không cứu được, chỉ
- * báo được.
- *
- * `{ count: 'exact', head: true }` → số đếm ở `count`, `data` luôn `null` (HANDOFF §2).
- */
-async function countAttempts(admin: SupabaseClient, examId: string) {
-  const base = () => admin.from('exam_attempts').select('id', { count: 'exact', head: true }).eq('exam_id', examId)
-
-  const [total, submitted, inProgress, unlocked] = await Promise.all([
-    base(),
-    base().eq('status', 'submitted'),
-    base().eq('status', 'in_progress'),
-    base().not('review_unlocked_at', 'is', null),
-  ])
-
-  return {
-    total: total.count ?? 0,
-    submitted: submitted.count ?? 0,
-    in_progress: inProgress.count ?? 0,
-    review_unlocked: unlocked.count ?? 0,
-  }
 }

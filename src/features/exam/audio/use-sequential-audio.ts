@@ -10,15 +10,16 @@
  * Hai element luân phiên: đang phát A thì B đã preload xong đoạn kế tiếp, `ended` chỉ
  * là một lệnh `play()` trên thứ đã sẵn sàng.
  *
- * ─── NEO WALL-CLOCK, KHÔNG NEO PLAYBACK ─────────────────────────────────────
+ * ─── NEO WALL-CLOCK NGOÀI, KHÔNG NEO PLAYBACK ───────────────────────────────
  *
- * Vị trí đúng do SERVER quyết định (`listeningOffsetSeconds`), không phải do
+ * Vị trí đúng do `offsetAt()` quyết định (tham số truyền vào), không phải do
  * `currentTime` tích luỹ. Nghĩa là: reload, chuyển tab, iOS Safari tự pause — tất cả
- * đều resume đúng chỗ theo giờ server, không phát lại đoạn đã qua.
+ * đều resume đúng chỗ theo mốc mà `offsetAt` neo vào, không phát lại đoạn đã qua.
  *
- * Đánh đổi đã chấp nhận: mạng đói buffer làm audio đứng mà đồng hồ vẫn chạy → học
- * sinh mất giờ oan. Đó là lý do có `stall_credit_seconds` (§6) và
- * `use-stall-detector`.
+ * Hook này KHÔNG tự định nghĩa mốc đó — caller quyết (§6, "Luyện tập tái dùng
+ * `useSequentialAudio`, offset CLIENT": `useListeningPlayback` neo vào
+ * `Date.now() - startedAtMs`, không phải đồng hồ server, nên không có khái niệm bù
+ * giờ mạng nghẽn).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mediaUrl } from '../exam-api'
@@ -47,9 +48,11 @@ export type SequentialAudioApi = {
 
 /**
  * @param segments các đoạn kèm duration; thứ tự phát tự sắp lại theo (part, order)
- * @param offsetAt hàm trả offset ĐÚNG hiện tại theo giờ server (giây trong dòng 45').
- *                 Là hàm chứ không phải số: nó thay đổi mỗi giây, và hook cần đọc
- *                 giá trị mới nhất từ trong listener mà không phải gắn lại listener.
+ * @param offsetAt hàm trả offset ĐÚNG hiện tại trong dòng audio (giây) — mốc neo do
+ *                 CALLER quyết định (`useListeningPlayback` neo vào
+ *                 `Date.now() - startedAtMs`). Là hàm chứ không phải số: nó thay đổi
+ *                 mỗi giây, và hook cần đọc giá trị mới nhất từ trong listener mà
+ *                 không phải gắn lại listener.
  */
 export function useSequentialAudio(
   segments: AudioSegment[],

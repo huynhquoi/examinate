@@ -43,9 +43,9 @@ const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
  *
  * `postFunction` trả `json: Record<string, unknown> | null`: index signature giá
  * trị `unknown` khiến chuỗi optional-chaining kiểu `r.json?.score?.rawTotal` gãy ở
- * TypeScript (`unknown` xuyên qua `?.` bị thu hẹp về `{}`, không phải lỗi thật —
- * cùng bẫy `readAttemptScore` đã ghi ở `grading-fixtures.ts`). Khai kiểu tường minh
- * cho từng response tránh việc đó, và làm test tự tài liệu hoá luôn hợp đồng JSON.
+ * TypeScript (`unknown` xuyên qua `?.` bị thu hẹp về `{}`, không phải lỗi thật).
+ * Khai kiểu tường minh cho từng response tránh việc đó, và làm test tự tài liệu
+ * hoá luôn hợp đồng JSON.
  */
 type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
 type HubResponse = {
@@ -104,21 +104,16 @@ async function mkStudent(fullName: string): Promise<string> {
   return data!.id as string
 }
 
-// Đề chính: 30 câu Part 5 + 1 câu Part 2, KHÔNG audio (Reading-only), is_published
-// = false + practice_enabled = true — đúng tổ hợp "đề cũ đã đóng thi thật, còn mở
-// luyện tập" (phase 01, Key Insights).
+// Đề chính: 30 câu Part 5 + 1 câu Part 2, KHÔNG audio (Reading-only). `is_disabled`
+// mặc định `false` (hiện ngay khi tạo, phase 01 Key Insight 3) — không cần bật tay.
 const exam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Đề luyện tập', 30)
-await admin
-  .from('exams')
-  .update({ is_published: false, practice_enabled: true })
-  .eq('id', exam.examId)
 
-// Đề chưa bật luyện tập.
-const closedExam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Chưa bật', 2)
+// Đề đã ẩn — GV bật `is_disabled` tay, khác mặc định.
+const closedExam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Đã ẩn', 2)
+await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 
 // Đề CÓ Listening, cho nhánh scope=full "total là số tra bảng".
 const fullExam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Có audio', 5)
-await admin.from('exams').update({ practice_enabled: true }).eq('id', fullExam.examId)
 await addAudioPart(admin, fullExam.examId, 1)
 
 const scoresBefore = await snapshotScoreConversion(admin)
@@ -195,8 +190,8 @@ try {
 
     const exams = (r.json?.exams ?? []) as { id: string; parts: number[]; hasListening: boolean }[]
     const ids = exams.map((e) => e.id)
-    check(ids.includes(exam.examId), 'đề is_published=false + practice_enabled=true → CÓ trong hub')
-    check(!ids.includes(closedExam.examId), 'đề practice_enabled=false → KHÔNG xuất hiện trong hub')
+    check(ids.includes(exam.examId), 'đề is_disabled=false → CÓ trong hub')
+    check(!ids.includes(closedExam.examId), 'đề is_disabled=true → KHÔNG xuất hiện trong hub')
 
     const mine = exams.find((e) => e.id === exam.examId)
     check(
@@ -218,7 +213,7 @@ try {
     })
     const closed = await start({ identityToken: tokenA, examId: closedExam.examId, scope: 'full' })
     check(notFound.status === 403, 'examId không tồn tại → 403', String(notFound.status))
-    check(closed.status === 403, 'practice_enabled=false → 403', String(closed.status))
+    check(closed.status === 403, 'is_disabled=true → 403', String(closed.status))
     check(notFound.json?.error === 'practice_closed', 'practice_closed', String(notFound.json?.error))
     check(notFound.text === closed.text, 'HAI lý do trả response GIỐNG NHAU TỪNG BYTE')
   }
@@ -475,7 +470,7 @@ try {
 } finally {
   await cleanupScoreConversion(admin, scoresBefore)
   // practice_attempts CASCADE khi xoá student — dọn student TRƯỚC đề (FK restrict
-  // trên exam_id, cùng thứ tự bắt buộc như cleanupAttempt/cleanupExam ở HANDOFF §4.39).
+  // trên exam_id, cùng thứ tự bắt buộc ở mọi suite dựng lượt luyện tập).
   for (const id of studentIds) await admin.from('students').delete().eq('id', id)
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)
