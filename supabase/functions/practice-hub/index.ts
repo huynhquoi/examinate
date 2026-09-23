@@ -50,16 +50,21 @@ Deno.serve(async (req) => {
   const examIds = (exams ?? []).map((e) => e.id)
   if (examIds.length === 0) return json({ studentName: identity.fullName, exams: [] })
 
-  // Ba truy vấn cột hẹp, gộp trong JS — không đi qua `fetchExamForClient` vì không
-  // cột nào ở đây thuộc nhóm bí mật (chỉ `exam_id`/`part`/tồn tại audio hay không),
-  // cùng tiền lệ `result-payload.ts` đọc thẳng `questions.select('id, part')`.
-  const [questionsRes, groupsRes, attemptsRes] = await Promise.all([
-    admin.from('questions').select('exam_id, part').in('exam_id', examIds),
-    admin
-      .from('question_groups')
-      .select('exam_id')
-      .in('exam_id', examIds)
-      .not('audio_url', 'is', null),
+  // ─── VÌ SAO `parts`/`hasListening` ĐI QUA RPC, KHÔNG PHẢI `.select()` THẲNG ──
+  //
+  // Bản trước đọc `questions.select('exam_id, part').in('exam_id', examIds)`.
+  // PostgREST cắt ở 1000 hàng và KHÔNG báo đã cắt — 10 đề x 200 câu = 2000 hàng,
+  // nên 4/10 đề trả `parts=[]` và học sinh thấy màn hình chọn part TRỐNG. Trần đó
+  // chia cho 200 câu/đề = hỏng từ đề thứ 6.
+  //
+  // `practice_hub_exam_parts` gộp ở Postgres, trả ĐÚNG MỘT HÀNG MỖI ĐỀ → trần 1000
+  // nghĩa là 1000 đề. Nó cũng nuốt luôn truy vấn `question_groups` cũ (cùng bảng,
+  // cùng lượt đọc). Xem migration 20260923090000 để biết đầy đủ lý lẽ.
+  //
+  // `practice_attempts` giữ nguyên `.select()` thẳng: đếm lượt CỦA MỘT HỌC SINH
+  // nên số hàng bị chặn bởi số lượt em đó đã nộp, không nhân theo số đề.
+  const [partsRes, attemptsRes] = await Promise.all([
+    admin.rpc('practice_hub_exam_parts', { p_exam_ids: examIds }),
     admin
       .from('practice_attempts')
       .select('exam_id')
@@ -68,21 +73,17 @@ Deno.serve(async (req) => {
       .not('submitted_at', 'is', null),
   ])
 
-  for (const res of [questionsRes, groupsRes, attemptsRes]) {
+  for (const res of [partsRes, attemptsRes]) {
     if (res.error) {
       console.error(`practice-hub: doc du lieu tong hop loi ${res.error.code ?? '?'}`)
       return json({ error: 'server_error' }, 500)
     }
   }
 
-  const partsByExam = new Map<string, Set<number>>()
-  for (const q of questionsRes.data ?? []) {
-    const set = partsByExam.get(q.exam_id) ?? new Set<number>()
-    set.add(q.part)
-    partsByExam.set(q.exam_id, set)
-  }
-
-  const listeningExamIds = new Set((groupsRes.data ?? []).map((g) => g.exam_id))
+  type PartsRow = { exam_id: string; parts: number[] | null; has_listening: boolean }
+  const partsByExam = new Map<string, PartsRow>(
+    ((partsRes.data ?? []) as PartsRow[]).map((r) => [r.exam_id, r]),
+  )
 
   const practiceCountByExam = new Map<string, number>()
   for (const a of attemptsRes.data ?? []) {
@@ -91,12 +92,17 @@ Deno.serve(async (req) => {
 
   return json({
     studentName: identity.fullName,
-    exams: (exams ?? []).map((e) => ({
-      id: e.id,
-      title: e.title,
-      parts: [...(partsByExam.get(e.id) ?? new Set<number>())].sort((a, b) => a - b),
-      hasListening: listeningExamIds.has(e.id),
-      practiceCount: practiceCountByExam.get(e.id) ?? 0,
-    })),
+    exams: (exams ?? []).map((e) => {
+      // Đề chưa nhập group nào KHÔNG có hàng trong kết quả gộp — `parts: []` +
+      // `hasListening: false` là câu trả lời đúng cho ca đó, không phải lỗi.
+      const agg = partsByExam.get(e.id)
+      return {
+        id: e.id,
+        title: e.title,
+        parts: agg?.parts ?? [],
+        hasListening: agg?.has_listening ?? false,
+        practiceCount: practiceCountByExam.get(e.id) ?? 0,
+      }
+    }),
   })
 })
