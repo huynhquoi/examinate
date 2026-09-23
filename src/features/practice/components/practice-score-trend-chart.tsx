@@ -81,7 +81,7 @@ export function PracticeScoreTrendChart({ attempts }: { attempts: PracticeAttemp
                       label="% câu đúng"
                       value={`${d.percent}%`}
                     />
-                    <p className="text-muted-foreground mt-1 text-[11px]">
+                    <p className="text-muted-foreground mt-1 text-xs">
                       {d.rawCorrect}/{d.rawTotal} câu đúng
                     </p>
                   </>

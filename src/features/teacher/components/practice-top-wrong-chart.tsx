@@ -97,7 +97,7 @@ export function PracticeTopWrongChart({ rows }: { rows: PracticeTopWrongRow[] })
                       label="Tỉ lệ sai"
                       value={`${d.wrongRate}%`}
                     />
-                    <p className="text-muted-foreground mt-1 text-[11px]">
+                    <p className="text-muted-foreground mt-1 text-xs">
                       {d.timesWrong}/{d.timesAnswered} lượt trả lời
                     </p>
                   </>

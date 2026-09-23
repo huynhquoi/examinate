@@ -56,7 +56,7 @@ export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Pr
       <CardContent className="space-y-3 px-4">
       <div>
         <p className="text-sm font-semibold">Danh sách câu</p>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-xs">
           {dirtyCount > 0 ? `${dirtyCount} nhóm chưa lưu` : 'Không có thay đổi chưa lưu'} · bấm để
           tới câu đó
         </p>
@@ -101,7 +101,7 @@ export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Pr
 
       <div className="border-border flex flex-wrap gap-x-3 gap-y-1 border-t pt-2">
         {LEGEND.map((status) => (
-          <span key={status} className="text-muted-foreground flex items-center gap-1 text-sm">
+          <span key={status} className="text-muted-foreground flex items-center gap-1 text-xs">
             <span className={cn('inline-block h-3 w-3 rounded border', SQUARE[status])} />
             {STATUS_TEXT[status]}
           </span>

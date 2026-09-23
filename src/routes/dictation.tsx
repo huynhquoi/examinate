@@ -83,7 +83,7 @@ export function Dictation() {
     return (
       <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-semibold">{screen.examTitle}</h1>
+          <h1 className="text-xl font-bold">{screen.examTitle}</h1>
           <button
             type="button"
             onClick={() => {
@@ -104,7 +104,7 @@ export function Dictation() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">{screen.examTitle}</h1>
+        <h1 className="text-xl font-bold">{screen.examTitle}</h1>
         <button
           type="button"
           onClick={() => flow.backToGroups(screen)}

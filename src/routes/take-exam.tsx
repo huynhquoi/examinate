@@ -108,7 +108,7 @@ export function TakeExam() {
   if (!token) {
     return (
       <Centered>
-        <p className="text-lg font-semibold">Link không hợp lệ</p>
+        <p className="text-xl font-bold">Link không hợp lệ</p>
       </Centered>
     )
   }
@@ -116,7 +116,7 @@ export function TakeExam() {
   if (error !== null) {
     return (
       <Centered>
-        <p className="text-lg font-semibold">Không vào được bài thi</p>
+        <p className="text-xl font-bold">Không vào được bài thi</p>
         <p className="text-muted-foreground text-sm">{error}</p>
       </Centered>
     )

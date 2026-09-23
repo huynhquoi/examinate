@@ -123,6 +123,9 @@
  */
 .theme-exam-neutral {
   display: contents;
+  /* Phase 01: body toàn app tụt còn 14px (text-sm) — giữ màn thi thật ở base 16px cũ bằng thuộc tính thừa kế thường (không phải custom property, `display: contents` vẫn truyền xuống con). */
+  font-size: 1rem;
+  line-height: 1.5rem;
   --radius: 0.625rem;
   --border-width-card: 1.5px;
   --background: oklch(1 0 0);
@@ -181,7 +184,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans text-sm;
   }
   /* Nhất quán độ dày nét icon toàn app bằng MỘT dòng, không rải prop `strokeWidth`
      ra từng lần dùng. `lucide-react` tự gắn class `lucide` cho mọi icon nó render. */

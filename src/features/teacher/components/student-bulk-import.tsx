@@ -71,7 +71,7 @@ export function StudentBulkImport() {
         {/* PREVIEW: máy hiểu gì, trước khi ghi. */}
         {parsed.students.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Sẽ thêm <strong className="text-foreground">{parsed.students.length}</strong> học
               sinh:
             </p>

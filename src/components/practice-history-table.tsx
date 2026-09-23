@@ -90,7 +90,7 @@ export function PracticeHistoryTable({ attempts, onSelect }: Props) {
               >
                 <TableCell>
                   {fmtDateTime(a.started_at)}
-                  {isDraft && <span className="text-muted-foreground ml-1.5 text-[11px]">bỏ dở</span>}
+                  {isDraft && <span className="text-muted-foreground ml-1.5 text-xs">bỏ dở</span>}
                 </TableCell>
                 <TableCell className="whitespace-normal">{a.exam_title}</TableCell>
                 <TableCell className="text-muted-foreground">{scopeLabel(a.scope, a.parts)}</TableCell>

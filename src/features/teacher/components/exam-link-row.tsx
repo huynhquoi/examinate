@@ -107,7 +107,7 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
         {l.label ?? <span className="text-muted-foreground">Không tên</span>}
       </TableCell>
 
-      <TableCell className="text-sm text-muted-foreground">
+      <TableCell className="text-xs text-muted-foreground">
         {l.class_label ?? 'cả danh sách'}
       </TableCell>
 
@@ -117,7 +117,7 @@ export function ExamLinkRow({ link: l, now, busy, onBlock, onReopen, onDelete }:
         </strong>
       </TableCell>
 
-      <TableCell className="text-sm text-muted-foreground">{fmt(l.expires_at)}</TableCell>
+      <TableCell className="text-xs text-muted-foreground">{fmt(l.expires_at)}</TableCell>
 
       <TableCell>
         <div className="flex items-center gap-1.5">

@@ -95,7 +95,7 @@ export function SubmitConfirm({
         ref={boxRef}
         className="bg-card border-border w-full max-w-md space-y-4 rounded-xl border p-6"
       >
-        <h2 id="submit-confirm-title" className="text-lg font-semibold">
+        <h2 id="submit-confirm-title" className="text-xl font-bold">
           Nộp bài?
         </h2>
 

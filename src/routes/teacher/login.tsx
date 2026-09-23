@@ -46,7 +46,7 @@ export function TeacherLogin() {
     <div className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg">Đăng nhập giáo viên</CardTitle>
+          <CardTitle>Đăng nhập giáo viên</CardTitle>
           <CardDescription>
             Học sinh không cần đăng nhập — các em vào bằng link riêng.
           </CardDescription>

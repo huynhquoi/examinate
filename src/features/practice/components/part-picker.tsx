@@ -48,7 +48,7 @@ export function PartPicker({ examTitle, parts, starting, error, onStart, onCance
           <p className="text-muted-foreground text-sm tracking-wide uppercase">
             {examTitle || 'Luyện tập'}
           </p>
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-xl font-bold">
             {parts === null ? 'Full test' : `Part ${parts.join(', ')}`}
           </h2>
         </div>

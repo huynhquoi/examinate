@@ -119,7 +119,8 @@ export function PracticeTwoPhaseSession({
   const warning = readingRemaining !== null && readingRemaining <= COUNTDOWN_WARNING_SECONDS
 
   return (
-    <div className="min-h-svh">
+    // `text-base`: giữ câu hỏi luyện tập 16px như màn thi thật (phase 01, Q1).
+    <div className="min-h-svh text-base">
       <header className="bg-background/95 border-border sticky top-0 z-10 space-y-2 border-b p-3 backdrop-blur sm:p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1 space-y-1">

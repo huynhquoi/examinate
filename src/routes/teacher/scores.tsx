@@ -33,7 +33,7 @@ export function TeacherScores() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <div>
-        <h1 className="text-lg font-semibold">Bảng quy đổi điểm</h1>
+        <h1 className="text-xl font-bold">Bảng quy đổi điểm</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">
           Đúng bao nhiêu câu thì được bấy nhiêu điểm — tra thẳng bảng này, không có công thức
           nào. Sửa xong bấm Lưu, những bài đã chấm sẽ được quy đổi lại theo bảng mới.

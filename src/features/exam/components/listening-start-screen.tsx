@@ -43,7 +43,7 @@ export function ListeningStartScreen({
       <div className="border-border bg-card w-full max-w-lg space-y-5 rounded-xl border p-6">
         <div className="space-y-1">
           <p className="text-muted-foreground text-sm tracking-wide uppercase">Phần Nghe</p>
-          <h1 className="text-xl font-semibold">{examTitle}</h1>
+          <h1 className="text-xl font-bold">{examTitle}</h1>
         </div>
 
         {/* Nói hết những gì không thể hoàn tác, TRƯỚC khi có nút để bấm. */}

@@ -74,7 +74,7 @@ export function ListeningIntro({ step, path, starting, error, nextLabel, onNext 
           <p className="text-muted-foreground text-sm tracking-wide uppercase">
             {isVolume ? 'Bước 1 — Chỉnh âm lượng' : 'Bước 2 — Hướng dẫn'}
           </p>
-          <h1 className="text-xl font-semibold">
+          <h1 className="text-xl font-bold">
             {isVolume ? 'Nghe thử và chỉnh âm lượng' : 'Đang phát phần hướng dẫn'}
           </h1>
         </div>

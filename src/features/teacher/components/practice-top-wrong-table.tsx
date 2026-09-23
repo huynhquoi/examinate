@@ -57,7 +57,7 @@ export function PracticeTopWrongTable({ rows }: { rows: PracticeTopWrongRow[] })
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span className="text-muted-foreground text-sm tabular-nums">{percent}%</span>
+                    <span className="text-muted-foreground text-xs tabular-nums">{percent}%</span>
                   </div>
                 </TableCell>
               </TableRow>

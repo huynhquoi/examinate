@@ -65,7 +65,7 @@ export function TeacherStudentPractice() {
         <Link to="/teacher/students" className="text-muted-foreground text-sm hover:underline">
           ← Học sinh
         </Link>
-        <h1 className="text-lg font-semibold">{student?.full_name ?? 'Học sinh'} · Luyện tập</h1>
+        <h1 className="text-xl font-bold">{student?.full_name ?? 'Học sinh'} · Luyện tập</h1>
       </div>
 
       {history.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}

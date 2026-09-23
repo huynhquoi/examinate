@@ -136,7 +136,7 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
                 >
                   Cắt lại từ mốc này
                 </Button>
-                <span className="text-muted-foreground text-sm">dạng 1:35 hoặc 95</span>
+                <span className="text-muted-foreground text-xs">dạng 1:35 hoặc 95</span>
               </div>
               {startError !== null && <p className="text-destructive text-sm">{startError}</p>}
             </div>

@@ -97,7 +97,7 @@ export function ClozeTranscript({ group }: Props) {
 
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground text-sm">Đã đục {cloze.blankCount} từ.</p>
+      <p className="text-muted-foreground text-xs">Đã đục {cloze.blankCount} từ.</p>
 
       <p className="leading-8 whitespace-pre-wrap">
         {cloze.tokens.map((token, i) => (

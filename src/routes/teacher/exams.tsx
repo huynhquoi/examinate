@@ -20,7 +20,7 @@ export function TeacherExams() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-lg font-semibold">Đề thi</h1>
+        <h1 className="text-xl font-bold">Đề thi</h1>
         <Button asChild size="sm">
           <Link to="/teacher/exams/new">
             <Plus />

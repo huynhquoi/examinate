@@ -24,7 +24,7 @@ function Cell({ actual, expected }: { actual: number; expected: number | null })
     <TableCell className={cn('text-right tabular-nums', !ok && 'text-destructive font-semibold')}>
       {actual}
       {expected !== null && expected !== actual && (
-        <span className="text-muted-foreground ml-1 text-sm font-normal">/{expected}</span>
+        <span className="text-muted-foreground ml-1 text-xs font-normal">/{expected}</span>
       )}
     </TableCell>
   )
@@ -52,7 +52,7 @@ export function ImportSummaryTable({ summary }: { summary: ImportSummary }) {
               <TableRow key={part}>
                 <TableCell>
                   Part {part}
-                  <span className="text-muted-foreground ml-1.5 text-sm">
+                  <span className="text-muted-foreground ml-1.5 text-xs">
                     câu {spec.from}–{spec.to}
                   </span>
                 </TableCell>

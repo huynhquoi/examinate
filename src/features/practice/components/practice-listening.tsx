@@ -85,7 +85,9 @@ export function PracticeListening({
   }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
 
   return (
-    <div className="min-h-svh">
+    // `text-base`: nội dung câu hỏi luyện tập giữ 16px như màn thi thật, không tụt theo
+    // `body { text-sm }` mới của toàn app (phase 01, Quyết định đã chốt Q1).
+    <div className="min-h-svh text-base">
       <header className="bg-background/95 border-border sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3 backdrop-blur sm:p-4">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">

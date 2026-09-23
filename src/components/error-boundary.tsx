@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="flex min-h-svh items-center justify-center p-8">
         <div className="max-w-md space-y-4 text-center">
-          <p className="text-lg font-semibold">Trang gặp lỗi</p>
+          <p className="text-xl font-bold">Trang gặp lỗi</p>
 
           {/* Câu quan trọng nhất, đặt trước mọi thứ khác. */}
           <p className="text-sm">

@@ -108,8 +108,8 @@ export function TeacherEditExam() {
     <div className="mx-auto max-w-[90vw] space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold">{payload.exam.title}</h1>
-          <p className="text-muted-foreground mt-0.5 text-sm">
+          <h1 className="truncate text-xl font-bold">{payload.exam.title}</h1>
+          <p className="text-muted-foreground mt-0.5 text-xs">
             {payload.attempts.total} lượt · {payload.attempts.submitted} đã nộp
             {payload.attempts.in_progress > 0 && ` · ${payload.attempts.in_progress} đang thi`}
           </p>

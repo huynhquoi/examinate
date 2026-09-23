@@ -68,11 +68,11 @@ export function TeacherExamAttempts() {
             <ArrowLeft className="size-3" />
             Đề thi
           </Link>
-          <h1 className="text-lg font-semibold">{exam?.title ?? 'Đề thi'}</h1>
+          <h1 className="text-xl font-bold">{exam?.title ?? 'Đề thi'}</h1>
         </div>
         <div className="flex items-center gap-4">
           {attempts.data && (
-            <p className="text-sm text-muted-foreground">{attempts.data.length} lượt</p>
+            <p className="text-xs text-muted-foreground">{attempts.data.length} lượt</p>
           )}
           <Button asChild variant="outline" size="sm">
             <Link to={`/teacher/exams/${examId}/results`}>Bảng điểm</Link>
@@ -170,7 +170,7 @@ export function TeacherExamAttempts() {
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Theo dõi</h2>
-            <p className="text-sm text-muted-foreground">Tự cập nhật mỗi 30 giây</p>
+            <p className="text-xs text-muted-foreground">Tự cập nhật mỗi 30 giây</p>
           </div>
           <AttemptStatusTable
             attempts={attempts.data}

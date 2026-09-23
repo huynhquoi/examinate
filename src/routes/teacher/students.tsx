@@ -49,9 +49,9 @@ export function TeacherStudents() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-lg font-semibold">Học sinh</h1>
+        <h1 className="text-xl font-bold">Học sinh</h1>
         {students.data && (
-          <p className="text-sm text-muted-foreground">{students.data.length} em</p>
+          <p className="text-xs text-muted-foreground">{students.data.length} em</p>
         )}
       </div>
 

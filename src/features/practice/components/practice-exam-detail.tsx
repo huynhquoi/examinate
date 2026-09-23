@@ -101,8 +101,8 @@ export function PracticeExamDetail({ exam, onPracticeParts, onPracticeFullTest, 
       </button>
 
       <div>
-        <h1 className="text-lg font-semibold">{exam.title}</h1>
-        <p className="text-muted-foreground text-sm">Đã luyện {exam.practiceCount} lượt</p>
+        <h1 className="text-xl font-bold">{exam.title}</h1>
+        <p className="text-muted-foreground text-xs">Đã luyện {exam.practiceCount} lượt</p>
       </div>
 
       <TabBar tabs={TABS} active={tab} onChange={setTab} />

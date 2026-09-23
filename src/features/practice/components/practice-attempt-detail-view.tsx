@@ -27,7 +27,7 @@ export function PracticeAttemptDetailView({ result }: { result: PracticeResult }
       </button>
 
       <div className="text-center">
-        <h1 className="text-lg font-semibold">Xem lại lượt luyện tập</h1>
+        <h1 className="text-xl font-bold">Xem lại lượt luyện tập</h1>
       </div>
 
       <ScoreLine result={result} />

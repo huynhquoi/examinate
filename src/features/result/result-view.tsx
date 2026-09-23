@@ -63,7 +63,7 @@ export function ResultView({ token }: { token: string }) {
   if (error !== null) {
     return (
       <Centered>
-        <p className="text-lg font-semibold">Không xem được kết quả</p>
+        <p className="text-xl font-bold">Không xem được kết quả</p>
         <p className="text-muted-foreground text-sm">{error}</p>
       </Centered>
     )
@@ -80,7 +80,7 @@ export function ResultView({ token }: { token: string }) {
   return (
     <div className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-6">
       <div className="text-center">
-        <h1 className="text-lg font-semibold">Bạn đã nộp bài</h1>
+        <h1 className="text-xl font-bold">Bạn đã nộp bài</h1>
         {result.submittedAt !== null && (
           <p className="text-muted-foreground mt-0.5 text-sm">
             Nộp lúc{' '}

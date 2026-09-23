@@ -55,7 +55,7 @@ export function TeacherImportExam() {
         <Link to="/teacher/exams" className="text-muted-foreground text-sm hover:underline">
           ← Đề thi
         </Link>
-        <h1 className="text-lg font-semibold">Nhập đề mới</h1>
+        <h1 className="text-xl font-bold">Nhập đề mới</h1>
       </div>
 
       {/* ── 1. File Excel ── */}

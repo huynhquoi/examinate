@@ -66,7 +66,7 @@ export function ImportMediaPanel({
         />
 
         {measuring !== null && (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-xs">
             Đang đo độ dài audio… {measuring.done}/{measuring.total}
           </p>
         )}

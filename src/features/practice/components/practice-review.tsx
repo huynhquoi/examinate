@@ -22,7 +22,7 @@ export function ScoreLine({ result }: { result: PracticeResult }) {
       <CardContent className="space-y-2 text-center">
         <p className="text-2xl font-semibold tabular-nums">
           {correct}/{totalQuestions}
-          <span className="text-muted-foreground ml-1.5 text-sm font-normal">câu đúng</span>
+          <span className="text-muted-foreground ml-1.5 text-xs font-normal">câu đúng</span>
         </p>
 
         <div className="flex justify-center gap-2">
@@ -53,7 +53,7 @@ export function PracticeReview({ result, onPracticeAgain, onBackToHub }: Props) 
   return (
     <div className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-6">
       <div className="text-center">
-        <h1 className="text-lg font-semibold">Đã nộp lượt luyện tập</h1>
+        <h1 className="text-xl font-bold">Đã nộp lượt luyện tập</h1>
       </div>
 
       <ScoreLine result={result} />

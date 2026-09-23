@@ -65,7 +65,7 @@ function ExamNotFound() {
   return (
     <div className="flex min-h-svh items-center justify-center p-8">
       <div className="max-w-md space-y-2 text-center">
-        <p className="text-lg font-semibold">Không tìm thấy trang</p>
+        <p className="text-xl font-bold">Không tìm thấy trang</p>
         {/* Không tiết lộ gì về cấu trúc route. */}
       </div>
     </div>

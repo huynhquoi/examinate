@@ -119,7 +119,7 @@ export function ScoreTable({ rows }: { rows: AttemptRow[] }) {
                   <span className="text-muted-foreground">—</span>
                 )}
               </TableCell>
-              <TableCell className="text-muted-foreground text-sm">{time(a.submitted_at)}</TableCell>
+              <TableCell className="text-muted-foreground text-xs">{time(a.submitted_at)}</TableCell>
               <TableCell className="text-sm">
                 {a.review_unlocked_at !== null ? (
                   <Badge variant="success">đã mở</Badge>

@@ -74,7 +74,7 @@ export function TeacherResults() {
           >
             ← Sinh link &amp; theo dõi
           </Link>
-          <h1 className="text-lg font-semibold">Điểm — {exam?.title ?? 'Đề thi'}</h1>
+          <h1 className="text-xl font-bold">Điểm — {exam?.title ?? 'Đề thi'}</h1>
         </div>
         <p className="text-muted-foreground text-sm">
           {submitted.length}/{rows.length} đã nộp

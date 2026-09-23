@@ -19,7 +19,7 @@ export function PracticeHistoryPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-lg font-semibold">Lịch sử luyện tập</h1>
+      <h1 className="text-xl font-bold">Lịch sử luyện tập</h1>
 
       {state.status === 'loading' && (
         <div className="flex justify-center p-6">

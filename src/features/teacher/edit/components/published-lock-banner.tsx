@@ -18,7 +18,7 @@ export function PublishedLockBanner() {
         <Lock className="text-destructive size-5 shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-destructive text-sm font-semibold">Đề đang mở — chỉ xem, không sửa</p>
-          <p className="text-muted-foreground mt-0.5 text-sm">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             Rút đề xuống ở trang Đề thi rồi quay lại. Rút đề làm token của học sinh ngừng dùng
             được ngay, nên sẽ không ai đang thi giữa chừng.
           </p>

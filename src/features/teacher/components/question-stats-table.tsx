@@ -82,7 +82,7 @@ export function QuestionStatsTable({ stats }: { stats: QuestionStat[] }) {
                             style={{ width: `${percent}%` }}
                           />
                         </div>
-                        <span className="text-muted-foreground text-sm tabular-nums">{percent}%</span>
+                        <span className="text-muted-foreground text-xs tabular-nums">{percent}%</span>
                       </div>
                     </TableCell>
                   </TableRow>

@@ -83,8 +83,8 @@ export function AttemptStatusTable({ attempts, onDelete, deleting }: Props) {
                 <TableCell>
                   <Badge variant={STATUS_TONE_VARIANT[st.tone]}>{st.label}</Badge>
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">{time(started)}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">
+                <TableCell className="text-xs text-muted-foreground">{time(started)}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">
                   {time(a.submitted_at)}
                 </TableCell>
                 <TableCell className="text-sm">

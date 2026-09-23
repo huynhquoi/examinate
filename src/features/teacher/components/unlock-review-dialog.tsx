@@ -85,7 +85,7 @@ export function UnlockReviewDialog({
         ref={boxRef}
         className="w-full max-w-md space-y-4 rounded-xl border-[1.5px] border-border bg-card p-6"
       >
-        <h2 id="unlock-review-title" className="text-lg font-semibold">
+        <h2 id="unlock-review-title" className="text-xl font-bold">
           Mở xem lại cho {submittedCount} bài đã nộp?
         </h2>
 

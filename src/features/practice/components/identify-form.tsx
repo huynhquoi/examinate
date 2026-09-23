@@ -43,7 +43,7 @@ export function IdentifyForm({ onSubmit, submitting, rejected, failed, onRetry }
       <CardContent className="space-y-6">
         <div className="space-y-1">
           <p className="text-muted-foreground text-sm tracking-wide uppercase">Luyện tập</p>
-          <h1 className="text-xl font-semibold">Nhập họ và tên của bạn</h1>
+          <h1 className="text-xl font-bold">Nhập họ và tên của bạn</h1>
         </div>
 
         <div className="bg-primary-soft border-primary-soft-border flex items-start gap-2 rounded-lg border p-4 text-sm">
