@@ -1,13 +1,11 @@
 /**
- * Hình dạng payload của `get-result`. Hai mức, khớp §8.
+ * Hình dạng dữ liệu trang xem lại — dùng chung bởi trang xem lại luyện tập
+ * (`practice-types.ts` → `PracticeResult.groups`/`questions` tái dùng thẳng
+ * `ReviewGroup`/`ReviewQuestion` ở đây) và lịch sử luyện tập (`/history`).
  *
- * Cố ý KHAI LẠI độc lập với `supabase/functions/_shared/result-payload.ts` — cùng lý
- * do như `exam-types.ts`: file đó là Deno và import `npm:@supabase/supabase-js@2`,
- * kéo vào bundle Vite là vỡ. Hợp đồng giữa hai bên được cưỡng chế bằng
- * `verify:get-result` chạy trên đường dây thật, không bằng type dùng chung.
- *
- * `reviewUnlocked` là discriminant: khi `false` thì KHÔNG có `questions`/`groups`, và
- * đó là điều kiện do SERVER quyết (không phải client tự ẩn).
+ * Cố ý KHAI LẠI độc lập với `_shared/*` của Edge Function — những file đó là Deno và
+ * import `npm:@supabase/supabase-js@2`, kéo vào bundle Vite là vỡ. Hợp đồng được
+ * cưỡng chế bằng test chạy trên đường dây thật, không bằng type dùng chung.
  */
 
 /** Số câu đúng / tổng của một part. */
@@ -64,23 +62,3 @@ export type ReviewQuestion = {
   isCorrect: boolean | null
 }
 
-type ResultBase = {
-  phase: 'submitted'
-  /** Để dọn `localStorage` của đúng lượt này. */
-  attemptId: string
-  submittedAt: string | null
-  score: ResultScore
-  breakdown: PartBreakdown[]
-}
-
-export type LockedResult = ResultBase & { reviewUnlocked: false }
-
-export type UnlockedResult = ResultBase & {
-  reviewUnlocked: true
-  groups: ReviewGroup[]
-  questions: ReviewQuestion[]
-}
-
-export type ExamResult = LockedResult | UnlockedResult
-
-export const isUnlocked = (r: ExamResult): r is UnlockedResult => r.reviewUnlocked

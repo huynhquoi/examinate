@@ -35,10 +35,6 @@ import { validateGroupEdit, type EditQuestion } from './validate-group-edit.ts'
  */
 const ERRORS: Record<string, { status: number; message: string }> = {
   EDIT_NOT_OWNER: { status: 403, message: 'Đề không tồn tại hoặc không thuộc tài khoản này.' },
-  EDIT_PUBLISHED: {
-    status: 409,
-    message: 'Đề đang mở. Vào trang Đề thi rút đề xuống trước khi sửa.',
-  },
   EDIT_GROUP_NOT_FOUND: { status: 404, message: 'Nhóm câu không thuộc đề này. Tải lại trang.' },
   EDIT_QUESTION_SET_MISMATCH: {
     status: 400,
@@ -129,19 +125,11 @@ export async function handleSaveGroup(
     return json({ error: 'db_error', message: `Ghi DB thất bại: ${error.message}` }, 500)
   }
 
-  const result = (data ?? {}) as {
-    answers_changed?: boolean
-    submitted_count?: number
-    orphaned_media?: string[]
-  }
+  const result = (data ?? {}) as { ok?: boolean; orphaned_media?: string[] }
 
   await removeOrphans(admin, result.orphaned_media ?? [])
 
-  return json({
-    ok: true,
-    answers_changed: result.answers_changed === true,
-    submitted_count: result.submitted_count ?? 0,
-  })
+  return json({ ok: result.ok === true })
 }
 
 /** Xoá file media không còn được tham chiếu. Thất bại thì chỉ ghi log. */

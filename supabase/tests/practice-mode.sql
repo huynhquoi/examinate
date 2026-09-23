@@ -156,7 +156,7 @@ insert into students (id, full_name, created_by) values
 -- 4 de toi thieu, moi de mot vai tro rieng (dung khuon `join-exam-link.sql`):
 --   e_main    — co audio (Part 2) + Part 5 (2 cau) + Part 6 (1 cau, "part khac")
 --   e_reading — CHI Part 5, khong audio o dau ca (test "de Reading-only")
---   e_closed  — practice_enabled = false (mac dinh, KHONG bat) — test PRACTICE_CLOSED
+--   e_closed  — is_disabled = true (GV an) — test PRACTICE_CLOSED
 --   e_delete  — dung rieng cho test FK restrict luc xoa de
 create temp table _fx as select
   (select import_exam(jsonb_build_object(
@@ -239,10 +239,9 @@ create or replace function pg_temp.e_reading() returns uuid as $f$ select e_read
 create or replace function pg_temp.e_closed()  returns uuid as $f$ select e_closed  from _fx $f$ language sql;
 create or replace function pg_temp.e_delete()  returns uuid as $f$ select e_delete  from _fx $f$ language sql;
 
--- practice_enabled: bat cho e_main/e_reading/e_delete. e_closed GIU mac dinh false
--- — no la fixture cho phep thu PRACTICE_CLOSED.
-update exams set practice_enabled = true
- where id in (pg_temp.e_main(), pg_temp.e_reading(), pg_temp.e_delete());
+-- is_disabled mac dinh false (A2) nen e_main/e_reading/e_delete DA hien san.
+-- Chi can AN rieng e_closed — no la fixture cho phep thu PRACTICE_CLOSED.
+update exams set is_disabled = true where id = pg_temp.e_closed();
 
 -- Bang quy doi TAM cho suite nay. `on conflict do update`: neu bang dang mang SO
 -- THAT (steady state tu 2026-08-01, xem ghi chu dau file) thi 6 hang nay bi ghi
@@ -317,9 +316,9 @@ select pg_temp.want(
                          '99990000-1111-4000-8000-000000000003')),
   'A5: KHONG ghep bua - khong em nao trong hai em co token');
 
--- DOI CHUNG: normalize_student_name khop DUNG bieu thuc inline cua join_exam_link
--- (dong 201 file `20260805170000_exam_links_and_join.sql`) tren bo ten kho: dau,
--- hoa/thuong, khoang trang kep, dau/cuoi.
+-- DOI CHUNG: normalize_student_name khop dung cong thuc chuan hoa (ha chu thuong +
+-- gop khoang trang) tren bo ten kho: dau, hoa/thuong, khoang trang kep, dau/cuoi.
+-- (Ham thi thu cu dung chung bieu thuc nay da bi go o phase 01 cung che do thi.)
 select pg_temp.want(
   (select bool_and(
       public.normalize_student_name(n) = lower(regexp_replace(btrim(n), '\s+', ' ', 'g'))
@@ -334,28 +333,24 @@ select pg_temp.want(
 -- B. practice_start_attempt
 -- ════════════════════════════════════════════════════════════════════════════
 
--- practice_enabled = false -> PRACTICE_CLOSED; de khong ton tai -> CUNG ma (gop
--- ly do, khong cho nguoi do exam_id biet minh do dung huong).
+-- is_disabled = true -> PRACTICE_CLOSED; de khong ton tai -> CUNG ma (gop ly do,
+-- khong cho nguoi do exam_id biet minh do dung huong).
 select pg_temp.want_token_error(
   format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'full', null, null) $$,
     pg_temp.e_closed()),
-  'B1: practice_enabled=false -> PRACTICE_CLOSED', 'PRACTICE_CLOSED');
+  'B1: is_disabled=true -> PRACTICE_CLOSED', 'PRACTICE_CLOSED');
 
 select pg_temp.want_token_error(
   $$ select pg_temp.start('99990000-1111-4000-8000-000000000001',
        'e0000000-0000-4000-8000-00000000dead', 'full', null, null) $$,
   'B2: de khong ton tai -> PRACTICE_CLOSED (cung ma voi B1)', 'PRACTICE_CLOSED');
 
--- practice_enabled DOC LAP voi is_published — e_main co is_published=false (mac
--- dinh cua import_exam) nhung practice_enabled=true -> VAN mo luot duoc.
-select pg_temp.want((select not is_published from exams where id = pg_temp.e_main()),
-  'B3: e_main is_published=false (mac dinh) - dieu kien can cho phep thu doc lap');
-
+-- e_main is_disabled=false (mac dinh cua A2, khong update gi them) -> mo luot duoc.
 create temp table _sa_full as
 select pg_temp.start('99990000-1111-4000-8000-000000000001', pg_temp.e_main(), 'full', null, null) as id;
 
 select pg_temp.want((select id is not null from _sa_full),
-  'B3: is_published=false + practice_enabled=true -> VAN mo luot duoc (hai co doc lap)');
+  'B3: e_main is_disabled=false (mac dinh) -> mo luot duoc');
 
 -- BAD_SCOPE: scope/part khong khop nhau.
 select pg_temp.want_token_error(
@@ -829,12 +824,12 @@ select pg_temp.want(
   (select not has_listening from _hub where exam_id = pg_temp.e_reading()),
   'HUB5: e_reading khong audio o dau -> has_listening = false');
 
--- KHONG loc practice_enabled: e_closed co practice_enabled = false nhung VAN ra
--- hang. Gate do thuoc ve practice-hub (no loc exams truoc khi goi ham nay) —
--- kiem hai noi thi hai noi se lech. Xem chu thich dau migration.
+-- KHONG loc is_disabled: e_closed co is_disabled = true nhung VAN ra hang. Gate
+-- do thuoc ve practice-hub (no loc exams truoc khi goi ham nay) — kiem hai noi
+-- thi hai noi se lech. Xem chu thich dau migration.
 select pg_temp.want(
   (select count(*) = 1 from _hub where exam_id = pg_temp.e_closed()),
-  'HUB6: ham KHONG loc practice_enabled — e_closed van ra hang (gate o tang tren)');
+  'HUB6: ham KHONG loc is_disabled — e_closed van ra hang (gate o tang tren)');
 
 -- De khong ton tai / chua nhap group nao -> KHONG co hang. practice-hub phai tu
 -- hieu "thieu hang" = parts [] + hasListening false, khong duoc coi la loi.

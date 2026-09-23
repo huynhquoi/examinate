@@ -70,8 +70,9 @@ function checkNoSecrets(text: string, label: string) {
 const teacherId = await getTeacherId(admin)
 let studentId = ''
 
+// `is_disabled` mặc định `false` (hiện ngay khi tạo, phase 01 Key Insight 3) —
+// không cần bật tay.
 const exam = await buildFullExam(admin, teacherId, '[PRACTICE-SCOPE] Đề đủ 200 câu')
-await admin.from('exams').update({ is_published: false, practice_enabled: true }).eq('id', exam.examId)
 
 const scoresBefore = await snapshotScoreConversion(admin)
 

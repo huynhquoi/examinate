@@ -9,9 +9,9 @@
  *   (c) payload detail CÓ correct_answer và CHỈ câu trong đúng scope/parts.
  *   (d) list kèm examId chỉ trả lượt của đề đó.
  *   (e) token rác → 403 (cả list lẫn detail).
- *   (f) tắt `practice_enabled` KHÔNG chặn detail của lượt ĐÃ NỘP trước đó — quyết
- *       định sản phẩm đã chốt (phase 02, Security Considerations), không phải một
- *       gate bị quên.
+ *   (f) bật `is_disabled` KHÔNG chặn detail của lượt ĐÃ NỘP trước đó — quyết định
+ *       sản phẩm đã chốt (phase 02, Security Considerations), không phải một gate
+ *       bị quên.
  *   (g) `detail.score` của lượt vừa nộp qua `practice-submit` và đọc lại qua
  *       `practice-history?action=detail` cho CÙNG attempt phải khớp TỪNG field —
  *       chứng minh `mapAttemptRowToScore` là MỘT nguồn số duy nhất.
@@ -104,17 +104,12 @@ async function mkStudent(fullName: string): Promise<string> {
   return data!.id as string
 }
 
-// Đề chính: 30 câu Part 5 + 1 câu Part 2, is_published=false + practice_enabled=true
-// — cùng tổ hợp "đề cũ đã đóng thi thật, còn mở luyện tập" (phase 01, Key Insights).
+// Đề chính: 30 câu Part 5 + 1 câu Part 2. `is_disabled` mặc định `false` (hiện
+// ngay khi tạo, phase 01 Key Insight 3) — không cần bật tay.
 const examMain = await buildExam(admin, teacherId, '[HISTORY-TEST] Đề chính', 30)
-await admin
-  .from('exams')
-  .update({ is_published: false, practice_enabled: true })
-  .eq('id', examMain.examId)
 
 // Đề thứ hai — dùng để kiểm `list` lọc đúng theo `examId` (đối chứng d).
 const examOther = await buildExam(admin, teacherId, '[HISTORY-TEST] Đề khác', 5)
-await admin.from('exams').update({ is_published: false, practice_enabled: true }).eq('id', examOther.examId)
 
 const scoresBefore = await snapshotScoreConversion(admin)
 
@@ -230,20 +225,20 @@ try {
     check(detailUnsubmitted.text === garbageDetailText, 'CÙNG message với các lý do từ chối khác (gộp làm một)')
   }
 
-  // ── (f) tắt practice_enabled KHÔNG chặn detail của lượt ĐÃ NỘP ────────────
-  console.log('\n══ (f) tắt practice_enabled KHÔNG chặn detail của lượt ĐÃ NỘP ══')
+  // ── (f) bật is_disabled KHÔNG chặn detail của lượt ĐÃ NỘP ─────────────────
+  console.log('\n══ (f) bật is_disabled KHÔNG chặn detail của lượt ĐÃ NỘP ══')
   {
-    await admin.from('exams').update({ practice_enabled: false }).eq('id', examMain.examId)
+    await admin.from('exams').update({ is_disabled: true }).eq('id', examMain.examId)
     const r = await detail({ identityToken: tokenA, practiceAttemptId: attemptA1 })
-    check(r.status === 200, 'detail VẪN 200 sau khi tắt practice_enabled (quyết định đã chốt)', String(r.status))
+    check(r.status === 200, 'detail VẪN 200 sau khi bật is_disabled (quyết định đã chốt)', String(r.status))
     check((r.json?.questions ?? []).length === 30, 'payload vẫn nguyên vẹn 30 câu')
 
     // list cũng không bị ảnh hưởng — cùng nguyên tắc.
     const listAfterToggle = await list({ identityToken: tokenA, examId: examMain.examId })
-    check(listAfterToggle.status === 200, 'list VẪN 200 sau khi tắt practice_enabled', String(listAfterToggle.status))
+    check(listAfterToggle.status === 200, 'list VẪN 200 sau khi bật is_disabled', String(listAfterToggle.status))
 
-    // Bật lại để không ảnh hưởng các đối chứng sau (không bắt buộc, nhưng sạch sẽ).
-    await admin.from('exams').update({ practice_enabled: true }).eq('id', examMain.examId)
+    // Tắt lại để không ảnh hưởng các đối chứng sau (không bắt buộc, nhưng sạch sẽ).
+    await admin.from('exams').update({ is_disabled: false }).eq('id', examMain.examId)
   }
 
   // ── (g) score của practice-submit và practice-history?action=detail KHỚP ──

@@ -1,17 +1,14 @@
 /**
  * Test `parse-student-lines.ts` — cửa dữ liệu NGƯỜI gõ đi vào hệ thống.
  *
- * Vì sao đáng test: một hàng sai ở đây là một học sinh không nhận được link thi.
- * Và dữ liệu vào đây bẩn theo mặc định — dán từ Excel ra là tab, dán từ Zalo ra có
- * khoảng trắng lạ, danh sách lớp luôn có dòng trống ở cuối.
+ * Vì sao đáng test: một hàng sai ở đây là một học sinh không vào được roster, nên
+ * không định danh được ở `/practice`/`/dictation`/`/history` (tên là credential —
+ * xem CLAUDE.md §4). Và dữ liệu vào đây bẩn theo mặc định — dán từ Excel ra là tab,
+ * dán từ Zalo ra có khoảng trắng lạ, danh sách lớp luôn có dòng trống ở cuối.
  *
  * Chạy: npm run verify:student-parse
  */
 import { parseStudentLines } from '../src/features/teacher/parse-student-lines.ts'
-import {
-  displayStatus,
-  type AttemptStatusInput,
-} from '../src/features/teacher/attempt-display-status.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -110,39 +107,7 @@ console.log('\n══ quy mô thật: 30 học sinh ══')
   )
 }
 
-// ── displayStatus: "hết hạn" phải SUY RA, không đọc thẳng `status` ───────────
-//
-// Cột `status` không tự đổi thành `expired` khi quá `expires_at` — không có ai chạy
-// UPDATE, và cron chỉ chấm bài quá hạn ĐÃ bắt đầu. Đọc thẳng `status` thì GV ngồi
-// chờ một em không bao giờ vào được nữa.
-console.log('\n══ displayStatus ══')
-{
-  const NOW = new Date('2026-07-31T12:00:00Z').getTime()
-  const future = new Date(NOW + 3600_000).toISOString()
-  const past = new Date(NOW - 3600_000).toISOString()
-  const base = { listening_started_at: null, reading_started_at: null }
-
-  const st = (o: Partial<AttemptStatusInput>) =>
-    displayStatus({ status: 'pending', expires_at: future, ...base, ...o }, NOW)
-
-  want(st({}).tone === 'idle', 'pending + còn hạn → chưa mở link', st({}).label)
-  want(
-    st({ expires_at: past }).tone === 'dead',
-    'pending + QUÁ hạn → hết hạn (dù status vẫn là pending)',
-    st({ expires_at: past }).label,
-  )
-  want(st({ status: 'submitted' }).tone === 'done', 'submitted → đã nộp', st({ status: 'submitted' }).label)
-
-  // Đã bắt đầu thì `expires_at` KHÔNG còn cắt — deadline từng section mới cắt.
-  const started = st({ status: 'in_progress', expires_at: past, listening_started_at: past })
-  want(started.tone === 'live', 'đã bắt đầu + quá expires_at → VẪN đang làm', started.label)
-  want(/[Nn]ghe/.test(started.label), 'nói rõ đang ở phần Nghe', started.label)
-
-  const reading = st({ status: 'in_progress', reading_started_at: past, listening_started_at: past })
-  want(/[Đđ]ọc/.test(reading.label), 'sang Reading thì nói phần Đọc', reading.label)
-}
-
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
-process.exit(h.summary('parse-student-lines + displayStatus đúng'))
+process.exit(h.summary('parse-student-lines đúng'))

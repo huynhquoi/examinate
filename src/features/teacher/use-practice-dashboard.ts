@@ -33,7 +33,7 @@ export type PracticeExamSummary = {
 export type PracticeOverviewRow = {
   exam_id: string
   exam_title: string
-  practice_enabled: boolean
+  is_disabled: boolean
   total_attempts: number
   submitted_attempts: number
   distinct_students: number

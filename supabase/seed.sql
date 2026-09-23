@@ -4,8 +4,8 @@
 -- lặp lại được; chúng KHÔNG BAO GIỜ tồn tại trên project remote (seed.sql không
 -- chạy trong `supabase db push`).
 --
--- Mục đích: sau `db reset` là có ngay một attempt để mở thử, không phải bấm tay
--- qua trang GV (trang đó thuộc phase 08, chưa có).
+-- Mục đích: sau `db reset` là có ngay đề mẫu hiện trong `/practice`, không phải
+-- nhập tay qua trang GV. `is_disabled` mặc định `false` nên đề hiện ngay.
 --
 -- CỐ Ý KHÔNG seed `score_conversion`: mỗi form đề TOEIC có bảng quy đổi riêng
 -- (NEVER #9). Seed số bịa vào đây thì phiên sau sẽ có người test chấm điểm và
@@ -62,11 +62,11 @@ insert into students (id, full_name, student_code, class_label, created_by) valu
 on conflict (id) do nothing;
 
 -- ── Đề mẫu: 3 câu Part 5 ────────────────────────────────────────────────────
--- Đủ để thử luồng start-attempt → chọn đáp án → sync → submit.
+-- Đủ để thử luồng luyện tập (identify → hub → start → submit).
 -- KHÔNG phải đề thật: đề thật vào bằng importer ở phase 03.
-insert into exams (id, title, created_by, is_published) values
+insert into exams (id, title, created_by) values
   ('00000000-0000-4000-8000-000000000021', '[DEV] Đề mẫu 3 câu Part 5',
-   '00000000-0000-4000-8000-000000000001', true)
+   '00000000-0000-4000-8000-000000000001')
 on conflict (id) do nothing;
 
 insert into question_groups (id, exam_id, part, order_index) values
@@ -92,17 +92,6 @@ values
    'high', 'highly', 'height', 'heighten', 'B',
    'Trạng từ "highly" bổ nghĩa cho tính từ "pleased".')
 on conflict (exam_id, question_no) do nothing;
-
--- ── Attempt với token CỐ ĐỊNH ───────────────────────────────────────────────
--- Mở thử: http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000000000ff
-insert into exam_attempts (id, exam_id, student_id, token, status, expires_at) values
-  ('00000000-0000-4000-8000-000000000041',
-   '00000000-0000-4000-8000-000000000021',
-   '00000000-0000-4000-8000-000000000011',
-   '00000000-0000-4000-8000-0000000000ff',
-   'pending',
-   now() + interval '30 days')
-on conflict (id) do nothing;
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- Tài khoản GV THỨ HAI — để bấm thử trang GV cho nhanh.
@@ -157,9 +146,9 @@ insert into students (id, full_name, student_code, class_label, created_by) valu
    '00000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
-insert into exams (id, title, created_by, is_published) values
+insert into exams (id, title, created_by) values
   ('00000000-0000-4000-8000-000000000022', '[TEST] Đề mẫu 2 câu Part 5',
-   '00000000-0000-4000-8000-000000000002', true)
+   '00000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
 insert into question_groups (id, exam_id, part, order_index) values
@@ -180,13 +169,3 @@ values
    'early', 'earlier', 'earliest', 'earliness', 'B',
    'So sánh hơn vì có "than".')
 on conflict (exam_id, question_no) do nothing;
-
--- Mở thử: http://127.0.0.1:5173/t/00000000-0000-4000-8000-0000000000fe
-insert into exam_attempts (id, exam_id, student_id, token, status, expires_at) values
-  ('00000000-0000-4000-8000-000000000042',
-   '00000000-0000-4000-8000-000000000022',
-   '00000000-0000-4000-8000-000000000012',
-   '00000000-0000-4000-8000-0000000000fe',
-   'pending',
-   now() + interval '30 days')
-on conflict (id) do nothing;

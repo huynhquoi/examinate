@@ -43,7 +43,7 @@ const FUNCTIONS_DIR = join(import.meta.dirname, '..', 'supabase', 'functions')
  * Bảng mà số hàng tỷ lệ với SỐ CÂU HỎI, không phải số đề. Quét nhiều đề trên các
  * bảng này là vượt trần 1000 ngay khi bộ đề đủ lớn (200 câu/đề → 5 đề).
  */
-const PER_QUESTION_TABLES = ['questions', 'attempt_answers', 'practice_answers']
+const PER_QUESTION_TABLES = ['questions', 'practice_answers']
 
 /** Bỏ comment trước khi grep — khối comment ở đầu file này sẽ khớp mọi mẫu. */
 const stripComments = (code: string): string =>

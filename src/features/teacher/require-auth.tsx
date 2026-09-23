@@ -1,6 +1,5 @@
 /**
- * Guard mọi route `/teacher/*`. CLAUDE.md NEVER #8 — không có route public nào
- * ngoài `/t/:token`.
+ * Guard mọi route `/teacher/*`. CLAUDE.md NEVER #8 — không có route public nào.
  *
  * ─── `loading` KHÔNG PHẢI `signed-out` ──────────────────────────────────────
  *

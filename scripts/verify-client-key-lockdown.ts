@@ -18,8 +18,8 @@ import { readFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
-const DENIED = ['questions', 'question_groups', 'attempt_answers', 'score_conversion'] as const
-const TEACHER_ONLY = ['exams', 'students', 'exam_attempts'] as const
+const DENIED = ['questions', 'question_groups', 'practice_answers', 'score_conversion'] as const
+const TEACHER_ONLY = ['exams', 'students'] as const
 const PERMISSION_DENIED = '42501'
 
 // ── Đọc env ─────────────────────────────────────────────────────────────────
@@ -65,14 +65,17 @@ for (const table of DENIED) {
 
 console.log('\n══ anon GHI vào bảng cấm: phải bị từ chối ══')
 {
-  const { error } = await anon
-    .from('attempt_answers')
-    .insert({ attempt_id: crypto.randomUUID(), question_id: crypto.randomUUID(), selected: 'A' })
-  check(error?.code === PERMISSION_DENIED, 'attempt_answers INSERT', error ? error.code : 'GHI ĐƯỢC!')
+  const { error } = await anon.from('practice_answers').insert({
+    attempt_id: crypto.randomUUID(),
+    question_id: crypto.randomUUID(),
+    selected: 'A',
+    is_correct: false,
+  })
+  check(error?.code === PERMISSION_DENIED, 'practice_answers INSERT', error ? error.code : 'GHI ĐƯỢC!')
 }
 
 // ── 2. Bảng của GV: anon chưa đăng nhập cũng không có quyền ─────────────────
-console.log('\n══ anon trên 3 bảng GV: cũng phải 42501 (anon có 0 quyền) ══')
+console.log('\n══ anon trên 2 bảng GV: cũng phải 42501 (anon có 0 quyền) ══')
 for (const table of TEACHER_ONLY) {
   const { data, error } = await anon.from(table).select('*').limit(1)
   check(

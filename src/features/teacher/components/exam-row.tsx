@@ -1,15 +1,15 @@
 /**
  * Một dòng đề trong danh sách `/teacher/exams`.
  *
- * Bấm vào card/tên đề → thẳng trang chi tiết (sinh link & theo dõi). Mọi hành động khác
- * (sửa, mở/rút đề, xoá) gom vào menu 3 chấm — `stopPropagation` ở trigger lẫn content vì
- * `DropdownMenuContent` portal ra `document.body` nhưng vẫn bubble theo CÂY REACT (không
- * phải cây DOM) lên `onClick` của Card, nên thiếu nó là bấm menu item cũng bị điều hướng
- * theo card luôn.
+ * Bấm vào card/tên đề → thẳng trang sửa đề (không còn trang "chi tiết" riêng — đường
+ * thi đã gỡ, không còn gì để theo dõi ngoài nội dung đề). Ẩn/hiện và xoá gom vào menu
+ * 3 chấm — `stopPropagation` ở trigger lẫn content vì `DropdownMenuContent` portal ra
+ * `document.body` nhưng vẫn bubble theo CÂY REACT (không phải cây DOM) lên `onClick`
+ * của Card, nên thiếu nó là bấm menu item cũng bị điều hướng theo card luôn.
  */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -20,9 +20,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { DeleteExamButton } from '@/features/teacher/delete/delete-exam-button'
-import { PublishToggle } from '@/features/teacher/publish-toggle'
-import type { TeacherExam } from '@/features/teacher/use-attempts'
-import { useSetPublished } from '@/features/teacher/use-attempts'
+import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
+import type { TeacherExam } from '@/features/teacher/use-exams'
+import { useSetExamDisabled } from '@/features/teacher/use-exams'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -31,21 +31,23 @@ type Props = {
 
 export function ExamRow({ exam }: Props) {
   const navigate = useNavigate()
-  const setPublished = useSetPublished()
-  const [publishConfirming, setPublishConfirming] = useState(false)
+  const setExamDisabled = useSetExamDisabled()
+  // Chỉ mở khi đề ĐANG ẨN — bấm "Hiện đề" cần xác nhận (xem `exam-visibility-toggle.tsx`).
+  // "Ẩn đề" không nguy hiểm nên đi thẳng, không qua state này.
+  const [visibilityConfirming, setVisibilityConfirming] = useState(false)
   const [deleteConfirming, setDeleteConfirming] = useState(false)
 
-  const goToDetail = () => navigate(`/teacher/exams/${exam.id}/attempts`)
+  const goToEdit = () => navigate(`/teacher/exams/${exam.id}/edit`)
 
   return (
     <Card
       role="button"
       tabIndex={0}
-      onClick={goToDetail}
+      onClick={goToEdit}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          goToDetail()
+          goToEdit()
         }
       }}
       className="cursor-pointer transition-colors hover:bg-muted/40"
@@ -53,24 +55,28 @@ export function ExamRow({ exam }: Props) {
       <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="truncate font-medium">{exam.title}</p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {exam.is_published ? (
-              <Badge variant="listening">Đang mở thi</Badge>
-            ) : (
-              // `is_published = false` là cách rút đề sau kỳ thi (§9). Token cũ thành vô
-              // dụng ngay, nên phải thấy được ở đây.
-              <Badge variant="muted">Đã đóng — token không dùng được</Badge>
-            )}
-            {exam.practice_enabled && <Badge variant="reading">Luyện tập: đang mở</Badge>}
-          </div>
+          {exam.is_disabled ? (
+            <Badge variant="muted">Đã ẩn</Badge>
+          ) : (
+            <Badge variant="listening">Đang hiện</Badge>
+          )}
         </div>
+
+        <Link
+          to={`/teacher/exams/${exam.id}/edit`}
+          onClick={(e) => e.stopPropagation()}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
+          <Pencil />
+          Sửa
+        </Link>
 
         <DropdownMenu>
           {/*
-            KHÔNG `asChild` qua `<Button>`: `button.tsx` là file đóng băng (dùng chung với
-            `/t/:token`) và không bọc `React.forwardRef` — ở React 18, Radix gắn `ref` lên
-            component hàm thường thì ref bị rớt, khiến trigger không định vị/mở được popup.
-            Áp thẳng `buttonVariants` lên `DropdownMenuTrigger` (tự forward ref đúng) thay vì
+            KHÔNG `asChild` qua `<Button>`: `button.tsx` là file đóng băng và không bọc
+            `React.forwardRef` — ở React 18, Radix gắn `ref` lên component hàm thường
+            thì ref bị rớt, khiến trigger không định vị/mở được popup. Áp thẳng
+            `buttonVariants` lên `DropdownMenuTrigger` (tự forward ref đúng) thay vì
             sửa file đóng băng.
           */}
           <DropdownMenuTrigger
@@ -82,28 +88,18 @@ export function ExamRow({ exam }: Props) {
             <MoreVertical />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem onClick={goToDetail}>
-              <ArrowRight />
-              Chi tiết
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to={`/teacher/exams/${exam.id}/edit`}>
-                <Pencil />
-                Xem &amp; sửa
-              </Link>
-            </DropdownMenuItem>
-            {exam.is_published ? (
-              <DropdownMenuItem onClick={() => setPublishConfirming(true)}>
-                <EyeOff />
-                Rút đề
+            {exam.is_disabled ? (
+              <DropdownMenuItem onClick={() => setVisibilityConfirming(true)}>
+                <Eye />
+                Hiện đề
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
-                disabled={setPublished.isPending}
-                onClick={() => setPublished.mutate({ examId: exam.id, published: true })}
+                disabled={setExamDisabled.isPending}
+                onClick={() => setExamDisabled.mutate({ examId: exam.id, disabled: true })}
               >
-                <Eye />
-                {setPublished.isPending ? 'Đang mở…' : 'Mở đề'}
+                <EyeOff />
+                {setExamDisabled.isPending ? 'Đang ẩn…' : 'Ẩn đề'}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem variant="destructive" onClick={() => setDeleteConfirming(true)}>
@@ -114,14 +110,14 @@ export function ExamRow({ exam }: Props) {
         </DropdownMenu>
       </CardContent>
 
-      {exam.is_published && publishConfirming && (
+      {visibilityConfirming && (
         <CardContent className="pt-0" onClick={(e) => e.stopPropagation()}>
-          <PublishToggle
+          <ExamVisibilityToggle
             examId={exam.id}
-            published={exam.is_published}
+            disabled={exam.is_disabled}
             hideTrigger
-            confirming={publishConfirming}
-            onConfirmingChange={setPublishConfirming}
+            confirming={visibilityConfirming}
+            onConfirmingChange={setVisibilityConfirming}
           />
         </CardContent>
       )}

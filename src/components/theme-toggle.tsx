@@ -1,10 +1,9 @@
 /**
- * Nút bật/tắt dark mode. CHƯA MOUNT ở phase 02 — phase 03 đặt vào khối tài khoản
- * sidebar (GV + HS, `plan.md` §Phases). Đứng riêng ở đây để phase 03 chỉ cần import.
+ * Nút bật/tắt dark mode, đặt trong khối tài khoản sidebar (GV + HS).
  *
  * Dùng `buttonVariants` trực tiếp trên thẻ `<button>` thay vì `<Button asChild>` bọc
- * quanh nó: `components/ui/button.tsx` (đóng bao `/t/:token`, phase 01) không có
- * `forwardRef`, nên bọc trong `Slot`/trigger Radix nào đó sẽ gãy ref forwarding.
+ * quanh nó: `components/ui/button.tsx` là file đóng băng, không có `forwardRef`, nên
+ * bọc trong `Slot`/trigger Radix nào đó sẽ gãy ref forwarding.
  */
 import { Moon, Sun } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'

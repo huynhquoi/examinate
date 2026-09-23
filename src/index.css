@@ -1,26 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/**
- * Rào cấu trúc phase 02 (dark/light mode): `dark:` KHÔNG BAO GIỜ khớp bên trong
- * `.theme-exam-neutral` (khối bọc `/t/:token`, phase 01), kể cả khi rào ROUTE
- * (`isExamRoute` ở theme-init.js + theme-class-sync.tsx) hỏng vì lý do nào đó — hai
- * lớp phòng thủ độc lập cho cùng một bất biến "màn thi luôn sáng". `button.tsx` (đóng
- * bao `/t/:token`) có `dark:bg-input/30` v.v. — không có `:not()` này, bật `.dark` ở
- * `<html>` trong lúc `/j/:slug` → `/t/:token` (điều hướng SPA) sẽ nhuộm tối những chỗ
- * đó dù token màu đã cô lập. Selector `:not()` phức hợp: Chrome 88+/Safari 9+/Firefox
- * 84+ — đủ cho trình duyệt học sinh dùng thi tại nhà.
- */
-@custom-variant dark (&:is(.dark *):not(.theme-exam-neutral *));
+@custom-variant dark (&:is(.dark *));
 
-/**
- * `inline` LÀ THỨ LÀM CÔ LẬP `.theme-exam-neutral` KHẢ THI (phase 01). Với `inline`,
- * Tailwind sinh `background-color: var(--primary)` TẠI CHỖ DÙNG thay vì nướng giá trị
- * lúc build — nên ghi đè `--primary` ở phần tử tổ tiên (`.theme-exam-neutral`) có hiệu
- * lực LÚC CHẠY cho cả cây con. Đổi `@theme inline` thành `@theme` làm cô lập chết ÂM
- * THẦM (verify:exam-theme-isolation vẫn xanh vì nó đọc CSS text, không render DOM thật
- * — lỗ đã biết, xem phase-01.md §Risk). ĐỪNG đổi.
- */
 @theme inline {
   --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 
@@ -112,71 +94,7 @@
 }
 
 /**
- * Bộ token XÁM CŨ, khai lại NGUYÊN VĂN từ `:root` @ commit 715a348 (mốc trước phase 01
- * — xem `scripts/verify-exam-theme-isolation.ts`). Scope riêng cho `/t/:token`.
- *
- * `display: contents` xoá box của phần tử wrapper nhưng nó VẪN nằm trong cây thừa kế,
- * nên custom property vẫn truyền xuống 21 file trong đóng bao `/t/:token` — đúng cơ chế
- * `.dark` đang dùng, chỉ khác là không sinh layout box. Đừng đổi thành class rỗng.
- *
- * KHÔNG được sửa 19 giá trị XÁM gốc bên dưới để "đồng bộ" với `:root` mới — đó chính là
- * thứ khối này tồn tại để chặn (verify:exam-theme-isolation phép kiểm #3 chốt bằng bảng
- * snapshot hardcode).
- *
- * 11 token cuối (`*-soft*`, `accent-pink`, `border-width-card`) KHÔNG tồn tại ở bộ gốc —
- * chúng là placeholder TRUNG TÍNH, thêm ngay khi `:root` có thêm token mới. Không file nào trong 21
- * file đóng bao `/t/:token` dùng `bg-primary-soft`/`accent-pink`/`success-soft` (phép
- * kiểm #5 cưỡng chế điều đó), nên giá trị cụ thể ở đây không hiển thị ra màn hình — nhưng
- * phép kiểm #2 (tập tên exam ⊇ tập tên :root) đòi hỏi khai đủ, phòng trường hợp một file
- * dùng chung sau này lỡ tay dùng class soft/pink thì màn thi vẫn ra XÁM trung tính thay
- * vì lộ ra pastel. Token MỚI nào thêm vào `:root` sau phase này → thêm luôn ở đây với
- * giá trị XÁM/trung tính tương ứng, rồi cập nhật bảng snapshot trong script guard.
- */
-.theme-exam-neutral {
-  display: contents;
-  /* Phase 01: body toàn app tụt còn 14px (text-sm) — giữ màn thi thật ở base 16px cũ bằng thuộc tính thừa kế thường (không phải custom property, `display: contents` vẫn truyền xuống con). */
-  font-size: 1rem;
-  line-height: 1.5rem;
-  /* Phase 02: màn thi LUÔN sáng, kể cả khi `.dark` lỡ có mặt ở `<html>` — đây là
-     thuộc tính trình duyệt thường (không phải custom property `--*`), không đụng
-     bảng snapshot hardcode ở verify-exam-theme-isolation.ts (phép kiểm #3 chỉ đọc
-     property `--tên`). KHÔNG thêm giá trị `--*` nào khác vào khối này ở phase này. */
-  color-scheme: light;
-  --radius: 0.625rem;
-  --border-width-card: 1.5px;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --primary-soft: oklch(0.97 0 0);
-  --primary-soft-border: oklch(0.922 0 0);
-  --primary-soft-foreground: oklch(0.145 0 0);
-  --accent-pink: oklch(0.205 0 0);
-  --accent-pink-soft: oklch(0.97 0 0);
-  --accent-pink-soft-border: oklch(0.922 0 0);
-  --accent-pink-soft-foreground: oklch(0.145 0 0);
-  --success-soft: oklch(0.97 0 0);
-  --success-soft-border: oklch(0.922 0 0);
-  --success-soft-foreground: oklch(0.145 0 0);
-}
-
-/**
- * Bản dark thương hiệu — thay bản xám shadcn gốc (phase 02, Key Insight #2 trong
- * phase-02-dark-light-mode.md). Khai ĐỦ mọi token `--*` mà `:root` khai, trừ
+ * Bản dark thương hiệu — thay bản xám shadcn gốc. Khai ĐỦ mọi token `--*` mà `:root` khai, trừ
  * `--radius`/`--border-width-card` (hai token hình học, không đổi theo theme — guard
  * verify-dark-mode-isolation.ts phép kiểm b cưỡng chế điều này).
  *

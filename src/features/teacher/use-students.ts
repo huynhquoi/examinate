@@ -3,7 +3,7 @@
  *
  * Ở đây TanStack Query đúng phạm trù: nguồn sự thật LÀ server, cache invalidation
  * là vấn đề thật (thêm HS ở form → bảng phải cập nhật). Ngược lại hoàn toàn với
- * trang thi, nơi nguồn sự thật là localStorage nên nó lệch phạm trù.
+ * đáp án lúc luyện tập, nơi nguồn sự thật là React state thuần nên nó lệch phạm trù.
  *
  * Dùng `supabase` (publishable key + session GV), KHÔNG dùng service_role: RLS
  * `created_by = auth.uid()` là hàng rào thật, và bypass nó ở client là mở toang.
@@ -94,18 +94,11 @@ export function useBulkAddStudents() {
 }
 
 /**
- * Sửa thông tin một HS TẠI CHỖ.
+ * Sửa thông tin một HS TẠI CHỖ (thay vì "xoá rồi thêm lại").
  *
- * ─── VÌ SAO KHÔNG CÒN LÀ "XOÁ RỒI THÊM LẠI" ────────────────────────────────
- *
- * Ghi chú cũ ở đây nói gõ sai tên thì xoá rồi thêm lại, và điều đó ĐÚNG với em chưa
- * có lượt thi nào. Nó hỏng khi em đó đã có attempt ở đề trước: FK
- * `exam_attempts.student_id ... on delete restrict` chặn xoá (cố ý — xoá HS mà mất
- * điểm là không chấp nhận được). Lớp thi nhiều đề mock là chuyện thường.
- *
- * Từ khi có link lớp thì nó thành đường CHẶN: học sinh vào bài bằng cách nhập họ tên
- * khớp CHÍNH XÁC hàng trong bảng này, nên một cái tên gõ lệch dấu là em ấy đứng ngoài
- * giữa buổi thi và không có đường nào sửa.
+ * Học sinh vào luyện tập bằng cách nhập họ tên khớp CHÍNH XÁC hàng trong bảng này
+ * (đổi ra `identityToken` qua `practice-join`), nên một cái tên gõ lệch dấu là em ấy
+ * không đăng nhập được — và không có đường nào sửa ngoài sửa tại chỗ.
  */
 export function useUpdateStudent() {
   const qc = useQueryClient()
@@ -130,23 +123,20 @@ export function useUpdateStudent() {
   })
 }
 
+/**
+ * Xoá một HS.
+ *
+ * `practice_attempts.student_id … on delete cascade` (§4, §8/§9): xoá HS xoá theo
+ * TOÀN BỘ lịch sử luyện tập của em ấy, không còn FK `restrict` nào chặn — cố ý, và
+ * caller (`student-row.tsx`) PHẢI xác nhận với GV trước khi gọi, vì thao tác này
+ * không hoàn tác được.
+ */
 export function useDeleteStudent() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('students').delete().eq('id', id)
-      if (error) {
-        // FK `exam_attempts.student_id ... on delete restrict` chặn xoá HS còn bài
-        // thi — cố ý (xoá HS mà mất điểm là không chấp nhận được). Dịch mã lỗi
-        // Postgres thành câu GV hiểu được, thay vì ném nguyên văn ra UI.
-        if (error.code === '23503') {
-          throw new Error(
-            'Học sinh này đã có lượt thi nên không xoá được. ' +
-              'Xoá lượt thi trước, hoặc để nguyên để giữ điểm.',
-          )
-        }
-        throw new Error(error.message)
-      }
+      if (error) throw new Error(error.message)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: STUDENTS_KEY }),
   })

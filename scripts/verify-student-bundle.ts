@@ -1,17 +1,11 @@
 /**
- * TanStack Query KHÔNG được vào bundle trang thi — CLAUDE.md §7, finding M15.
- *
- * ─── VÌ SAO CẦN MỘT BÀI TEST CHỨ KHÔNG PHẢI MỘT DÒNG NHẮC ───────────────────
+ * TanStack Query KHÔNG được vào bundle trang học sinh — CLAUDE.md §7, finding M15.
  *
  * Rào chắn của §7 là CẤU TRÚC: `QueryClientProvider` nằm trong subtree `/teacher`
- * nên route thi không chạm được TanStack Query. Nhưng "không chạm được lúc chạy"
- * khác "không tải về". Học sinh thi tại nhà trên mạng yếu không có lý do gì tải
- * code trang giáo viên.
- *
- * Và phép đo này đã bắt được một lỗi thật: `manualChunks` trong `vite.config.ts`
- * — thêm vào CHÍNH VÌ mục đích này — lại làm chunk entry import TĨNH chunk
- * TanStack. Xem ghi chú dài trong `vite.config.ts`. Không có phép đo thì "đã có
- * manualChunks" nghe như đã xong.
+ * nên route học sinh không chạm được TanStack Query lúc chạy. Nhưng "không chạm
+ * được lúc chạy" khác "không tải về" — học sinh luyện tập tại nhà trên mạng yếu
+ * không có lý do gì tải code trang giáo viên. Phép đo này từng bắt được một lỗi
+ * thật: `manualChunks` (`vite.config.ts`) làm chunk entry import TĨNH TanStack.
  *
  * Hai lớp kiểm, độc lập nhau:
  *   1. NGUỒN  — đi đồ thị import TĨNH từ `src/main.tsx`; không được với tới file
@@ -101,8 +95,8 @@ want(
 // do sai. Ba mỏ neo dưới đây làm điều đó bất khả.
 want(visited.size > 15, `ĐỐI CHỨNG: đọc được đồ thị (${visited.size} file)`, String(visited.size))
 want(
-  [...visited].some((f) => f.endsWith('routes/take-exam.tsx')),
-  'ĐỐI CHỨNG: đồ thị có với tới trang thi',
+  [...visited].some((f) => f.endsWith('routes/practice-shell.tsx')),
+  'ĐỐI CHỨNG: đồ thị có với tới khung trang học sinh (PracticeShell)',
 )
 want(external.has('react'), 'ĐỐI CHỨNG: đồ thị thấy được import ngoài (react)')
 
@@ -165,14 +159,12 @@ want(
   `${carriers.length} / ${allChunks.length} chunk`,
 )
 /**
- * Code CẮT BĂNG cũng không được vào bundle trang thi.
+ * Code CẮT BĂNG cũng không được vào bundle trang học sinh.
  *
  * Phép thử NGUỒN ở trên bắt theo đường dẫn `/features/teacher/`, nhưng thuật toán mốc
- * nằm ở `src/lib/audio-cut/` — thư mục DÙNG CHUNG với CLI. Một phiên sau import nó từ
- * phía học sinh sẽ lọt qua phép thử đường dẫn. Marker chuỗi thì không lọt.
- *
- * Vì sao đáng chặn: cắt băng là việc của GV làm một lần trên máy mình. Học sinh thi tại
- * nhà trên mạng yếu không tải hộ phần đó.
+ * nằm ở `src/lib/audio-cut/` — thư mục DÙNG CHUNG với CLI, nên nó lọt qua phép thử
+ * đường dẫn nếu phía học sinh import nó. Marker chuỗi thì không lọt: cắt băng là việc
+ * GV làm một lần trên máy mình, học sinh luyện tập ở nhà không tải hộ phần đó.
  */
 // Chuỗi từ `validateCueSheet` — hàm browser THẬT SỰ gọi. Marker đầu tiên tôi chọn
 // (`parseTimecode`) chỉ CLI dùng nên đã bị tree-shake khỏi bundle, làm phép thử xanh
@@ -181,38 +173,10 @@ const CUT_MARKER = 'khúc băng này sẽ mất'
 const cutLeaking = [...closure].filter(
   (f) => f.endsWith('.js') && readFileSync(join(DIST, f), 'utf8').includes(CUT_MARKER),
 )
-want(cutLeaking.length === 0, 'BUNDLE: trang thi sạch code cắt băng audio', cutLeaking.join(', '))
+want(cutLeaking.length === 0, 'BUNDLE: trang học sinh sạch code cắt băng audio', cutLeaking.join(', '))
 want(
   allChunks.some((f) => readFileSync(join(DIST, 'assets', f), 'utf8').includes(CUT_MARKER)),
   'ĐỐI CHỨNG: marker cắt băng CÓ trong build (bằng không phép thử trên vô nghĩa)',
-)
-
-/**
- * LỐI TẮT DEV KHÔNG ĐƯỢC CÓ TRONG BẢN BUILD — dù chỉ là chuỗi.
- *
- * `dev-skip-listening` dời `listening_started_at`, tức mốc mà việc chấm điểm dựa vào.
- * Nút gọi nó chỉ render khi `import.meta.env.DEV`, và Vite thay hằng số đó thành `false`
- * lúc build nên cả component bị tree-shake. Nhưng "bị tree-shake" là điều phải KIỂM,
- * không phải điều để tin: đổi điều kiện render thành một biến runtime là nó ở lại ngay.
- *
- * Đây là lớp chốt thứ ba (lớp mỏng nhất). Hai lớp kia ở phía server — xem khối comment
- * đầu `supabase/functions/dev-skip-listening/index.ts`.
- */
-const DEV_MARKER = 'DEV: bỏ qua phần Nghe'
-const devLeaking = allChunks.filter((f) =>
-  readFileSync(join(DIST, 'assets', f), 'utf8').includes(DEV_MARKER),
-)
-want(
-  devLeaking.length === 0,
-  'BUNDLE: KHÔNG chunk nào chứa nút lối tắt dev',
-  devLeaking.join(', '),
-)
-// ĐỐI CHỨNG: marker phải khớp source thật, bằng không phép thử trên vô nghĩa.
-want(
-  readFileSync(join(SRC, 'features/exam/dev-skip-listening-button.tsx'), 'utf8').includes(
-    DEV_MARKER,
-  ),
-  'ĐỐI CHỨNG: marker CÓ trong source (nếu FAIL: đã đổi nhãn nút)',
 )
 
 want(
@@ -221,14 +185,14 @@ want(
   carriers.join(', '),
 )
 
+// Ghi lại để lần sau ai làm chunk trang học sinh phình lên thì thấy ngay trong log.
 const entryFile = entries[0]?.file
 if (entryFile) {
   const kb = (readFileSync(join(DIST, entryFile)).byteLength / 1024).toFixed(1)
-  // Ghi lại để lần sau ai làm chunk trang thi phình lên thì thấy ngay trong log.
-  console.log(`\n  chunk trang thi: ${entryFile} — ${kb} kB`)
+  console.log(`\n  chunk trang học sinh: ${entryFile} — ${kb} kB`)
 }
 
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
-process.exit(h.summary('TanStack Query không vào bundle trang thi'))
+process.exit(h.summary('TanStack Query không vào bundle trang học sinh'))

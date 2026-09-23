@@ -4,15 +4,17 @@
  * Bản teacher-UI của `scripts/delete-exam.ts` (dùng service_role, chỉ chạy local).
  * Cùng thứ tự, cùng lý do — xem chú thích đầy đủ ở script đó. Tóm tắt:
  *
- *   1. `exam_attempts` / `practice_attempts` có hàng nào cho đề này → CHẶN, trả 409.
- *      Đây là `on delete restrict` có chủ đích (§4: mất điểm học sinh là không chấp
- *      nhận được) — kiểm trước để trả lỗi tiếng Việt, không để Postgres trả 23503.
+ *   1. `practice_attempts` có hàng nào cho đề này → CHẶN, trả 409. Đây là
+ *      `on delete restrict` có chủ đích (§4: lịch sử luyện tập của học sinh đi
+ *      theo đề) — kiểm trước để trả lỗi tiếng Việt, không để Postgres trả 23503.
+ *      Muốn ẩn đề mà không mất lịch sử: bật `is_disabled` thay vì xoá.
  *   2. Media trước, DB sau: hàng `exams` mất thì không còn gì trỏ tới thư mục media.
  *      Bucket rỗng hoặc thư mục không tồn tại KHÔNG PHẢI lỗi — nghĩa là media đã bị
  *      xoá từ trước (hoặc đề chưa có media), cứ tiếp tục xoá đề, không trả not-found.
- *   3. `exam_links` xoá tường minh TRƯỚC `exams` — cũng `on delete restrict`, không
- *      cascade. An toàn vì bước 1 đã chặn đề còn attempt (nên link không còn ai giữ).
- *   4. Xoá `exams` — `question_groups` + `questions` cascade theo.
+ *   3. Xoá `exams` — `question_groups` + `questions` cascade theo.
+ *
+ * Phase 01 đã gỡ chế độ thi thử: không còn bảng lượt thi/link lớp cũ để đếm hay
+ * xoá tường minh trước `exams`.
  *
  * `verify_jwt = true` (mặc định, không có entry trong config.toml) — function của
  * GIÁO VIÊN, giống `edit-exam`/`import-exam`. `ownsExam` chạy TRƯỚC MỌI THAO TÁC.
@@ -72,32 +74,19 @@ Deno.serve(async (req) => {
       .eq('exam_id', examId)
     return count ?? 0
   }
-  const [attempts, practiceAttempts, links, groups, questions] = await Promise.all([
-    countFor('exam_attempts'),
+  const [practiceAttempts, groups, questions] = await Promise.all([
     countFor('practice_attempts'),
-    countFor('exam_links'),
     countFor('question_groups'),
     countFor('questions'),
   ])
 
-  if (attempts > 0) {
-    return json(
-      {
-        error: 'has_attempts',
-        message:
-          `Đề này có ${attempts} lượt thi nên không xoá được — điểm học sinh đi theo đề. ` +
-          'Muốn ẩn đề: rút đề (is_published = false), token cũ thành vô dụng ngay.',
-      },
-      409,
-    )
-  }
   if (practiceAttempts > 0) {
     return json(
       {
         error: 'has_practice_attempts',
         message:
           `Đề này có ${practiceAttempts} lượt luyện tập nên không xoá được. ` +
-          'Muốn ẩn đề: tắt practice_enabled hoặc is_published = false.',
+          'Muốn ẩn đề khỏi học viên: bật "Ẩn đề" (is_disabled) ở trang sửa đề.',
       },
       409,
     )
@@ -126,20 +115,6 @@ Deno.serve(async (req) => {
     }
   }
 
-  // `exam_links` không cascade — xoá tường minh trước `exams`.
-  if (links > 0) {
-    const { error: linkError } = await admin.from('exam_links').delete().eq('exam_id', examId)
-    if (linkError) {
-      return json(
-        {
-          error: 'db_error',
-          message: `Xoá link lớp thất bại: ${linkError.message}. Media đã xoá, DB chưa xoá.`,
-        },
-        500,
-      )
-    }
-  }
-
   const { error: deleteError } = await admin.from('exams').delete().eq('id', examId)
   if (deleteError) {
     return json(
@@ -151,5 +126,5 @@ Deno.serve(async (req) => {
     )
   }
 
-  return json({ ok: true, deletedGroups: groups, deletedQuestions: questions, deletedLinks: links })
+  return json({ ok: true, deletedGroups: groups, deletedQuestions: questions })
 })

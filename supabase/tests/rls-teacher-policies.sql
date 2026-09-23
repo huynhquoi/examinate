@@ -1,10 +1,9 @@
 -- Test policy RLS của GV.
 --
 -- Vì sao cần riêng file này: `verify-rls.ts` chỉ kiểm `anon` và `service_role`.
--- Nhưng policy `created_by = auth.uid()` trên exams/students/exam_attempts là
--- BỘ POLICY DUY NHẤT trong cả hệ thống — và nó chưa từng được test. Nếu nó sai,
--- GV này đọc được dữ liệu của GV khác, hoặc tệ hơn: không đọc được dữ liệu của
--- chính mình.
+-- Nhưng policy `created_by = auth.uid()` trên exams/students là BỘ POLICY DUY
+-- NHẤT trong cả hệ thống — và nó chưa từng được test. Nếu nó sai, GV này đọc được
+-- dữ liệu của GV khác, hoặc tệ hơn: không đọc được dữ liệu của chính mình.
 --
 -- Cách giả lập user đã đăng nhập mà không cần mật khẩu: đặt `request.jwt.claims`
 -- rồi `set local role authenticated`. Đó là đúng cách Supabase đọc auth.uid().
@@ -86,21 +85,6 @@ insert into students (id, full_name, created_by) values
   ('a1000000-0000-4000-8000-00000000000a', 'HS của A', 'aaaaaaaa-0000-4000-8000-00000000000a'),
   ('b1000000-0000-4000-8000-00000000000b', 'HS của B', 'bbbbbbbb-0000-4000-8000-00000000000b');
 
-insert into exam_attempts (id, exam_id, student_id, expires_at) values
-  ('a2000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a',
-   'a1000000-0000-4000-8000-00000000000a', now() + interval '1 day'),
-  ('b2000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b',
-   'b1000000-0000-4000-8000-00000000000b', now() + interval '1 day');
-
--- Link lớp, mỗi GV một cái. `slug` là thứ nằm trong URL học sinh nhận — đọc được
--- slug của GV khác là VÀO ĐƯỢC đề của họ (chỉ cần thêm một tên trong roster của họ).
--- Nên với bảng này, "đọc" không nhẹ hơn "ghi".
-insert into exam_links (id, exam_id, slug, expires_at, max_uses) values
-  ('a4000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a',
-   'a5000000-0000-4000-8000-00000000000a', now() + interval '1 day', 5),
-  ('b4000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b',
-   'b5000000-0000-4000-8000-00000000000b', now() + interval '1 day', 5);
-
 insert into question_groups (id, exam_id, part, order_index) values
   ('a3000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 5, 0);
 insert into questions (group_id, exam_id, part, question_no,
@@ -123,35 +107,10 @@ select pg_temp.want((select count(*) from students) = 1, 'A thấy ĐÚNG 1 họ
 select pg_temp.want(
   (select count(*) from students where id = 'b1000000-0000-4000-8000-00000000000b') = 0,
   'A KHÔNG thấy học sinh của B');
-select pg_temp.want((select count(*) from exam_attempts) = 1, 'A thấy ĐÚNG 1 attempt');
-select pg_temp.want(
-  (select count(*) from exam_attempts where id = 'b2000000-0000-4000-8000-00000000000b') = 0,
-  'A KHÔNG thấy attempt trên đề của B');
-
-select pg_temp.want((select count(*) from exam_links) = 1, 'A thấy ĐÚNG 1 link (của mình)');
-select pg_temp.want(
-  (select count(*) from exam_links where id = 'b4000000-0000-4000-8000-00000000000b') = 0,
-  'A KHÔNG thấy link của B (đọc slug của B = vào được đề của B)');
 
 -- Thử chiếm đề của B. Kết quả KIỂM SAU khi reset role — vì A vốn không thấy dòng
 -- của B, nên kiểm ngay ở đây sẽ pass kể cả khi update THÀNH CÔNG.
 update exams set title = 'BỊ CHIẾM' where id = 'b0000000-0000-4000-8000-00000000000b';
-
--- Cùng lý do: rút link của B phải KHÔNG có tác dụng. Rút được link của người khác là
--- đẩy cả lớp họ ra khỏi buổi thi.
-update exam_links set revoked_at = now()
- where id = 'b4000000-0000-4000-8000-00000000000b';
-
--- WITH CHECK: không được treo link lên đề của người khác.
-select pg_temp.want_error($$
-  insert into exam_links (exam_id, expires_at, max_uses)
-  values ('b0000000-0000-4000-8000-00000000000b', now() + interval '1 day', 5)
-$$, 'A KHÔNG tạo được link trên đề của B (WITH CHECK)', '42501');
-
-select pg_temp.want_ok($$
-  insert into exam_links (exam_id, expires_at, max_uses)
-  values ('a0000000-0000-4000-8000-00000000000a', now() + interval '1 day', 5)
-$$, 'A tạo được link trên đề của chính mình');
 
 -- WITH CHECK: không được tạo đề rồi gán cho người khác.
 select pg_temp.want_error($$
@@ -171,8 +130,6 @@ select pg_temp.want_error($$ select count(*) from questions $$,
   'A KHÔNG đọc được questions — NEVER #2 đứng cả với session hợp lệ', '42501');
 select pg_temp.want_error($$ select count(*) from question_groups $$,
   'A KHÔNG đọc được question_groups', '42501');
-select pg_temp.want_error($$ select count(*) from attempt_answers $$,
-  'A KHÔNG đọc được attempt_answers', '42501');
 select pg_temp.want_error($$ select count(*) from score_conversion $$,
   'A KHÔNG đọc được score_conversion', '42501');
 
@@ -192,14 +149,6 @@ select pg_temp.want(
 select pg_temp.want(
   (select count(*) from exams where title = 'Mượn tên B') = 0,
   'không có đề nào bị A gán sang tên B');
-select pg_temp.want(
-  (select revoked_at is null from exam_links
-    where id = 'b4000000-0000-4000-8000-00000000000b'),
-  'link của B KHÔNG bị A rút (kiểm bằng quyền cao, sau reset role)');
-select pg_temp.want(
-  (select count(*) from exam_links
-    where exam_id = 'b0000000-0000-4000-8000-00000000000b') = 1,
-  'đề của B vẫn đúng 1 link — A không treo thêm được link nào lên đó');
 
 \o
 

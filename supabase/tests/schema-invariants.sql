@@ -123,11 +123,6 @@ select pg_temp.expect_error($$
 $$, 'part lệch group cha (composite FK)', '23503');
 
 select pg_temp.expect_error($$
-  insert into exam_attempts (exam_id, student_id, expires_at, stall_credit_seconds)
-  values ('22222222-2222-2222-2222-222222222222','66666666-6666-6666-6666-666666666666',now()+interval '1h',181)
-$$, 'stall_credit_seconds vượt 180', '23514');
-
-select pg_temp.expect_error($$
   insert into questions (group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer)
   values ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',5,201,'a','b','c','d','A')
 $$, 'question_no ngoài dải 1-200', '23514');
@@ -170,11 +165,6 @@ select pg_temp.expect_ok($$
   values ('77777777-7777-7777-7777-777777777777','22222222-2222-2222-2222-222222222222',1,1,'D')
 $$, 'HỢP LỆ: Part 1 không có option text, đáp án D (§3)');
 
-select pg_temp.expect_ok($$
-  insert into exam_attempts (exam_id, student_id, expires_at, stall_credit_seconds)
-  values ('22222222-2222-2222-2222-222222222222','66666666-6666-6666-6666-666666666666',now()+interval '1h',180)
-$$, 'HỢP LỆ: stall_credit đúng 180 (biên)');
-
 -- ── GRANT drift ─────────────────────────────────────────────────────────────
 --
 -- RLS và GRANT là hai lớp ĐỘC LẬP. GRANT quyết định "được chạm bảng nào", RLS
@@ -189,6 +179,23 @@ begin
   insert into _result values (label, coalesce(cond, false));
 end $fn$ language plpgsql;
 
+-- ── Chế độ thi đã gỡ (phase 01) — bảng/cron KHÔNG được quay lại ─────────────
+select pg_temp.expect_true(
+  to_regclass('public.exam_attempts') is null,
+  'CHẾ ĐỘ THI: bảng exam_attempts đã bị drop, không còn tồn tại');
+select pg_temp.expect_true(
+  to_regclass('public.exam_links') is null,
+  'CHẾ ĐỘ THI: bảng exam_links đã bị drop, không còn tồn tại');
+select pg_temp.expect_true(
+  to_regclass('public.attempt_answers') is null,
+  'CHẾ ĐỘ THI: bảng attempt_answers đã bị drop, không còn tồn tại');
+select pg_temp.expect_true(
+  not exists (select 1 from cron.job where jobname = 'auto-grade-expired-attempts'),
+  'CHẾ ĐỘ THI: không còn cron job auto-grade-expired-attempts');
+select pg_temp.expect_true(
+  (select is_disabled from exams where id = '22222222-2222-2222-2222-222222222222') = false,
+  'is_disabled: mặc định false (đề mới hiện ngay, A2)');
+
 select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_table_grants
@@ -200,11 +207,11 @@ select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated'
-      -- `exam_links` thêm ở `20260805170000`: GV tạo/rút/xoá link qua PostgREST + RLS,
-      -- không qua Edge Function — cùng lý do như `exam_attempts` (xem `use-attempts.ts`).
-      and table_name not in ('exams', 'students', 'exam_attempts', 'exam_links')
+      -- Phase 01: hai bảng lượt thi/link lớp của chế độ thi cũ đã bị drop. GV chỉ
+      -- còn chạm PostgREST trực tiếp trên 2 bảng của chính mình.
+      and table_name not in ('exams', 'students')
   ),
-  'GRANT: authenticated chỉ chạm 4 bảng của GV');
+  'GRANT: authenticated chỉ chạm 2 bảng của GV');
 
 select pg_temp.expect_true(
   not exists (
@@ -228,11 +235,12 @@ select pg_temp.expect_true(
       -- cột trên `question_groups`, bảng đã có trong danh sách này.
       -- `practice_identity_tokens`/`practice_attempts`/`practice_answers` thêm ở
       -- `20260805180000`: trang GV đi qua RPC security definer, không qua PostgREST.
-      and c.relname in ('questions', 'question_groups', 'attempt_answers',
+      -- Bảng đáp án của chế độ thi cũ đã bị drop ở phase 01 — bỏ khỏi danh sách.
+      and c.relname in ('questions', 'question_groups',
                         'score_conversion', 'practice_identity_tokens',
                         'practice_attempts', 'practice_answers')
   ),
-  'RLS: 7 bảng cấm không có policy nào (deny-all)');
+  'RLS: 6 bảng cấm không có policy nào (deny-all)');
 
 -- ── DEFAULT PRIVILEGES: chặn lỗi TRUNCATE ở gốc, không phải chờ bắt sau ──────
 --
@@ -263,36 +271,30 @@ select pg_temp.expect_true(
   ),
   'GRANT: anon/authenticated không có quyền trên sequence nào');
 
--- Phase 06 thêm `grade_attempt` — hàm SECURITY DEFINER ĐẦU TIÊN của dự án, và nó
--- đọc `correct_answer`. Rò EXECUTE hàm đó là NEVER #1 sụp qua đường gián tiếp.
--- Dự án này đã sai hai lần với đúng loại quyền ngầm định, nên nó cần test hồi quy
--- chứ không phải một dòng nhắc trong plan.
---
--- Từ phase 09 đây là ALLOW-LIST, không còn là "không hàm nào". `exam_question_stats`
--- là hàm duy nhất `authenticated` được gọi (trang GV cần đếm câu sai, mà `questions`
--- và `attempt_answers` thì deny-all). Allow-list vẫn bắt được drift, và nó nói rõ cái
--- gì được phép — thêm hàm mới cho authenticated là phải sửa dòng này, thấy trong diff.
---
 -- `practice_history`/`practice_weak_questions` thêm ở `20260805180000`: trang GV
--- đọc lịch sử/thống kê luyện tập của HS mình sở hữu, cùng posture với
--- `exam_question_stats` (SECURITY DEFINER, gate `created_by` dòng đầu).
+-- đọc lịch sử/thống kê luyện tập của HS mình sở hữu — SECURITY DEFINER, gate
+-- `created_by` dòng đầu.
 --
 -- `practice_exam_summary`/`practice_exam_weak_questions`/`practice_dashboard_overview`/
 -- `practice_top_wrong_questions` thêm ở `20260820230000`: thống kê luyện tập gộp
 -- THEO ĐỀ và THEO GV (trực giao với `practice_weak_questions` gộp theo HỌC SINH) —
 -- cùng posture SECURITY DEFINER, chỉ khác gate ("raise 42501" với 2 hàm theo-đề,
 -- "0 hàng" với 2 hàm toàn-hệ-thống, xem migration).
+--
+-- `exam_question_stats` đã bị drop ở phase 01 cùng chế độ thi — bỏ khỏi allow-list.
+-- Allow-list vẫn bắt được drift, và nó nói rõ cái gì được phép — thêm hàm mới cho
+-- authenticated là phải sửa dòng này, thấy trong diff.
 select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_routine_grants
     where routine_schema = 'public'
       and grantee in ('anon', 'authenticated')
-      and routine_name not in ('exam_question_stats', 'practice_history',
+      and routine_name not in ('practice_history',
                                 'practice_weak_questions', 'practice_exam_summary',
                                 'practice_exam_weak_questions', 'practice_dashboard_overview',
                                 'practice_top_wrong_questions')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 7 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 6 hàm cho phép, không hàm nào khác');
 
 -- `anon` thì KHÔNG được gì cả, kể cả hàm trong allow-list.
 select pg_temp.expect_true(
@@ -304,15 +306,6 @@ select pg_temp.expect_true(
 
 -- ĐỐI CHỨNG cho hai câu trên: phép truy vấn này THẤY được grant thật. Không có nó
 -- thì một `information_schema` view đổi tên cột làm cả hai pass vì lý do sai.
-select pg_temp.expect_true(
-  exists (
-    select 1 from information_schema.role_routine_grants
-    where routine_schema = 'public'
-      and grantee = 'authenticated'
-      and routine_name = 'exam_question_stats'
-  ),
-  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của exam_question_stats');
-
 select pg_temp.expect_true(
   exists (
     select 1 from information_schema.role_routine_grants

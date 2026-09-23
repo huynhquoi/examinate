@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchExamForEdit, regradeExam, saveGroup } from './edit-api'
+import { fetchExamForEdit, saveGroup } from './edit-api'
 import { isGroupDirty } from './group-dirty-state'
 import type { EditableGroup, ExamEditPayload, SaveGroupResult } from './edit-types'
 
@@ -119,8 +119,6 @@ export function useExamEditor(examId: string) {
     },
   })
 
-  const regrade = useMutation({ mutationFn: () => regradeExam(examId) })
-
   /**
    * Cảnh báo khi rời trang còn nhóm chưa lưu.
    *
@@ -144,8 +142,5 @@ export function useExamEditor(examId: string) {
     resetGroup,
     dirtyGroupIds,
     save,
-    regrade,
-    /** Đề đang mở thì toàn trang chỉ đọc — server cũng từ chối ghi (409). */
-    readOnly: payload?.exam.is_published === true,
   }
 }

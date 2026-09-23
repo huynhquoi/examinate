@@ -5,9 +5,9 @@
  * Đi qua ĐÚNG cổng `fetchExamForClient` như `start-attempt` — NEVER #1 không có bề
  * mặt mới ở đường luyện tập.
  *
- * KHÔNG tự kiểm `practice_enabled` — cờ đó nằm trong RPC `practice_start_attempt`.
+ * KHÔNG tự kiểm `is_disabled` — cờ đó nằm trong RPC `practice_start_attempt`.
  * Kiểm ở đây nữa là hai nơi kiểm, và hai nơi sẽ lệch (cùng nguyên tắc `join-exam`
- * với `max_uses`).
+ * với `max_uses`, trước khi cả hai bị gỡ ở phase 01).
  *
  * KHÔNG có `intro`/`timing`/`savedAnswers`/`stallCreditSeconds` — luyện tập không
  * có deadline server, ba thứ đó thuộc bộ máy đồng hồ thi thật (§6/§7). Thêm vào

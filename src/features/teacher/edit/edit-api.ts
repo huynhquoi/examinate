@@ -1,5 +1,5 @@
 /**
- * Đường dây tới Edge Function `edit-exam`. Bốn action.
+ * Đường dây tới Edge Function `edit-exam`. Ba action.
  *
  * Dùng `supabase.functions.invoke` chứ không `fetch` thuần: nó tự gắn `Authorization`
  * từ session GV. Gắn tay thì một lần refresh token là gửi token cũ.
@@ -20,13 +20,7 @@ import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from '../import/media-bucket'
 import { normalizeGroup } from './group-dirty-state'
-import type {
-  EditableGroup,
-  ExamEditPayload,
-  MediaUpload,
-  RegradeResult,
-  SaveGroupResult,
-} from './edit-types'
+import type { EditableGroup, ExamEditPayload, MediaUpload, SaveGroupResult } from './edit-types'
 
 export function fetchExamForEdit(examId: string): Promise<ExamEditPayload> {
   return unwrap<ExamEditPayload>(
@@ -90,12 +84,5 @@ export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGro
         })),
       },
     }),
-  )
-}
-
-/** Chấm lại các bài ĐÃ NỘP. Chỉ gọi khi GV bấm đồng ý — không tự động. */
-export function regradeExam(examId: string): Promise<RegradeResult> {
-  return unwrap<RegradeResult>(
-    supabase.functions.invoke('edit-exam?action=regrade', { body: { examId } }),
   )
 }

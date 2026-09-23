@@ -1,18 +1,15 @@
 /**
- * Store thuần cho lựa chọn dark/light — phase 02 (dark/light mode).
+ * Store thuần cho lựa chọn dark/light.
  *
  * KHÔNG có key trong localStorage → theo `prefers-color-scheme` của OS, và tự đổi
  * khi OS đổi (nghe `matchMedia('change')`). Có key → key thắng, không quan tâm OS.
  *
- * `/t/:token` (làm bài) và `/j/:slug` (link lớp) LUÔN sáng — Q4 trong plan.md, chốt
- * 2026-09-23. `isExamRoute()` ở đây PHẢI khớp NGUYÊN VĂN với luật trong
- * `public/theme-init.js` (file đó không qua bundler, không import được từ đây) — guard
- * `scripts/verify-dark-mode-isolation.ts` (phép kiểm c) kiểm cả hai nơi chứa cùng
- * chuỗi key + cùng tiền tố route.
+ * Không còn màn nào cần "luôn sáng" cưỡng chế theo route (đường thi cũ đã gỡ) — mọi
+ * route theo CÙNG một preference.
  *
- * KHÔNG import bất kỳ gì từ `src/features/exam/*` — theo yêu cầu implement task, giữ
- * store này tách khỏi vùng exam thay vì tái dùng `safeLocalStorage` ở
- * `use-answer-store.ts` (plan cho phép cả hai hướng, chọn hướng ít khớp nối hơn).
+ * KHÔNG import bất kỳ gì từ `src/features/exam/*` — giữ store này tách khỏi vùng đó
+ * thay vì tái dùng `safeLocalStorage` ở `use-answer-store.ts`, chọn hướng ít khớp
+ * nối hơn.
  */
 import { useSyncExternalStore } from 'react'
 
@@ -72,15 +69,6 @@ function prefersDarkOS(): boolean {
   } catch {
     return false
   }
-}
-
-/**
- * `/t/:token` VÀ `/j/:slug` luôn sáng (Q4). Đừng thêm route mới vào đây mà không cập
- * nhật `public/theme-init.js` cùng lúc — hai luật lệch nhau là nháy màu lúc chuyển
- * route (`/j/` tối → `/t/` sáng) hoặc tệ hơn, màn thi tối.
- */
-export function isExamRoute(pathname: string): boolean {
-  return pathname.startsWith('/t/') || pathname.startsWith('/j/')
 }
 
 /** Preference tường minh thắng OS; không có preference thì theo OS. */

@@ -1,8 +1,11 @@
 /**
- * Fixture riêng cho việc test chấm điểm (phase 06).
+ * Fixture cho bảng quy đổi điểm + audio Listening giả — dùng chung cho các suite
+ * đụng `score_conversion` (`verify:score-conversion-page`) và các suite cần đề
+ * CÓ Listening (`verify:dictation-fn`, `verify:practice-fn`).
  *
- * Tách khỏi `exam-fixtures.ts` để cả hai file dưới 200 dòng, và vì đây là mối
- * quan tâm khác: `exam-fixtures` dựng ĐỀ, file này dựng ĐIỀU KIỆN CHẤM.
+ * Tách khỏi `exam-fixtures.ts` để cả hai file dưới 200 dòng. Phase 01 đã gỡ chế
+ * độ thi thử — mọi helper liên quan `exam_attempts`/`attempt_deadlines`/
+ * `grade_attempt` (đọc điểm, đặt mốc giờ, chấm tay) đã bị xoá khỏi file này.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -96,41 +99,14 @@ export async function cleanupScoreConversion(
 }
 
 /**
- * Ghi đáp án với `server_synced_at` ĐẶT TAY.
- *
- * `sync-answers` luôn đóng dấu `now()`, nên không có cách nào qua đường đó mà test
- * được clamp ở biên. Clamp là thứ quyết định câu nào được tính điểm — nó cần được
- * kiểm ở đúng ranh giới (deadline − 1s, + 29s, + 31s), không phải "khoảng khoảng".
- */
-export async function putAnswerAt(
-  admin: SupabaseClient,
-  attemptId: string,
-  questionId: string,
-  selected: string,
-  syncedAt: Date,
-): Promise<void> {
-  const { error } = await admin.from('attempt_answers').upsert(
-    {
-      attempt_id: attemptId,
-      question_id: questionId,
-      selected,
-      server_synced_at: syncedAt.toISOString(),
-    },
-    { onConflict: 'attempt_id,question_id' },
-  )
-  if (error) throw new Error(`putAnswerAt thất bại: ${error.message}`)
-}
-
-/**
  * Gắn audio cho đề → biến nó thành đề CÓ Listening.
  *
  * Audio là MỘT FILE MỖI GROUP (§6, migration `20260731160000`), nên hàm này tạo một
  * group Listening rồi gắn audio lên chính nó.
  *
- * `grade_attempt` chỉ kiểm SỰ TỒN TẠI của group có `audio_url` để quyết định có tính
- * điểm Listening hay không; nó không đụng tới Storage. Nên test không cần file mp3
- * thật — dựng file thật chỉ làm suite chậm mà không kiểm thêm gì (nhánh signed URL đã
- * có `verify:listening-payload` lo).
+ * Chỉ ghi `audio_url`/`audio_duration_seconds` trên DB — nó KHÔNG upload file thật
+ * lên bucket. Nên test không cần file mp3 thật; dựng file thật chỉ làm suite chậm
+ * mà không kiểm thêm gì (nhánh signed URL đã có suite riêng lo).
  */
 export async function addAudioPart(
   admin: SupabaseClient,
@@ -147,81 +123,4 @@ export async function addAudioPart(
     audio_duration_seconds: durationSeconds,
   })
   if (error) throw new Error(`addAudioPart thất bại: ${error.message}`)
-}
-
-export type AttemptScore = {
-  status: string
-  submitted_at: string | null
-  raw_listening: number | null
-  raw_reading: number | null
-  scaled_listening: number | null
-  scaled_reading: number | null
-  total_score: number | null
-}
-
-/**
- * Đọc lại điểm + trạng thái sau khi chấm.
- *
- * Khai kiểu trả về tường minh: chuỗi `select` nối bằng `+` làm supabase-js không
- * suy ra được kiểu hàng, và nó rơi về union có `GenericStringError` khiến mọi
- * truy cập field đều đỏ.
- */
-export async function readAttemptScore(
-  admin: SupabaseClient,
-  attemptId: string,
-): Promise<AttemptScore | null> {
-  const { data } = await admin
-    .from('exam_attempts')
-    .select(
-      'status, submitted_at, raw_listening, raw_reading, ' +
-        'scaled_listening, scaled_reading, total_score',
-    )
-    .eq('id', attemptId)
-    .single()
-  return (data as AttemptScore | null) ?? null
-}
-
-/** Gọi thẳng hàm chấm bằng service_role — mô phỏng đúng việc cron làm. */
-export async function callGradeAttempt(admin: SupabaseClient, attemptId: string) {
-  return admin.rpc('grade_attempt', { p_attempt_id: attemptId })
-}
-
-/**
- * Đặt lại mốc bắt đầu của attempt.
- *
- * `buildAttempt` chỉ dựng được nhánh "đã sang Reading". Muốn test nhánh "bỏ dở
- * giữa Listening" (`reading_started_at` NULL) thì phải sửa sau khi tạo — và đó là
- * nhánh không có nó thì attempt kẹt `in_progress` vĩnh viễn, nên nó cần test.
- */
-export async function setAttemptTiming(
-  admin: SupabaseClient,
-  attemptId: string,
-  timing: {
-    listeningStartedAt?: Date | null
-    readingStartedAt?: Date | null
-    /** Cap 180s đã cưỡng chế ở DB — chỉ nới deadline Listening (§6). */
-    stallCreditSeconds?: number
-  },
-): Promise<void> {
-  const patch: Record<string, string | number | null> = {}
-  if ('listeningStartedAt' in timing) {
-    patch.listening_started_at = timing.listeningStartedAt?.toISOString() ?? null
-  }
-  if ('readingStartedAt' in timing) {
-    patch.reading_started_at = timing.readingStartedAt?.toISOString() ?? null
-  }
-  if (timing.stallCreditSeconds !== undefined) {
-    patch.stall_credit_seconds = timing.stallCreditSeconds
-  }
-  const { error } = await admin.from('exam_attempts').update(patch).eq('id', attemptId)
-  if (error) throw new Error(`setAttemptTiming thất bại: ${error.message}`)
-}
-
-/** Đọc deadline mà phía SQL tính — để so với bản TS (`verify:deadline-parity`). */
-export async function sqlDeadlines(admin: SupabaseClient, attemptId: string) {
-  const { data, error } = await admin
-    .rpc('attempt_deadlines', { p_attempt_id: attemptId })
-    .single()
-  if (error) throw new Error(`attempt_deadlines thất bại: ${error.message}`)
-  return data as { listening_deadline: string | null; reading_deadline: string | null }
 }

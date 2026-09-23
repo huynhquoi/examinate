@@ -11,7 +11,6 @@ export type DeleteExamResult = {
   ok: true
   deletedGroups: number
   deletedQuestions: number
-  deletedLinks: number
 }
 
 export function deleteExam(examId: string): Promise<DeleteExamResult> {

@@ -95,7 +95,8 @@ export async function buildExam(
     },
   })
   if (error) throw new Error(`import_exam thất bại: ${error.message}`)
-  await admin.from('exams').update({ is_published: true }).eq('id', examId)
+  // `import_exam` không set `is_disabled` → mặc định `false` (hiện ngay khi tạo,
+  // Key Insight 3 phase 01). Không còn cờ `is_published` riêng để bật tay.
 
   const { data: qs } = await admin
     .from('questions')
@@ -110,83 +111,15 @@ export async function buildExam(
   }
 }
 
-export type BuiltAttempt = { token: string; attemptId: string; studentId: string }
-
 /**
- * Attempt đang làm bài Reading.
+ * Xoá đề.
  *
- * `readingStartedSecondsAgo` đẩy mốc bắt đầu về quá khứ để giả lập quá deadline —
- * Reading dài 4500s, nên truyền 5000 là đã hết giờ.
- */
-export async function buildAttempt(
-  admin: SupabaseClient,
-  teacherId: string,
-  examId: string,
-  readingStartedSecondsAgo = 60,
-): Promise<BuiltAttempt> {
-  const { data: student } = await admin
-    .from('students')
-    .insert({ full_name: 'HS fixture test', created_by: teacherId })
-    .select('id')
-    .single()
-
-  const token = crypto.randomUUID()
-  await admin.from('exam_attempts').insert({
-    exam_id: examId,
-    student_id: student!.id,
-    token,
-    status: 'in_progress',
-    reading_started_at: new Date(Date.now() - readingStartedSecondsAgo * 1000).toISOString(),
-    expires_at: new Date(Date.now() + 86_400_000).toISOString(),
-  })
-
-  const { data: attempt } = await admin
-    .from('exam_attempts')
-    .select('id')
-    .eq('token', token)
-    .single()
-
-  return { token, attemptId: attempt!.id, studentId: student!.id }
-}
-
-/** Đáp án đã lưu của một attempt. */
-export async function readAnswerRows(admin: SupabaseClient, attemptId: string) {
-  const { data } = await admin
-    .from('attempt_answers')
-    .select('question_id, selected, answered_at, server_synced_at, is_correct')
-    .eq('attempt_id', attemptId)
-  return data ?? []
-}
-
-/**
- * `attempt_answers` xoá theo cascade của `exam_attempts`.
- *
- * Phải hạ `status` trước: trigger `protect_submitted_attempt` chặn xoá bài đã nộp,
- * và nó chặn CẢ `service_role` (đó là mục đích — xem migration). Nhiều suite kết
- * thúc với attempt ở `submitted`, nên nếu xoá thẳng thì fixture để lại rác âm thầm
- * — `.delete()` của supabase-js không throw. Phải khai ý định tường minh, đúng như
- * `hint` của trigger nói.
- */
-export async function cleanupAttempt(admin: SupabaseClient, a: BuiltAttempt): Promise<void> {
-  await admin.from('exam_attempts').update({ status: 'expired' }).eq('id', a.attemptId)
-  const { error } = await admin.from('exam_attempts').delete().eq('id', a.attemptId)
-  // Không throw: cleanup thường nằm trong `finally`, throw ở đây che mất lỗi thật
-  // của bài test. Nhưng im lặng thì rác đọng lại trên DB remote.
-  if (error) console.warn(`  ⚠ dọn attempt ${a.attemptId} thất bại: ${error.message}`)
-  await admin.from('students').delete().eq('id', a.studentId)
-}
-
-/**
- * Xoá đề. Phải dọn `exam_links` TRƯỚC.
- *
- * `exam_links.exam_id` là `on delete restrict`, và `.delete()` của supabase-js KHÔNG
- * throw — nó trả `error` mà chỗ này cố ý bỏ qua (cleanup thường nằm trong `finally`,
- * throw ở đó che mất lỗi thật của bài test). Nghĩa là một suite tạo link rồi gọi hàm
- * này sẽ để lại NGUYÊN cả đề trên DB mà không một dòng nào báo. Cùng loại lỗi với
- * `cleanupAttempt` và trigger `protect_submitted_attempt` (HANDOFF §4.34).
+ * Phase 01 đã gỡ `exam_links`/`exam_attempts` — không còn hàng nào chặn xoá
+ * `exams` ngoài `practice_attempts` (`on delete restrict`, để lịch sử luyện tập
+ * đi theo đề). Suite nào dựng lượt luyện tập cho đề fixture thì tự dọn lượt đó
+ * trước khi gọi hàm này.
  */
 export async function cleanupExam(admin: SupabaseClient, examId: string): Promise<void> {
-  await admin.from('exam_links').delete().eq('exam_id', examId)
   const { error } = await admin.from('exams').delete().eq('id', examId)
   if (error) console.warn(`  ⚠ dọn đề ${examId} thất bại: ${error.message}`)
 }

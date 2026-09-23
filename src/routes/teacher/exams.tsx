@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ExamRow } from '@/features/teacher/components/exam-row'
-import { useExams } from '@/features/teacher/use-attempts'
+import { useExams } from '@/features/teacher/use-exams'
 
 export function TeacherExams() {
   const exams = useExams()

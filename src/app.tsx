@@ -6,59 +6,38 @@ import { ThemeClassSync } from './lib/theme/theme-class-sync'
 import { Dictation } from './routes/dictation'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
-import { JoinExam } from './routes/join-exam'
 import { Practice } from './routes/practice'
 import { PracticeShell } from './routes/practice-shell'
-import { TakeExam } from './routes/take-exam'
 
 /**
  * Bộ khung route. Cưỡng chế CLAUDE.md NEVER #8: KHÔNG có route public.
  *
- * - `/`          → trang chủ học sinh THẬT (không còn redirect). Gate định danh
- *                  (`RequireIdentity`) → sidebar (`PracticeShell`) → `<Outlet/>`.
- *                  Chưa định danh → form nhập tên toàn màn hình, không sidebar.
- * - `/j/:slug`   → link lớp: nhập họ tên để đổi lấy token. KHÔNG cần auth.
- * - `/t/:token`  → làm bài. KHÔNG cần auth.
- * - `/practice`  → hub luyện tập, giờ nằm TRONG layout route ở `/`. KHÔNG cần auth.
- * - `/history`   → lịch sử luyện tập (phase 04), CÙNG layout route. KHÔNG cần auth.
+ * - `/`          → trang chủ học sinh. Gate định danh (`RequireIdentity`) → sidebar
+ *                  (`PracticeShell`) → `<Outlet/>`. Chưa định danh → form nhập tên
+ *                  toàn màn hình, không sidebar.
+ * - `/practice`  → hub luyện tập, nằm TRONG layout route ở `/`. KHÔNG cần auth.
+ * - `/dictation` → luyện nghe điền từ, CÙNG layout route. KHÔNG cần auth.
+ * - `/history`   → lịch sử luyện tập, CÙNG layout route. KHÔNG cần auth.
  * - `/teacher/*` → yêu cầu auth GV. Lazy-load — xem ghi chú dưới.
  *
- * ─── BỐN ROUTE KHÔNG AUTH — VÀ CHÚNG KHÔNG PHẢI ROUTE PUBLIC (TRỪ MỘT NGOẠI LỆ) ──
+ * ─── BỐN ROUTE KHÔNG AUTH NÀY KHÔNG PHẢI ROUTE PUBLIC ───────────────────────
  *
- * Phiên sau sẽ đọc "route không auth" và tưởng đây là lỗ NEVER #8. `/j/:slug` và
- * `/t/:token` không phải: cả hai gác bằng một UUID không đoán được (2^122) và không
- * liệt kê được từ đâu cả — `/j/:slug` bằng slug của link lớp, `/t/:token` bằng token
- * attempt. Học sinh không có tài khoản (§4), nên đó là loại credential duy nhất mô
- * hình này có cho hai route đó.
- *
- * `/` (và `/practice`, `/dictation` ở phase 03, `/history` ở phase 04) KHÁC: KHÔNG
- * có UUID gác — ai gõ đúng URL cũng mở được. Cái nó cho người lạ khi vừa mở chỉ là
- * một ô nhập tên; credential ở đây là HỌ TÊN TRONG ROSTER (nhập lại đúng tên là
- * nhận lại token định danh), không phải URL. NEVER #8 vẫn không bị phá — cái nó cấm
- * là trang ai cũng vào được mà KHÔNG CẦN BIẾT GÌ (landing page, trang liệt kê đề),
- * và nhóm route này không liệt kê hay gợi ý tên nào. Nhưng hàng rào ở đây mỏng hơn
- * hai route kia một lớp, và điều đó ghi tại đây thay vì để phiên sau tự phát hiện
- * rồi hoảng — xem phase-01.md (Key Insights) và CLAUDE.md §2.
- *
- * ─── VÌ SAO BỎ NHÁNH `import.meta.env.DEV` Ở `/` ────────────────────────────
- *
- * `/` trước đây chỉ là redirect nên một nhánh DEV ở đó vô hại — không ai "ở lại"
- * trang redirect để thấy khác biệt. Giờ `/` là trang thật (identity gate + sidebar
- * + hub), nên giữ nhánh DEV nghĩa là dev và bản build hiện HAI THỨ KHÁC NHAU tại
- * đúng route dùng nhiều nhất — che lỗi thay vì tiết kiệm thao tác. `/teacher/login`
- * vẫn gõ thẳng URL vào được ở cả hai môi trường, đó là toàn bộ thứ tiện lợi cũ đó
- * đem lại — không mất gì khi bỏ nhánh này.
+ * Phiên sau sẽ đọc "route không auth" và tưởng đây là lỗ NEVER #8. KHÔNG có UUID nào
+ * gác cả — ai gõ đúng URL cũng mở được. Cái nó cho người lạ khi vừa mở chỉ là một ô
+ * nhập tên; credential ở đây là HỌ TÊN TRONG ROSTER (nhập lại đúng tên là nhận lại
+ * token định danh), không phải URL. NEVER #8 vẫn không bị phá — cái nó cấm là trang ai
+ * cũng vào được mà KHÔNG CẦN BIẾT GÌ (landing page, trang liệt kê đề), và nhóm route
+ * này không liệt kê hay gợi ý tên nào. Xem CLAUDE.md §2.
  *
  * ─── VÌ SAO `/teacher/*` PHẢI LÀ `React.lazy` ───────────────────────────────
  *
- * `QueryClientProvider` nằm trong `TeacherApp` (CLAUDE.md §7) để route thi về mặt
- * cấu trúc không chạm được TanStack Query. Nhưng `manualChunks` trong
- * `vite.config.ts` MỘT MÌNH không giữ được thư viện khỏi bundle trang thi: import
- * TĨNH được Rollup resolve eager, nên chunk vẫn tải ở initial load của MỌI route,
- * kể cả `/t/:token`.
- *
- * Đây là finding M15 của bản review phase 01–05. Học sinh thi tại nhà trên mạng yếu
- * không có lý do gì tải hộ code trang giáo viên.
+ * `QueryClientProvider` nằm trong `TeacherApp` (CLAUDE.md §7) để trang luyện tập về
+ * mặt cấu trúc không chạm được TanStack Query — nguồn sự thật của một phiên luyện tập
+ * là React state thuần, không phải server cache. Nhưng `manualChunks` trong
+ * `vite.config.ts` MỘT MÌNH không giữ được thư viện khỏi bundle: import TĨNH được
+ * Rollup resolve eager, nên chunk vẫn tải ở initial load của MỌI route nếu import
+ * thẳng. Một biên lazy duy nhất bọc cả subtree `/teacher` giữ TanStack Query + mọi
+ * màn hình GV chỉ tải khi thật sự vào đó.
  */
 const TeacherApp = lazy(() => import('./routes/teacher/teacher-app'))
 
@@ -77,53 +56,23 @@ export function App() {
   return (
     <BrowserRouter>
       {/*
-        Phase 02 (dark/light mode). Cần `useLocation` (react-router) nên phải nằm
-        TRONG `BrowserRouter`, nhưng đứng NGOÀI `<Routes>` — không chạm khối
-        `/t/:token` bên dưới. Áp lại `.dark`/`color-scheme` mỗi khi route hoặc theme
-        preference đổi (điều hướng SPA, vd `/j/:slug` → `/t/:token`); lần tải đầu đã
-        được `public/theme-init.js` lo trước React mount, tránh nháy màu. Render null,
-        không có UI.
+        Cần `useLocation` (react-router) nên phải nằm TRONG `BrowserRouter`, đứng
+        NGOÀI `<Routes>`. Áp lại `.dark`/`color-scheme` mỗi khi route hoặc theme
+        preference đổi (điều hướng SPA); lần tải đầu đã được `public/theme-init.js` lo
+        trước React mount, tránh nháy màu. Render null, không có UI.
       */}
       <ThemeClassSync />
       {/*
-        Boundary bọc TOÀN BỘ route, không phải chỉ route thi. Một exception lúc
-        render mà không có nó là trang trắng — với học sinh đang thi giữa chừng thì
-        đó là mất bài theo cảm nhận, dù localStorage vẫn còn nguyên.
+        Boundary bọc TOÀN BỘ route. Một exception lúc render mà không có nó là trang
+        trắng — với học sinh đang luyện tập giữa chừng thì đó là mất bài theo cảm
+        nhận.
       */}
       <ErrorBoundary>
         <Routes>
           {/*
-            Import TĨNH, không `lazy` — cùng lý do như `TakeExam`: đây là màn hình
-            ĐẦU TIÊN học sinh thấy, trên mạng nhà. Thêm một round-trip chunk vào đúng
-            chỗ đó là thêm chờ cho mọi em.
-          */}
-          <Route path="/j/:slug" element={<JoinExam />} />
-
-          {/*
-            Reading (phase 05) + Listening (phase 07). Bọc trong `.theme-exam-neutral`
-            (phase 01, index.css) — scope CSS khai lại NGUYÊN VĂN bộ token xám cũ, giữ
-            màn thi thật không đổi dù `:root` đã sang pastel. `display: contents` nên
-            KHÔNG sinh box mới, không ảnh hưởng layout của `TakeExam`.
-          */}
-          <Route
-            path="/t/:token"
-            element={
-              <div className="theme-exam-neutral">
-                <TakeExam />
-              </div>
-            }
-          />
-
-          {/*
-            Layout route: gate định danh → sidebar → `<Outlet/>`. Import TĨNH, cùng
-            lý do `JoinExam`/`TakeExam`: màn hình đầu tiên học sinh thấy, trên mạng
-            nhà — cả lúc CHƯA định danh (form) lẫn lúc đã định danh (hub).
-
-            Chỉ subtree luyện tập của học sinh nằm trong gate. `/j/:slug`, `/t/:token`,
-            `/teacher/*`, `*` giữ NGUYÊN NGOÀI layout route này — em đang thi thật
-            không có (và không cần) token định danh luyện tập; kéo `/t/:token` vào
-            trong gate là hỏi tên một em đang giữa bài thi. Đây là lỗi tệ nhất phase
-            này tạo ra được (xem phase-01.md, Key Insights + Risk Assessment).
+            Layout route: gate định danh → sidebar → `<Outlet/>`. Import TĨNH: màn
+            hình đầu tiên học sinh thấy, trên mạng nhà — cả lúc CHƯA định danh (form)
+            lẫn lúc đã định danh (hub).
           */}
           <Route element={<RequireIdentity><PracticeShell /></RequireIdentity>}>
             <Route path="/" element={<Navigate to="/practice" replace />} />
@@ -152,10 +101,10 @@ export function App() {
             <Route path="/dictation/:examId" element={<Dictation />} />
 
             {/*
-              Phase 04: `/history` (mọi đề) + `/history/:attemptId` (chi tiết một
-              lượt). Route THẬT (khác `doing`/`review` của `/practice` ở trên) —
-              lịch sử là dữ liệu ĐÃ NỘP, đọc lại được bất cứ lúc nào nên bookmark
-              được, back/forward đúng nghĩa. Xem phase-04.md, Key Insights.
+              `/history` (mọi đề) + `/history/:attemptId` (chi tiết một lượt). Route
+              THẬT (khác `doing`/`review` của `/practice` ở trên) — lịch sử là dữ
+              liệu ĐÃ NỘP, đọc lại được bất cứ lúc nào nên bookmark được, back/forward
+              đúng nghĩa.
             */}
             <Route path="/history" element={<PracticeHistoryPage />} />
             <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />

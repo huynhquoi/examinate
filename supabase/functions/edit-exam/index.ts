@@ -1,12 +1,13 @@
 /**
- * `edit-exam` — xem và sửa đề đã nhập. Bốn action.
+ * `edit-exam` — xem và sửa đề đã nhập. Ba action.
  *
  * ════════════════════════════════════════════════════════════════════════════
  * `action=read` LÀ LỐI RA THỨ HAI CỦA `correct_answer` TRONG CẢ HỆ THỐNG
  * ════════════════════════════════════════════════════════════════════════════
  *
- * Lối thứ nhất là `get-result` (token + `review_unlocked_at`). Lối này gác bằng
- * QUYỀN SỞ HỮU ĐỀ, và chỉ bằng nó.
+ * Lối thứ nhất là `practice-submit`/`practice-history?action=detail` (§8, tự do
+ * cho học sinh đã định danh — A3). Lối này gác bằng QUYỀN SỞ HỮU ĐỀ, và chỉ
+ * bằng nó — đây là lối DUY NHẤT cho GIÁO VIÊN.
  *
  * `verify_jwt = true` chặn được request không có token, nhưng nó KHÔNG nói token
  * thuộc về ai. Nên `ownsExam` chạy Ở ĐÂY, một lần, trước mọi action — không action
@@ -16,23 +17,20 @@
  *
  * ─── FUNCTION THỨ HAI YÊU CẦU JWT ──────────────────────────────────────────
  *
- * Sáu function của HỌC SINH đặt `verify_jwt = false` — định danh là token UUID
+ * Các function của HỌC SINH đặt `verify_jwt = false` — định danh là token UUID
  * trong body (§4, học sinh không có tài khoản). Function này và `import-exam` là
  * của GIÁO VIÊN, nên giữ MẶC ĐỊNH `verify_jwt = true`: không có entry nào trong
  * `config.toml`. Đừng thêm vào.
  *
- * ─── BỐN ACTION ────────────────────────────────────────────────────────────
+ * ─── BA ACTION ─────────────────────────────────────────────────────────────
  *
  *   read          → `read-exam-action.ts`     đề đầy đủ + signed URL xem media
  *   save-group    → `save-group-action.ts`    ghi một nhóm, all-or-nothing
  *   upload-media  → `upload-media-action.ts`  signed upload URL vào path MỚI
- *   regrade       → ngay dưới đây (ngắn)      chấm lại — CHỈ khi GV bấm
  *
- * ─── CHẤM LẠI KHÔNG TỰ ĐỘNG ────────────────────────────────────────────────
- *
- * `save-group` trả `answers_changed` + `submitted_count`; trang GV dùng hai con số
- * đó để HỎI. Đổi điểm học sinh là việc phải nhìn thấy được, không phải hệ quả ngầm
- * của việc gõ vào một ô.
+ * Phase 01 đã gỡ action `regrade` cùng hàm chấm lại và bảng lượt thi của chế độ
+ * thi thử (đã drop), và cổng "đề đang mở không sửa được" (`EDIT_PUBLISHED`) — sửa
+ * được bất kỳ lúc nào, không còn khoá, không còn gì để chấm lại.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
@@ -41,7 +39,7 @@ import { handleRead } from './read-exam-action.ts'
 import { handleSaveGroup } from './save-group-action.ts'
 import { handleUploadMedia } from './upload-media-action.ts'
 
-const ACTIONS = ['read', 'save-group', 'upload-media', 'regrade'] as const
+const ACTIONS = ['read', 'save-group', 'upload-media'] as const
 type Action = (typeof ACTIONS)[number]
 
 Deno.serve(async (req) => {
@@ -100,28 +98,5 @@ Deno.serve(async (req) => {
 
   if (action === 'read') return handleRead(admin, examId)
   if (action === 'upload-media') return handleUploadMedia(req, admin, examId)
-  if (action === 'save-group') return handleSaveGroup(req, admin, teacherId, examId)
-
-  // ── action=regrade ────────────────────────────────────────────────────────
-  //
-  // KHÔNG chặn bởi `is_published`: chấm lại không sửa đề, và GV cần chấm lại được
-  // cả sau khi đã mở đề lại cho lớp sau.
-  const { data, error } = await admin.rpc('regrade_exam_answers', {
-    p_exam_id: examId,
-    p_teacher_id: teacherId,
-  })
-  if (error) {
-    console.error(`regrade_exam_answers thất bại: ${error.message}`)
-    return json({ error: 'db_error', message: `Chấm lại thất bại: ${error.message}` }, 500)
-  }
-
-  const out = (data ?? {}) as { regraded?: number; changed?: number; skipped?: number }
-  return json({
-    ok: true,
-    regraded: out.regraded ?? 0,
-    changed: out.changed ?? 0,
-    // > 0 nghĩa là bảng quy đổi thiếu dòng cho raw của những bài đó. Im lặng bỏ qua
-    // là biến nhánh phòng thủ thành nhánh nói dối — trang GV phải nói ra.
-    skipped: out.skipped ?? 0,
-  })
+  return handleSaveGroup(req, admin, teacherId, examId)
 })

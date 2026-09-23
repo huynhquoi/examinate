@@ -1,4 +1,4 @@
-# CLAUDE.md — TOEIC Test Platform
+# CLAUDE.md — TOEIC Practice Platform
 
 Hướng dẫn cho AI assistant làm việc trong repo này.
 
@@ -6,13 +6,18 @@ Hướng dẫn cho AI assistant làm việc trong repo này.
 
 ## 1. Bối cảnh
 
-Web app cho **một giáo viên** tổ chức thi thử TOEIC full test (200 câu, có audio) cho **lớp học đóng ~30 học sinh**. Học sinh **thi online tại nhà**, không phải phòng thi tập trung.
+Web app cho **một giáo viên** quản lý kho đề TOEIC full test (200 câu, có audio) để **học viên tự luyện tập**
+tại nhà. App không còn tổ chức thi thử có tính điểm chính thức — không hạn giờ vào cửa, không link lớp, không
+"kỳ thi" nào để đóng lại sau khi xong.
 
 Luồng chính:
-1. GV import đề từ file Excel + upload media
-2. GV tạo danh sách học sinh, sinh link token riêng cho từng em, có hạn (1 giờ → 1 ngày)
-3. Học sinh mở link — **không cần tài khoản, không mật khẩu** — làm bài trong giới hạn thời gian
-4. Chấm điểm server-side, quy đổi ra thang TOEIC, GV xem kết quả
+1. GV import đề từ file Excel + upload media, gắn tag (TOEIC, ETS 2020…2026) để phân loại
+2. Học sinh vào trang chủ, gõ họ tên khớp danh sách lớp (roster) để định danh **một lần** — **không cần tài
+   khoản, không mật khẩu** — dùng lại cho mọi đề, mọi lần quay lại
+3. Học sinh tự chọn: làm cả đề (đếm ngược cứng 120 phút) hoặc luyện theo Part (không giới hạn hoặc preset
+   15/30/45/60 phút), hoặc luyện nghe điền từ (dictation) theo từng đoạn hội thoại
+4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; GV theo dõi lịch sử
+   từng học viên qua trang riêng của em đó
 
 **Không thương mại hoá. Không public. Không đăng ký tự do.**
 
@@ -30,56 +35,56 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 ## 2. NEVER — vi phạm là hỏng dự án
 
-Đọc kỹ mục này trước khi viết bất kỳ dòng code nào.
+Đọc kỹ mục này trước khi viết bất kỳ dòng code nào. **So với bản trước khi chuyển sang luyện tập: NEVER "không
+trả đáp án lúc đang thi", NEVER "không tin timer client", NEVER "không tin mốc thời gian client" cũ, cùng gate
+`review_unlocked_at` của §8 cũ, đã BỎ HẲN — không phải quên, mà là quyết định SẢN PHẨM có chủ đích (mã A3, xem
+[biên bản brainstorm](plans/reports/brainstorm-260923-1550-chuyen-app-sang-luyen-tap.md)): không còn "đang thi"
+để bảo vệ công bằng giữa các thí sinh, học viên đã định danh xem đáp án/giải thích/transcript tự do. Đọc §8 để
+biết cơ chế thay thế.**
 
-1. **NEVER trả `correct_answer` hoặc `explanation` về client trong lúc làm bài.**
-   Client mở DevTools là thấy hết. Đề chỉ được phục vụ qua Edge Function đã strip 2 cột này.
-   Đúng y như vậy ở **chế độ luyện tập**: `practice-start` đi qua ĐÚNG cổng `fetchExamForClient`,
-   không có lối lộ riêng nào. Cái luyện tập NỚI là gate `review_unlocked_at` ở §8 (ba điều kiện
-   thay thế) — KHÔNG PHẢI cái NEVER này. NEVER #1 áp dụng y nguyên cho cả đường thi thật lẫn
-   đường luyện tập.
+1. **NEVER để `service_role` key rời khỏi Supabase Edge Function secrets.**
+   Không trong repo, không trong biến môi trường frontend, không trong file `.env` bị commit nhầm.
+   Key đó bypass toàn bộ RLS — rò một lần là NEVER #2 sụp ngay theo. Đây là điểm sụp đổ duy nhất của cả mô hình bảo mật.
 
-2. **NEVER cho client query trực tiếp bảng `questions`.**
-   RLS: deny all với `anon` và `authenticated`. Chỉ `service_role` (Edge Function) đọc được.
+2. **NEVER cho client (`anon`/`authenticated`) query trực tiếp bảng `questions`/`question_groups`.**
+   RLS: deny all. Mọi lần đọc đề — kể cả đọc để LỘ đáp án theo A3 — đều phải qua Edge Function có gate
+   (`identityToken` + `is_disabled`), KHÔNG BAO GIỜ qua PostgREST thẳng. A3 nới CÁI GÌ được trả về, không nới
+   AI hay BẰNG CÁCH NÀO được đọc.
 
-3. **NEVER tin timer phía client.**
-   Client chỉ hiển thị. Deadline mỗi section do server tính từ `listening_started_at` / `reading_started_at` + duration + `stall_credit_seconds` + 30s grace.
-
-4. **NEVER tin bất kỳ mốc thời gian nào do client gửi lên.**
-   `answered_at` là client tự khai — chỉ dùng để hiển thị, KHÔNG dùng để chấm. Chấm điểm chỉ tin `server_synced_at` do server tự đóng dấu lúc nhận snapshot.
-
-5. **NEVER để Storage bucket ở chế độ public.**
+3. **NEVER để Storage bucket ở chế độ public.**
    Private bucket + signed URL. Bucket public = audio và ảnh đề lộ vĩnh viễn ra internet.
 
-6. **NEVER commit nội dung đề vào Git.**
+4. **NEVER commit nội dung đề vào Git.**
    `*.xlsx`, `/exam-source/`, `/seed/`, media files → `.gitignore` ngay từ commit đầu.
    Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.
 
-7. **NEVER để `service_role` key rời khỏi Supabase Edge Function secrets.**
-   Không trong repo, không trong biến môi trường frontend, không trong file `.env` bị commit nhầm.
-   Key đó bypass toàn bộ RLS — rò một lần là NEVER #1 và #2 sụp cùng lúc. Đây là điểm sụp đổ duy nhất của cả mô hình bảo mật.
+5. **NEVER tạo route public.**
+   Không landing page, không trang liệt kê đề công khai. Học sinh có **bốn** nhóm route không yêu cầu tài
+   khoản — `/`, `/practice*`, `/dictation*`, `/history*` — và KHÔNG route nào trong đó là public thật:
+   credential duy nhất là họ tên khớp roster, đổi ra `identityToken` qua `practice-join`, TÁI DÙNG cho MỌI đề
+   và MỌI route trong bốn nhóm này (một token trong `localStorage`, gate ở `/` chia sẻ cho cả ba route con).
+   GV đi qua `/teacher/*` — Supabase Auth, cơ chế khác hẳn.
 
-8. **NEVER tạo route public.**
-   Không landing page, không trang liệt kê đề. Mọi route đều yêu cầu auth (GV) hoặc valid token (HS).
-   Có **sáu** route không auth, và chúng KHÔNG phải ngoại lệ: `/j/:slug` (link lớp),
-   `/t/:token` (làm bài), `/practice` (luyện tập thi), `/` (trang chủ học sinh — identity gate
-   + sidebar), `/dictation` (luyện nghe điền từ), và `/history` (lịch sử luyện tập). Hai route
-   đầu gác bằng một UUID không đoán được và không liệt kê được từ đâu cả — đó là loại credential
-   duy nhất mô hình này có, vì học sinh không có tài khoản.
+   Ba thứ giữ nhóm route học sinh ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt kê, gợi ý hay
+   autocomplete tên nào trong roster; (2) `noindex`; (3) `is_disabled = false` mới lộ diện đề đó ở `/practice`
+   VÀ `/dictation` — hai route dùng CHUNG một cờ, danh sách đề của `/dictation` luôn là tập con của
+   `/practice`. **`/history` và `/dictation/history` KHÔNG đi qua cờ `is_disabled`** — chúng liệt kê các lượt
+   ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem §8/§9).
 
-   `/practice`, `/`, `/dictation` và `/history` KHÁC HẲN hai route trên: chúng **KHÔNG có UUID
-   nào gác cả.** Credential duy nhất là **họ tên trong roster** — đổi ra `identityToken` qua
-   `practice-join`, TÁI DÙNG cho MỌI đề (khác `join-exam`, nơi mỗi đề một token riêng) và TÁI
-   DÙNG giữa cả bốn route này (một token duy nhất trong localStorage, gate ở `/` chia sẻ cho cả
-   `/practice`, `/dictation` lẫn `/history`). Ba thứ giữ nhóm route này ở mức chấp nhận được: (1)
-   form nhập tên KHÔNG liệt kê, gợi ý hay autocomplete tên nào trong roster; (2) `noindex`; (3)
-   chỉ đề mà GV CHỦ ĐỘNG bật `practice_enabled` mới lộ diện ở cả `/practice` lẫn `/dictation` —
-   hai route dùng CHUNG một cờ gác, danh sách đề của `/dictation` luôn là tập con của
-   `/practice`, không có điều kiện lọc riêng nào khác. **`/history` KHÔNG đi qua cờ
-   `practice_enabled`** — nó liệt kê các lượt ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền
-   xem lại những lượt cũ (xem §9).
+6. **NEVER liệt kê, gợi ý, hay autocomplete tên nào từ roster** ở form định danh, và **NEVER khớp tên bằng
+   `unaccent`.** Khớp tên là CHÍNH XÁC: hạ chữ thường + gộp khoảng trắng, GIỮ NGUYÊN dấu tiếng Việt. `unaccent`
+   làm "Hoà" khớp "Hoa", và ghép sai người là lỗi tệ nhất hệ thống này tạo ra được — lượt của em A tính vào sổ
+   em B, không ai phát hiện. Hai em cùng tên → **LỖI**, không đoán. Nhập lại đúng tên = định danh lại chính
+   mình, nên tên LÀ credential.
 
-   Cái NEVER này cấm là trang ai cũng vào được mà không cần biết gì.
+7. **NEVER lấy `studentId` từ body request.**
+   Luôn suy từ `identityToken` qua `resolveIdentity()`. Lượt/tab đáp án của em khác → 403 gộp
+   (`rejectIdentity()`), KHÔNG xoá token, KHÔNG đá về form nhập tên — chỉ thông báo tại chỗ.
+
+8. **NEVER phục vụ đề `is_disabled = true` cho một lượt luyện tập MỚI hoặc tab Đáp án/transcript.**
+   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `practice-exam`, `dictation-start`,
+   `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
+   chặn luôn xem lại, đó là hai thứ khác nhau.
 
 9. **NEVER tính điểm bằng `số câu đúng × 5`.**
    TOEIC dùng bảng quy đổi phi tuyến. Tra bảng `score_conversion`.
@@ -106,14 +111,24 @@ graphic ("Look at the graphic"), Part 6/7 mà layout email/form/bảng biểu ma
 crop ảnh là cách nhập đúng. Ảnh gắn theo GROUP nên ở Part 3/4 nó dùng chung cho cả 3 câu.
 
 Ngược lại **audio CHỈ được ở Part 1–4**, và đó là ràng buộc cứng (CHECK
-`question_groups_audio_listening_only`): vị trí audio quyết định timeline bài nghe (§6),
-không chỉ là hiển thị.
+`question_groups_audio_listening_only`): vị trí audio quyết định timeline bài nghe (§6).
 
-- Listening (Part 1–4): 100 câu, **45 phút** (2700s)
-- Reading (Part 5–7): 100 câu, **75 phút** (4500s)
-- Điểm: mỗi section 5–495, tổng 10–990
+- Listening (Part 1–4): 100 câu — sách gốc 45 phút. Reading (Part 5–7): 100 câu — sách gốc 75 phút. Hai cột
+  `exams.duration_listening`/`duration_reading` GIỮ trong schema (import/fixture còn ghi) nhưng KHÔNG còn quyết
+  định deadline làm bài — xem "Luyện tập — thời lượng" bên dưới.
+- Điểm: mỗi section 5–495, tổng 10–990 — vẫn tra `score_conversion`, không đổi bởi pivot này (NEVER #9, §2).
 
 **Part 1 và Part 2 hầu như không có text trên giấy** — nội dung nằm trong audio. Part 1 chỉ có ảnh, Part 2 chỉ có dòng "Mark your answer...".
+
+### Luyện tập — thời lượng
+
+- **Làm cả đề ("Làm full test"): đếm ngược CỨNG `FULL_TEST_SECONDS = 7200` (120 phút), không cho chọn.** Hết
+  giờ tự nộp, không hỏi. Đồng hồ chạy LIÊN TỤC qua cả Nghe lẫn Đọc — Nghe tiêu bao nhiêu thì Đọc nhận phần còn
+  lại, KHÔNG phải hai deadline 45'/75' tách rời như chế độ thi cũ.
+- **Luyện theo Part:** preset "Không giới hạn" / 15 / 30 / 45 / 60 phút (mặc định Không giới hạn, học viên tự
+  chọn). Part có Nghe (1–4) luôn chạy hết theo độ dài audio của part đó, bất kể preset đã chọn.
+- Thời gian làm bài hiển thị (không phải deadline) do CLIENT báo lúc nộp, server chỉ KẸP để chống số liệu rác —
+  lý do đầy đủ ở §7 (khác hẳn timer server-side bắt buộc của chế độ thi cũ, đã xoá).
 
 ---
 
@@ -121,133 +136,105 @@ không chỉ là hiển thị.
 
 ```
 exams
-  id, title, created_by, is_published
-  duration_listening (2700), duration_reading (4500)
-  practice_enabled                         -- công tắc luyện tập, ĐỘC LẬP với is_published
+  id, title, created_by
+  is_disabled boolean not null default false   -- MỘT cờ duy nhất, thay is_published + practice_enabled cũ.
+                                                -- default false: đề mới tạo xong là học viên thấy NGAY, không
+                                                -- cần GV "xuất bản" hay "mở luyện tập" riêng.
+  duration_listening (2700), duration_reading (4500)   -- GIỮ cột (import/fixture còn ghi), KHÔNG còn đọc để
+                                                        -- tính deadline — xem §3.
+
+tags                        -- gán nhãn đề để lọc trong hub
+  id, name                  -- unique theo lower(name); seed TOEIC, ETS 2020..2026
+exam_tags                   -- N-N, PK (exam_id, tag_id)
+  exam_id, tag_id           -- GV gán trong trang sửa đề (combobox: gõ tên có sẵn = gán, tên mới = tạo rồi gán)
 
 question_groups          -- MỌI part đều đi qua bảng này, kể cả group 1 câu
   id, exam_id, part (1-7), order_index
   audio_url, audio_duration_seconds  -- MỘT FILE MỖI GROUP Listening (§6). NULL với Part 5-7
   image_url              -- nullable
   passages JSONB         -- array, đủ cho Part 7 double/triple passage
-  transcript             -- nullable, chỉ lộ sau khi GV mở review — LỐI RA THỨ HAI: `dictation-start`
-                          --   (chỉ Part 1-4 Listening, chỉ khi practice_enabled=true), xem §8
+  transcript             -- nullable, LỘ TỰ DO cho học viên đã định danh khi đề `is_disabled = false` (§8) —
+                          --   không còn "chỉ lộ sau khi GV mở review" của chế độ thi cũ (bỏ hẳn)
+  dictation_template     -- text, nullable; GV đánh dấu từ đục bằng `[từ]`. CHECK chỉ Part 1-4. Group chưa
+                          --   đánh dấu → tự đục CỐ ĐỊNH, seed = FNV-1a(group.id) (không random mỗi lần mở)
 
 questions
   id, group_id, question_no (1-200)
   question_text
   option_a, option_b, option_c, option_d   -- option_d NULL với Part 2
-  correct_answer, explanation              -- KHÔNG BAO GIỜ gửi về client khi đang thi
+  correct_answer, explanation              -- LỘ TỰ DO cho học viên đã định danh (A3) — vẫn cấm đọc thẳng bảng
+                                            --   này (NEVER #2, §2); cơ chế lộ có kiểm soát ở §8
 
 students                                   -- GV tạo tay, học sinh không tự đăng ký
-  id, full_name, student_code, class_label   -- full_name LÀ thứ HS gõ để vào bài
+  id, full_name, student_code, class_label   -- full_name LÀ thứ HS gõ để định danh
   created_by, created_at
 
-exam_links                                 -- GIẤY VÀO CỬA. Một link cho cả lớp
-  id, exam_id
-  slug UUID UNIQUE                         -- thứ nằm trong URL: /j/:slug
-  label, class_label                       -- class_label set thì chỉ HS lớp đó vào được
-  expires_at                               -- CHỈ gác việc VÀO, không phải hạn làm bài
-  max_uses (1-200), uses                   -- phanh bắt buộc: endpoint ghi mở cho anon
-  revoked_at                               -- CHẶN link (đảo được); KHÔNG xoá, bài đang làm vẫn sống
-  created_at
-  CHECK uses <= max_uses
-
-exam_attempts
-  id, exam_id, student_id
-  link_id                                  -- link đã sinh ra lượt này; NULL với attempt cũ
-  rejoin_count                             -- số lần nhập lại họ tên. Tín hiệu gian lận
-  token UUID UNIQUE
-  status: pending | in_progress | submitted | expired
-  expires_at
-  listening_started_at, reading_started_at -- deadline mỗi section tính từ đây
-  submitted_at
-  stall_credit_seconds  DEFAULT 0          -- bù mạng chập chờn, cap 180s
-  review_unlocked_at                       -- GV mở đáp án; per-attempt, KHÔNG per-exam
-  raw_listening, raw_reading, scaled_listening, scaled_reading, total_score
-
-attempt_answers
-  PK (attempt_id, question_id)
-  selected
-  answered_at        -- client tự khai, CHỈ để hiển thị
-  server_synced_at   -- server tự đóng dấu, dùng để chấm và clamp
-  is_correct         -- ghi lúc chấm; trang xem lại chỉ cần 1 join
-
 score_conversion
-  section, raw_correct, scaled             -- seed một lần
+  section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
 
-practice_identity_tokens                   -- luyện tập: đổi họ tên khớp roster lấy token
+practice_identity_tokens                   -- đổi họ tên khớp roster lấy token, TÁI DÙNG cho mọi đề/mọi route HS
   token UUID UNIQUE
   student_id UNIQUE                        -- cái phanh: bảng không phình quá cỡ roster
   created_at, last_seen_at
 
-practice_attempts                          -- BẢNG RIÊNG, KHÔNG phải cột `mode` trên exam_attempts
+practice_attempts
   id, exam_id (restrict), student_id (cascade)
   scope: full | part
   part                                     -- 1-7 nếu scope='part', NULL nếu 'full'
-  self_timer_seconds                       -- HS tự chọn, KHÔNG cưỡng chế ở server
-  started_at, submitted_at
+  self_timer_seconds                       -- full: LUÔN 7200, học viên KHÔNG chọn được. part: học viên tự
+                                            --   chọn preset Không giới hạn/15/30/45/60 phút.
+  started_at                               -- mốc mở lượt LẦN ĐẦU — BẤT BIẾN, không reset khi mở lại lượt dở
+                                            --   (trước đó mỗi lần resume từng ghi đè giá trị này)
+  submitted_at
+  duration_seconds                         -- học viên BÁO (client đo lúc mount → lúc nộp), server KẸP
+                                            --   [0, min(now() − started_at, trần)] — CHỈ để hiển thị/thống kê,
+                                            --   KHÔNG quyết định điểm (lý do đầy đủ ở §7)
   raw_correct, raw_total
   scaled_listening, scaled_reading, total_score  -- CHỈ khi scope='full' (CHECK)
   -- unique (student_id, exam_id, scope, coalesce(part,0)) WHERE submitted_at IS NULL
-  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, part); nộp rồi thì start lại = HÀNG MỚI
+  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, part); nộp rồi thì bắt đầu lại = HÀNG MỚI (làm lại VÔ HẠN)
 
 practice_answers
   PK (attempt_id, question_id)
   selected
-  is_correct  NOT NULL                     -- khác attempt_answers: luyện tập KHÔNG có clamp
+  is_correct  NOT NULL                     -- không có clamp theo deadline nên mọi câu trong đúng phạm vi
+                                            --   (scope/part) đều chấm ngay lúc nộp — không có trạng thái "chưa chấm"
+
+dictation_attempts                         -- BẢNG RIÊNG, KHÔNG phải một `scope='dictation'` trong practice_attempts
+                                            --   (cùng nguyên tắc "vòng đời khác thì bảng khác" bên dưới)
+  id, student_id (cascade), exam_id (restrict), group_id (cascade)
+  blank_source: teacher | auto              -- GV đã đánh dấu [từ] hay tự đục
+  marked_text                                -- SNAPSHOT văn bản đã đánh dấu LÚC LÀM — GV sửa dictation_template
+                                              --   sau đó KHÔNG làm sai lịch sử (xem lại dựng từ snapshot)
+  answers JSONB, blanks_total, correct_count
+  duration_seconds                           -- cùng nguyên tắc practice_attempts.duration_seconds
+  submitted_at                               -- KHÔNG có hàng "đang dở": chỉ INSERT lúc nộp (không cần resume)
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
 
-**Lý do `audio_url` nằm trên `question_groups`:** một file mỗi group Listening (§6). Part 1/2 mỗi group đúng 1 câu nên đó cũng là một-file-một-câu; Part 3/4 mỗi group 3 câu nên là một-file-một-đoạn-hội-thoại. Group là ĐỘ MỊN ĐÚNG — không có gì lặp, nên không có gì để không nhất quán. `audio_duration_seconds` bắt buộc khi có `audio_url` (CHECK ở DB): thiếu nó thì không tính được offset lúc resume.
+**Lý do `audio_url` nằm trên `question_groups`:** một file mỗi group Listening (§6). Part 1/2 mỗi group đúng 1 câu nên đó cũng là một-file-một-câu; Part 3/4 mỗi group 3 câu nên là một-file-một-đoạn-hội-thoại. Group là ĐỘ MỊN ĐÚNG — không có gì lặp, nên không có gì để không nhất quán. `audio_duration_seconds` bắt buộc khi có `audio_url` (CHECK ở DB).
 
-**Lý do `review_unlocked_at` nằm ở `exam_attempts` chứ không phải `exams`:** cờ trên `exams` là bẫy — dùng lại đề cho lớp sau mà quên tắt là lộ đáp án ngay từ câu đầu. Đặt ở attempt thì GV bulk-update các attempt đã nộp, không có đường sai.
+**Lý do `correct_answer`/`explanation`/`transcript` không còn cột/cờ nào "khoá" riêng:** trước pivot, các cột
+này bị NEVER "không trả đáp án lúc đang thi" cũ chặn tuyệt đối trong lúc thi, rồi mở dần theo
+`review_unlocked_at` per-attempt. Không còn "đang thi" để mà bảo vệ công bằng giữa các thí sinh — luyện tập
+không đồng bộ, mỗi em một lượt độc lập, không ai đang "thi cùng" để so sánh. Rủi ro còn lại thuần là bản quyền
+nội dung sách in (§12), chặn bằng roster + noindex (§2 NEVER #5/#6), không phải bằng che giấu dữ liệu.
 
-**Chế độ luyện tập dùng BA BẢNG RIÊNG, không phải cột `mode` trên `exam_attempts`.**
-`exam_attempts` cõng clamp + grace 30s + `stall_credit_seconds` + cron auto-grade + trigger
-`protect_submitted_attempt` (cấm xoá bài đã nộp ở mọi role). Luyện tập ngược lại hoàn toàn: làm
-lại vô hạn, mất giữa chừng thì làm phát khác, không deadline server. Một cột `mode` nghĩa là
-if-else rải rác ở nhiều chỗ — mỗi chỗ là một cơ hội để luyện tập rò vào đường thi thật.
+**Lý do `dictation_attempts` là bảng RIÊNG, không phải một giá trị `scope` trong `practice_attempts`:** vòng
+đời khác hẳn — dictation không có khái niệm "đang dở" (chỉ INSERT lúc nộp), practice thì resume được và có
+`self_timer_seconds`/`duration_seconds` mang ý nghĩa khác. Một cột phân loại dùng chung nghĩa là if-else rải
+rác ở nhiều chỗ, mỗi chỗ là một cơ hội để logic của luồng này rò sang luồng kia.
 
-**`practice_enabled` ĐỘC LẬP với `is_published` — hai cờ, hai cửa, không phải "và"/"hoặc".**
-GV thường mở luyện tập cho đề CŨ đã hết chu kỳ thi thật (`is_published = false`) — đó là ca dùng
-CHÍNH, không phải ngoại lệ. Đề đang mở thi thì KHÔNG nên bật luyện tập cùng lúc (xem §9), nhưng đó
-là kỷ luật của GV, không phải ràng buộc DB.
+**`practice_answers.is_correct` là `NOT NULL`** vì không có clamp theo deadline: mọi câu trong đúng phạm vi đều được chấm ngay lúc nộp, không có trạng thái trung gian nào cần `NULL` để mã hoá.
 
-**`practice_answers.is_correct` là `NOT NULL`**, khác hẳn `attempt_answers.is_correct` (nullable).
-Luyện tập không có clamp nên không có khái niệm "chưa qua deadline" — mọi câu trong đúng phạm vi
-(`scope`/`part`) đều được chấm ngay lúc nộp. `NULL` ở đây sẽ không mã hoá được trạng thái nào cả.
+**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `practice_identity_tokens`. Chỉ GV có tài khoản Auth.
 
-**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `exam_attempts`. Chỉ GV có tài khoản Auth.
+**Đường vào của học sinh:** nhập họ tên khớp roster → `practice-join` → `identityToken`, dùng lại cho MỌI đề và MỌI route HS (khác hẳn cơ chế link-lớp/token-mỗi-đề đã xoá — không còn khái niệm "hết hạn vào cửa" hay "cap số lượt vào"). Quy tắc khớp tên đầy đủ ở §2 NEVER #6.
 
-**Đường vào của học sinh — link là giấy vào cửa, token vẫn là credential phiên thi:**
+**Làm lại:** học viên tự bấm "Luyện lại" bất cứ lúc nào, không giới hạn số lần, không cần GV can thiệp — khác hẳn chế độ thi cũ (thi lại phải GV tạo link mới, đã xoá cùng toàn bộ `exam_links`).
 
-```
-/j/:slug ──nhập họ tên──> join-exam ──> token attempt ──> /t/:token
-```
-
-Hệ quả: **5 edge function thi, logic giờ, clamp, cron auto-grade và chấm điểm KHÔNG bị đụng.**
-Phiên nào thấy mình đang sửa `start-attempt`/`sync-answers`/`submit-attempt`/`start-listening`/
-`report-stall`/`grade_attempt` vì link lớp là đã đi chệch — dừng lại.
-
-Khớp tên là **chính xác** (hạ chữ thường + gộp khoảng trắng, **KHÔNG bỏ dấu**): `unaccent` làm
-"Hoà" khớp "Hoa", và ghép sai người là lỗi tệ nhất hệ thống này tạo ra được — em A làm bài, điểm
-vào sổ em B, không ai phát hiện. Hai em cùng tên → **LỖI**, không đoán.
-
-Hệ quả bảo mật: **nhập lại đúng tên = vào lại bài cũ, nên tên LÀ credential.** Trang `/j/:slug`
-tuyệt đối KHÔNG liệt kê, gợi ý hay autocomplete tên nào. `rejoin_count` là tín hiệu duy nhất về
-việc có người gõ tên em này ở máy khác.
-
-**Lý do khoá `unique (link_id, student_id)` chứ không phải `(exam_id, student_id)`:** trigger
-`protect_submitted_attempt` chặn xoá bài đã nộp ở **mọi role, kể cả `service_role`**. Khoá theo ĐỀ
-thì em nào nộp rồi là **vĩnh viễn không thi lại được** và GV không có đường cứu. Khoá theo LINK thì
-cho thi lại = tạo link mới. Đây là lý do duy nhất khiến việc bỏ đường "sinh link từng em" không mất
-năng lực nào.
-
-**Thi lại: GV tạo LINK MỚI cho cùng đề.** Em đó nhập tên trên link mới → attempt mới, bài cũ còn
-nguyên. Không có nút "sinh attempt" nào nữa, và đừng dựng lại: hai đường ghi cùng một bảng là hai
-luật `expires_at` sẽ trôi khỏi nhau. Đừng cho học sinh tự bấm làm lại.
+**Mã lỗi runtime khi đề ẩn vẫn là `PRACTICE_CLOSED`** (giữ nguyên tên cũ dù cờ đổi tên thành `is_disabled`) — tránh sửa `_shared/practice-errors.ts` không cần thiết; đọc mã lỗi, đừng suy diễn từ tên cờ.
 
 ---
 
@@ -259,13 +246,16 @@ PDF sách → AI extract từng trang → Excel (2 sheet) → validator → impo
 ```
 
 **Phạm vi v1: nhập tay 1 đề vào Excel. Chỉ xây validator + importer, KHÔNG xây AI extract.**
-Lý do: chứng minh toàn bộ luồng thi chạy được trước, rồi mới tự động hoá phần tốn công (~3–6h người/đề). Đừng xây tool cho một quy trình chưa biết đúng hay sai. Phần "Quy tắc extract" bên dưới là ghi chú cho v2.
+Lý do: chứng minh toàn bộ luồng làm bài chạy được trước, rồi mới tự động hoá phần tốn công (~3–6h người/đề). Đừng xây tool cho một quy trình chưa biết đúng hay sai. Phần "Quy tắc extract" bên dưới là ghi chú cho v2.
 
 **Hai đường nhập, cùng một parser + validator:**
 - **Trang web** `/teacher/exams/new` — tải file mẫu, chọn .xlsx + thư mục media, đối chiếu với hằng số §3, báo lỗi kèm số dòng Excel, rồi ghi. File Excel KHÔNG được lưu ở đâu cả; chỉ media lên bucket.
 - **Dòng lệnh** `npm run import:exam` — vẫn là đường đi cho remote (`--remote`), và là đường duy nhất chạy `ffprobe`. Trang web đo độ dài audio bằng bộ giải mã của trình duyệt, cùng phép làm tròn LÊN.
 
 Trang web KHÔNG phải form gõ 200 câu: Excel là công cụ soạn đề. Việc của trang đó là ba thứ Excel không làm được — đối chiếu hằng số, báo lỗi có số dòng, và đưa media lên bucket. Sửa nội dung thì sửa trong Excel rồi đọc lại.
+
+**Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`, `part` hay cách
+chia group — hằng số §3 và FK sang `practice_answers`/`dictation_attempts` đều dựa vào đó.
 
 ### Template Excel
 
@@ -295,7 +285,8 @@ Trang web KHÔNG phải form gõ 200 câu: Excel là công cụ soạn đề. Vi
 ## 6. Audio
 
 ### Chuẩn bị — MỘT FILE MỖI GROUP LISTENING
-Cắt file CD thành **một file cho mỗi group**, không phải 4 file theo part và không phải 1 file 45 phút:
+
+Cắt file CD thành **một file cho mỗi group**, không phải 4 file theo part và không phải 1 file dài cho cả bài:
 
 | Part | Group | File | Nội dung mỗi file |
 |------|-------|------|-------------------|
@@ -312,126 +303,102 @@ ffmpeg -i input.mp3 -ac 1 -b:a 64k output.mp3
 ```
 Mono 64kbps ≈ 21 MB / đề. Thừa sức cho speech.
 
-**Vì sao không phải 4 file theo part:** với một dòng liền, app chỉ biết một con số offset — nó KHÔNG biết khi nào chuyển sang câu kế tiếp, nên phải hiện cả 100 câu và để học sinh tự dò theo băng. Mất chỗ là mất luôn, giữa bài thi. Một file mỗi group thì biên giữa các câu nằm trong DỮ LIỆU: hết file là hết nhóm câu đó.
+**Vì sao không phải 4 file theo part:** với một dòng liền, app chỉ biết một con số offset — nó KHÔNG biết khi nào chuyển sang câu kế tiếp, nên phải hiện cả 100 câu và để học sinh tự dò theo băng. Một file mỗi group thì biên giữa các câu nằm trong DỮ LIỆU: hết file là hết nhóm câu đó.
 
-### Phát — LIỀN MẠCH, HIỆN TỪNG NHÓM CÂU
-Học sinh bấm **Bắt đầu một lần duy nhất**. 54 file nối tiếp tự động. Giống băng thi thật.
+### Phát — liền mạch, offset phía CLIENT
 
-- **Chỉ hiện nhóm câu của đoạn ĐANG PHÁT** — 1 câu ở Part 1/2, 3 câu ở Part 3/4. Hết đoạn thì tự sang nhóm kế tiếp.
-- **Không có nút start riêng cho từng part hay từng câu.** Không có `current_part` / `part_started_at` trong schema — chỉ cần `listening_started_at`.
-- Nút "Bắt đầu" chính là user gesture để qua autoplay policy của trình duyệt. **Đừng để logic nào tự `play()` trước khi học sinh bấm.**
-- Preload đoạn kế tiếp trong lúc đang phát đoạn trước. Màn hình chờ chỉ chờ đoạn ĐẦU (vài chục KB), không chờ 21 MB.
-- Không tua, không tạm dừng. Ẩn hẳn native controls. (Trang **xem lại** thì ngược lại — bật `controls`, xem §8.)
+Học sinh bấm **Bắt đầu một lần duy nhất**. File của phạm vi đang luyện (mọi part Nghe nếu làm full test; đúng
+part nếu luyện theo part) nối tiếp tự động qua `useSequentialAudio`, offset tính từ lúc CHÍNH TRÌNH DUYỆT bắt
+đầu phát — không có đồng hồ server để neo vào (khác cơ chế `listening_started_at` của chế độ thi cũ, đã xoá).
 
-### Resume sau reload
-Server tính offset = `now - listening_started_at`, client suy ra **đang ở đoạn nào, giây nào** bằng cách cộng dồn độ dài các đoạn theo thứ tự `(part, order_index)`, rồi seek tới đó. Không quay lại được.
-
-Vẫn CHỈ MỘT con số: khoảng nghỉ nằm trong file nên timeline là phép nối thuần — không cần thêm cột nào.
-Vì audio neo theo wall-clock server, mạng chập chờn làm học sinh mất thời gian oan → dùng **stall credit**:
-
-- Client bắn sự kiện `stalled` khi audio buffer đói.
-- Server cộng bù vào `stall_credit_seconds`, **cap cứng 180s** cho cả section.
-- Đủ cứu mạng chập chờn, không đủ để lạm dụng.
+- Nút "Bắt đầu" là user gesture bắt buộc để qua autoplay policy trình duyệt. Đừng để logic nào tự `play()`
+  trước khi học sinh bấm.
+- Chỉ hiện nhóm câu của đoạn ĐANG PHÁT — 1 câu ở Part 1/2, 3 câu ở Part 3/4. Hết đoạn thì tự sang nhóm kế tiếp.
+- Preload đoạn kế tiếp trong lúc đang phát đoạn trước.
+- Không có stall credit, không có resume-by-offset kiểu server: **F5/mất mạng giữa lượt = mất tiến độ nghe**,
+  phải luyện lại từ đầu trên CÙNG lượt (chấp nhận được — lý do đầy đủ ở §7). Với full test, đồng hồ chung (§3)
+  KHÔNG dừng khi mất tiến độ — thời gian đã trôi vẫn tính, chỉ audio/đáp án reset.
+- Trang xem lại (tab Đáp án/transcript, `/history`, `/dictation/history`, trang GV) NGƯỢC LẠI: bật `controls`,
+  tua/nghe lại tự do — không phải đang làm bài nên không cần chặn.
 
 ### Signed URL
-- **TTL 3 giờ** (full test 2 tiếng, cần dư)
-- **Sinh cả 54 URL trong MỘT lời gọi `createSignedUrls`** lúc `start-attempt` (chung với ảnh), giữ trong session state.
-  Sinh lại mỗi render → query string đổi → cache bust → tải lại từ đầu.
 
-### Chi phí (quy mô hiện tại)
-- Storage: cố định, ~21 MB/đề, 50 đề ≈ 1 GB
-- Egress: **nhân theo lượt làm bài**, 30 hs × 21 MB = 630 MB/buổi → ~1.3 GB/tháng
+- **TTL 3 giờ** (đủ dư cho full test 120 phút + học viên vào muộn/mạng chậm).
+- **Sinh media của PHẠM VI ĐÃ CHỌN trong MỘT lời gọi `createSignedUrls`** lúc `practice-start` (full = mọi
+  part, part = chỉ part đó), giữ trong session state. Sinh lại mỗi render → query string đổi → cache bust →
+  tải lại từ đầu.
 
-Con số vụn, free tier phủ hết. Dùng Supabase Storage. Chuyển R2 sau nếu quy mô lớn (chỉ đổi hàm sinh URL, không đụng schema).
+### Chi phí
 
-Vì thi tại nhà, 630 MB rải ra trên 30 đường mạng riêng chứ không dồn vào một đường wifi phòng thi. Không có burst.
+- Storage: cố định, ~21 MB/đề, 50 đề ≈ 1 GB.
+- Egress: nhân theo SỐ LƯỢT LUYỆN TẬP thật sự phát sinh (không còn giới hạn "một buổi thi cố định" — học viên
+  làm lại bao nhiêu lần tuỳ ý). Free tier đủ ở quy mô hiện tại; theo dõi nếu lượt luyện tăng nhanh.
+
+Dùng Supabase Storage. Chuyển R2 sau nếu quy mô lớn (chỉ đổi hàm sinh URL, không đụng schema).
 
 **Không dùng Google Drive:** không hỗ trợ Range request đàng hoàng (resume/seek sập), có quota chống lạm dụng, link không hết hạn, trả HTML interstitial thay vì bytes.
 
-**Luyện tập tái dùng `useSequentialAudio`, offset CLIENT.** Không có đồng hồ server nên không
-`stall_credit`, không resume-by-offset — offset tính từ lúc chính trình duyệt bắt đầu phát.
+---
+
+## 7. Trạng thái làm bài (client)
+
+### Đáp án — React state thuần, KHÔNG bền qua reload (chủ ý)
+
+Đáp án của một lượt luyện tập đang làm sống trong React state (`features/practice`), KHÔNG phải `localStorage`,
+KHÔNG phải TanStack Query cache. **F5 / đóng tab / mất mạng giữa lượt → MẤT lượt đang dở**, phải bắt đầu lại
+trên CÙNG hàng (`practice_start_attempt` upsert theo `(student_id, exam_id, scope, part)`). Chấp nhận được: đây
+là tự luyện tập tự nguyện, không deadline nộp bài chung, không áp lực "thi thật" — làm lại tốn vài phút, không
+phải mất trắng một buổi thi 2 tiếng như chế độ cũ (bộ máy `localStorage` + đồng bộ server liên tục của chế độ
+cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn nhiều).
+
+`identityToken` (định danh học viên) VẪN bền qua reload — lưu bằng `safeLocalStorage`
+(`practice-identity-store`), tách biệt hoàn toàn với đáp án của một lượt. Mất định danh chỉ bắt gõ lại tên,
+không ảnh hưởng gì tới lượt đang làm (lượt đang làm mất theo cách khác, ở trên).
+
+### TanStack Query — CHỈ trong `/teacher`
+
+- **KHÔNG dùng TanStack Query cho state làm bài của học sinh.** Đáp án đang làm là state phiên làm việc thuần
+  (transient session state), không phải dữ liệu cache đồng bộ từ server — đúng thứ TanStack Query sinh ra để
+  quản lý là một phạm trù khác. Đưa nó vào đây là lệch phạm trù.
+- Rào bằng cấu trúc, không rào bằng kỷ luật: `QueryClientProvider` đặt trong subtree `/teacher` → mọi route
+  học sinh (`/`, `/practice*`, `/dictation*`, `/history*`) **không chạm được** TanStack Query, không ai ở phiên
+  sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
+- Guard: `verify:student-bundle` — điểm neo `routes/practice-shell.tsx` (đổi từ `routes/take-exam.tsx` cũ khi
+  chế độ thi bị xoá).
 
 ---
 
-## 7. Lưu đáp án và đồng bộ
+## 8. Xem đáp án và transcript — tự do cho học viên đã định danh (A3)
 
-**localStorage là nơi làm việc. Server nhận snapshot thưa. Không ghi từng câu lên server.**
+Khác hẳn chế độ thi cũ: KHÔNG còn khái niệm "nộp xong mới thấy điểm" / "GV mở review mới lộ đáp án". Một học
+viên đã định danh (`identityToken` hợp lệ) xem được đáp án đúng, giải thích, và transcript của một đề **BẤT CỨ
+LÚC NÀO** — kể cả trước khi làm bài — miễn đề đó `is_disabled = false`. Đây không phải một khe hở: là quyết
+định SẢN PHẨM có chủ đích (mã A3) — luyện tập không phải thi, không có "công bằng giữa các thí sinh" nào để bảo vệ.
 
-### Client
-- Mỗi lần chọn đáp án → ghi ngay vào `localStorage`. Thao tác tức thì, không chờ mạng.
-- **Dùng `localStorage`, KHÔNG dùng `sessionStorage`** — sessionStorage chết khi đóng tab.
-- **KHÔNG dùng TanStack Query cho đường đi này.** Nguồn sự thật của đáp án là localStorage, không phải server cache — đúng thứ TanStack Query sinh ra để quản lý. Đưa nó vào đây là lệch phạm trù: hoặc phải chống lại nó, hoặc phải bypass nó. Thêm nữa `sendBeacon` (dùng ở `beforeunload`) không phải promise nên không khớp mô hình mutation.
-- Rào bằng cấu trúc, không rào bằng kỷ luật: `QueryClientProvider` nằm trong subtree `/teacher` → route thi **không chạm được** TanStack Query, không ai ở phiên sau "cải thiện" `sync-answers` thành `useMutation` được.
-- F5 / mở lại tab: khôi phục tức thì từ localStorage, không đợi round-trip.
-- localStorage chỉ chứa lựa chọn của chính học sinh, **không chứa `correct_answer`** → không vi phạm NEVER #1.
+Ba cổng đọc `correct_answer`/`explanation`/`transcript`:
 
-### Đẩy snapshot
-Gửi **toàn bộ map đáp án** (không phải delta) qua Edge Function `sync-answers` khi:
+1. **Tab "Đáp án/transcript" trên trang đề** (`/practice/:examId`) — Edge Function `practice-exam?action=answers`.
+   Gate: `identityToken` hợp lệ + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
+   đáp án CHỦ ĐÍCH, gọi hàm đó vào sẽ tự làm sập chính response cần trả (comment đầu file giải thích lý do).
+2. **`edit-exam?action=read`** (GV sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
+   của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
+   (`exams.created_by = auth.uid()`), kiểm trước mọi action.
+3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là quyền sở hữu HỌC SINH
+   (`students.created_by = auth.uid()`), khác gate của (2).
 
-| Trigger | Ghi chú |
-|---------|---------|
-| Mỗi **120 giây** | Nhịp nền, không phụ thuộc sự kiện |
-| Chuyển section | Listening → Reading |
-| `visibilitychange` → hidden | Học sinh chuyển tab |
-| `beforeunload` | Đóng tab chủ động |
-| Submit | Lần cuối |
+`assertNoSecretsInPayload` GIỜ CHỈ CÒN sống ở `practice-start` (payload làm bài — không được lẫn đáp án dù đang
+lúc luyện tập, để học viên không vô tình nhìn thấy trong khi tự làm). Nó không còn là hàng rào bảo mật chính
+của hệ thống, chỉ là một lưới an toàn cục bộ giữ payload làm bài gọn gàng.
 
-~60 lần/HS ≈ 1800 invocation/buổi. Xấu nhất mất 2 phút bài làm.
+**`/dictation` (`dictation-start`) là cổng đọc riêng cho `transcript`, KHÔNG đọc bảng `questions` một lần nào**
+— `correct_answer`/`explanation` không có bề mặt nào tồn tại trong function đó để mà lộ. Cố ý KHÔNG gọi
+`assertNoSecretsInPayload` vì hàm đó chặn cứng key `transcript` — gọi vào sẽ crash 500 toàn bộ response. Đọc
+comment đầu `supabase/functions/_shared/dictation-payload.ts` trước khi động vào file đó.
 
-**`beforeunload` không đáng tin tuyệt đối** — trình duyệt crash hoặc bị kill thì không bắn. Đó chính là lý do vẫn giữ nhịp 120s chứ không chỉ dựa vào sự kiện.
-
-### Server
-- `sync-answers` upsert theo PK `(attempt_id, question_id)` → **idempotent**, gửi lại cùng batch 2 lần cho cùng kết quả.
-- Tự đóng dấu `server_synced_at`. Bỏ qua `answered_at` do client khai (NEVER #4).
-
-### Hết giờ / bỏ dở — CLAMP, không REJECT
-- Submit muộn **vẫn nhận**, chỉ chấm câu có `server_synced_at` trước deadline + 30s grace.
-- **Cron auto-grade**: quét attempt quá hạn còn `in_progress`, tự chấm phần đã sync, chuyển `status = submitted`.
-- Học sinh sập máy giữa chừng vẫn có điểm cho phần đã làm. Reject = mất trắng 2 tiếng, không chấp nhận.
-
----
-
-## 8. Xem lại sau khi nộp
-
-| Nộp xong thấy ngay | Chỉ thấy khi GV mở `review_unlocked_at` |
-|---|---|
-| Điểm quy đổi Listening / Reading / tổng | `correct_answer` |
-| Số câu đúng mỗi part | `explanation` |
-| | `transcript` |
-
-GV mở review **sau khi cả lớp đã nộp**. Nếu mở ngay, em nộp sớm có đáp án đầy đủ trong tay khi lớp còn đang thi.
-
-**Ở chế độ luyện tập, `review_unlocked_at` KHÔNG được dùng — ba điều kiện khác thay thế nó:**
-`practice_enabled` (đúng lúc mở lượt) + `submitted_at` (đóng dấu TRONG chính lời gọi
-`practice-submit`) + **lọc theo scope** (`filterToParts` — chỉ trả đáp án của đúng phần đã
-luyện, không phải cả đề). Thiếu điều kiện thứ ba là hỏng nặng nhất có thể xảy ra: luyện Part 5
-mà nhận đáp án cả 200 câu. Đây là gate của **§8 được nới cho luyện tập** — KHÔNG PHẢI NEVER #1
-(NEVER #1 vẫn đúng y nguyên cho cả hai đường, xem §2).
-
-**`/history/:attemptId` (lịch sử luyện tập, phase 04) dùng CHUNG cổng với `practice-submit`,
-NHƯNG bỏ điều kiện đầu.** `practice-history?action=detail` gọi thẳng `buildPracticeReviewPayload`
-+ `filterToParts` (qua `_shared/practice-review-payload.ts`) — không có lối lộ riêng nào, nên
-điều kiện `submitted_at` + lọc theo scope vẫn giữ nguyên y hệt. Khác biệt DUY NHẤT: **KHÔNG kiểm
-`practice_enabled`.** Tắt cờ đó chỉ ẩn đề khỏi `practice-hub` (chặn luyện MỚI), KHÔNG xoá quyền
-xem lại các lượt ĐÃ NỘP trước đó — học sinh giữ quyền xem điểm + đáp án + giải thích của mọi lượt
-đã hoàn thành, vĩnh viễn, bất kể GV sau đó tắt cờ hay không (quyết định SẢN PHẨM đã chốt ở Phase
-2, nhắc lại ở §9). Gate còn lại là quyền sở hữu: `studentId` LUÔN suy từ `identityToken`
-(`resolveIdentity`), KHÔNG BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity()`),
-client hiện thông báo tại chỗ, KHÔNG xoá token, KHÔNG đá về form nhập tên.
-
-**`/dictation` (luyện nghe điền từ) nới §8 THÊM MỘT LẦN NỮA — cho `transcript`, KHÔNG PHẢI
-NEVER #1.** Edge Function `dictation-start` trả transcript của group Listening (Part 1-4) NGAY LÚC
-MỞ, không cần nộp gì cả — khác hẳn cơ chế "nộp xong mới thấy" ở bảng trên. Chấp nhận được vì gate
-của nó tách biệt hoàn toàn: `practice_enabled=true` + token định danh trong roster + CHỈ Part 1-4 —
-cùng ba điều kiện loại với luyện tập thường, không phải NEVER #1 bị phá. Bằng chứng: `dictation-start`
-**không đọc bảng `questions` một lần nào** (chỉ `question_groups.transcript`/`audio_url`), nên
-`correct_answer`/`explanation` không có bề mặt nào tồn tại trong function đó để mà lộ.
-
-Hệ quả kỹ thuật: `dictation-start` **cố ý KHÔNG gọi** `assertNoSecretsInPayload`
-(`_shared/assert-no-secrets.ts`) — hàm đó chặn cứng key `transcript` (cùng nhóm
-`correct_answer`/`explanation`), gọi vào sẽ crash 500 toàn bộ response. Thấy function này "thiếu"
-lưới an toàn quen thuộc rồi thêm `assertNoSecretsInPayload` vào là sai — đọc comment đầu
-`supabase/functions/_shared/dictation-payload.ts` trước khi động vào file đó.
+**Lịch sử đã nộp (`/history/:attemptId`, `/dictation/history/:attemptId`) xem lại VĨNH VIỄN, bất kể `is_disabled`.**
+`is_disabled` chỉ chặn LUYỆN MỚI (hub, tab đáp án, `dictation-start`) — không xoá quyền xem lại lượt đã hoàn
+thành. Gate còn lại là quyền SỞ HỮU lượt: `studentId` luôn suy từ `identityToken` (`resolveIdentity`), KHÔNG
+BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity()`), không xoá token, không đá về form nhập tên.
 
 ---
 
@@ -442,97 +409,43 @@ lưới an toàn quen thuộc rồi thêm `assertNoSecretsInPayload` vào là sa
 - [ ] `gitleaks` pre-commit hook
 - [ ] Supabase Auth: **tắt đăng ký tự do**. Chỉ có tài khoản GV. Học sinh không có tài khoản
 - [ ] Storage bucket: **private**
-- [ ] `robots.txt` + `noindex` (lớp phòng thủ phụ, không phải chính)
+- [ ] `robots.txt` + `noindex` — sau pivot này là lớp phòng thủ CHÍNH chống lộ đề ra ngoài roster (§12), không
+      còn chỉ là lớp phụ như trước (khi còn "ẩn đáp án tới khi nộp" làm lớp đệm thứ hai)
 - [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public
 - [ ] `service_role` key chỉ nằm trong Supabase Edge Function secrets
-- [ ] **Mỗi link lớp phải có `max_uses` và `expires_at`** — đó là hai cái phanh duy nhất của một
-      endpoint ghi mở cho `anon`. Trang GV tự điền `max_uses` theo lớp; đừng nới lên cho "chắc"
-- [ ] Sau kỳ thi: `is_published = false` **VÀ chặn hết link**. Hai công tắc, không phải một — đề
-      đóng lại mà link còn sống thì lần mở đề sau là link cũ vào được ngay.
-      Chặn **đảo được** (nút *Mở lại* gỡ chặn + gia hạn, giữ nguyên slug), nên không có lý do
-      gì để bỏ qua bước này cho tiện: buổi sau dùng lại đúng link đã phát cho lớp
-- [ ] Sau kỳ thi: signed URL cũ tự chết theo TTL
-- [ ] **Đề đang MỞ THI (`is_published = true`) KHÔNG được bật `practice_enabled`.** Hai chế độ
-      chồng lên nhau cùng lúc là hai nguồn đề chạy song song, dễ gây hiểu lầm việc nào đang tính
-      điểm thật. Trang GV cảnh báo lúc bấm bật + hiện badge ở danh sách đề, nhưng công tắc cuối
-      cùng vẫn là GV
-- [ ] Sau kỳ thi, bật `practice_enabled` cho đề vừa đóng là việc **BÌNH THƯỜNG, không phải rủi
-      ro** — đó chính là ca dùng CHÍNH của chế độ luyện tập
-- [ ] **`practice_enabled` giờ mang thêm một hệ quả: bật lên cũng lộ transcript Listening (Part 1-4) qua
-      `/dictation` cho MỌI học sinh cầm token định danh** (token đó sống vĩnh viễn, dùng chung
-      mọi đề, không hết hạn — `practice_identity_tokens`). Câu cảnh báo ở `practice-toggle.tsx`
-      (trang sửa đề) đã nhắc rõ cả hai hệ quả — đáp án/giải thích VÀ transcript — không phải chỉ
-      hệ quả cũ
-- [ ] **Tắt `practice_enabled` KHÔNG ảnh hưởng các lượt đã nộp trước đó, chỉ chặn việc bắt đầu
-      lượt luyện MỚI** (quyết định đã chốt ở Phase 2, `practice-history/detail-action.ts`). Học
-      sinh vẫn xem được điểm, đáp án, giải thích của mọi lượt đã nộp qua `/history` (phase 04),
-      vĩnh viễn, kể cả sau khi GV tắt cờ hoặc đề đã đóng hẳn — đừng bàn lại thành "nên chặn luôn
-      xem lại khi tắt cờ", đó không phải một gate bị quên
+- [ ] **`is_disabled` là CÁCH DUY NHẤT ẩn đề.** Default `false` — đề mới tạo hiện ngay, học viên thấy tức thì,
+      không cần bước "xuất bản" nào khác
+- [ ] **Bật lại một đề đang ẩn (`is_disabled` → `false`) có hệ quả bảo mật, không phải thao tác vô hại:** học
+      viên đã định danh sẽ thấy đề đó, đáp án, giải thích VÀ transcript — câu cảnh báo này hiện ở
+      `exam-visibility-toggle.tsx` (trang sửa đề) lúc GV bấm bật; công tắc cuối cùng vẫn là GV
+- [ ] **Ẩn đề (`is_disabled = true`) KHÔNG ảnh hưởng lượt đã nộp trước đó**, chỉ chặn bắt đầu lượt luyện tập/
+      dictation MỚI. Học viên vẫn xem được điểm, đáp án, giải thích, transcript của mọi lượt đã nộp qua
+      `/history` và `/dictation/history`, vĩnh viễn, kể cả sau khi GV ẩn đề — đừng bàn lại thành "nên chặn
+      luôn xem lại khi ẩn", đó không phải một gate bị quên (§8)
 
 ---
 
-## 10. Thứ tự triển khai
+## 10. Lộ trình
 
-Bước 1–3 quyết định sống còn. **Xong bước 5 là đã có một bài thi Reading-only hoàn chỉnh, chấm được điểm** — tổ chức thi thử thật với lớp được ngay, trước khi động vào audio.
+Kế hoạch pivot đầy đủ (migration SQL, Edge Function, UI, verify script) nằm ở
+[`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`](plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md) —
+đọc phase file tương ứng trước khi sửa bất kỳ phần nào ở trên. Bảng dưới chỉ tóm tắt; trạng thái sống ở file
+plan, không phải ở đây.
 
-| # | Việc | Verify |
-|---|------|--------|
-| 1 | Schema + RLS + bảng `students` + seed `score_conversion` | Dùng anon key query `questions` → phải rỗng/lỗi |
-| 2 | Excel importer + validator (đề nhập tay) | Import 1 đề thật, đếm đủ 200 câu, số group khớp |
-| 3 | Edge function `start-attempt` | grep response JSON, không được có chuỗi `correct_answer` |
-| 4 | UI Reading (Part 5–7) + localStorage + `sync-answers` | Làm hết 100 câu, F5 không mất đáp án; kill tab rồi mở máy khác vẫn còn bài tới snapshot gần nhất |
-| 5 | `submit-attempt` + chấm + clamp + cron auto-grade | Giả lập quá giờ → clamp đúng, không mất bài. Giả lập bỏ dở → cron chấm được phần đã sync |
-| 6 | Audio Part 1–4: liền mạch, resume-by-offset, stall credit | Reload giữa Part 3 → resume đúng giây, không tua được |
-| 7 | Trang GV: CRUD `students` + link lớp (tạo/chặn/mở lại/xoá, cap + hạn riêng từng link) | 1 link, 30 em nhập tên vào đồng thời, cap chặn em thứ 31. Chặn giữa buổi → em đang làm vẫn nộp được. Mở lại → **cùng slug** sống lại, không phải link mới |
-| 8 | Trang kết quả + xem lại (review unlock per-attempt) | Đáp án chỉ lộ khi GV bấm mở, không phải chỉ vì `status = submitted` |
-| 9 | Sửa đề đã nhập (`/teacher/exams/:id/edit`) | Đề đang mở → không sửa được, kể cả gọi thẳng function. Đổi đáp án → điểm KHÔNG đổi tới khi GV bấm chấm lại |
-| 10 | Chế độ luyện tập (`/practice`, 4 Edge Function, 3 bảng riêng — §4/§8) | Luyện Part 5 nhận ĐÚNG 30 câu (không phải 200), ở cả `practice-start` lẫn `practice-submit`. Tắt `practice_enabled` giữa lúc đang làm dở → vẫn nộp được |
-| 11 | Công cụ cắt trang PDF cho GV (`/teacher/tools/pdf-cutter`, chạy hoàn toàn client-side) | Cắt một khoảng từ PDF thật → tải về đúng số trang, đúng nội dung. DevTools Network **gần như trống**: 2 request `.woff2` từ chính dev server (font đậm tải lần đầu render chữ, cùng nguồn gốc app) là bình thường — chỉ soi nếu thấy request tới nơi khác `localhost`/domain của app |
-| 12 | Shell gốc `/` (identity gate + sidebar) + `/dictation` (luyện nghe điền từ, Edge Function `dictation-start` — §4/§8) | Xoá localStorage → `/` hỏi tên; `/practice` bookmark thẳng vẫn chạy, không bị hỏi tên lại; `/t/:token` **KHÔNG** bị hỏi tên. Luyện một đoạn Part 3 → payload `dictation-start` có `transcript`, không có `correct_answer`. Tắt `practice_enabled` giữa lúc học sinh đang xem `/dictation` → thông báo tại chỗ, KHÔNG bị đá về `/` |
-| 13 | Lịch sử luyện tập học sinh (`/history`, `/history/:attemptId`, tab "Lịch sử" trong `/practice/:examId`, Edge Function `practice-history` — §4/§8/§9) | `/history` liệt kê mọi lượt của đúng em đang định danh, mới nhất trên đầu; lượt bỏ dở mờ + không bấm được. Bấm một lượt đã nộp → `/history/:attemptId` hiện đáp án đúng phạm vi đã luyện. Đổi `attemptId` trong URL sang lượt của em khác → thông báo từ chối tại chỗ, KHÔNG đá về form nhập tên. Tắt `practice_enabled` giữa lúc HS đang xem `/history` → vẫn xem bình thường (§9) |
+| # | Phase | Việc chính | Phụ thuộc | Trạng thái |
+|---|-------|-----------|-----------|-----------|
+| 00 | Deploy bản vá `practice-hub` | Row cap 1000 cho hub (đã code, chưa deploy) | token Supabase mới | ⏸ chờ token mới |
+| 01 | Gỡ chế độ thi + `is_disabled` + CLAUDE.md | Xoá route/bảng/function thi; một cờ `is_disabled`; viết lại tài liệu này | — | ⬜ planned |
+| 02 | Tag + hub phân trang + trang đề + tab đáp án | `tags`/`exam_tags`; `/practice` lọc + tìm + 20/trang; `/practice/:examId` (tab Đáp án/transcript) | 01 | ⬜ planned |
+| 03 | Thời lượng + full test 120' + trang kết quả | `duration_seconds`; đồng hồ chung 7200s; trang kết quả Đúng/Sai/Bỏ qua theo Part | 02 | ⬜ planned |
+| 04 | Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử | `dictation_template`, `dictation_attempts`; nộp bài mới hiện đáp án; `/dictation/history` | 01 (+ sau khi 02 merge) | ⬜ planned |
+| 05 | Trang học viên cho GV | `/teacher/students/:studentId` — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ⬜ planned |
 
-### Link lớp — đường "sinh link từng em" ĐÃ BỎ
+Đồ thị phụ thuộc: `00` độc lập · `01 → 02 → 03` · `04` phụ thuộc cứng `01` nhưng CHỜ `02` merge (dictation dùng
+chung hub với trang đề) · sau đó `03 ∥ 04` chạy song song an toàn · `05` cần cả `03` và `04`.
 
-Bước 7 từng là "chọn N học sinh → sinh N attempt sẵn, mỗi em một link". Đường đó **không còn**, và
-đừng dựng lại: một link `max_uses = 1` làm được đúng việc đó mà không cần một đường ghi thứ hai vào
-`exam_attempts`. `useCreateAttempts` và `EXPIRY_PRESETS` đã rời khỏi `use-attempts.ts` vì vậy.
-
-Lý do đầy đủ ở quyết định #4 và #6 trong
-[biên bản brainstorm](plans/reports/brainstorm-260805-1422-class-join-links.md) — đọc trước khi sửa.
-
-**`join-exam` là function DUY NHẤT `anon` tạo được hàng mới qua.** Phanh KHÔNG nằm ở
-`verify_jwt`: nó nằm ở `max_uses` + `expires_at` + `revoked_at` + `is_published`, tất cả bên trong
-RPC `join_exam_link` — một transaction, `for update` trên hàng link. Function chỉ dịch mã lỗi ASCII
-sang tiếng Việt; **đừng thêm kiểm nghiệp vụ vào nó** (kiểm hai nơi thì hai nơi sẽ lệch, và bản lệch
-sẽ là bản không ai test).
-
-**Thứ tự các bước trong `join_exam_link` LÀ tính đúng, không phải chuyện sắp xếp cho gọn:** resume
-kiểm TRƯỚC cap (bằng không lớp đủ 30/30, một em reload mất localStorage là bị chặn khỏi chính bài
-mình đang làm), và attempt sống của cùng ĐỀ tìm trước attempt của cùng LINK (bằng không rút link
-giữa buổi là cả lớp nhận bài trắng).
-
-### Sửa đề — hai điều dễ làm sai
-
-**`edit-exam?action=read` là LỐI RA THỨ HAI của `correct_answer`**, bên cạnh `get-result`.
-Gác duy nhất là **quyền sở hữu đề** (`exams.created_by = auth.uid()`), kiểm ở `index.ts` trước
-mọi action. `verify_jwt = true` chỉ nói "có người đăng nhập", không nói người đó là ai. Hai lối
-ra này dùng chung danh sách cột ở `_shared/exam-payload.ts` — đừng viết `select` mới ở nơi khác.
-
-**Chấm lại KHÔNG gọi `grade_attempt`.** Hàm đó `return` sớm khi attempt đã `submitted` — điều kiện
-để cron chạy 5 phút/lần mà vô hại. `regrade_exam_answers` làm lại đúng bước đã đổi: `is_correct`
-(chỉ trên câu đã qua clamp, tức `is_correct IS NOT NULL`) → raw → scaled. Câu gửi muộn VẪN không
-được tính. Cùng tiền lệ với `remap_scaled_scores`.
-
-**Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`,
-`part` hay cách chia group — hằng số §3 và FK sang `attempt_answers` đều dựa vào đó.
-
-### Chế độ luyện tập — không đụng đường thi thật
-
-Route `/practice`, 4 Edge Function (`practice-join`, `practice-hub`, `practice-start`,
-`practice-submit`), 3 bảng riêng (`practice_identity_tokens`, `practice_attempts`,
-`practice_answers` — xem §4). **5 edge function thi + `grade_attempt` + cron auto-grade KHÔNG bị
-đụng.** Phiên nào thấy mình đang sửa `start-attempt`/`sync-answers`/`submit-attempt`/
-`start-listening`/`report-stall`/`grade_attempt` vì lý do luyện tập là đã đi chệch — dừng lại.
+Đo thành công toàn plan (chi tiết ở `plan.md`): không còn route/bảng/function thi (`grep` sạch); import đề →
+học viên thấy ngay; `is_disabled` → biến khỏi hub/trang đề/dictation nhưng lượt đã nộp vẫn xem lại được.
 
 ---
 
@@ -554,8 +467,14 @@ Route `/practice`, 4 Edge Function (`practice-join`, `practice-hub`, `practice-s
 
 ## 12. Ghi chú bản quyền
 
-Đề nguồn từ sách in có bản quyền. App dùng nội bộ, lớp đóng, phi thương mại — nhưng điều đó **không tự động hợp pháp hoá** việc số hoá và phân phối lại. Rủi ro thực tế thấp *vì và chỉ vì* hệ thống đóng.
+Đề nguồn từ sách in có bản quyền. App dùng nội bộ, phi thương mại — nhưng điều đó **không tự động hợp pháp
+hoá** việc số hoá và phân phối lại. Rủi ro thực tế thấp *vì và chỉ vì* hệ thống đóng.
 
-Nghĩa là các cấu hình ở mục 9 không phải tuỳ chọn. Bucket public hay repo public thì đây không còn là "lớp học đóng" nữa mà thành phát tán ra internet, dù không cố ý.
+Từ khi đáp án, giải thích và transcript xem tự do cho mọi học viên đã định danh (§8, A3), lớp phòng thủ DUY
+NHẤT còn lại chống lộ đề ra ngoài roster là: (1) tên trong roster là credential không liệt kê/gợi ý được (§2
+NEVER #6), (2) `noindex` (§9), (3) `is_disabled` ẩn hẳn đề khỏi luyện MỚI khi GV cần. Không còn lớp "ẩn đáp án
+tới khi nộp bài / tới khi GV mở review" như chế độ thi cũ để đệm thêm. Nghĩa là các cấu hình ở mục 9 **không
+phải tuỳ chọn**: bucket public hay repo public thì đây không còn là "roster đóng" nữa mà thành phát tán ra
+internet, dù không cố ý.
 
 Dài hạn: dần xây ngân hàng câu hỏi tự soạn, random hoá đề. Lộ 1 câu trong 1000 câu không sao; lộ nguyên đề 200 câu là hỏng.

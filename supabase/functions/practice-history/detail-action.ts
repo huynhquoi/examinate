@@ -8,15 +8,15 @@
  * `practiceAttemptId` rồi gọi thẳng helper.
  *
  * ════════════════════════════════════════════════════════════════════════════
- * QUYẾT ĐỊNH ĐÃ CHỐT: KHÔNG kiểm `practice_enabled` ở đây
+ * QUYẾT ĐỊNH ĐÃ CHỐT: KHÔNG kiểm `is_disabled` ở đây
  * ════════════════════════════════════════════════════════════════════════════
  *
- * Tắt `practice_enabled` chỉ ẩn đề khỏi `practice-hub` (không luyện MỚI được nữa)
- * — KHÔNG xoá quyền xem lại lịch sử/chi tiết các lượt ĐÃ NỘP trước đó. Học sinh giữ
- * nguyên quyền xem điểm + đáp án + giải thích của mọi lượt mình đã hoàn thành, vĩnh
- * viễn, bất kể GV sau đó có tắt cờ hay xoá đề khỏi danh sách luyện tập hiện hành.
- * Đây là quyết định SẢN PHẨM đã chốt (phase 02, Security Considerations), không
- * phải một gate bị quên.
+ * Bật `is_disabled` chỉ ẩn đề khỏi `practice-hub`/`/dictation` (không luyện MỚI
+ * được nữa) — KHÔNG xoá quyền xem lại lịch sử/chi tiết các lượt ĐÃ NỘP trước đó.
+ * Học sinh giữ nguyên quyền xem điểm + đáp án + giải thích của mọi lượt mình đã
+ * hoàn thành, vĩnh viễn, bất kể GV sau đó có bật cờ hay xoá đề khỏi danh sách
+ * luyện tập hiện hành. Đây là quyết định SẢN PHẨM đã chốt (phase 02, Security
+ * Considerations), không phải một gate bị quên.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json, UUID_RE } from '../_shared/http.ts'

@@ -1,12 +1,11 @@
 /**
- * Câu hay sai nhất của MỘT học sinh, trong MỘT đề — component MỚI, KHÔNG dùng lại
- * `question-stats-table.tsx`.
+ * Câu hay sai nhất của MỘT học sinh, trong MỘT đề.
  *
- * Cùng trông như nhau, khác mẫu số: `exam_question_stats` chia cho SỐ HỌC SINH đã
- * nộp của một đề (một em một lượt); ở đây mẫu số là SỐ LƯỢT em ấy đã luyện câu đó
- * (một em nhiều lượt, mỗi câu số lượt khác nhau vì em ấy luyện part khác nhau). Dùng
- * lại component kia là một cột tên `graded_total` mang nghĩa khác — đúng loại nhầm
- * lẫn làm GV đọc sai số liệu.
+ * Mẫu số là SỐ LƯỢT em ấy đã luyện câu đó (một em nhiều lượt, mỗi câu số lượt khác
+ * nhau vì em ấy luyện part khác nhau) — khác hẳn một thống kê chia theo SỐ HỌC SINH
+ * đã nộp (một em một lượt). Trộn hai mẫu số vào cùng một cột là làm GV đọc sai số
+ * liệu, nên cột `graded_total` ở đây LUÔN mang đúng nghĩa "số lượt", không tái dùng
+ * cho ngữ cảnh khác.
  *
  * KHÔNG cột nào chứa `question_text` / `correct_answer`: RPC `practice_weak_questions`
  * không trả chúng (§8 không chi phối, cùng lý do `exam_question_stats`).

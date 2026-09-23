@@ -1,10 +1,10 @@
 /**
  * Form nhập họ tên cho `/practice` — MỘT input, không state ngoài tên đang gõ.
  *
- * CẤM tên ví dụ, kể cả trong placeholder. Sự cố này đã xảy ra THẬT ở `/j/:slug`
- * (phase 05: form viết "Ví dụ: Nguyễn Văn An", roster thật có em "Nguyễn Văn A" —
- * chuỗi con). Nhập lại đúng tên là vào lại được, nên một cái tên Việt trông như
- * thật ở đây là gợi ý credential. Nói LUẬT, không cho ví dụ.
+ * CẤM tên ví dụ, kể cả trong placeholder. Sự cố này đã xảy ra THẬT ở form nhập tên
+ * đường link lớp cũ (form viết "Ví dụ: Nguyễn Văn An", roster thật có em
+ * "Nguyễn Văn A" — chuỗi con). Nhập lại đúng tên là vào lại được, nên một cái tên
+ * Việt trông như thật ở đây là gợi ý credential. Nói LUẬT, không cho ví dụ.
  */
 import { useState } from 'react'
 import { AlertCircle, Info } from 'lucide-react'

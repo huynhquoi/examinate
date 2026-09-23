@@ -5,8 +5,7 @@
  * mỗi file dưới 200 dòng.
  *
  * `fetch` THUẦN, KHÔNG TanStack Query — `/history` nằm ngoài subtree `/teacher`
- * (CLAUDE.md §7). `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `join-api.ts` /
- * `practice-api.ts`.
+ * (CLAUDE.md §7). `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `practice-api.ts`.
  *
  * 403 dùng `PracticeRejectedError` (tái dùng từ `practice-api.ts`), KHÔNG
  * `IdentityExpiredError` — ở action `detail`, 403 có thể là "lượt này thuộc về em

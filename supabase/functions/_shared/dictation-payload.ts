@@ -13,7 +13,7 @@
  * một cổng đọc thứ ba, HẸP HƠN CẢ HAI: chỉ `question_groups`, không bao giờ chạm
  * `questions`.
  *
- * ─── VÌ SAO GATE (`practice_enabled`) VÀ ĐỌC (`question_groups`) GỘP MỘT HÀM ────
+ * ─── VÌ SAO GATE (`is_disabled`) VÀ ĐỌC (`question_groups`) GỘP MỘT HÀM ────
  *
  * Khác `practice-start` (nó nhờ RPC `practice_start_attempt` kiểm hộ cờ này), ở
  * đây không có RPC nào để nhờ — hàm này không tạo attempt, không ghi gì cả. Nếu
@@ -66,9 +66,10 @@ export type DictationGroupRow = {
 }
 
 /**
- * `null` = đề không tồn tại HOẶC chưa bật luyện tập — HAI lý do gộp làm MỘT, cùng
- * chủ đích `PRACTICE_ERRORS.PRACTICE_CLOSED`: phân biệt hai cái đó là cho người dò
- * `examId` biết họ đang dò đúng hướng (cùng nguyên tắc `rejectToken()`/`rejectIdentity()`).
+ * `null` = đề không tồn tại HOẶC GV đã ẩn (`is_disabled = true`) — HAI lý do gộp
+ * làm MỘT, cùng chủ đích `PRACTICE_ERRORS.PRACTICE_CLOSED`: phân biệt hai cái đó
+ * là cho người dò `examId` biết họ đang dò đúng hướng (cùng nguyên tắc
+ * `rejectToken()`/`rejectIdentity()`).
  *
  * Mảng RỖNG là câu trả lời HỢP LỆ, không phải tín hiệu lỗi: đề chỉ có Part 5–7,
  * hoặc GV chưa nhập transcript nào, vẫn trả `[]` — caller trả HTTP 200.
@@ -77,12 +78,12 @@ export async function fetchDictationGroupsIfEnabled(
   supabase: SupabaseClient,
   examId: string,
 ): Promise<DictationGroupRow[] | null> {
-  // Bước 1: đề phải tồn tại VÀ đang mở luyện tập. Không đọc tiếp nếu không.
+  // Bước 1: đề phải tồn tại VÀ đang HIỆN (`is_disabled = false`). Không đọc tiếp nếu không.
   const { data: examRow, error: examError } = await supabase
     .from('exams')
     .select('id')
     .eq('id', examId)
-    .eq('practice_enabled', true)
+    .eq('is_disabled', false)
     .maybeSingle()
   if (examError) throw new Error(`Đọc exams thất bại: ${examError.message}`)
   if (!examRow) return null

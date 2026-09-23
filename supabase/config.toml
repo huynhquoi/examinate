@@ -203,7 +203,7 @@ refresh_token_reuse_interval = 10
 # TẮT ĐĂNG KÝ TỰ DO (CLAUDE.md §9).
 # Chỉ GV có tài khoản Auth, và tài khoản đó do chính GV tạo tay qua admin API.
 # Học sinh KHÔNG có tài khoản — định danh của các em là hàng trong bảng
-# `students` cộng token trong `exam_attempts`.
+# `students` cộng token trong `practice_identity_tokens`.
 enable_signup = false
 # Phải giữ false: học sinh đi bằng token, không đi bằng anonymous session.
 enable_anonymous_sign_ins = false
@@ -419,78 +419,19 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# ── Secret cho Edge Function, CHỈ Ở LOCAL ───────────────────────────────────
-#
-# Khối này KHÔNG được `supabase functions deploy` đẩy lên — secret trên remote đặt
-# riêng bằng `supabase secrets set`. Nên đặt `DEV_SHORTCUTS` ở đây là bật lối tắt
-# CHỈ cho máy này.
-#
-# Dù vậy nó không phải lớp bảo vệ duy nhất: `dev-skip-listening` còn kiểm
-# `SUPABASE_URL` phải là instance local — lớp đó không phụ thuộc secret nào nên
-# không ai cấu hình sai được. Xem khối comment đầu function đó.
-[edge_runtime.secrets]
-DEV_SHORTCUTS = "true"
-
 # ── Edge Functions ──────────────────────────────────────────────────────────
-# `start-attempt` KHÔNG yêu cầu JWT: học sinh không có tài khoản (CLAUDE.md §4).
-# Định danh là token UUID trong body, function tự verify.
+# Che do Luyen tap. Hoc sinh khong co tai khoan (CLAUDE.md §4): dinh danh la
+# (ho ten) roi la token uuid trong body.
 #
-# Điều này KHÔNG mở cửa: token là UUID v4 (không gian 2^122), có expires_at, và
-# function trả lỗi chung chung nên không dò được. Còn `anon` vẫn có 0 quyền trên
-# mọi bảng — verify:lockdown kiểm điều đó trên cả hai môi trường.
-[functions.start-attempt]
-verify_jwt = false
-
-# `sync-answers` cùng lý do — cùng một token, cùng một loại người gọi.
+# `practice-join` la ENDPOINT GHI mo cho `anon`. Phanh KHONG nam o `verify_jwt`:
+# no nam o `unique (student_id)` tren `practice_identity_tokens` va o partial
+# unique tren luot CHUA NOP cua `practice_attempts` — hai index, khong phai hai
+# doan code.
 #
-# LƯU Ý cho phiên sau: `verify_jwt = false` nghĩa là function chạy được KHÔNG CẦN
-# apikey nào cả, kể cả publishable key. Đó là điều kiện BẮT BUỘC ở đây:
-# `navigator.sendBeacon` (dùng ở `beforeunload`) không đặt được header, nên nếu
-# function đòi apikey thì đúng cái trigger cứu bài lúc đóng tab sẽ im lặng thất bại.
-#
-# Hệ quả khi debug: gọi thiếu apikey KHÔNG phải nguyên nhân của 403. Cả Kong lẫn
-# `rejectToken()` đều trả 403, nên phải đọc body mới phân biệt được — 403 ở đây
-# luôn là token sai.
-[functions.sync-answers]
-verify_jwt = false
-
-# `submit-attempt` cùng lý do — cùng token, cùng loại người gọi.
-[functions.submit-attempt]
-verify_jwt = false
-
-# Phase 07. `start-listening` là mốc đồng hồ Nghe bắt đầu chạy; `report-stall` cộng
-# bù giờ khi audio đứng vì mạng. Cùng token, cùng loại người gọi.
-[functions.start-listening]
-verify_jwt = false
-
-[functions.report-stall]
-verify_jwt = false
-
-# Phase 09. `get-result` cùng lý do — học sinh mở lại link của mình để xem điểm, và
-# em ấy vẫn không có tài khoản. Ba điều kiện bảo vệ nằm trong chính function đó.
-[functions.get-result]
-verify_jwt = false
-
-# Link lớp. `join-exam` là cửa vào TRƯỚC khi có token: định danh là (slug, họ tên)
-# trong body, và học sinh vẫn không có tài khoản — cùng lý do như `start-attempt`.
-#
-# ĐÂY LÀ FUNCTION DUY NHẤT `anon` TẠO ĐƯỢC HÀNG MỚI QUA. Phanh không nằm ở
-# `verify_jwt`: nó nằm ở `max_uses` + `expires_at` + `revoked_at` + `is_published`,
-# tất cả bên trong RPC `join_exam_link` (một transaction, `for update` trên hàng link).
-[functions.join-exam]
-verify_jwt = false
-
-# Che do Luyen tap (phase 02). Hoc sinh van khong co tai khoan (CLAUDE.md §4): dinh
-# danh la (ho ten) roi la token uuid trong body — cung ly do nhu `start-attempt`.
-#
-# `practice-join` la ENDPOINT GHI THU HAI mo cho `anon` (sau `join-exam`). Phanh
-# KHONG nam o `verify_jwt`: no nam o `unique (student_id)` tren
-# `practice_identity_tokens` va o partial unique tren luot CHUA NOP cua
-# `practice_attempts` — hai index, khong phai hai doan code. Xem phase 01.
-#
-# `practice-submit` la LOI RA THU BA cua `correct_answer` (sau `get-result` va
-# `edit-exam?action=read`). Gate cua no KHONG phai `review_unlocked_at` ma la
-# `practice_enabled` + `submitted_at` + LOC THEO SCOPE. Doc phase 02 truoc khi sua.
+# `practice-submit` la LOI RA THU HAI cua `correct_answer` (sau
+# `edit-exam?action=read`). Gate cua no la quyen so huu luot (`identityToken` +
+# `student_id`) + `submitted_at` + LOC THEO SCOPE — khong con co "hai co doc lap"
+# nao de kiem them (che do thi thu da bi go, CLAUDE.md §2/§8, A3).
 [functions.practice-join]
 verify_jwt = false
 [functions.practice-hub]
@@ -502,26 +443,15 @@ verify_jwt = false
 
 # Lich su luyen tap cho HOC SINH (phase 02). Function MOI, KHONG phai action them
 # vao practice-hub — xem comment dau practice-history/index.ts. Cung dinh danh
-# identityToken nhu 4 function tren, KHONG kiem practice_enabled: tat co chi an de
-# khoi practice-hub, KHONG xoa quyen xem lai lich su/chi tiet cac luot DA NOP.
+# identityToken nhu 4 function tren, KHONG kiem is_disabled: bat co chi an de khoi
+# practice-hub, KHONG xoa quyen xem lai lich su/chi tiet cac luot DA NOP.
 [functions.practice-history]
 verify_jwt = false
 
 # Luyen nghe dien tu (phase 02). CHI DOC — khong tao hang nao, khong phai endpoint
-# ghi thu ba cho `anon`. Phanh cua no la `practice_enabled` + token dinh danh trong
+# ghi thu ba cho `anon`. Phanh cua no la `is_disabled` + token dinh danh trong
 # roster, dung nguyen phanh cua ho `practice-*` — khong them gate rieng.
 [functions.dictation-start]
-verify_jwt = false
-
-# ── LỐI TẮT DEV — đọc kỹ trước khi đụng ─────────────────────────────────────
-#
-# `dev-skip-listening` dời `listening_started_at` để bỏ qua phần Nghe khi test.
-# `verify_jwt = false` vì nó đi cùng token học sinh như các function kia.
-#
-# An toàn KHÔNG nằm ở đây: nằm ở chính function, nó từ chối nếu `SUPABASE_URL`
-# không phải local VÀ nếu thiếu secret `DEV_SHORTCUTS`. Đừng deploy function này lên
-# remote — mà kể cả deploy thì lớp kiểm URL vẫn chặn.
-[functions.dev-skip-listening]
 verify_jwt = false
 
 [analytics]

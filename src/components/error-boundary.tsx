@@ -4,22 +4,14 @@
  * ─── VÌ SAO CẦN ─────────────────────────────────────────────────────────────
  *
  * Một exception ném ra trong lúc render sẽ làm React unmount TOÀN BỘ cây. Không
- * có boundary thì học sinh đang thi giữa chừng thấy **trang trắng hoàn toàn** —
- * không thông báo, không nút nào, không biết bài làm còn hay mất.
- *
- * Thực tế bài làm VẪN AN TOÀN: đáp án nằm trong localStorage và đã được đẩy lên
- * server ở snapshot gần nhất (CLAUDE.md §7). Nhưng học sinh không có cách nào
- * biết điều đó từ một trang trắng — và đó mới là thiệt hại thật: em ấy hoảng, tắt
- * máy, hoặc gọi giáo viên giữa giờ thi.
- *
- * Nên thông điệp ở đây phải nói ĐÚNG MỘT ĐIỀU trước tiên: bài làm còn nguyên.
+ * có boundary thì học sinh đang luyện tập giữa chừng thấy **trang trắng hoàn toàn**
+ * — không thông báo, không nút nào, không biết bài làm còn hay mất.
  *
  * Bắt buộc là class component — React 18 chưa có hook tương đương cho
  * `componentDidCatch`.
  *
  * Boundary KHÔNG bắt được: lỗi trong event handler, trong `setTimeout`, hay trong
- * code bất đồng bộ. Những đường đó đã có try/catch riêng ở `exam-api.ts` và
- * `use-answer-sync.ts`.
+ * code bất đồng bộ. Những đường đó cần try/catch riêng tại chỗ.
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
@@ -47,13 +39,17 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="max-w-md space-y-4 text-center">
           <p className="text-xl font-bold">Trang gặp lỗi</p>
 
-          {/* Câu quan trọng nhất, đặt trước mọi thứ khác. */}
+          {/*
+            Đáp án luyện tập nằm trong React state THUẦN (CLAUDE.md §7), không phải
+            localStorage — trang trắng nghĩa là lượt đang làm dở đã mất, không phải
+            "vẫn được giữ". Nói đúng sự thật, không trấn an bằng thông tin sai.
+          */}
           <p className="text-sm">
-            <strong>Bài làm của bạn vẫn được giữ.</strong> Đáp án đã chọn nằm trong bộ nhớ
-            trình duyệt và đã được gửi lên máy chủ ở lần lưu gần nhất.
+            <strong>Lượt luyện tập đang làm dở có thể đã mất.</strong> Bấm nút dưới để tải lại
+            và bắt đầu lượt mới — làm lại không giới hạn số lần.
           </p>
           <p className="text-muted-foreground text-sm">
-            Bấm nút dưới để tải lại. Nếu vẫn lỗi, báo giáo viên — đừng đóng máy.
+            Nếu vẫn lỗi sau khi tải lại, báo giáo viên.
           </p>
 
           <button

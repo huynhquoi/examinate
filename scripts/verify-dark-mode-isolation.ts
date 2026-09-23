@@ -1,22 +1,25 @@
 /**
- * Cưỡng chế dark/light mode (phase 02) không rò vào `/t/:token` — màn thi thật.
+ * Cưỡng chế dark/light mode (phase 02) đồng bộ đúng giữa CSS, `theme-init.js` và
+ * store TS. Phase 01 đã gỡ hẳn màn thi thật `/t/:token` — cô lập theme riêng cho
+ * route đó (`.theme-exam-neutral`, luật route `/t/` + `/j/`) không còn nghĩa và đã
+ * bị xoá khỏi `src/index.css`/`public/theme-init.js`/`theme-preference-store.ts`.
+ * Không route học sinh nào còn cần "luôn sáng" nữa.
  *
- * Bốn phép kiểm, mỗi phép có ĐỐI CHỨNG (regex tự thử trên một chuỗi sai mẫu), cùng
- * phong cách `verify-exam-theme-isolation.ts`:
+ * Ba phép kiểm còn lại, mỗi phép có ĐỐI CHỨNG (regex tự thử trên một chuỗi sai mẫu):
  *
- *   a. `@custom-variant dark` chứa `:not(.theme-exam-neutral *)` — rào cấu trúc CSS,
- *      độc lập với rào route bên dưới.
  *   b. Tập tên custom property của `.dark` ⊇ tập tên của `:root`, trừ hai token hình
  *      học `--radius`/`--border-width-card` (không đổi theo theme).
  *   c. `public/theme-init.js` (classic, không qua bundler) và
  *      `src/lib/theme/theme-preference-store.ts` cùng chứa key localStorage
- *      `examinate:theme` VÀ cùng luật route `/t/` + `/j/` (Q4, plan.md — cả hai luôn
- *      sáng). Hai file này không share code được (theme-init.js không import TS), nên
- *      DRY ở đây là DRY BẰNG GUARD, không phải bằng import.
+ *      `examinate:theme`. Hai file này không share code được (theme-init.js không
+ *      import TS), nên DRY ở đây là DRY BẰNG GUARD, không phải bằng import.
  *   d. `index.html` nạp `/theme-init.js` KHÔNG `type="module"`/`defer`/`async`, và
  *      đứng TRƯỚC `/src/main.tsx` — classic script chặn render tới khi chạy xong nên
  *      không nháy màu; module/defer/async sẽ chạy SAU first paint, vô hiệu hoá lý do
  *      file này tồn tại.
+ *
+ * Giữ tên `verify-dark-mode-isolation.ts` (không đổi thành `verify-dark-mode-tokens.ts`)
+ * — đổi tên chỉ là churn, xem Key Insight 5 phase 01.
  *
  * Chạy: npm run verify:dark-mode-isolation
  */
@@ -67,31 +70,6 @@ function customProps(block: string): Map<string, string> {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-// a. @custom-variant dark cách ly .theme-exam-neutral
-// ════════════════════════════════════════════════════════════════════════════════
-console.log('\n══ a. @custom-variant dark cách ly .theme-exam-neutral ══')
-
-// `[^)]*` không đủ: selector thật có ngoặc LỒNG (`&:is(.dark *)`, `:not(...)`). Khớp
-// lazy tới `);` đầu tiên thay vì `)` đầu tiên — an toàn vì CSS selector không có `;`.
-const VARIANT_RE = /@custom-variant\s+dark\s*\(([\s\S]*?)\);/
-const variantMatch = css.match(VARIANT_RE)
-want(variantMatch !== null, 'index.css có khai báo `@custom-variant dark(...)`')
-const variantBody = variantMatch?.[1] ?? ''
-want(
-  variantBody.includes(':not(.theme-exam-neutral *)'),
-  '`@custom-variant dark` chứa `:not(.theme-exam-neutral *)`',
-  variantBody,
-)
-want(
-  VARIANT_RE.test('@custom-variant dark (&:is(.dark *):not(.theme-exam-neutral *));'),
-  'ĐỐI CHỨNG: regex bắt được khai báo hợp lệ (kể cả ngoặc lồng &:is(...))',
-)
-want(
-  !'@custom-variant dark (&:is(.dark *));'.includes(':not(.theme-exam-neutral *)'),
-  'ĐỐI CHỨNG: chuỗi mẫu SAI (thiếu :not, bản trước phase 02) không chứa `:not(.theme-exam-neutral *)`',
-)
-
-// ════════════════════════════════════════════════════════════════════════════════
 // b. .dark khai đủ token của :root, trừ 2 token hình học
 // ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ b. .dark ⊇ :root (trừ --radius, --border-width-card) ══')
@@ -121,16 +99,12 @@ want(
 )
 
 // ════════════════════════════════════════════════════════════════════════════════
-// c. theme-init.js và store TS khớp key + luật route /t/ + /j/
+// c. theme-init.js và store TS khớp key localStorage
 // ════════════════════════════════════════════════════════════════════════════════
-console.log('\n══ c. theme-init.js và theme-preference-store.ts khớp key + luật route ══')
+console.log('\n══ c. theme-init.js và theme-preference-store.ts khớp key ══')
 
 want(themeInit.includes('examinate:theme'), 'public/theme-init.js chứa key `examinate:theme`')
 want(store.includes('examinate:theme'), 'theme-preference-store.ts chứa key `examinate:theme`')
-want(themeInit.includes('/t/'), 'theme-init.js chứa luật route `/t/`')
-want(themeInit.includes('/j/'), 'theme-init.js chứa luật route `/j/`')
-want(store.includes('/t/'), 'theme-preference-store.ts chứa luật route `/t/`')
-want(store.includes('/j/'), 'theme-preference-store.ts chứa luật route `/j/`')
 want(
   !'export const unrelated = 1'.includes('examinate:theme'),
   'ĐỐI CHỨNG: chuỗi không liên quan không chứa key `examinate:theme`',
@@ -175,4 +149,4 @@ want(
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
-process.exit(h.summary('dark/light mode cách ly khỏi /t/:token'))
+process.exit(h.summary('dark/light mode đồng bộ đúng giữa CSS, theme-init.js và store'))
