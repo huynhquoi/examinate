@@ -1,0 +1,15 @@
+{
+  "task": "Thang cỡ chữ + dark/light mode + khung trang chung GV/HS (plan 260923-1336-typography-shell-dark-mode)",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "build, lint, verify:offline xanh",
+    "verify:exam-theme-isolation, verify:dark-mode-isolation, verify:breadcrumbs xanh",
+    "text-lg chỉ còn ngoại lệ số thống kê, text-[11px] = 0",
+    "dark: variant loại trừ cây .theme-exam-neutral; /t/ và /j/ không gắn .dark",
+    "layout chung không kéo TanStack vào bundle học sinh",
+    "không đụng supabase/, logic exam .ts, teacher-app.tsx"
+  ],
+  "touchpoints": ["src/index.css", "public/theme-init.js", "src/lib/theme/", "src/components/app-shell/", "src/components/page-header.tsx", "src/routes/**", "src/features/practice/components/"],
+  "blastRadius": "UI only: mọi trang GV/HS; màn thi /t/:token chỉ đổi cỡ tiêu đề",
+  "contracts": ["CLAUDE.md NEVER #1-#10", "§7 QueryClientProvider chỉ trong /teacher", "CSP script-src 'self'"]
+}

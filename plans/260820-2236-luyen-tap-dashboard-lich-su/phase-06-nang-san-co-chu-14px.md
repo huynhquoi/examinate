@@ -8,6 +8,19 @@
 - Plan song song (KHÔNG blocking, chỉ tham khảo): `plans/260818-1120-ui-pastel-redesign/` — cũng
   sửa `index.css`/toàn bộ 59 file `.tsx`, nhưng thuần đổi màu/viền/bo góc, không đụng cỡ chữ
 
+## Ghi chú đảo có chủ đích (2026-09-23)
+
+Phase này từng nâng sàn cỡ chữ nhỏ nhất toàn app từ `text-xs` (12px) lên `text-sm` (14px), áp
+dụng cơ học cho mọi file kể cả UI thi thật. **Quyết định đó bị đảo ngược một phần** bởi
+[plan "Thang cỡ chữ + dark mode + khung trang mới"](../260923-1336-typography-shell-dark-mode/plan.md),
+phase 01: `body` toàn app tụt về `text-sm` (14px) làm nền, và một danh sách ứng viên được chọn
+tay (không phải sweep cơ học như phase này) hạ xuống lại `text-xs` (12px) cho đúng vai trò
+note/badge/meta — sau khi qua cổng duyệt user, xem
+[`typography-12px-candidates.md`](../260923-1336-typography-shell-dark-mode/typography-12px-candidates.md).
+Đây KHÔNG phải phát hiện phase này sai — đảo lại có chủ đích vì nhu cầu phân cấp thị giác đã
+đổi, không phải sửa lỗi. Không sửa lại nội dung phía dưới của phase này để giữ đúng lịch sử
+quyết định tại thời điểm nó được viết.
+
 ## Overview
 
 - **Priority:** P3 (thấp nhất trong plan — không liên quan chức năng dashboard/lịch sử, gộp vào

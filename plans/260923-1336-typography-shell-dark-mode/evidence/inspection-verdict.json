@@ -1,0 +1,18 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "build, lint, verify:offline xanh — temper-results.json exit 0",
+    "verify:exam-theme-isolation, verify:dark-mode-isolation, verify:breadcrumbs xanh — temper-results.json; tester mutation test xác nhận 2 guard mới báo đỏ khi phá",
+    "text-lg chỉ còn ngoại lệ số thống kê, text-[11px] = 0 — grep chỉ còn practice-exam-section.tsx:22",
+    "dark: variant loại trừ cây .theme-exam-neutral; /t/ và /j/ không gắn .dark — reviewer soát CSS build 26/26 rule dark: có :not(.theme-exam-neutral *); guard (a)(c)",
+    "layout chung không kéo TanStack vào bundle học sinh — verify:student-bundle xanh",
+    "không đụng supabase/, logic exam .ts, teacher-app.tsx — git diff --stat 5c2436e rỗng"
+  ],
+  "regressionChecked": ["verify:offline 22 suite", "reviewer H1 nav tràn sidebar đã sửa (w-full)", "nested <main> đã đổi thành div", "verify:student-bundle"],
+  "contractStatus": "PASS",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

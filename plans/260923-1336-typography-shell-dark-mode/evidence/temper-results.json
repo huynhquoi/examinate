@@ -1,0 +1,46 @@
+{
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "npm run typecheck → exit 0; > tsc -b --noEmit",
+      "ts": "2026-09-23T07:51:03.618Z"
+    },
+    {
+      "command": "npm run lint",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "npm run lint → exit 0; ✖ 4 problems (0 errors, 4 warnings)",
+      "ts": "2026-09-23T07:51:05.540Z"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "npm run build → exit 0; ✓ built in 2.33s",
+      "ts": "2026-09-23T07:51:10.846Z"
+    },
+    {
+      "command": "npm run verify:offline",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "npm run verify:offline → exit 0; ✓ bảng route → breadcrumb khớp cấu hình thật",
+      "ts": "2026-09-23T07:51:25.971Z"
+    },
+    {
+      "command": "npm run verify:dark-mode-isolation",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "npm run verify:dark-mode-isolation → exit 0; ✓ dark/light mode cách ly khỏi /t/:token",
+      "ts": "2026-09-23T07:51:26.215Z"
+    },
+    {
+      "command": "npm run verify:breadcrumbs",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "npm run verify:breadcrumbs → exit 0; ✓ bảng route → breadcrumb khớp cấu hình thật",
+      "ts": "2026-09-23T07:51:26.541Z"
+    }
+  ]
+}
