@@ -252,3 +252,51 @@ Rà toàn bộ `.in(...)` và `from('questions')`:
 - GV đính chính: **`/dictation` ĐỦ bài nghe, không lỗi.** Khớp phân tích: `hasListening`
   dựng từ `question_groups` (540 hàng, dưới trần 1000) nên đúng cả 10 đề; chỉ `parts`
   dựng từ `questions` (2000 hàng, quá trần) là hỏng. `/dictation` không đọc `parts`.
+
+---
+
+# TRẠNG THÁI TRIỂN KHAI (2026-09-23 09:50) — CÒN ĐÚNG MỘT BƯỚC
+
+## Đã xong
+- Commit `5546ed7` fix + `68ed501` docs (gitleaks sạch).
+- **Migration ĐÃ áp lên prod**: `20260923090000` có trong
+  `supabase_migrations.schema_migrations`; hàm `practice_hub_exam_parts(p_exam_ids uuid[])`
+  tồn tại, `security definer`, EXECUTE chỉ `service_role` + `postgres`
+  (KHÔNG `anon`, KHÔNG `authenticated` → allow-list `schema-invariants.sql` không phải sửa).
+- Kiểm local: `test:practice` 99/99 · `test:schema` 31/31 · `verify:practice-fn` mọi
+  assertion `practice-hub` cũ PASS · `verify:offline` xanh · lint + `deno check` 0 lỗi.
+- Guard mới `verify:row-cap` đã thử cho ĐỎ bằng file mồi mang đúng hình dạng code cũ.
+
+## CÒN LẠI — 1 lệnh
+```
+npx supabase functions deploy practice-hub --project-ref qufximgmstophbdysilg
+```
+Bị chặn vì `SUPABASE_ACCESS_TOKEN` trong `.env` trả **401**, và máy không có
+`~/.supabase/access-token`. Lấy token mới ở https://supabase.com/dashboard/account/tokens
+rồi cập nhật `.env`, hoặc `npx supabase login`.
+
+**Trạng thái prod hiện tại AN TOÀN, không nửa vời:** hàm SQL mới đã có nhưng chưa ai gọi
+→ hành vi không đổi. Đo lúc 09:45 xác nhận vẫn đúng 5/10 đề hỏng như trước khi sửa
+(Test 7/8/9/10 `parts=[]`, Test 6 `parts=[3,4]`). Không hỏng thêm.
+
+## Xác minh SAU KHI deploy
+Gọi `practice-hub` bằng token định danh có sẵn → cả 10 đề phải trả `parts=[1,2,3,4,5,6,7]`
+và `hasListening=true`. Rồi mở `/practice` → chọn một đề trong nhóm Test 7–10 → khối "Nghe"
+và "Đọc" phải hiện đủ (ảnh chụp lỗi gốc là Test 9).
+
+## VIỆC BẢO MẬT — độc lập, không chặn deploy
+Trong phiên này mật khẩu DB prod bị lọt vào argv của `supabase db push` và bị `pgrep -fl`
+in ra, nên nó nằm trong transcript phiên. Không lọt vào git. **Nên đổi mật khẩu**
+(Dashboard → Settings → Database → Reset database password), xong cập nhật
+`SUPABASE_DB_URL` trong `.env.db-remote`.
+
+Bài học cho lần sau: không truyền connection string có mật khẩu qua `--db-url`; mọi tiến
+trình trên máy đọc được argv. Dùng driver trong Node đọc mật khẩu từ file vào biến
+(cách `.mig-check.mts` đã làm) hoặc `supabase login` + `--linked`.
+
+## Hai lỗi client CHƯA sửa (có thật, không phải nguyên nhân sự cố này)
+1. `src/features/exam/audio/use-audio-preload.ts` — không timeout; nếu trình duyệt không
+   bắn cả `canplaythrough` lẫn `error` thì `ready` kẹt `false`, nút "Bắt đầu" khoá vĩnh
+   viễn. Dùng CHUNG với đường thi thật.
+2. `src/features/dictation/use-dictation-flow.ts` — `refreshAudioUrls` không có bộ đếm;
+   `<audio onError>` lỗi dai dẳng → lặp vô hạn vào Edge Function.
