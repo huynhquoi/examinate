@@ -110,7 +110,7 @@ export function PracticeSessionView({
   return (
     // `text-base`: nội dung câu hỏi luyện tập giữ 16px như màn thi thật, không tụt theo
     // `body { text-sm }` mới của toàn app (phase 01, Quyết định đã chốt Q1).
-    <div className="min-h-svh text-base">
+    <div className="min-h-[50vh] w-full text-base">
       <header className="bg-background/95 border-border sticky top-0 z-10 space-y-2 border-b p-3 backdrop-blur sm:p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1 space-y-1">
@@ -148,12 +148,12 @@ export function PracticeSessionView({
       </header>
 
       {submitError !== null && (
-        <p className="bg-destructive/10 text-destructive mx-auto mt-3 max-w-[90vw] rounded-lg p-3 text-sm">
+        <p className="bg-destructive/10 text-destructive mt-3 rounded-lg p-3 text-sm">
           {submitError}
         </p>
       )}
 
-      <main className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-4">
+      <div className="w-full space-y-4 p-3 sm:p-4">
         {session.groups.map((g) => (
           <QuestionGroup
             key={g.id}
@@ -163,7 +163,7 @@ export function PracticeSessionView({
             onSelect={onSelect}
           />
         ))}
-      </main>
+      </div>
     </div>
   )
 }

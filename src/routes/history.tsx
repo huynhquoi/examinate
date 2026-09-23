@@ -18,7 +18,7 @@ export function PracticeHistoryPage() {
   const state = usePracticeHistoryList(null)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+    <div className="w-full space-y-4">
       <h1 className="text-xl font-bold">Lịch sử luyện tập</h1>
 
       {state.status === 'loading' && (

@@ -11,6 +11,7 @@
  * giữa lúc điền vẫn mất bài điền (chấp nhận được — xem `use-dictation-flow.ts`).
  */
 import { useNavigate, useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
@@ -18,6 +19,7 @@ import { DictationExamPicker } from '@/features/dictation/components/dictation-e
 import { DictationGroupPicker } from '@/features/dictation/components/dictation-group-picker'
 import { DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { useDictationFlow } from '@/features/dictation/use-dictation-flow'
+import { PageHeader } from '@/components/page-header'
 
 export function Dictation() {
   const { examId: urlExamId } = useParams()
@@ -25,9 +27,15 @@ export function Dictation() {
   const flow = useDictationFlow(urlExamId)
   const { screen } = flow
 
+  // Nhãn động breadcrumb (`/dictation/:examId` → tên đề) — chỉ `groups`/`doing` mới
+  // gắn với một đề cụ thể; `hub`/`loading`/`error` thì không.
+  useBreadcrumbLabel(
+    screen.kind === 'groups' || screen.kind === 'doing' ? screen.examTitle : undefined,
+  )
+
   if (screen.kind === 'loading') {
     return (
-      <div className="flex min-h-svh items-center justify-center p-6">
+      <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
         <p className="text-muted-foreground text-sm">Đang tải…</p>
       </div>
     )
@@ -35,7 +43,7 @@ export function Dictation() {
 
   if (screen.kind === 'error') {
     return (
-      <div className="mx-auto max-w-md p-4 sm:p-6">
+      <div className="w-full">
         <Card className="border-destructive/40">
           <CardContent className="space-y-4 text-center">
             <p className="text-sm">{screen.message}</p>
@@ -66,7 +74,7 @@ export function Dictation() {
 
   if (screen.kind === 'hub') {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+      <div className="w-full space-y-4">
         <DictationExamPicker
           exams={screen.exams}
           pending={flow.pending}
@@ -81,20 +89,17 @@ export function Dictation() {
 
   if (screen.kind === 'groups') {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">{screen.examTitle}</h1>
-          <button
-            type="button"
-            onClick={() => {
+      <div className="w-full space-y-4">
+        <PageHeader
+          title={screen.examTitle}
+          back={{
+            label: 'Đề khác',
+            onClick: () => {
               navigate('/dictation')
               flow.backToHub()
-            }}
-            className="text-muted-foreground text-sm hover:underline"
-          >
-            ← Đề khác
-          </button>
-        </div>
+            },
+          }}
+        />
         <DictationGroupPicker groups={screen.groups} onSelectGroup={(group) => flow.selectGroup(screen, group)} />
       </div>
     )
@@ -102,17 +107,11 @@ export function Dictation() {
 
   // screen.kind === 'doing'
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">{screen.examTitle}</h1>
-        <button
-          type="button"
-          onClick={() => flow.backToGroups(screen)}
-          className="text-muted-foreground text-sm hover:underline"
-        >
-          ← Chọn đoạn khác
-        </button>
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader
+        title={screen.examTitle}
+        back={{ label: 'Chọn đoạn khác', onClick: () => flow.backToGroups(screen) }}
+      />
       <DictationPlayer
         key={screen.group.id}
         group={screen.group}

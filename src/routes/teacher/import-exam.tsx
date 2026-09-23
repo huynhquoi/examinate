@@ -17,7 +17,6 @@
  * Điều phối ba bước nằm ở `use-exam-import.ts`; file này chỉ là JSX.
  */
 import { Database, ListChecks, Upload } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -27,6 +26,7 @@ import { ImportMediaPanel } from '@/features/teacher/import/components/import-me
 import { ImportSummaryTable } from '@/features/teacher/import/components/import-summary-table'
 import { TapeCutterPanel } from '@/features/teacher/import/components/tape-cutter-panel'
 import { useExamImport } from '@/features/teacher/import/use-exam-import'
+import { PageHeader } from '@/components/page-header'
 
 const TEMPLATE_URL = '/exam-template.xlsx'
 
@@ -50,13 +50,8 @@ export function TeacherImportExam() {
   } = useExamImport()
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
-      <div>
-        <Link to="/teacher/exams" className="text-muted-foreground text-sm hover:underline">
-          ← Đề thi
-        </Link>
-        <h1 className="text-xl font-bold">Nhập đề mới</h1>
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader title="Nhập đề mới" back={{ label: 'Đề thi', to: '/teacher/exams' }} />
 
       {/* ── 1. File Excel ── */}
       <Card className="py-4">

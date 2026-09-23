@@ -13,12 +13,13 @@
 import { Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { PracticeAttemptDetailView } from '@/features/practice/components/practice-attempt-detail-view'
 import { usePracticeAttemptDetail } from '@/features/practice/use-practice-history'
 
 function Centered({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
+    <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
       <div className="w-full max-w-md space-y-3 text-center">{children}</div>
     </div>
   )
@@ -30,6 +31,10 @@ export function PracticeHistoryDetailPage() {
   const location = useLocation()
   const fromExamId = (location.state as { fromExamId?: string } | null)?.fromExamId
   const state = usePracticeAttemptDetail(attemptId)
+  // Payload luyện tập KHÔNG có examTitle (`PracticeResult`, xem `practice-types.ts`)
+  // — nhãn động luôn là "Chi tiết lượt" một khi đã tải xong (phase-03.md, bảng
+  // Breadcrumb: "{examTitle nếu payload có, else 'Chi tiết lượt'}").
+  useBreadcrumbLabel(state.status === 'ready' ? 'Chi tiết lượt' : undefined)
 
   if (state.status === 'loading') {
     return (

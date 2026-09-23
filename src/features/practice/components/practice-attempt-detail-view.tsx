@@ -10,6 +10,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { AnswerReview } from '@/features/result/components/answer-review'
 import type { PracticeResult } from '../practice-types'
 import { ScoreLine } from './practice-review'
+import { PageHeader } from '@/components/page-header'
 
 export function PracticeAttemptDetailView({ result }: { result: PracticeResult }) {
   const navigate = useNavigate()
@@ -17,18 +18,14 @@ export function PracticeAttemptDetailView({ result }: { result: PracticeResult }
   const fromExamId = (location.state as { fromExamId?: string } | null)?.fromExamId
 
   return (
-    <div className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-6">
-      <button
-        type="button"
-        onClick={() => navigate(fromExamId ? `/practice/${fromExamId}` : '/history')}
-        className="text-muted-foreground text-sm hover:underline"
-      >
-        {fromExamId ? '← Luyện tập' : '← Lịch sử'}
-      </button>
-
-      <div className="text-center">
-        <h1 className="text-xl font-bold">Xem lại lượt luyện tập</h1>
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader
+        title="Xem lại lượt luyện tập"
+        back={{
+          label: fromExamId ? 'Luyện tập' : 'Lịch sử',
+          onClick: () => navigate(fromExamId ? `/practice/${fromExamId}` : '/history'),
+        }}
+      />
 
       <ScoreLine result={result} />
       <AnswerReview groups={result.groups} questions={result.questions} />

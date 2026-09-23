@@ -10,7 +10,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
         // Không `shadow-*` (phase 01, Soft Bordered Pastel): viền gánh vai trò độ sâu
         // thay cho shadow. Bề rộng đọc từ biến `--border-width-card` (index.css) — chỉnh
         // tăng/giảm một chỗ duy nhất, không rải giá trị cứng ra từng file dùng `<Card>`.
-        "flex flex-col gap-6 rounded-xl border-(length:--border-width-card) border-border bg-card py-6 text-card-foreground",
+        "flex flex-col gap-6 rounded-md border-(length:--border-width-card) border-border bg-card py-6 text-card-foreground",
         className
       )}
       {...props}

@@ -16,6 +16,7 @@ import { LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { PracticeExamCard } from '../practice-types'
 import { ExamPracticeHistory } from './exam-practice-history'
+import { PageHeader } from '@/components/page-header'
 
 const TABS = ['Luyện tập', 'Lịch sử']
 
@@ -95,15 +96,12 @@ export function PracticeExamDetail({ exam, onPracticeParts, onPracticeFullTest, 
     })
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-4 sm:p-6">
-      <button type="button" onClick={onBack} className="text-muted-foreground text-sm hover:underline">
-        ← Danh sách đề
-      </button>
-
-      <div>
-        <h1 className="text-xl font-bold">{exam.title}</h1>
-        <p className="text-muted-foreground text-xs">Đã luyện {exam.practiceCount} lượt</p>
-      </div>
+    <div className="w-full space-y-5">
+      <PageHeader
+        title={exam.title}
+        meta={`Đã luyện ${exam.practiceCount} lượt`}
+        back={{ label: 'Danh sách đề', onClick: onBack }}
+      />
 
       <TabBar tabs={TABS} active={tab} onChange={setTab} />
 

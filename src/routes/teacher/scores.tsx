@@ -31,7 +31,7 @@ export function TeacherScores() {
   const canSave = edit.dirtyCount > 0 && !blocked && !save.isPending
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="w-full space-y-4">
       <div>
         <h1 className="text-xl font-bold">Bảng quy đổi điểm</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">

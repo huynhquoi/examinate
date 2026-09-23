@@ -11,18 +11,21 @@
  * KHÔNG `console.log` payload ở đây — đó là in đáp án ra DevTools.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Button } from '@/components/ui/button'
 import { EditNavigator, type EditStatus } from '@/features/teacher/edit/components/edit-navigator'
 import { GroupEditCard } from '@/features/teacher/edit/components/group-edit-card'
 import { PublishedLockBanner } from '@/features/teacher/edit/components/published-lock-banner'
 import { RegradePrompt } from '@/features/teacher/edit/components/regrade-prompt'
 import { useExamEditor } from '@/features/teacher/edit/use-exam-editor'
+import { PageHeader } from '@/components/page-header'
 
 export function TeacherEditExam() {
   const { examId = '' } = useParams()
   const editor = useExamEditor(examId)
   const { payload, groupView, setGroupDraft, resetGroup, dirtyGroupIds, save, regrade } = editor
+  useBreadcrumbLabel(payload?.exam.title)
 
   const [part, setPart] = useState<number | null>(null)
   const [savedGroupIds, setSavedGroupIds] = useState<Set<string>>(new Set())
@@ -105,19 +108,15 @@ export function TeacherEditExam() {
   const groupsToShow = payload.groups.filter((g) => activePart === null || g.part === activePart)
 
   return (
-    <div className="mx-auto max-w-[90vw] space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold">{payload.exam.title}</h1>
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            {payload.attempts.total} lượt · {payload.attempts.submitted} đã nộp
-            {payload.attempts.in_progress > 0 && ` · ${payload.attempts.in_progress} đang thi`}
-          </p>
-        </div>
-        <Link to="/teacher/exams" className="text-muted-foreground text-sm hover:underline">
-          ← Danh sách đề
-        </Link>
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader
+        title={payload.exam.title}
+        meta={<>
+          {payload.attempts.total} lượt · {payload.attempts.submitted} đã nộp
+          {payload.attempts.in_progress > 0 && ` · ${payload.attempts.in_progress} đang thi`}
+        </>}
+        back={{ label: 'Danh sách đề', to: '/teacher/exams' }}
+      />
 
       {editor.readOnly && <PublishedLockBanner />}
 

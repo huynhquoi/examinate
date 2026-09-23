@@ -51,7 +51,7 @@ type Props = {
 
 export function PracticeReview({ result, onPracticeAgain, onBackToHub }: Props) {
   return (
-    <div className="mx-auto max-w-[90vw] space-y-4 p-3 sm:p-6">
+    <div className="w-full space-y-4">
       <div className="text-center">
         <h1 className="text-xl font-bold">Đã nộp lượt luyện tập</h1>
       </div>

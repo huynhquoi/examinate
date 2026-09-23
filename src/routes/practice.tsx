@@ -27,6 +27,7 @@
  */
 import { Loader2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { PartPicker } from '@/features/practice/components/part-picker'
 import { PracticeDoingView } from '@/features/practice/components/practice-doing-view'
@@ -37,7 +38,7 @@ import { usePracticeFlow } from '@/features/practice/use-practice-flow'
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
+    <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
       <div className="w-full max-w-md">{children}</div>
     </div>
   )
@@ -48,6 +49,16 @@ export function Practice() {
   const navigate = useNavigate()
   const flow = usePracticeFlow(urlExamId)
   const { screen } = flow
+
+  // Nhãn động breadcrumb (`/practice/:examId` → tên đề) — chỉ các màn ĐÃ BIẾT tên đề
+  // mới có gì để hiện; `hub`/`loading`/`identify` không gắn với một đề cụ thể.
+  useBreadcrumbLabel(
+    screen.kind === 'exam-detail'
+      ? screen.hub.exams.find((e) => e.id === screen.examId)?.title
+      : screen.kind === 'picking' || screen.kind === 'doing' || screen.kind === 'review'
+        ? screen.examTitle
+        : undefined,
+  )
 
   if (screen.kind === 'loading') {
     return (
@@ -76,7 +87,7 @@ export function Practice() {
 
   if (screen.kind === 'hub') {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+      <div className="w-full space-y-4">
         <PracticeHubView
           hub={screen.hub}
           onOpenExam={(examId) => {

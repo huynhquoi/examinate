@@ -21,7 +21,7 @@ export function TeacherPracticeDashboard() {
   const topWrong = usePracticeTopWrongQuestions(10)
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <h1 className="text-xl font-bold">Luyện tập</h1>
 
       <section className="space-y-2">

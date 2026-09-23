@@ -7,7 +7,8 @@
  */
 import { Download, Eye, EyeOff } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { TabBar } from '@/components/tab-bar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,6 +19,7 @@ import { UnlockReviewDialog } from '@/features/teacher/components/unlock-review-
 import { buildResultsCsv, resultsCsvFileName } from '@/features/teacher/export-results-csv'
 import { useAttempts, useExams } from '@/features/teacher/use-attempts'
 import { useLockReview, useQuestionStats, useUnlockReview } from '@/features/teacher/use-results'
+import { PageHeader } from '@/components/page-header'
 
 const TABS = ['Điểm thi thật', 'Luyện tập']
 
@@ -51,6 +53,7 @@ export function TeacherResults() {
   useEffect(() => setTab(0), [examId])
 
   const exam = exams.data?.find((e) => e.id === examId)
+  useBreadcrumbLabel(exam?.title)
   const rows = attempts.data ?? []
 
   const submitted = useMemo(() => rows.filter((a) => a.status === 'submitted'), [rows])
@@ -65,21 +68,12 @@ export function TeacherResults() {
   const notSubmittedCount = rows.length - submitted.length
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <Link
-            to={`/teacher/exams/${examId}/attempts`}
-            className="text-muted-foreground text-sm hover:underline"
-          >
-            ← Sinh link &amp; theo dõi
-          </Link>
-          <h1 className="text-xl font-bold">Điểm — {exam?.title ?? 'Đề thi'}</h1>
-        </div>
-        <p className="text-muted-foreground text-sm">
-          {submitted.length}/{rows.length} đã nộp
-        </p>
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader
+        title={`Điểm — ${exam?.title ?? 'Đề thi'}`}
+        meta={`${submitted.length}/${rows.length} đã nộp`}
+        back={{ label: 'Sinh link & theo dõi', to: `/teacher/exams/${examId}/attempts` }}
+      />
 
       <TabBar tabs={TABS} active={tab} onChange={setTab} />
 

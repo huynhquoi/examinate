@@ -18,7 +18,7 @@ export function TeacherExams() {
   const exams = useExams()
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-xl font-bold">Đề thi</h1>
         <Button asChild size="sm">

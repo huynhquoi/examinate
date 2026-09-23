@@ -11,8 +11,9 @@
  * sau thấy cần dựng lại, đọc quyết định #4 và #6 trong biên bản brainstorm
  * `plans/reports/brainstorm-260805-1422-class-join-links.md` trước.
  */
-import { ArrowLeft, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -30,6 +31,7 @@ import {
   useReopenLink,
 } from '@/features/teacher/use-exam-links'
 import { useStudents } from '@/features/teacher/use-students'
+import { PageHeader } from '@/components/page-header'
 
 const errorText = (e: unknown, fallback: string) =>
   e instanceof Error ? e.message : fallback
@@ -47,6 +49,7 @@ export function TeacherExamAttempts() {
   const deleteAttempt = useDeleteAttempt(examId ?? null)
 
   const exam = exams.data?.find((e) => e.id === examId)
+  useBreadcrumbLabel(exam?.title)
   const hasRoster = students.data !== undefined && students.data.length > 0
 
   const failures = [
@@ -58,27 +61,17 @@ export function TeacherExamAttempts() {
   ].filter((m): m is string => m !== null)
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="space-y-1">
-          <Link
-            to="/teacher/exams"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
-          >
-            <ArrowLeft className="size-3" />
-            Đề thi
-          </Link>
-          <h1 className="text-xl font-bold">{exam?.title ?? 'Đề thi'}</h1>
-        </div>
-        <div className="flex items-center gap-4">
-          {attempts.data && (
-            <p className="text-xs text-muted-foreground">{attempts.data.length} lượt</p>
-          )}
+    <div className="w-full space-y-6">
+      <PageHeader
+        title={exam?.title ?? 'Đề thi'}
+        meta={attempts.data && `${attempts.data.length} lượt`}
+        back={{ label: 'Đề thi', to: '/teacher/exams' }}
+        actions={
           <Button asChild variant="outline" size="sm">
             <Link to={`/teacher/exams/${examId}/results`}>Bảng điểm</Link>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/*
         Cảnh báo kèm LỐI RA. Nói "link sẽ không mở được" mà không cho chỗ mở đề thì GV

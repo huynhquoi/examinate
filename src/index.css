@@ -75,7 +75,7 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.875rem;
+  --radius: 0.625rem; /* 10px → button `rounded-md` = 8px; Card dùng `rounded-md` = 8px */
   /* Bề rộng viền Card — nướng vào 1 biến để chỉnh tăng/giảm một chỗ (yêu cầu chủ dự án).
      Chỉ Card dùng; button/input cố ý mảnh hơn (mặc định `border` 1px của Tailwind). */
   --border-width-card: 1.5px;

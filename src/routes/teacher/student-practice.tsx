@@ -17,12 +17,14 @@
  */
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from '@/features/teacher/components/practice-weak-questions-table'
 import { usePracticeHistory, usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { useStudents } from '@/features/teacher/use-students'
+import { PageHeader } from '@/components/page-header'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 
@@ -37,6 +39,7 @@ export function TeacherStudentPractice() {
   const [weakExamId, setWeakExamId] = useState<string | null>(null)
 
   const student = students.data?.find((s) => s.id === studentId)
+  useBreadcrumbLabel(student?.full_name)
 
   // Đề em ấy ĐÃ luyện — practice_history đã order by started_at desc nên lần xuất
   // hiện ĐẦU TIÊN của mỗi exam_id chính là lần gần nhất.
@@ -60,13 +63,11 @@ export function TeacherStudentPractice() {
   )
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
-      <div>
-        <Link to="/teacher/students" className="text-muted-foreground text-sm hover:underline">
-          ← Học sinh
-        </Link>
-        <h1 className="text-xl font-bold">{student?.full_name ?? 'Học sinh'} · Luyện tập</h1>
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader
+        title={`${student?.full_name ?? 'Học sinh'} · Luyện tập`}
+        back={{ label: 'Học sinh', to: '/teacher/students' }}
+      />
 
       {history.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
       {history.isError && (
