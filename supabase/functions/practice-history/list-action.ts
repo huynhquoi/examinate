@@ -28,6 +28,7 @@ type AttemptRow = {
   raw_correct: number | null
   raw_total: number | null
   total_score: number | null
+  duration_seconds: number | null
 }
 
 export async function handleList(
@@ -46,9 +47,14 @@ export async function handleList(
   let query = admin
     .from('practice_attempts')
     .select(
-      'id, exam_id, scope, parts, started_at, submitted_at, raw_correct, raw_total, total_score',
+      'id, exam_id, scope, parts, started_at, submitted_at, raw_correct, raw_total, total_score, duration_seconds',
     )
     .eq('student_id', studentId)
+    // `started_at` giờ BẤT BIẾN (phase 03 — không còn reset khi resume lượt dở):
+    // lượt mở tuần trước, nộp hôm nay phải lên đầu, nên sắp theo `submitted_at`
+    // TRƯỚC (mốc nộp thật), `started_at` chỉ là tiêu chí phụ cho lượt CHƯA nộp
+    // (không có `submitted_at` để so).
+    .order('submitted_at', { ascending: false, nullsFirst: false })
     .order('started_at', { ascending: false })
     .limit(200)
   if (typeof examId === 'string') query = query.eq('exam_id', examId)
@@ -86,6 +92,7 @@ export async function handleList(
       raw_correct: r.raw_correct,
       raw_total: r.raw_total,
       total_score: r.total_score,
+      duration_seconds: r.duration_seconds,
     })),
   })
 }

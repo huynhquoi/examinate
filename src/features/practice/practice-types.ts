@@ -89,7 +89,13 @@ export type PracticeSession = {
   groups: PracticeGroup[]
   questions: PracticeQuestion[]
   audioSegments: PracticeAudioSegment[]
-  selfTimerSeconds: number | null
+  /**
+   * Trần thời gian server đã ghi (phase 03) — thay hẳn `selfTimerSeconds` cũ: full
+   * test giờ CŨNG có giá trị (luôn `7200`, không còn `null`), part vẫn là HS tự
+   * chọn (`null` = không giới hạn). Đọc THẲNG từ DB (`practice_attempts.self_timer_seconds`),
+   * không phải echo lại input client.
+   */
+  timeLimitSeconds: number | null
   startedAt: string
 }
 
@@ -107,6 +113,10 @@ export type PracticeResult = {
   parts: number[] | null
   score: PracticeScore
   submittedAt: string | null
+  /** Thời gian HS báo lúc nộp, server đã kẹp (phase 03). `null` cho lượt cũ trước
+   *  migration `20260926090000` không backfill được (không có `submitted_at`). */
+  durationSeconds: number | null
+  startedAt: string
   groups: ReviewGroup[]
   questions: ReviewQuestion[]
 }

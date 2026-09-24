@@ -25,6 +25,9 @@ const TOP_TABS = ['Thông tin đề', 'Đáp án/transcript']
 type Props = {
   exam: PracticeExamCard
   identityToken: string
+  /** Đang gọi `practice-start` cho full test (phase 03: nút gọi thẳng, không qua
+   *  `PartPicker` nên cần tự hiện trạng thái đang chờ ở đây). */
+  starting: boolean
   onPracticeParts: (parts: number[]) => void
   onPracticeFullTest: () => void
   onBack: () => void
@@ -33,6 +36,7 @@ type Props = {
 export function PracticeExamDetail({
   exam,
   identityToken,
+  starting,
   onPracticeParts,
   onPracticeFullTest,
   onBack,
@@ -65,7 +69,12 @@ export function PracticeExamDetail({
       <TabBar tabs={TOP_TABS} active={tab} onChange={setTab} />
 
       {tab === 0 && (
-        <ExamInfoTab exam={exam} onPracticeParts={onPracticeParts} onPracticeFullTest={onPracticeFullTest} />
+        <ExamInfoTab
+          exam={exam}
+          starting={starting}
+          onPracticeParts={onPracticeParts}
+          onPracticeFullTest={onPracticeFullTest}
+        />
       )}
 
       {tab === 1 && <ExamAnswersTab identityToken={identityToken} examId={exam.id} />}

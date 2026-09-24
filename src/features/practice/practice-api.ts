@@ -166,11 +166,14 @@ export async function practiceSubmit(
   identityToken: string,
   practiceAttemptId: string,
   answers: Record<string, string>,
+  /** Từ lúc màn `doing` mount tới lúc bấm nộp/tự nộp (phase 03) — mọi scope đều
+   *  gửi, server tự kẹp theo `started_at` + trần, KHÔNG quyết định điểm. */
+  durationSeconds: number,
 ): Promise<PracticeResult> {
   const res = await fetch(`${FUNCTIONS_BASE}/practice-submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken, practiceAttemptId, answers }),
+    body: JSON.stringify({ identityToken, practiceAttemptId, answers, durationSeconds }),
   })
 
   if (res.status >= 400 && res.status < 500) {

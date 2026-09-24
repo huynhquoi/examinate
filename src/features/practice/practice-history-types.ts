@@ -18,4 +18,12 @@ export type PracticeAttemptRow = {
   raw_correct: number | null
   raw_total: number | null
   total_score: number | null
+  /**
+   * Thời gian HS báo lúc nộp, server đã kẹp (phase 03). Optional — KHÔNG bắt buộc:
+   * `practice_history(uuid)` (RPC dùng bởi trang GV, `use-practice-stats.ts`) chưa
+   * trả cột này, chỉ `practice-history` Edge Function (`/history` học sinh,
+   * `list-action.ts`) có. Đọc bằng `typeof x === 'number'`, không phải `!== null` —
+   * bên thiếu cột thì giá trị là `undefined`, không phải `null`.
+   */
+  duration_seconds?: number | null
 }

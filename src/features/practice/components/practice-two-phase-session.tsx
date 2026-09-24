@@ -2,8 +2,8 @@
  * Hai-phase Nghe → Đọc, dùng CHUNG cho "Full test" (7 part) VÀ lựa chọn NHIỀU part
  * tự do trộn Nghe+Đọc — nộp MỘT LẦN, không snapshot giữa chừng, không `sync-answers`,
  * không clamp (phase-04.md, quyết định #3). Khác biệt duy nhất giữa hai ca nằm ở
- * `scopeLabel`/`listeningCeilingSeconds`/`readingLimitSeconds` do caller truyền vào
- * (`routes/practice.tsx`) — xem `use-two-phase-session.ts`.
+ * `scopeLabel`/`listeningCeilingSeconds`/`readingLimitSeconds`/`totalLimitSeconds` do
+ * caller truyền vào (`practice-doing-view.tsx`) — xem `use-two-phase-session.ts`.
  *
  * Máy hai-phase nằm ở `use-two-phase-session.ts`; lớp phát audio nằm ở
  * `use-listening-playback.ts` — tách ra để file này ở dưới 200 dòng.
@@ -41,7 +41,11 @@ type Props = {
   scopeLabel: string
   listeningCeilingSeconds: number
   readingLimitSeconds: number | null
+  /** Khác `null` → full test: đồng hồ CHUNG cả hai phase (phase 03). */
+  totalLimitSeconds: number | null
   session: PracticeSessionData
+  /** Từ lúc màn `doing` mount tới lúc nộp — tính MỘT lần ở `practice-doing-view.tsx`. */
+  getDurationSeconds: () => number
   /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
   onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
@@ -53,7 +57,9 @@ export function PracticeTwoPhaseSession({
   scopeLabel,
   listeningCeilingSeconds,
   readingLimitSeconds,
+  totalLimitSeconds,
   session,
+  getDurationSeconds,
   onDirtyChange,
   onSubmitted,
 }: Props) {
@@ -83,7 +89,12 @@ export function PracticeTwoPhaseSession({
   const doSubmit = useCallback(async () => {
     setSubmitError(null)
     try {
-      const result = await practiceSubmit(identityToken, session.practiceAttemptId, answers)
+      const result = await practiceSubmit(
+        identityToken,
+        session.practiceAttemptId,
+        answers,
+        getDurationSeconds(),
+      )
       onSubmitted(result)
     } catch (err) {
       setSubmitError(
@@ -92,7 +103,7 @@ export function PracticeTwoPhaseSession({
           : 'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.',
       )
     }
-  }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
+  }, [answers, getDurationSeconds, identityToken, onSubmitted, session.practiceAttemptId])
 
   const listening = useListeningPlayback(session.audioSegments)
   const currentListeningGroup = useMemo(
@@ -100,13 +111,14 @@ export function PracticeTwoPhaseSession({
     [session.groups, listening.displayGroupId],
   )
 
-  const onReadingTimeUp = useCallback(() => void guard.run(doSubmit), [doSubmit, guard.run])
-  const { phase, readingRemaining } = useTwoPhaseSession(
+  const onTimeUp = useCallback(() => void guard.run(doSubmit), [doSubmit, guard.run])
+  const { phase, remaining } = useTwoPhaseSession(
     listeningCeilingSeconds,
     readingLimitSeconds,
+    totalLimitSeconds,
     session.audioSegments.length > 0,
     listening,
-    onReadingTimeUp,
+    onTimeUp,
   )
 
   const readingGroups = useMemo(() => session.groups.filter((g) => READING.has(g.part)), [session.groups])
@@ -116,7 +128,7 @@ export function PracticeTwoPhaseSession({
   )
   const answeredReadingCount = readingQuestions.filter((q) => answers[q.id] !== undefined).length
 
-  const warning = readingRemaining !== null && readingRemaining <= COUNTDOWN_WARNING_SECONDS
+  const warning = remaining !== null && remaining <= COUNTDOWN_WARNING_SECONDS
 
   return (
     // `text-base`: giữ câu hỏi luyện tập 16px như màn thi thật (phase 01, Q1).
@@ -139,14 +151,15 @@ export function PracticeTwoPhaseSession({
             )}
           </div>
 
-          {phase === 'reading' && readingRemaining !== null && (
+          {/* Full test: hiện SUỐT cả hai phase. Mixed part: chỉ ở phase Đọc (xem hook). */}
+          {remaining !== null && (
             <p
               className={cn(
                 'font-mono text-xl font-semibold tabular-nums',
                 warning ? 'text-destructive' : 'text-muted-foreground',
               )}
             >
-              {formatCountdown(readingRemaining)}
+              {formatCountdown(remaining)}
             </p>
           )}
 

@@ -115,8 +115,13 @@ create or replace function pg_temp.start(
   select public.practice_start_attempt(p_student, p_exam, p_scope, p_parts, p_timer)
 $f$ language sql;
 
-create or replace function pg_temp.grade(p_attempt uuid, p_answers jsonb) returns jsonb as $f$
-  select public.grade_practice_attempt(p_attempt, p_answers)
+-- `p_duration` mac dinh NULL: moi loi goi `pg_temp.grade(id, answers)` hien co (2
+-- tham so) van chay dung y het truoc phase 03 — them tham so co default o CUOI la
+-- thay doi tuong thich nguoc (cung nguyen tac voi `grade_practice_attempt` that,
+-- xem migration 20260926090000).
+create or replace function pg_temp.grade(p_attempt uuid, p_answers jsonb, p_duration integer default null)
+  returns jsonb as $f$
+  select public.grade_practice_attempt(p_attempt, p_answers, p_duration)
 $f$ language sql;
 
 create or replace function pg_temp.q(p_exam uuid, p_no integer) returns uuid as $f$
@@ -410,6 +415,38 @@ select pg_temp.want(
       and exam_id = pg_temp.e_reading() and scope = 'full' and parts is null),
   'B8: chi 1 hang - partial unique chan duoc ca khi parts la NULL');
 
+-- B9: scope='full' ghi CUNG self_timer_seconds=7200, BO QUA gia tri client gui
+-- (phase 03, KI3) - du client co gui 300 di nua. Dung student 0004 (chua dung
+-- scope='full' o dau, chi dung 'part' o section H ben duoi) de khong dinh vao
+-- lượt _sa_read_1/_sa_read_2 da mo o tren.
+create temp table _sa_full_timer as
+select pg_temp.start('99990000-1111-4000-8000-000000000004', pg_temp.e_main(), 'full', null, 300) as id;
+
+select pg_temp.want(
+  (select self_timer_seconds = 7200 from practice_attempts where id = (select id from _sa_full_timer)),
+  'B9: scope=full -> self_timer_seconds luon la 7200, bo qua p_self_timer client (300)');
+
+-- B10: resume mot luot dang do KHONG duoc reset started_at ve now() (phase 03,
+-- KI1) - khac han hanh vi CU (ban truoc day ghi de o nhanh DO UPDATE). Backdate
+-- thu cong (cung meo dung o A2 cho last_seen_at) roi goi lai start() -
+-- started_at phai GIU NGUYEN gia tri backdate, khong nhay ve now(). Dung student
+-- 0006 (Tran Thi B) tren e_reading - khac ca student lan combo cua B9/_sa_read_*.
+create temp table _sa_resume_1 as
+select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading(), 'full', null, null) as id;
+
+update practice_attempts set started_at = now() - interval '2 hours'
+ where id = (select id from _sa_resume_1);
+
+create temp table _sa_resume_2 as
+select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading(), 'full', null, null) as id;
+
+select pg_temp.want((select id from _sa_resume_1) = (select id from _sa_resume_2),
+  'B10: resume -> CUNG mot id (khong sinh hang moi)');
+select pg_temp.want(
+  (select started_at < now() - interval '1 hour' from practice_attempts
+    where id = (select id from _sa_resume_1)),
+  'B10: resume KHONG reset started_at ve now() - van la gia tri backdate');
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- C. grade_practice_attempt
 -- ════════════════════════════════════════════════════════════════════════════
@@ -526,6 +563,63 @@ select pg_temp.want((select (r->>'scaledReading')::int = 70 from _g5),
   'C5: scaledReading = 70 (raw_r=1, tra bang)');
 select pg_temp.want((select r->'totalScore' = 'null'::jsonb from _g5),
   'C5: de Reading-only -> totalScore NULL (khong cong diem san Listening)');
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- C6-C9. duration_seconds (phase 03) - kep [0, elapsed tu started_at, tran cua scope]
+-- Dung student 0005 (Le Van C, chua dung scope nao o tren) cho ca bon luot moi,
+-- khong dinh vao trang thai da graded cua _sa_p5_3/_sa_full/_sa_read_1.
+-- ════════════════════════════════════════════════════════════════════════════
+
+-- C6: p_duration_seconds am -> kep ve 0.
+create temp table _sa_dur1 as
+select pg_temp.start('99990000-1111-4000-8000-000000000005', pg_temp.e_main(), 'part', array[5], null) as id;
+
+create temp table _gdur1 as
+select pg_temp.grade((select id from _sa_dur1), '{}'::jsonb, -50) as r;
+
+select pg_temp.want((select (r->>'durationSeconds')::int = 0 from _gdur1),
+  'C6: p_duration_seconds am (-50) -> kep ve 0');
+select pg_temp.want(
+  (select duration_seconds = 0 from practice_attempts where id = (select id from _sa_dur1)),
+  'C6: duration_seconds ghi vao bang cung la 0');
+
+-- C7: p_duration_seconds vuot tran cua scope='part' (10800) -> kep ve tran. Backdate
+-- started_at RAT XA (4 gio truoc, elapsed=14400s) de elapsed LON HON tran (10800s)
+-- - phep thu nay co lap dung nhanh "kep theo tran", tach biet voi nhanh "kep theo
+-- elapsed that" o C8 ben duoi.
+create temp table _sa_dur2 as
+select pg_temp.start('99990000-1111-4000-8000-000000000005', pg_temp.e_main(), 'part', array[6], null) as id;
+
+update practice_attempts set started_at = now() - interval '4 hours'
+ where id = (select id from _sa_dur2);
+
+create temp table _gdur2 as
+select pg_temp.grade((select id from _sa_dur2), '{}'::jsonb, 99999) as r;
+
+select pg_temp.want((select (r->>'durationSeconds')::int = 10800 from _gdur2),
+  'C7: p_duration_seconds=99999, scope=part -> kep ve tran 10800 (elapsed backdate con lon hon tran)');
+
+-- C8: p_duration_seconds > thoi gian THAT da troi qua tu started_at -> kep theo
+-- elapsed (500s, backdate chinh xac), KHONG theo tran (7200 cho scope=full, con xa).
+create temp table _sa_dur3 as
+select pg_temp.start('99990000-1111-4000-8000-000000000005', pg_temp.e_reading(), 'full', null, null) as id;
+
+update practice_attempts set started_at = now() - interval '500 seconds'
+ where id = (select id from _sa_dur3);
+
+create temp table _gdur3 as
+select pg_temp.grade((select id from _sa_dur3), '{}'::jsonb, 5000) as r;
+
+select pg_temp.want((select (r->>'durationSeconds')::int = 500 from _gdur3),
+  'C8: p_duration_seconds=5000 nhung elapsed that chi ~500s -> kep theo elapsed (500), khong theo tran 7200');
+
+-- C9: nop lai (idempotent) voi p_duration_seconds KHAC -> duration_seconds VAN
+-- khong doi, giong rawCorrect o C2/C3.
+create temp table _gdur4 as
+select pg_temp.grade((select id from _sa_dur3), '{}'::jsonb, 1) as r;
+
+select pg_temp.want((select (r->>'durationSeconds')::int = 500 from _gdur4),
+  'C9: nop lai voi p_duration_seconds khac (1) -> durationSeconds VAN la 500 (khong cham lai)');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- D. Nop roi goi lai practice_start_attempt -> hang MOI (lam lai vo han)

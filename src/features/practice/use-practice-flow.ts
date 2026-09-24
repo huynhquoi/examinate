@@ -63,7 +63,7 @@ export function usePracticeFlow(exam: PracticeExamCard, identityToken: string) {
   /**
    * Chặn double-click/double-Enter bắn hai lời gọi `practice_start_attempt` cùng
    * lúc — qua `useSubmitGuard`, dùng chung MỘT guard cho cả `startPractice` lẫn
-   * `retryParts` (cùng thao tác `practiceStart`, không nên chạy song song).
+   * `startDirect` (cùng thao tác `practiceStart`, không nên chạy song song).
    */
   const startPractice = useCallback(
     (parts: number[] | null, selfTimerSeconds: number | null) => {
@@ -95,9 +95,14 @@ export function usePracticeFlow(exam: PracticeExamCard, identityToken: string) {
   )
 
   /**
-   * "Luyện lại" thẳng từ màn hình xem lại, không qua picking — `parts: null` là full test.
+   * Vào thẳng lượt làm bài, KHÔNG qua `picking` — `parts: null` là full test. Hai
+   * chỗ gọi: (1) "Luyện lại" từ màn hình xem lại (mọi scope), (2) nút "Bắt đầu full
+   * test" ở `ExamInfoTab` (phase 03: full test bỏ hẳn `PartPicker` — không có ô nào
+   * để chọn, "Bắt đầu" ở đó không khác gì "Luyện lại" xét theo hành vi gọi RPC).
+   * Lỗi thì lặng lẽ về `detail` (không hiện thông báo) — cùng hành vi cũ của "Luyện
+   * lại", chấp nhận được vì hiếm khi xảy ra (mạng lỗi) và bấm lại là xong.
    */
-  const retryParts = useCallback(
+  const startDirect = useCallback(
     (parts: number[] | null) => {
       void guard.run(async () => {
         try {
@@ -128,7 +133,7 @@ export function usePracticeFlow(exam: PracticeExamCard, identityToken: string) {
     pickParts,
     cancelPicking,
     startPractice,
-    retryParts,
+    startDirect,
     backToDetail,
     setSessionDirty,
     onSubmitted,

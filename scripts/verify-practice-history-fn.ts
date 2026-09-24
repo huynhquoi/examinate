@@ -63,6 +63,7 @@ type HistoryAttemptRow = {
   raw_correct: number | null
   raw_total: number | null
   total_score: number | null
+  duration_seconds: number | null
 }
 type ListResponse = { attempts?: HistoryAttemptRow[]; error?: string }
 type DetailQuestion = { id: string; part: number; correct_answer: string }
@@ -71,6 +72,8 @@ type DetailResponse = {
   parts?: number[] | null
   score?: SubmitScore
   submittedAt?: string | null
+  durationSeconds?: number | null
+  startedAt?: string
   questions?: DetailQuestion[]
   error?: string
   message?: string
@@ -188,6 +191,9 @@ try {
     check(questions.length === 30, 'ĐÚNG 30 câu (đếm, không chỉ grep) — luyện Part 5 nhận 30, không 200', String(questions.length))
     check(questions.every((q) => q.part === 5), 'MỌI câu đều thuộc Part 5, không lệch part khác')
     check(questions.every((q) => typeof q.correct_answer === 'string'), 'MỌI câu đều có correct_answer (đúng thiết kế)')
+    // Phase 03: payload detail thêm durationSeconds/startedAt.
+    check(typeof r.json?.durationSeconds === 'number', 'có durationSeconds (số)', String(r.json?.durationSeconds))
+    check(typeof r.json?.startedAt === 'string', 'có startedAt')
   }
 
   // ── (d) list kèm examId chỉ trả lượt của đề đó ────────────────────────────
@@ -305,6 +311,51 @@ try {
     const oldestKept = Math.min(...startedAtMs)
     const oldest5CutoffMs = now - 200 * 60_000
     check(oldestKept >= oldest5CutoffMs, '200 dòng giữ lại là 200 dòng MỚI NHẤT, không phải 200 dòng bất kỳ')
+  }
+
+  // ── (i) phase 03, Key Insight 6: sắp theo submitted_at (nulls last), KHÔNG còn
+  // theo started_at — started_at giờ BẤT BIẾN nên một lượt mở RẤT LÂU rồi mới nộp
+  // vẫn phải lên gần đầu (theo lúc NỘP), và lượt CÒN DỞ (chưa nộp) phải rớt CUỐI
+  // dù mở gần đây nhất trong hai lượt.
+  console.log('\n══ (i) list sắp theo submitted_at desc (nulls last), không còn theo started_at ══')
+  {
+    // Kết quả `mkStudent` không dùng trực tiếp — gọi để tạo học sinh + tự đăng ký
+    // dọn dẹp (đẩy vào `studentIds`), định danh lại qua `join` như mọi test khác.
+    await mkStudent('HS History KI6 Order')
+    const joinOrder = await join({ name: 'HS History KI6 Order' })
+    const tokenOrder = String(joinOrder.json?.identityToken ?? '')
+
+    // Lượt A: mở RẤT LÂU rồi (backdate started_at 10 ngày), nộp NGAY BÂY GIỜ.
+    const startA = await start({ identityToken: tokenOrder, examId: examMain.examId, scope: 'part', parts: [5] })
+    const attemptOrderA = String(startA.json?.practiceAttemptId ?? '')
+    const { error: backdateError } = await admin
+      .from('practice_attempts')
+      .update({ started_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() })
+      .eq('id', attemptOrderA)
+    if (backdateError) throw new Error(`backdate started_at thất bại: ${backdateError.message}`)
+    const submitA = await submit({ identityToken: tokenOrder, practiceAttemptId: attemptOrderA, answers: {} })
+    check(submitA.status === 200, 'fixture (i): lượt A (mở 10 ngày trước) nộp thành công', String(submitA.status))
+
+    // Lượt B: mở NGAY BÂY GIỜ (gần hơn A rất nhiều xét theo started_at), nhưng
+    // CÒN DỞ — không nộp.
+    const startB = await start({ identityToken: tokenOrder, examId: examMain.examId, scope: 'full' })
+    const attemptOrderB = String(startB.json?.practiceAttemptId ?? '')
+    check(attemptOrderB.length > 0, 'fixture (i): lượt B mở, còn dở (không nộp)')
+
+    const r = await list({ identityToken: tokenOrder })
+    check(r.status === 200, 'HTTP 200', String(r.status))
+    const ids = (r.json?.attempts ?? []).map((a) => a.attempt_id)
+    const idxA = ids.indexOf(attemptOrderA)
+    const idxB = ids.indexOf(attemptOrderB)
+    check(idxA !== -1 && idxB !== -1, 'cả hai lượt A và B đều có trong list')
+    check(
+      idxA < idxB,
+      'lượt A (mở lâu, vừa NỘP) đứng TRƯỚC lượt B (mở gần đây, CÒN DỞ) — sắp theo submitted_at, không theo started_at',
+      `idxA=${idxA}, idxB=${idxB}`,
+    )
+
+    const rowB = (r.json?.attempts ?? []).find((a) => a.attempt_id === attemptOrderB)
+    check(rowB?.duration_seconds === null, 'lượt B (chưa nộp) → duration_seconds NULL', String(rowB?.duration_seconds))
   }
 
   console.log('\n══ Không có student_id nào đọc từ body request ══')

@@ -84,7 +84,7 @@ type PracticeExamAnswersResponse = {
 type StartResponse = {
   practiceAttemptId?: string
   questions?: { part: number }[]
-  selfTimerSeconds?: number | null
+  timeLimitSeconds?: number | null
   startedAt?: string
   intro?: unknown
   timing?: unknown
@@ -103,6 +103,8 @@ type SubmitResponse = {
   parts?: number[] | null
   score?: SubmitScore
   submittedAt?: string | null
+  durationSeconds?: number | null
+  startedAt?: string
   questions?: { part: number; correct_answer: string; id: string }[]
 }
 
@@ -414,10 +416,27 @@ try {
     })
     check(badPartsElement.status === 400, 'parts có phần tử không phải số → 400', String(badPartsElement.status))
 
+    // scope='part': dạng dữ liệu vẫn bị chặn ở EF (lưới an toàn trước CHECK DB).
     const badTimer = await start({
+      identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5], selfTimerSeconds: 20000,
+    })
+    check(badTimer.status === 400, 'scope=part, selfTimerSeconds ngoài 60..10800 → 400', String(badTimer.status))
+
+    // scope='full': KHÔNG validate selfTimerSeconds (phase 03) — RPC bỏ qua hẳn giá
+    // trị này, self_timer_seconds luôn ghi cứng 7200 bất kể client gửi gì.
+    const fullWithWildTimer = await start({
       identityToken: tokenA, examId: exam.examId, scope: 'full', selfTimerSeconds: 20000,
     })
-    check(badTimer.status === 400, 'selfTimerSeconds ngoài 60..10800 → 400', String(badTimer.status))
+    check(
+      fullWithWildTimer.status === 200,
+      'scope=full, selfTimerSeconds ngoài range → VẪN 200 (không validate)',
+      String(fullWithWildTimer.status),
+    )
+    check(
+      fullWithWildTimer.json?.timeLimitSeconds === 7200,
+      'scope=full: timeLimitSeconds luôn 7200, bỏ qua giá trị client gửi (20000)',
+      String(fullWithWildTimer.json?.timeLimitSeconds),
+    )
 
     const raw = await fetch(START, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'khong phai json',
@@ -455,7 +474,7 @@ try {
     check(questions.length === 30, 'đúng 30 câu', String(questions.length))
     check(questions.every((q) => q.part === 5), 'groups/questions TOÀN part 5')
 
-    check(r.json?.selfTimerSeconds === null, 'selfTimerSeconds mặc định null')
+    check(r.json?.timeLimitSeconds === null, 'scope=part, không gửi selfTimerSeconds → timeLimitSeconds mặc định null')
     check(typeof r.json?.startedAt === 'string', 'có startedAt')
     check(r.json?.intro === undefined, 'KHÔNG có intro (khác session-payload)')
     check(r.json?.timing === undefined, 'KHÔNG có timing')
@@ -507,6 +526,51 @@ try {
     })
     check(again.json?.score?.rawCorrect === 24, 'nộp lại lần 2 → rawCorrect KHÔNG đổi')
     check(again.json?.submittedAt === submittedAtFirst, 'submittedAt KHÔNG đổi')
+  }
+
+  // Kẹp CHI TIẾT (âm/quá trần/vượt elapsed thật) đã có bộ test riêng ở
+  // `supabase/tests/practice-mode.sql` (C6-C9, SQL trực tiếp) — ở đây chỉ chứng
+  // minh ĐƯỜNG DÂY end-to-end: EF nhận `durationSeconds`, truyền đúng xuống RPC,
+  // trả lại trong response, và idempotent giống mọi field khác.
+  console.log('\n══ practice-submit: durationSeconds — nhận, kẹp theo started_at, trả lại ══')
+  {
+    const startRes = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
+    const attemptId = String(startRes.json?.practiceAttemptId ?? '')
+    check(attemptId !== '', 'có practiceAttemptId cho phép thử durationSeconds')
+
+    // Backdate started_at: độ trễ mạng thật của HTTP call (có thể dưới 1s) làm
+    // elapsed=0 che mất mọi giá trị durationSeconds gửi lên nếu không backdate —
+    // cùng kỹ thuật với `practice-mode.sql`.
+    const { error: backdateError } = await admin
+      .from('practice_attempts')
+      .update({ started_at: new Date(Date.now() - 120_000).toISOString() })
+      .eq('id', attemptId)
+    if (backdateError) throw new Error(`backdate started_at thất bại: ${backdateError.message}`)
+
+    const r = await submit({
+      identityToken: tokenA, practiceAttemptId: attemptId, answers: {}, durationSeconds: 90,
+    })
+    check(r.status === 200, 'HTTP 200', String(r.status))
+    check(
+      r.json?.durationSeconds === 90,
+      'durationSeconds=90 (< elapsed backdate 120s, < trần 10800) đi thẳng qua',
+      String(r.json?.durationSeconds),
+    )
+    check(typeof r.json?.startedAt === 'string', 'submit cũng trả startedAt')
+
+    const again = await submit({
+      identityToken: tokenA, practiceAttemptId: attemptId, answers: {}, durationSeconds: 1,
+    })
+    check(
+      again.json?.durationSeconds === 90,
+      'nộp lại với durationSeconds khác (1) → VẪN 90 (idempotent, không chấm lại)',
+      String(again.json?.durationSeconds),
+    )
+
+    const badShape = await submit({
+      identityToken: tokenA, practiceAttemptId: attemptId, answers: {}, durationSeconds: 'abc',
+    })
+    check(badShape.status === 400, 'durationSeconds là chuỗi → 400, KHÔNG 500', String(badShape.status))
   }
 
   // Sinh ra vì feedback "cho chọn nhiều part để luyện cùng lúc, trộn được luôn" —
