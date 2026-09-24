@@ -82,7 +82,7 @@ biết cơ chế thay thế.**
    (`rejectIdentity()`), KHÔNG xoá token, KHÔNG đá về form nhập tên — chỉ thông báo tại chỗ.
 
 8. **NEVER phục vụ đề `is_disabled = true` cho một lượt luyện tập MỚI hoặc tab Đáp án/transcript.**
-   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `practice-exam`, `dictation-start`,
+   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `practice-exam`, `dictation-start`, `dictation-submit`,
    `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
    chặn luôn xem lại, đó là hai thứ khác nhau.
 

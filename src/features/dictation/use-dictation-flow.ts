@@ -113,11 +113,17 @@ export function useDictationFlow(initialExamId?: string) {
       return
     }
 
+    // Route không remount khi đổi `:examId` → response của deep-link cũ về muộn
+    // không được đè state của deep-link mới (cùng mẫu `use-practice-exam-page.ts`).
+    let cancelled = false
     setScreen({ kind: 'loading' })
     practiceExamDetail(token, initialExamId)
       .then((exam) => dictationStart(token, exam.id).then((groups) => ({ exam, groups })))
-      .then(({ exam, groups }) => setScreen({ kind: 'groups', examId: exam.id, examTitle: exam.title, groups }))
+      .then(({ exam, groups }) => {
+        if (!cancelled) setScreen({ kind: 'groups', examId: exam.id, examTitle: exam.title, groups })
+      })
       .catch((err: unknown) => {
+        if (cancelled) return
         if (err instanceof IdentityExpiredError) {
           forgetIdentityToken()
           window.location.assign('/')
@@ -125,6 +131,9 @@ export function useDictationFlow(initialExamId?: string) {
         }
         setScreen({ kind: 'hub' })
       })
+    return () => {
+      cancelled = true
+    }
   }, [initialExamId])
 
   const selectExam = useCallback(
