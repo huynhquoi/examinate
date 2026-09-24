@@ -476,6 +476,14 @@ verify_jwt = false
 [functions.practice-exam]
 verify_jwt = false
 
+# Trang GV "hoạt động của một học sinh" (phase 05) — GV xem chi tiết một lượt
+# luyện tập/dictation của học sinh mình. `verify_jwt` MẶC ĐỊNH true (không có
+# khối `[functions.teacher-attempt-detail]` — không cần khai, cùng
+# `edit-exam`/`delete-exam`/`import-exam` ở trên): hàm này chỉ nói "có người
+# đăng nhập", KHÔNG nói "đúng GV sở hữu học sinh này" — gate thật là
+# `students.created_by = auth.uid()`, kiểm TRONG function trước khi đọc bất cứ
+# gì (xem comment đầu `supabase/functions/teacher-attempt-detail/index.ts`).
+
 [analytics]
 enabled = true
 port = 55327
