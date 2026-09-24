@@ -67,18 +67,51 @@ export async function practiceJoin(
   return { identityToken: body.identityToken, studentName: body.studentName }
 }
 
-export async function practiceHub(identityToken: string): Promise<PracticeHub> {
+export type PracticeHubInput = {
+  page?: number
+  /** `null`/bỏ qua = "Tất cả" (không lọc theo tag). */
+  tagId?: string | null
+  /** Tìm theo tiêu đề, không phân biệt hoa/thường. Rỗng/bỏ qua = không lọc. */
+  q?: string
+  /** `true` = chỉ đề có phần Nghe (dùng bởi `/dictation`, phase 02 Key Insight #5). */
+  listeningOnly?: boolean
+}
+
+/**
+ * `signal`: huỷ request cũ khi tham số hub đổi trước khi request trước kịp về
+ * (gõ tìm nhanh, đổi tag/trang liên tiếp) — nơi gọi (`use-practice-hub-page.ts`)
+ * truyền `AbortController.signal` của request hiện hành.
+ */
+export async function practiceHub(
+  identityToken: string,
+  input?: PracticeHubInput,
+  signal?: AbortSignal,
+): Promise<PracticeHub> {
   const res = await fetch(`${FUNCTIONS_BASE}/practice-hub`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken }),
+    body: JSON.stringify({
+      identityToken,
+      page: input?.page ?? 1,
+      tagId: input?.tagId ?? null,
+      q: input?.q ?? '',
+      listeningOnly: input?.listeningOnly ?? false,
+    }),
+    signal,
   })
 
   if (res.status === 403) throw new IdentityExpiredError('Không xác định được học sinh.')
   if (!res.ok) throw new Error(`practice-hub lỗi ${res.status}`)
 
   const body = await readJson(res)
-  if (typeof body?.studentName !== 'string' || !Array.isArray(body?.exams)) {
+  if (
+    typeof body?.studentName !== 'string' ||
+    !Array.isArray(body?.tags) ||
+    !Array.isArray(body?.exams) ||
+    typeof body?.page !== 'number' ||
+    typeof body?.pageSize !== 'number' ||
+    typeof body?.total !== 'number'
+  ) {
     throw new MalformedPayloadError('Máy chủ không trả đúng danh sách đề.')
   }
   return body as unknown as PracticeHub

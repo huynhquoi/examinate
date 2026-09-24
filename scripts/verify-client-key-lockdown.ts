@@ -85,6 +85,32 @@ for (const table of TEACHER_ONLY) {
   )
 }
 
+// ── 2b. tags/exam_tags (phase 02): anon KHÔNG grant gì cả, đọc lẫn ghi ──────
+// Khác `exams`/`students` (GV đọc được sau đăng nhập) — hai bảng này KHÔNG có
+// vai trò nào cho `anon`, kể cả sau này (metadata không nhạy cảm nhưng vẫn
+// không grant `anon` — Security Considerations phase 02, migration
+// 20260925090000). Học sinh đọc tag qua `practice-hub`/`practice-exam`
+// (service_role), không bao giờ qua PostgREST thẳng.
+console.log('\n══ anon trên tags/exam_tags: cũng phải 42501 ══')
+for (const table of ['tags', 'exam_tags'] as const) {
+  const { data, error } = await anon.from(table).select('*').limit(1)
+  check(
+    error?.code === PERMISSION_DENIED,
+    `${table.padEnd(17)} SELECT`,
+    error ? error.code : `trả ${data?.length ?? 0} dòng — cần 42501`,
+  )
+}
+{
+  const { error } = await anon.from('tags').insert({ name: 'anon không được tạo tag này' })
+  check(error?.code === PERMISSION_DENIED, 'tags              INSERT', error ? error.code : 'GHI ĐƯỢC!')
+}
+{
+  const { error } = await anon
+    .from('exam_tags')
+    .insert({ exam_id: crypto.randomUUID(), tag_id: crypto.randomUUID() })
+  check(error?.code === PERMISSION_DENIED, 'exam_tags          INSERT', error ? error.code : 'GHI ĐƯỢC!')
+}
+
 // ── 3. Cấu hình Auth ────────────────────────────────────────────────────────
 //
 // ĐỌC cấu hình, KHÔNG thử tạo tài khoản.

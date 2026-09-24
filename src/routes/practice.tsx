@@ -1,39 +1,24 @@
 /**
- * `/practice` — hub luyện tập: gõ tên một lần → thẻ đề → chọn 1+ part (trộn Nghe+Đọc
- * tự do) hoặc full test → làm bài → nộp là thấy đáp án ngay.
+ * `/practice` — hub luyện tập (phase 02, viết lại): thanh tag + ô tìm + lưới đề +
+ * phân trang, TRẠNG THÁI SỐNG TRONG URL (`?tag=&q=&page=`) qua `useSearchParams` —
+ * bookmark, back/forward trình duyệt phải khôi phục đúng bộ lọc (Key Insight #4).
  *
- * ─── ROUTE KHÔNG AUTH, KHÔNG CÓ UUID NÀO GÁC ────────────────────────────────
+ * Bấm vào một thẻ đề → điều hướng sang `/practice/:examId` (route RIÊNG, MỚI —
+ * `routes/practice-exam.tsx`). Hub không còn giữ trạng thái "đang xem đề nào" nữa —
+ * đó là lý do route đề tách hẳn, tự tải theo `examId` (Key Insight #2).
  *
- * `/practice` không có gì cả — ai cũng mở được; cái nó cho người lạ là một ô nhập
- * tên. Credential ở đây là HỌ TÊN TRONG ROSTER, không phải URL. NEVER #8 không bị
- * phá (nó cấm trang liệt kê/landing page, không có gì như vậy ở đây), nhưng hàng rào
- * mỏng hơn `/teacher/*` (đứng sau auth GV), và điều đó ghi ở `app.tsx` để phiên sau
- * không tự phát hiện rồi hoảng.
- *
- * KHÔNG có TanStack Query ở đây (CLAUDE.md §7) — `fetch` thuần. `verify:student-bundle`
- * canh việc này.
- *
- * `/practice/:examId` (URL, xem `app.tsx`) chỉ để ĐÁNH DẤU đang xem đề nào — KHÔNG
- * phải resume một lượt đang làm. `doing`/`review` KHÔNG có URL riêng: phiên sống
- * trong state của `usePracticeFlow`, có chủ đích. F5 giữa lúc làm bài vẫn mất bài dở
- * (chấp nhận được, khác thi thật) — chỉ khác trước là quay lại đúng exam-detail của
- * đề đang xem, không phải luôn về lưới. Resume thật cần một `sync-answers` thứ hai
- * mà bộ máy này cố tình không xây (phase-03.md, Key Insights).
- *
- * Route CHỈ còn JSX — máy trạng thái nằm ở `use-practice-flow.ts`, nhánh 'doing'
- * (rẽ full test/trộn/Nghe/Đọc) nằm ở `practice-doing-view.tsx` (cùng tiền lệ tách
- * `use-practice-flow.ts`/`use-practice-identity.ts`).
+ * KHÔNG có TanStack Query ở đây (CLAUDE.md §7) — `fetch` thuần qua
+ * `use-practice-hub-page.ts`. `verify:student-bundle` canh việc này.
  */
+import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
-import { PartPicker } from '@/features/practice/components/part-picker'
-import { PracticeDoingView } from '@/features/practice/components/practice-doing-view'
-import { PracticeExamDetail } from '@/features/practice/components/practice-exam-detail'
 import { PracticeHubView } from '@/features/practice/components/practice-hub-view'
-import { PracticeReview } from '@/features/practice/components/practice-review'
-import { usePracticeFlow } from '@/features/practice/use-practice-flow'
+import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
+
+/** Gõ tìm → chờ 300ms không gõ thêm mới đổi URL (Requirements: "Ô tìm debounce 300ms"). */
+const SEARCH_DEBOUNCE_MS = 300
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -44,22 +29,87 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 export function Practice() {
-  const { examId: urlExamId } = useParams()
   const navigate = useNavigate()
-  const flow = usePracticeFlow(urlExamId)
-  const { screen } = flow
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  // Nhãn động breadcrumb (`/practice/:examId` → tên đề) — chỉ các màn ĐÃ BIẾT tên đề
-  // mới có gì để hiện; `hub`/`loading`/`identify` không gắn với một đề cụ thể.
-  useBreadcrumbLabel(
-    screen.kind === 'exam-detail'
-      ? screen.hub.exams.find((e) => e.id === screen.examId)?.title
-      : screen.kind === 'picking' || screen.kind === 'doing' || screen.kind === 'review'
-        ? screen.examTitle
-        : undefined,
-  )
+  const tagId = searchParams.get('tag')
+  const urlQuery = searchParams.get('q') ?? ''
+  const pageParam = Number(searchParams.get('page'))
+  const page = Number.isInteger(pageParam) && pageParam >= 1 ? pageParam : 1
 
-  if (screen.kind === 'loading') {
+  // Ô tìm gõ tức thì (mượt), URL chỉ đổi sau debounce — tránh bắn một request mỗi
+  // phím gõ (Non-functional: hub ≤ 2 round-trip DB/lời gọi).
+  const [queryInput, setQueryInput] = useState(urlQuery)
+
+  // Đồng bộ NGƯỢC: URL đổi từ bên ngoài (back/forward trình duyệt) → ô tìm hiện lại
+  // đúng giá trị đã lưu trong lịch sử.
+  useEffect(() => setQueryInput(urlQuery), [urlQuery])
+
+  useEffect(() => {
+    if (queryInput === urlQuery) return
+    const timer = setTimeout(() => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (queryInput.length > 0) next.set('q', queryInput)
+          else next.delete('q')
+          next.set('page', '1') // đổi q → về trang 1 (Key Insight #4)
+          return next
+        },
+        { replace: true },
+      )
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [queryInput])
+
+  const hubPage = usePracticeHubPage({ tagId, q: urlQuery, page })
+  const { state, identity } = hubPage
+
+  // Trang vượt `total` (rỗng mà page > 1) → thay URL về page 1 (Requirements).
+  useEffect(() => {
+    if (state.status === 'ready' && state.exams.length === 0 && page > 1) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.set('page', '1')
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }, [state, page, setSearchParams])
+
+  const setTag = (nextTag: string | null) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (nextTag !== null) next.set('tag', nextTag)
+      else next.delete('tag')
+      next.set('page', '1')
+      return next
+    })
+
+  const setPage = (nextPage: number) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('page', String(nextPage))
+      return next
+    })
+
+  if (state.status === 'need-identify') {
+    return (
+      <Centered>
+        <IdentifyForm
+          onSubmit={identity.submitName}
+          submitting={identity.submitting}
+          rejected={identity.rejected}
+          failed={identity.failed}
+          onRetry={identity.retry}
+        />
+      </Centered>
+    )
+  }
+
+  if (state.status === 'loading') {
     return (
       <Centered>
         <div className="flex flex-col items-center gap-2 text-center">
@@ -70,92 +120,30 @@ export function Practice() {
     )
   }
 
-  if (screen.kind === 'identify') {
+  if (state.status === 'error') {
     return (
       <Centered>
-        <IdentifyForm
-          onSubmit={flow.submitName}
-          submitting={flow.identifySubmitting}
-          rejected={flow.identifyRejected}
-          failed={flow.identifyFailed}
-          onRetry={flow.retryHub}
-        />
+        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{state.message}</p>
       </Centered>
     )
   }
 
-  if (screen.kind === 'hub') {
-    return (
-      <div className="w-full space-y-4">
-        <PracticeHubView
-          hub={screen.hub}
-          onOpenExam={(examId) => {
-            navigate(`/practice/${examId}`)
-            flow.openExamDetail(screen.hub, examId)
-          }}
-        />
-      </div>
-    )
-  }
-
-  if (screen.kind === 'exam-detail') {
-    // Bất biến nội bộ: `examId` ở màn này luôn khớp một đề trong `hub.exams` —
-    // `openExamDetail`/`loadHub` chỉ set màn này khi đã tìm thấy (xem
-    // `use-practice-identity.ts`), nên không cần màn "không tìm thấy đề" ở đây.
-    const exam = screen.hub.exams.find((e) => e.id === screen.examId)!
-    return (
-      <PracticeExamDetail
-        exam={exam}
-        onPracticeParts={(parts) => flow.pickParts(screen.hub, screen.examId, parts)}
-        onPracticeFullTest={() => flow.pickParts(screen.hub, screen.examId, null)}
-        onBack={() => {
-          navigate('/practice')
-          flow.closeExamDetail(screen.hub)
-        }}
-      />
-    )
-  }
-
-  if (screen.kind === 'picking') {
-    return (
-      <Centered>
-        <PartPicker
-          examTitle={screen.examTitle}
-          parts={screen.parts}
-          starting={flow.starting}
-          error={screen.error}
-          onStart={(selfTimerSeconds) =>
-            flow.startPractice(screen.hub, screen.examId, screen.examTitle, screen.parts, selfTimerSeconds)
-          }
-          onCancel={() => flow.cancelPicking(screen.hub, screen.examId)}
-        />
-      </Centered>
-    )
-  }
-
-  if (screen.kind === 'doing') {
-    // Bất biến nội bộ: chỉ vào được `doing` sau khi `identityToken` đã set ở
-    // nhánh 'hub'/'picking' — TypeScript không thấy được điều đó qua state rời.
-    const identityToken = flow.identityToken as string
-    return (
-      <PracticeDoingView
-        identityToken={identityToken}
-        screen={screen}
-        onDirtyChange={flow.setSessionDirty}
-        onSubmitted={(result) => flow.onSubmitted(screen, result)}
-      />
-    )
-  }
-
-  // screen.kind === 'review'
   return (
-    <PracticeReview
-      result={screen.result}
-      onPracticeAgain={() => flow.retryParts(screen.examId, screen.examTitle, screen.parts)}
-      onBackToHub={() => {
-        navigate('/practice')
-        flow.backToHub()
-      }}
-    />
+    <div className="w-full space-y-4">
+      <PracticeHubView
+        studentName={state.studentName}
+        tags={state.tags}
+        exams={state.exams}
+        activeTagId={tagId}
+        onTagChange={setTag}
+        query={queryInput}
+        onQueryChange={setQueryInput}
+        page={state.page}
+        pageSize={state.pageSize}
+        total={state.total}
+        onPageChange={setPage}
+        onOpenExam={(examId) => navigate(`/practice/${examId}`)}
+      />
+    </div>
   )
 }

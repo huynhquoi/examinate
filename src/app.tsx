@@ -7,6 +7,7 @@ import { Dictation } from './routes/dictation'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
 import { Practice } from './routes/practice'
+import { PracticeExamPage } from './routes/practice-exam'
 import { PracticeShell } from './routes/practice-shell'
 
 /**
@@ -78,20 +79,19 @@ export function App() {
             <Route path="/" element={<Navigate to="/practice" replace />} />
 
             {/*
-              `/practice/:examId` CHỈ để URL phản ánh "đang xem đề nào" (bookmark
-              được, back/forward trình duyệt đúng nghĩa) — KHÔNG phải resume một
-              lượt đang làm. Cả hai path render CÙNG `<Practice>`; component tự đọc
-              `useParams()` để biết vào thẳng màn chọn part của đề nào sau khi hub
-              tải xong. Màn `doing`/`review` vẫn KHÔNG có URL riêng — F5 giữa lúc
-              làm bài vẫn mất bài dở (chấp nhận được, xem `use-practice-flow.ts`),
-              chỉ khác là quay lại đúng đề đang xem thay vì luôn về lưới.
+              `/practice` = hub (tag + tìm + phân trang, URL giữ `?tag=&q=&page=`).
+              `/practice/:examId` (phase 02, MỚI) = trang MỘT đề, route RIÊNG —
+              `PracticeExamPage` tự tải theo `examId` qua `practice-exam?action=detail`,
+              KHÔNG còn dò trong danh sách hub (hub giờ chỉ giữ trang hiện tại, phase
+              02 Key Insight #2). Màn `doing`/`review` vẫn KHÔNG có URL riêng — F5
+              giữa lúc làm bài vẫn mất bài dở (chấp nhận được, xem `use-practice-flow.ts`).
 
               `/practice` bookmark thẳng vẫn chạy đúng — layout route bọc MỌI path
               khớp bên dưới nó bất kể người dùng vào từ URL nào (cùng cách
               `/teacher/students` hoạt động dưới `RequireAuth`).
             */}
             <Route path="/practice" element={<Practice />} />
-            <Route path="/practice/:examId" element={<Practice />} />
+            <Route path="/practice/:examId" element={<PracticeExamPage />} />
 
             {/*
               `/dictation/:examId` cùng ngữ nghĩa `/practice/:examId` ở trên — CHỈ

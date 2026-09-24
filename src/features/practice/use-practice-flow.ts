@@ -1,35 +1,29 @@
 /**
- * Máy trạng thái của `/practice`, tách khỏi route để route chỉ còn JSX (cùng tiền lệ
- * `use-exam-editor.ts` / `use-answer-store.ts`).
+ * Máy trạng thái của `/practice/:examId` (phase 02, reshape) — tách khỏi route để
+ * route chỉ còn JSX (cùng tiền lệ `use-exam-editor.ts` / `use-answer-store.ts`).
  *
- * 4 nhánh: `identify → hub → doing → review`. `picking` (chọn part + giờ) là một
- * bước phụ NẰM TRONG nhánh `hub` — chưa có lượt luyện nào được tạo ở đó, chỉ là
- * chọn trước khi gọi `practiceStart`.
+ * TRƯỚC phase 02: hook này còn ôm cả `loading/identify/hub/exam-detail` (gọi
+ * `usePracticeIdentity` để tải hub, tìm đề trong danh sách). SAU: hub đã tách hẳn ra
+ * `routes/practice.tsx` + `use-practice-hub-page.ts`, và MỘT đề tải trực tiếp qua
+ * `use-practice-exam-page.ts` (Key Insight #2 — không dò trong hub nữa). Hook này
+ * giờ CHỈ còn ba màn `picking → doing → review`, khởi tạo từ `exam` ĐÃ TẢI XONG do
+ * cha (`routes/practice-exam.tsx`) truyền vào — logic của ba màn này GIỮ NGUYÊN
+ * (Risk Assessment, phase-02.md: "chỉ đổi điểm vào/ra"), nên `PartPicker` /
+ * `PracticeDoingView` / `PracticeReview` không đổi một dòng nào.
  *
- * `parts: number[] | null` ở `picking`/`doing`/`review` — `null` nghĩa là full test
- * (`scope: 'full'`), mảng nghĩa là 1 HOẶC NHIỀU part tự chọn, trộn Nghe+Đọc tự do
- * (feedback: "cho chọn nhiều part để luyện cùng lúc"). Cả hai đi chung máy trạng
- * thái này thay vì hai `Screen` kind song song.
- *
- * Nhánh `exam-detail`: hub chỉ là LƯỚI THẺ (chọn đề), bấm vào một thẻ mới sang màn
- * chọn part/full test của riêng đề đó. `cancelPicking` từ `picking` quay lại
- * `exam-detail` (đúng đề đang xem), không nhảy hẳn về lưới — ít bấm hơn khi đổi ý
- * chọn part khác cùng đề.
+ * `parts: number[] | null` — `null` nghĩa là full test (`scope: 'full'`), mảng
+ * nghĩa là 1 HOẶC NHIỀU part tự chọn, trộn Nghe+Đọc tự do.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { PracticeRejectedError, practiceStart } from './practice-api'
-import { usePracticeIdentity } from './use-practice-identity'
-import type { PracticeHub as PracticeHubData, PracticeResult, PracticeSession as PracticeSessionData } from './practice-types'
+import type { PracticeExamCard, PracticeResult, PracticeSession as PracticeSessionData } from './practice-types'
 
 export type Screen =
-  | { kind: 'loading' }
-  | { kind: 'identify' }
-  | { kind: 'hub'; hub: PracticeHubData }
-  | { kind: 'exam-detail'; hub: PracticeHubData; examId: string }
+  /** Màn chọn part/full test của đề (`exam` truyền từ cha) — trang đề tự vẽ header/tab. */
+  | { kind: 'detail' }
   | {
       kind: 'picking'
-      hub: PracticeHubData
       examId: string
       examTitle: string
       /** `null` = full test. */
@@ -39,10 +33,8 @@ export type Screen =
   | { kind: 'doing'; examId: string; examTitle: string; parts: number[] | null; session: PracticeSessionData }
   | { kind: 'review'; examId: string; examTitle: string; parts: number[] | null; result: PracticeResult }
 
-export function usePracticeFlow(initialExamId?: string) {
-  const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
-  const identity = usePracticeIdentity(setScreen, initialExamId)
-  const { identityToken, loadHub } = identity
+export function usePracticeFlow(exam: PracticeExamCard, identityToken: string) {
+  const [screen, setScreen] = useState<Screen>({ kind: 'detail' })
   const guard = useSubmitGuard()
   /** Có ít nhất một câu đã chọn trong lượt đang làm — cho `beforeunload`. */
   const [sessionDirty, setSessionDirty] = useState(false)
@@ -59,23 +51,14 @@ export function usePracticeFlow(initialExamId?: string) {
     return () => window.removeEventListener('beforeunload', handler)
   }, [screen.kind, sessionDirty])
 
-  const openExamDetail = useCallback(
-    (hub: PracticeHubData, examId: string) => setScreen({ kind: 'exam-detail', hub, examId }),
-    [],
+  const pickParts = useCallback(
+    (parts: number[] | null) =>
+      setScreen({ kind: 'picking', examId: exam.id, examTitle: exam.title, parts, error: null }),
+    [exam.id, exam.title],
   )
 
-  const closeExamDetail = useCallback((hub: PracticeHubData) => setScreen({ kind: 'hub', hub }), [])
-
-  const pickParts = useCallback((hub: PracticeHubData, examId: string, parts: number[] | null) => {
-    const examTitle = hub.exams.find((e) => e.id === examId)?.title ?? ''
-    setScreen({ kind: 'picking', hub, examId, examTitle, parts, error: null })
-  }, [])
-
-  /** Quay lại `exam-detail` của ĐÚNG đề đang xem, không nhảy hẳn về lưới. */
-  const cancelPicking = useCallback(
-    (hub: PracticeHubData, examId: string) => setScreen({ kind: 'exam-detail', hub, examId }),
-    [],
-  )
+  /** Quay lại `detail` — đã ở đúng trang đề, không cần điều hướng gì thêm. */
+  const cancelPicking = useCallback(() => setScreen({ kind: 'detail' }), [])
 
   /**
    * Chặn double-click/double-Enter bắn hai lời gọi `practice_start_attempt` cùng
@@ -83,69 +66,56 @@ export function usePracticeFlow(initialExamId?: string) {
    * `retryParts` (cùng thao tác `practiceStart`, không nên chạy song song).
    */
   const startPractice = useCallback(
-    (
-      hub: PracticeHubData,
-      examId: string,
-      examTitle: string,
-      parts: number[] | null,
-      selfTimerSeconds: number | null,
-    ) => {
-      if (identityToken === null) return
+    (parts: number[] | null, selfTimerSeconds: number | null) => {
       void guard.run(async () => {
         try {
           const session = await practiceStart(
             identityToken,
             parts === null
-              ? { examId, scope: 'full' }
+              ? { examId: exam.id, scope: 'full' }
               : {
-                  examId,
+                  examId: exam.id,
                   scope: 'part',
                   parts,
                   ...(selfTimerSeconds !== null ? { selfTimerSeconds } : {}),
                 },
           )
           setSessionDirty(false)
-          setScreen({ kind: 'doing', examId, examTitle, parts, session })
+          setScreen({ kind: 'doing', examId: exam.id, examTitle: exam.title, parts, session })
         } catch (err) {
           const message =
             err instanceof PracticeRejectedError
               ? err.message
               : 'Không bắt đầu được lượt luyện tập này. Thử lại.'
-          setScreen({ kind: 'picking', hub, examId, examTitle, parts, error: message })
+          setScreen({ kind: 'picking', examId: exam.id, examTitle: exam.title, parts, error: message })
         }
       })
     },
-    [guard.run, identityToken],
+    [guard.run, identityToken, exam.id, exam.title],
   )
 
   /**
-   * "Luyện lại" thẳng từ màn hình xem lại, không qua hub — `parts: null` là full test.
+   * "Luyện lại" thẳng từ màn hình xem lại, không qua picking — `parts: null` là full test.
    */
   const retryParts = useCallback(
-    (examId: string, examTitle: string, parts: number[] | null) => {
-      if (identityToken === null) return
+    (parts: number[] | null) => {
       void guard.run(async () => {
-        setScreen({ kind: 'loading' })
         try {
           const session = await practiceStart(
             identityToken,
-            parts === null ? { examId, scope: 'full' } : { examId, scope: 'part', parts },
+            parts === null ? { examId: exam.id, scope: 'full' } : { examId: exam.id, scope: 'part', parts },
           )
           setSessionDirty(false)
-          setScreen({ kind: 'doing', examId, examTitle, parts, session })
+          setScreen({ kind: 'doing', examId: exam.id, examTitle: exam.title, parts, session })
         } catch {
-          loadHub(identityToken)
+          setScreen({ kind: 'detail' })
         }
       })
     },
-    [guard.run, identityToken, loadHub],
+    [guard.run, identityToken, exam.id, exam.title],
   )
 
-  const backToHub = useCallback(() => {
-    if (identityToken === null) return
-    setScreen({ kind: 'loading' })
-    loadHub(identityToken)
-  }, [identityToken, loadHub])
+  const backToDetail = useCallback(() => setScreen({ kind: 'detail' }), [])
 
   const onSubmitted = useCallback((current: Extract<Screen, { kind: 'doing' }>, result: PracticeResult) => {
     setSessionDirty(false)
@@ -153,21 +123,13 @@ export function usePracticeFlow(initialExamId?: string) {
   }, [])
 
   return {
-    identityToken,
     screen,
-    identifySubmitting: identity.identifySubmitting,
-    identifyRejected: identity.identifyRejected,
-    identifyFailed: identity.identifyFailed,
-    retryHub: identity.retryHub,
     starting: guard.pending,
-    submitName: identity.submitName,
-    openExamDetail,
-    closeExamDetail,
     pickParts,
     cancelPicking,
     startPractice,
     retryParts,
-    backToHub,
+    backToDetail,
     setSessionDirty,
     onSubmitted,
   }

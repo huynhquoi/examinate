@@ -14,9 +14,21 @@ export type TeacherExam = {
   /** GV ẩn đề khỏi học viên. Mặc định hiện ngay khi tạo (`default false`). */
   is_disabled: boolean
   created_at: string
+  /** Tag gắn trên đề (phase 02) — cho chip ở `exam-row.tsx`. */
+  tags: { id: string; name: string }[]
 }
 
-const EXAMS_KEY = ['teacher', 'exams'] as const
+/** Hàng thô PostgREST trả về — `exam_tags` là MỘT-NHIỀU từ `exams` (nhiều tag/đề),
+ * mỗi hàng lồng `tags` MỘT-MỘT (FK `exam_tags.tag_id → tags.id`). */
+type RawExamRow = {
+  id: string
+  title: string
+  is_disabled: boolean
+  created_at: string
+  exam_tags: { tags: { id: string; name: string } | null }[] | null
+}
+
+export const EXAMS_KEY = ['teacher', 'exams'] as const
 
 export function useExams() {
   return useQuery({
@@ -24,10 +36,21 @@ export function useExams() {
     queryFn: async (): Promise<TeacherExam[]> => {
       const { data, error } = await supabase
         .from('exams')
-        .select('id, title, is_disabled, created_at')
+        .select('id, title, is_disabled, created_at, exam_tags(tags(id,name))')
         .order('created_at', { ascending: false })
       if (error) throw new Error(error.message)
-      return (data ?? []) as TeacherExam[]
+      // `as unknown as` — kiểu supabase-js suy ra cho embed lồng (`exam_tags(tags(...))`)
+      // không khớp hình dạng thật lúc runtime (to-one FK trả object, không phải mảng);
+      // ép qua `unknown` trước, đúng gợi ý của chính trình biên dịch.
+      return ((data ?? []) as unknown as RawExamRow[]).map((row) => ({
+        id: row.id,
+        title: row.title,
+        is_disabled: row.is_disabled,
+        created_at: row.created_at,
+        tags: (row.exam_tags ?? [])
+          .map((et) => et.tags)
+          .filter((tag): tag is { id: string; name: string } => tag !== null),
+      }))
     },
   })
 }

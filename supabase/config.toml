@@ -454,6 +454,15 @@ verify_jwt = false
 [functions.dictation-start]
 verify_jwt = false
 
+# Trang de: action `detail` (info, tu tai duoc qua examId) + `answers` (tab dap
+# an/transcript, tai luoi). Phase 02. CHI DOC — khong tao hang nao. Gate CUA
+# `action=answers` la `is_disabled` (KHONG phai review_unlocked_at/submitted_at —
+# day la bang dap an CHUNG cua de, khong phai luot luyen cua mot hoc sinh, xem
+# comment dau practice-exam/index.ts). `identityToken` hop le van bat buoc de
+# chan nguoi khong co token that.
+[functions.practice-exam]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

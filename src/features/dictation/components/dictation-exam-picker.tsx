@@ -1,50 +1,71 @@
 /**
- * Lưới thẻ chọn đề — khuôn `PracticeHubView`, BỎ "Đã luyện N lượt" (con số đó
- * thuộc chế độ luyện tập part/full, sai ngữ cảnh và gây hiểu nhầm ở đây). KHÔNG
- * tái dùng trực tiếp `PracticeHubView` — thêm prop ẩn số lượt vào component đó
- * là chạm luồng `/practice` (phase-03.md, Key Insights). Danh sách `exams` ở
- * đây đã được lọc `hasListening` ở `use-dictation-flow.ts`.
+ * Lưới chọn đề của `/dictation` (phase 02, tag hub) — tái dùng NGUYÊN thanh tag +
+ * ô tìm + `ExamCard` + phân trang của `/practice` (Key Insight #5: dùng CHUNG một
+ * `practice-hub`, khác nhau ở `listeningOnly: true` truyền lên server). KHÔNG viết
+ * lại lưới thẻ lần thứ hai.
+ *
+ * Presentational thuần — `routes/dictation.tsx` giữ `usePracticeHubPage` + state
+ * tag/q/page (cùng kiến trúc `routes/practice.tsx`, không qua URL vì `/dictation`
+ * chưa cần bookmark theo bộ lọc).
  */
-import { Headphones, Inbox } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import type { DictationExamCard } from '../use-dictation-flow'
+import { Inbox } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { NumericPagination } from '@/components/numeric-pagination'
+import { ExamCard } from '@/features/practice/components/exam-card'
+import { ExamSearchInput } from '@/features/practice/components/exam-search-input'
+import { TagFilterBar } from '@/features/practice/components/tag-filter-bar'
+import type { PracticeExamCard, PracticeTag } from '@/features/practice/practice-types'
 
 type Props = {
-  exams: DictationExamCard[]
-  onOpenExam: (examId: string) => void
-  pending: boolean
+  tags: PracticeTag[]
+  exams: PracticeExamCard[]
+  activeTagId: string | null
+  onTagChange: (tagId: string | null) => void
+  query: string
+  onQueryChange: (query: string) => void
+  page: number
+  pageSize: number
+  total: number
+  onPageChange: (page: number) => void
+  onOpenExam: (examId: string, examTitle: string) => void
 }
 
-export function DictationExamPicker({ exams, onOpenExam, pending }: Props) {
+export function DictationExamPicker({
+  tags,
+  exams,
+  activeTagId,
+  onTagChange,
+  query,
+  onQueryChange,
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  onOpenExam,
+}: Props) {
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">Chọn đề để luyện nghe điền từ.</p>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TagFilterBar tags={tags} activeTagId={activeTagId} onChange={onTagChange} />
+        <ExamSearchInput value={query} onChange={onQueryChange} />
+      </div>
+
       {exams.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-2 text-center">
-            <Inbox className="text-muted-foreground size-6" />
-            <p className="text-muted-foreground text-sm">Chưa có đề nghe nào mở luyện tập.</p>
-          </CardContent>
+        <Card className="items-center gap-2 p-6 text-center">
+          <Inbox className="text-muted-foreground size-6" />
+          <p className="text-muted-foreground text-sm">Không có đề nghe nào khớp bộ lọc.</p>
         </Card>
       )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {exams.map((exam) => (
-          <button
-            key={exam.id}
-            type="button"
-            onClick={() => onOpenExam(exam.id)}
-            disabled={pending}
-            className="disabled:pointer-events-none disabled:opacity-50"
-          >
-            <Card className="hover:border-primary flex aspect-square flex-col items-center justify-center gap-2 p-4 text-center transition-colors">
-              <Headphones className="text-primary-soft-foreground size-6" />
-              <span className="line-clamp-3 text-base font-semibold">{exam.title}</span>
-            </Card>
-          </button>
+          <ExamCard key={exam.id} exam={exam} onOpen={() => onOpenExam(exam.id, exam.title)} />
         ))}
       </div>
+
+      <NumericPagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} />
     </div>
   )
 }

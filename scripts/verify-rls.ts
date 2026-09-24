@@ -178,6 +178,27 @@ try {
     check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
   }
 
+  // ── anon với tags/exam_tags: KHÔNG grant nào cả (phase 02, migration 20260925090000) ──
+  // Khác `exams`/`students` (GV đọc được sau đăng nhập) — `anon` phải bị chặn cả
+  // đọc lẫn ghi, không có ngoại lệ nào (metadata không nhạy cảm nhưng vẫn không
+  // grant `anon`, xem Security Considerations phase 02).
+  console.log('\n══ anon với tags/exam_tags: PHẢI bị chặn cả đọc lẫn ghi ══')
+  for (const table of ['tags', 'exam_tags'] as const) {
+    const { data, error } = await anon.from(table).select('*').limit(5)
+    const blocked = !!error || (data?.length ?? 0) === 0
+    check(blocked, `anon → ${table.padEnd(17)} SELECT`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
+  }
+  {
+    const { error } = await anon.from('tags').insert({ name: 'anon không được tạo tag này' })
+    check(!!error, 'anon insert tags', error ? `lỗi: ${error.code}` : 'GHI ĐƯỢC!')
+  }
+  {
+    const { error } = await anon
+      .from('exam_tags')
+      .insert({ exam_id: exam.id, tag_id: crypto.randomUUID() })
+    check(!!error, 'anon insert exam_tags', error ? `lỗi: ${error.code}` : 'GHI ĐƯỢC!')
+  }
+
 } finally {
   for (const undo of cleanups.reverse()) {
     // KHÔNG throw: dọn thất bại không được che mất lỗi thật của bài test. Nhưng

@@ -2,14 +2,13 @@
  * Gate NHỎ đứng trước toàn bộ shell học sinh (`/`) — chỉ hỏi "có token định danh
  * trong localStorage chưa", KHÔNG gọi `practiceHub`.
  *
- * ─── VÌ SAO KHÔNG TÁI DÙNG `usePracticeIdentity` ────────────────────────────
- * Hook đó gắn chặt `Screen` của `usePracticeFlow` với việc gọi `practiceHub` NGAY
- * sau khi có token — đúng chủ đích của `/practice`. Ép nó phục vụ hai vai (gate
- * dùng chung + nạp hub) là đổi logic của đường `/practice` đang chạy tốt, vi phạm
- * ràng buộc "chỉ refactor, không đổi logic" của phase này. Cái thật sự trùng lặp
- * chỉ là bốn bước *đọc token → hiện form → join → lưu token*, ~50 dòng. Chấp nhận
- * trùng lặp đó, đổi lấy việc `/practice` không bị chạm (xem `use-practice-identity.ts`,
- * KHÔNG được sửa file đó ở phase này).
+ * ─── VÌ SAO KHÔNG TÁI DÙNG `use-identity-expiry.ts` ──────────────────────────
+ * Hook đó (phase 02) còn phơi ra `reportExpired()`/`needsIdentify`-style API gắn
+ * với "một request vừa trả 403 giữa phiên" — sai vai với gate: gate chỉ hỏi "có
+ * token trong localStorage hay chưa" lúc MOUNT, không gọi request nào cả. Cái thật
+ * sự trùng lặp chỉ là bốn bước *đọc token → hiện form → join → lưu token*, ~50
+ * dòng — chấp nhận trùng lặp đó, đổi lấy việc gate không gánh thêm một request
+ * không cần thiết.
  *
  * ─── KHÔNG CÓ `loading`, khác `useTeacherSession` ───────────────────────────
  * `readIdentityToken()` đọc localStorage ĐỒNG BỘ — khởi tạo `token` bằng lazy
@@ -18,8 +17,8 @@
  *
  * ─── KHÔNG GỌI `practiceHub` ─────────────────────────────────────────────────
  * Gate chỉ lo có token hay không. Việc token còn sống hay đã chết (403 giữa
- * chừng vì GV xoá học sinh khỏi roster) là việc của `usePracticeIdentity` bên
- * trong `/practice` — xem `require-identity.tsx` để biết vì sao hai form nhập
+ * chừng vì GV xoá học sinh khỏi roster) là việc của `use-identity-expiry.ts` bên
+ * trong hub/trang đề — xem `require-identity.tsx` để biết vì sao hai form nhập
  * tên không thừa.
  */
 import { useCallback, useRef, useState } from 'react'

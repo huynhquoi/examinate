@@ -57,6 +57,13 @@ export const DURATION_LISTENING_SECONDS = 2700 // 45 phút
 export const DURATION_READING_SECONDS = 4500 // 75 phút
 
 /**
+ * Thời lượng full test hiện trên trang đề (phase 02, Key Insight #9) —
+ * `DURATION_LISTENING_SECONDS + DURATION_READING_SECONDS` = 120 phút. Hằng riêng
+ * (không tính lại tại chỗ hiển thị) vì phase 03 dùng lại cho đồng hồ full test.
+ */
+export const FULL_TEST_SECONDS = DURATION_LISTENING_SECONDS + DURATION_READING_SECONDS
+
+/**
  * Part nào chứa số câu này. `null` nếu ngoài 1–200.
  *
  * Quan hệ số câu → part là hàm xác định, nên KHÔNG bao giờ tin cột `part` do
