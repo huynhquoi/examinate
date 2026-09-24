@@ -70,6 +70,7 @@ export function normalizeGroup(g: EditableGroup): EditableGroup {
     transcript: normalizeText(g.transcript),
     audio_url: normalizeText(g.audio_url),
     image_url: normalizeText(g.image_url),
+    dictation_template: normalizeText(g.dictation_template),
     questions: g.questions.map(normalizeQuestion),
   }
 }
@@ -111,6 +112,7 @@ export function isGroupDirty(original: EditableGroup, draft: EditableGroup): boo
   if (a.audio_duration_seconds !== b.audio_duration_seconds) return true
   if (a.image_url !== b.image_url) return true
   if (a.transcript !== b.transcript) return true
+  if (a.dictation_template !== b.dictation_template) return true
   if (a.passages.length !== b.passages.length) return true
   if (a.passages.some((p, i) => normalizeText(p) !== normalizeText(b.passages[i]))) return true
 

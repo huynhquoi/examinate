@@ -454,6 +454,19 @@ verify_jwt = false
 [functions.dictation-start]
 verify_jwt = false
 
+# Nop bai luyen nghe dien tu (phase 04) — endpoint GHI thu hai cho nguoi cam token
+# dinh danh (sau `practice-join`). Phanh: token roster + gioi han kich thuoc +
+# de khong an + group Part 1-4 thuoc dung examId. Khong tao hang "dang lam" — chi
+# INSERT luc nop.
+[functions.dictation-submit]
+verify_jwt = false
+
+# Lich su luyen nghe dien tu cho HOC SINH (phase 04) — cung khuon practice-history:
+# hai action list/detail, KHONG kiem is_disabled (xem lai lich su da nop khong di
+# qua co do).
+[functions.dictation-history]
+verify_jwt = false
+
 # Trang de: action `detail` (info, tu tai duoc qua examId) + `answers` (tab dap
 # an/transcript, tai luoi). Phase 02. CHI DOC — khong tao hang nao. Gate CUA
 # `action=answers` la `is_disabled` (KHONG phai review_unlocked_at/submitted_at —

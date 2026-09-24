@@ -11,12 +11,12 @@
  * và trang GV thì hiện cả hai với cùng cái tên. Không có đường dọn nào ngoài mở
  * Studio bấm tay, mà bấm tay thì không ai dọn bucket.
  *
- * ─── ĐỀ CÓ LƯỢT LUYỆN TẬP THÌ KHÔNG XOÁ ĐƯỢC ────────────────────────────────
+ * ─── ĐỀ CÓ LƯỢT LUYỆN TẬP/LUYỆN NGHE THÌ KHÔNG XOÁ ĐƯỢC ─────────────────────
  *
- * `practice_attempts.exam_id` là `on delete restrict` (§4: lịch sử luyện tập của
- * học sinh đi theo đề, xoá đề mà mất lịch sử là không chấp nhận được). Script này
- * KHÔNG lách ràng buộc đó — nó kiểm trước để nói cho GV biết lý do bằng tiếng
- * Việt, thay vì để Postgres trả 23503.
+ * `practice_attempts.exam_id` VÀ `dictation_attempts.exam_id` đều `on delete
+ * restrict` (§4: lịch sử luyện tập/luyện nghe của học sinh đi theo đề, xoá đề mà
+ * mất lịch sử là không chấp nhận được). Script này KHÔNG lách ràng buộc đó — nó
+ * kiểm trước để nói cho GV biết lý do bằng tiếng Việt, thay vì để Postgres trả 23503.
  *
  * Phase 01 đã gỡ chế độ thi thử: không còn `exam_attempts`/`exam_links` để đếm
  * hay xoá tường minh trước `exams`. Bản Edge Function tương ứng:
@@ -86,23 +86,29 @@ const countFor = async (table: string): Promise<number> => {
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
   return count ?? 0
 }
-const [groups, questions, practiceAttempts] = await Promise.all([
+const [groups, questions, practiceAttempts, dictationAttempts] = await Promise.all([
   countFor('question_groups'), countFor('questions'), countFor('practice_attempts'),
+  countFor('dictation_attempts'),
 ])
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
 console.log(`  Đề: ${exam.title}`)
-console.log(`  ${groups} group · ${questions} câu · ${practiceAttempts} lượt luyện tập`)
+console.log(
+  `  ${groups} group · ${questions} câu · ${practiceAttempts} lượt luyện tập · ` +
+    `${dictationAttempts} lượt luyện nghe điền từ`,
+)
 
-// `practice_attempts.exam_id` là `on delete restrict` — cùng lý do như đường
-// thi thật cũ: xoá đề mà mất lịch sử luyện tập là không chấp nhận được, và FK
-// sẽ chặn ở câu delete cuối nếu bỏ qua kiểm tra này (sau khi media đã bị xoá,
-// tức là dừng ở đúng chỗ không hoàn tác được).
-if (practiceAttempts > 0) {
+// `practice_attempts.exam_id` VÀ `dictation_attempts.exam_id` là `on delete
+// restrict` — cùng lý do như đường thi thật cũ: xoá đề mà mất lịch sử luyện
+// tập/luyện nghe là không chấp nhận được, và FK sẽ chặn ở câu delete cuối nếu bỏ
+// qua kiểm tra này (sau khi media đã bị xoá, tức là dừng ở đúng chỗ không hoàn
+// tác được).
+if (practiceAttempts > 0 || dictationAttempts > 0) {
   console.error(
-    `\n✗ Đề này có ${practiceAttempts} lượt luyện tập nên KHÔNG xoá được (FK restrict).\n` +
+    `\n✗ Đề này có ${practiceAttempts} lượt luyện tập và ${dictationAttempts} lượt luyện nghe ` +
+      'điền từ nên KHÔNG xoá được (FK restrict).\n' +
       '  Muốn ẩn đề: bật "Ẩn đề" (is_disabled) ở trang sửa đề.\n' +
-      '  Thật sự cần xoá: xoá từng lượt luyện tập trước, ở Studio.\n',
+      '  Thật sự cần xoá: xoá từng lượt trước, ở Studio.\n',
   )
   process.exit(1)
 }

@@ -4,6 +4,8 @@ import { ErrorBoundary } from './components/error-boundary'
 import { RequireIdentity } from './features/practice/require-identity'
 import { ThemeClassSync } from './lib/theme/theme-class-sync'
 import { Dictation } from './routes/dictation'
+import { DictationAttemptPage } from './routes/dictation-attempt'
+import { DictationHistoryPage } from './routes/dictation-history'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
 import { Practice } from './routes/practice'
@@ -96,8 +98,16 @@ export function App() {
             {/*
               `/dictation/:examId` cùng ngữ nghĩa `/practice/:examId` ở trên — CHỈ
               đánh dấu đang xem đề nào, KHÔNG phải resume (xem `dictation.tsx`).
+
+              `/dictation/history` + `/dictation/history/:attemptId` (phase 04) PHẢI
+              đứng TRƯỚC `/dictation/:examId` — khớp segment tĩnh trước động, đúng
+              nguyên tắc `resolveBreadcrumbs`/`student-breadcrumbs.ts` (thứ tự đó
+              dùng `.find()` tuần tự nên bắt buộc; `<Routes>` của react-router tự
+              xếp hạng nên không bắt buộc, nhưng giữ CÙNG thứ tự cho khỏi rối).
             */}
             <Route path="/dictation" element={<Dictation />} />
+            <Route path="/dictation/history" element={<DictationHistoryPage />} />
+            <Route path="/dictation/history/:attemptId" element={<DictationAttemptPage />} />
             <Route path="/dictation/:examId" element={<Dictation />} />
 
             {/*

@@ -53,13 +53,16 @@ export const DICTATION_PARTS = [1, 2, 3, 4]
  *  ở MỌI part). `image_url` KHÔNG phải cột bí mật — cùng nhóm với `audio_url`,
  *  đã lộ công khai ở `fetchExamForClient`/`practice-start` từ trước. */
 const DICTATION_GROUP_COLUMNS =
-  'id, part, order_index, transcript, image_url, audio_url, audio_duration_seconds'
+  'id, part, order_index, transcript, dictation_template, image_url, audio_url, audio_duration_seconds'
 
 export type DictationGroupRow = {
   id: string
   part: number
   order_index: number
   transcript: string
+  /** GV danh dau [tu] tay (phase 04) — dung cung transcript de tinh markedText/
+   *  blankSource o dictation-start/index.ts, KHONG lo thang ra payload. */
+  dictation_template: string | null
   image_url: string | null
   audio_url: string | null
   audio_duration_seconds: number | null

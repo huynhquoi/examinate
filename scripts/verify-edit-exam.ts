@@ -55,6 +55,7 @@ type EditGroup = {
   image_url: string | null
   passages: string[]
   transcript: string | null
+  dictation_template: string | null
   questions: EditQuestion[]
 }
 
@@ -261,6 +262,54 @@ async function main() {
     }
     const rP2 = await call('save-group', p2Bad, teacherA.token)
     check(rP2.status === 400, 'Part 2 đáp án D → 400', `status ${rP2.status}`)
+
+    // ══════════════════════════════════════════════════════════════════════
+    // 4b. dictation_template (phase 04)
+    // ══════════════════════════════════════════════════════════════════════
+
+    const templateOnPart5 = {
+      examId: examA.examId,
+      group: { ...basePayload().group, dictation_template: 'The [example] here.', part: 5 },
+      questions: g5.questions.map((q) => ({ ...q })),
+    }
+    const rTemplatePart5 = await call('save-group', templateOnPart5, teacherA.token)
+    check(
+      rTemplatePart5.status === 400,
+      'dictation_template trên group Part 5 → 400 (validate-group-edit, trước cả CHECK ở DB)',
+      `status ${rTemplatePart5.status} — ${rTemplatePart5.json?.message ?? ''}`,
+    )
+
+    const templateNoMarks = {
+      examId: examA.examId,
+      group: {
+        id: g2.id, audio_url: g2.audio_url, audio_duration_seconds: g2.audio_duration_seconds,
+        image_url: null, passages: [], transcript: null,
+        dictation_template: 'khong co o nao ca', part: 2,
+      },
+      questions: g2.questions.map((q) => ({ ...q })),
+    }
+    const rNoMarks = await call('save-group', templateNoMarks, teacherA.token)
+    check(rNoMarks.status === 400, 'dictation_template không có ô [ ] nào → 400', `status ${rNoMarks.status}`)
+
+    const templateOk = {
+      examId: examA.examId,
+      group: {
+        id: g2.id, audio_url: g2.audio_url, audio_duration_seconds: g2.audio_duration_seconds,
+        image_url: null, passages: [], transcript: null,
+        dictation_template: 'Mark your [answer] on the sheet.', part: 2,
+      },
+      questions: g2.questions.map((q) => ({ ...q })),
+    }
+    const rTemplateOk = await call('save-group', templateOk, teacherA.token)
+    check(rTemplateOk.status === 200, 'ĐỐI CHỨNG: dictation_template hợp lệ trên group Part 2 → 200', `status ${rTemplateOk.status}`)
+
+    const reread = await call('read', { examId: examA.examId }, teacherA.token)
+    const g2Reread = (reread.json?.groups ?? []).find((g) => g.part === 2)
+    check(
+      g2Reread?.dictation_template === 'Mark your [answer] on the sheet.',
+      'action=read trả lại ĐÚNG dictation_template vừa lưu',
+      String(g2Reread?.dictation_template),
+    )
 
     // ══════════════════════════════════════════════════════════════════════
     // 5. PATH MEDIA

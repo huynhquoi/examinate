@@ -70,6 +70,10 @@ export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGro
           image_url: g.image_url,
           passages: g.passages,
           transcript: g.transcript,
+          dictation_template: g.dictation_template,
+          // `part` KHÔNG BAO GIỜ đổi ở trang này (§5 cấu trúc khoá cứng) — gửi kèm
+          // CHỈ để server validate `dictation_template` (Part 1-4), KHÔNG phải để ghi.
+          part: g.part,
         },
         questions: g.questions.map((q) => ({
           id: q.id,

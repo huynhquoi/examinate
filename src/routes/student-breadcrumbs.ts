@@ -11,6 +11,24 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
     crumbs: [{ kind: 'static', label: 'Luyện tập thi', to: '/practice' }, { kind: 'dynamic' }],
   },
   { pattern: '/dictation', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
+  // `/dictation/history*` PHẢI đứng TRƯỚC `/dictation/:examId` — `resolveBreadcrumbs`
+  // khớp bằng `.find()` tuần tự (matchPath), nên nếu `/dictation/:examId` đứng
+  // trước, nó sẽ khớp NHẦM `/dictation/history` (coi "history" là examId).
+  {
+    pattern: '/dictation/history',
+    crumbs: [
+      { kind: 'static', label: 'Luyện nghe điền từ', to: '/dictation' },
+      { kind: 'static', label: 'Lịch sử' },
+    ],
+  },
+  {
+    pattern: '/dictation/history/:attemptId',
+    crumbs: [
+      { kind: 'static', label: 'Luyện nghe điền từ', to: '/dictation' },
+      { kind: 'static', label: 'Lịch sử', to: '/dictation/history' },
+      { kind: 'dynamic' },
+    ],
+  },
   {
     pattern: '/dictation/:examId',
     crumbs: [

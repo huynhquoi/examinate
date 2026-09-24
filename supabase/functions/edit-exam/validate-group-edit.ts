@@ -28,6 +28,7 @@
  * lại trỏ vào ô khác. Ví dụ: xoá trắng `option_b` của câu Part 5 có đáp án A — DB
  * cho qua (đáp án A vẫn có nội dung), học sinh thấy một lựa chọn trống.
  */
+import { countMarks, validateTemplate } from '../../../src/lib/dictation/marked-text.ts'
 import { PART_SPEC, partForQuestionNo, validAnswersForPart } from '../../../src/lib/toeic-constants.ts'
 
 export type EditQuestion = {
@@ -81,4 +82,33 @@ export function validateGroupEdit(questions: EditQuestion[]): string[] {
   }
 
   return issues
+}
+
+/**
+ * Validate `dictation_template` (phase 04) — luật NGHIỆP VỤ đứng TRƯỚC CHECK ở DB
+ * (`question_groups_dictation_listening_only`), để trả câu tiếng Việt rõ ràng thay
+ * vì để RPC ném CHECK violation thô.
+ *
+ * `template === null` (ô để trống) → luôn hợp lệ, MỌI part — đó là "chưa đánh dấu,
+ * để hệ thống tự đục", không phải lỗi.
+ *
+ * `part` KHÔNG rõ (client quên gửi) → coi như sai, không đoán: một trường thiếu
+ * không được phép làm ngơ luật Part 1-4.
+ */
+export function validateDictationTemplate(template: string | null, part: number | undefined): string[] {
+  if (template === null) return []
+
+  const syntaxIssues = validateTemplate(template)
+  if (syntaxIssues.length > 0) return syntaxIssues.map((i) => `Mẫu đục lỗ: ${i}`)
+
+  if (part === undefined || part < 1 || part > 4) {
+    return ['Mẫu đục lỗ chỉ áp dụng cho Part 1–4 (phần Nghe).']
+  }
+  if (countMarks(template) === 0) {
+    return [
+      'Mẫu đục lỗ chưa đánh dấu từ nào — dùng dấu ngoặc vuông quanh từ cần đục ' +
+        '(vd. "The [meeting] was moved."), hoặc xoá trắng để hệ thống tự đục.',
+    ]
+  }
+  return []
 }

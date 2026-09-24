@@ -107,6 +107,24 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Luyện nghe điền từ', 'TOEIC Test 1'],
   },
+  {
+    path: '/dictation/history',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Luyện nghe điền từ', 'Lịch sử'],
+  },
+  {
+    path: '/dictation/history/a1',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Luyện nghe điền từ', 'Lịch sử', '…'],
+  },
+  {
+    path: '/dictation/history/a1',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'TOEIC Test 1',
+    expected: ['Luyện nghe điền từ', 'Lịch sử', 'TOEIC Test 1'],
+  },
   { path: '/history', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Lịch sử'] },
   {
     path: '/history/a1',
@@ -131,7 +149,11 @@ for (const c of CASES) {
   )
 }
 
-want(CASES.length === 17, 'ĐỐI CHỨNG: đủ 17 ca (8 route GV + 6 route HS, một số có 2 biến thể nhãn)', String(CASES.length))
+want(
+  CASES.length === 20,
+  'ĐỐI CHỨNG: đủ 20 ca (9 route GV + 11 route HS — phase 04 thêm /dictation/history*, một số có 2-3 biến thể nhãn)',
+  String(CASES.length),
+)
 
 // ════════════════════════════════════════════════════════════════════════════════
 // 2. Crumb CUỐI không bao giờ mang `to`

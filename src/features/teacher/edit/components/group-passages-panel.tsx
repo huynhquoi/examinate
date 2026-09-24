@@ -25,6 +25,7 @@ import { useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { normalizeText, visiblePassageSlots } from '../group-dirty-state'
 import type { EditableGroup } from '../edit-types'
+import { DictationTemplateField } from './dictation-template-field'
 
 /** Part 7 có bài double/triple passage — ba là trần của cả TOEIC lẫn schema. */
 const MAX_PASSAGES = 3
@@ -100,6 +101,15 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
           rows={3}
           placeholder="Transcript — lời của băng, chỉ lộ khi giáo viên mở phần xem lại"
           aria-label="Transcript"
+        />
+      )}
+
+      {isListening && (
+        <DictationTemplateField
+          template={group.dictation_template}
+          transcript={group.transcript}
+          disabled={disabled}
+          onChange={(next) => onChange({ ...group, dictation_template: next })}
         />
       )}
     </div>

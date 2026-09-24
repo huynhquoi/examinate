@@ -237,11 +237,14 @@ select pg_temp.expect_true(
       -- `practice_identity_tokens`/`practice_attempts`/`practice_answers` thêm ở
       -- `20260805180000`: trang GV đi qua RPC security definer, không qua PostgREST.
       -- Bảng đáp án của chế độ thi cũ đã bị drop ở phase 01 — bỏ khỏi danh sách.
+      -- `dictation_attempts` thêm ở phase 04 (20260927090000): cùng posture
+      -- `practice_attempts` — chỉ service_role qua Edge Function `dictation-submit`/
+      -- `dictation-history`, không policy nào cho anon/authenticated.
       and c.relname in ('questions', 'question_groups',
                         'score_conversion', 'practice_identity_tokens',
-                        'practice_attempts', 'practice_answers')
+                        'practice_attempts', 'practice_answers', 'dictation_attempts')
   ),
-  'RLS: 6 bảng cấm không có policy nào (deny-all)');
+  'RLS: 7 bảng cấm không có policy nào (deny-all)');
 
 -- ── DEFAULT PRIVILEGES: chặn lỗi TRUNCATE ở gốc, không phải chờ bắt sau ──────
 --

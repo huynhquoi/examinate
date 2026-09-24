@@ -21,7 +21,8 @@
  *      kiện → 0 ô (KHÔNG hạ chuẩn xuống stopword để đạt tối thiểu).
  *   5. Chọn không lặp bằng `rng` (mặc định `Math.random`, tiêm được để tái lập).
  *      `index` đánh số LIÊN TỤC toàn transcript, theo thứ tự xuất hiện.
- *   6. `blank.word` giữ NGUYÊN DẠNG gốc — so khớp là việc của `normalizeAnswer`.
+ *   6. `blank.word` giữ NGUYÊN DẠNG gốc — so khớp là việc của `normalizeAnswer`
+ *      (bỏ dấu câu, không phân biệt hoa/thường — xem doc-comment của hàm đó).
  */
 
 export type ClozeToken =
@@ -205,7 +206,20 @@ export function buildCloze(
   return { tokens, blankCount }
 }
 
-/** hạ chữ thường + trim + gộp khoảng trắng. GIỮ nguyên dấu nháy/gạch nối. */
+/**
+ * Chuẩn hoá đáp án để so khớp (phase-04.md KI6, C2 — đổi có chủ đích so với bản
+ * phase 03): NFC → hạ chữ thường → bỏ MỌI ký tự không phải chữ/số/khoảng trắng
+ * (`\p{L}`/`\p{N}` — Unicode, ăn cả tiếng Việt có dấu) → gộp khoảng trắng → trim.
+ *
+ * "don't" ≡ "dont", "U.S." ≡ "us" — học sinh gõ thiếu dấu câu/viết tắt khác cách
+ * không bị tính sai. Bản trước GIỮ dấu nháy/gạch nối (cố ý); C2 đổi ngược lại vì
+ * bàn phím thường không gõ được dấu nháy cong (’) mà transcript ETS hay dùng.
+ */
 export function normalizeAnswer(s: string): string {
-  return s.replace(/\s+/g, ' ').trim().toLowerCase()
+  return s
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }

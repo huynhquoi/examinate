@@ -256,6 +256,55 @@ exception when others then
   perform pg_temp.want(false, 'thay ảnh thất bại: ' || left(sqlerrm, 90));
 end $$;
 
+-- ── dictation_template (phase 04) ───────────────────────────────────────────
+
+select pg_temp.want_error($$
+  select edit_exam_group(jsonb_set(pg_temp.p5(), '{group,dictation_template}',
+    '"The [example] template."'))
+$$, 'dictation_template trên group Part 5 → CHECK dictation_listening_only', '23514');
+
+do $$
+declare v_out jsonb;
+begin
+  v_out := edit_exam_group(jsonb_build_object(
+    'teacher_id', 'aaaaaaaa-0000-4000-8000-00000000000a',
+    'exam_id', pg_temp.exam_a(),
+    'group', jsonb_build_object('id', pg_temp.ga(),
+      'audio_url','media/old-audio.mp3','audio_duration_seconds',10,
+      'image_url',null,'passages','[]'::jsonb,'transcript',null,
+      'dictation_template', 'Mark your [answer] here.'),
+    'questions', jsonb_build_array(
+      jsonb_build_object('id', pg_temp.qid(7), 'question_text','p2',
+        'option_a','a','option_b','b','option_c','c','option_d',null,
+        'correct_answer','A','explanation',null))));
+  perform pg_temp.want(
+    (select dictation_template from question_groups where id = pg_temp.ga()) = 'Mark your [answer] here.',
+    'ĐỐI CHỨNG: lưu dictation_template trên group Part 2 (Listening) thành công');
+exception when others then
+  perform pg_temp.want(false, 'lưu dictation_template thất bại: ' || left(sqlerrm, 90));
+end $$;
+
+do $$
+declare v_out jsonb;
+begin
+  v_out := edit_exam_group(jsonb_build_object(
+    'teacher_id', 'aaaaaaaa-0000-4000-8000-00000000000a',
+    'exam_id', pg_temp.exam_a(),
+    'group', jsonb_build_object('id', pg_temp.ga(),
+      'audio_url','media/old-audio.mp3','audio_duration_seconds',10,
+      'image_url',null,'passages','[]'::jsonb,'transcript',null,
+      'dictation_template', ''),
+    'questions', jsonb_build_array(
+      jsonb_build_object('id', pg_temp.qid(7), 'question_text','p2',
+        'option_a','a','option_b','b','option_c','c','option_d',null,
+        'correct_answer','A','explanation',null))));
+  perform pg_temp.want(
+    (select dictation_template from question_groups where id = pg_temp.ga()) is null,
+    'ĐỐI CHỨNG: dictation_template rỗng ("") → lưu thành NULL (nullif btrim, cùng quy ước transcript/audio_url)');
+exception when others then
+  perform pg_temp.want(false, 'lưu dictation_template rỗng thất bại: ' || left(sqlerrm, 90));
+end $$;
+
 -- Xoá audio: url và duration phải cùng về NULL (CHECK bắt cặp).
 do $$
 declare v_out jsonb;

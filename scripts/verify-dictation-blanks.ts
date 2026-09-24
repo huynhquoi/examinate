@@ -26,6 +26,15 @@
  * Chạy: npm run verify:dictation-blanks
  */
 import { buildCloze, DEFAULT_BLANK_RATE, normalizeAnswer } from '../src/lib/dictation/blank-transcript.ts'
+import {
+  clozeToMarkedText,
+  countMarks,
+  parseMarkedText,
+  stripMarks,
+  validateTemplate,
+} from '../src/lib/dictation/marked-text.ts'
+import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
+import { seededRng } from '../src/lib/dictation/seeded-rng.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -216,14 +225,106 @@ console.log('\n══ Transcript rỗng / chỉ dấu câu → blankCount = 0, k
   check(reconstruct(punctOnly) === '...!?', 'chỉ dấu câu → nối ngược vẫn đúng')
 }
 
-console.log('\n══ normalizeAnswer ══')
+console.log('\n══ normalizeAnswer (C2 — bỏ dấu câu, không phân biệt hoa/thường) ══')
 {
   check(normalizeAnswer('  Hello ') === normalizeAnswer('hello'), 'trim + hạ chữ thường + gộp khoảng trắng')
   check(normalizeAnswer('  the   OFFICE  ') === 'the office', 'gộp nhiều khoảng trắng liên tiếp thành một')
   check(
-    normalizeAnswer("don't") !== normalizeAnswer('dont'),
-    'CÓ CHỦ ĐÍCH: dấu nháy là một phần từ, "don\'t" khác "dont"',
+    normalizeAnswer("don't") === normalizeAnswer('dont'),
+    'C2: bỏ dấu câu — "don\'t" ≡ "dont" (đổi NGƯỢC so với bản phase 03 — có chủ đích)',
   )
+  check(normalizeAnswer('U.S.') === normalizeAnswer('us'), 'C2: "U.S." ≡ "us"')
+  check(normalizeAnswer('Hà Nội') === 'hà nội', 'giữ nguyên dấu tiếng Việt (chỉ hạ hoa/thường, không unaccent)')
+}
+
+console.log('\n══ seededRng — cùng seed → cùng dãy số, khác seed → khác dãy ══')
+{
+  const a1 = Array.from({ length: 5 }, () => seededRng('group-fixed-id')())
+  const a2 = Array.from({ length: 5 }, () => seededRng('group-fixed-id')())
+  check(JSON.stringify(a1) === JSON.stringify(a2), 'cùng chuỗi seed → cùng dãy 5 số')
+
+  const b = Array.from({ length: 5 }, () => seededRng('group-khac-id')())
+  check(JSON.stringify(a1) !== JSON.stringify(b), 'khác chuỗi seed → khác dãy số')
+
+  check(
+    a1.every((n) => n >= 0 && n < 1),
+    'mọi số nằm trong [0, 1)',
+  )
+}
+
+console.log('\n══ marked-text: parseMarkedText / clozeToMarkedText khứ hồi ══')
+{
+  const cloze = buildCloze(FIXTURE_ABBREV, { rng: makeLcg(9) })
+  const markedText = clozeToMarkedText(cloze)
+  const reparsed = parseMarkedText(markedText)
+
+  const originalBlankWords = cloze.tokens.filter((t) => t.kind === 'blank').map((t) => t.word)
+  const reparsedBlankWords = reparsed.filter((t) => t.kind === 'blank').map((t) => t.word)
+  check(
+    JSON.stringify(originalBlankWords) === JSON.stringify(reparsedBlankWords),
+    'khứ hồi cloze → markedText → parse: đúng bộ từ bị đục, đúng thứ tự',
+  )
+
+  const reconstructed = reparsed.map((t) => (t.kind === 'text' ? t.text : t.word)).join('')
+  check(
+    reconstructed === FIXTURE_ABBREV,
+    'khứ hồi: nối token đã parse lại đúng transcript gốc (dấu ngoặc chỉ là đánh dấu, không phải nội dung)',
+    reconstructed,
+  )
+
+  check(
+    countMarks(markedText) === cloze.blankCount,
+    'countMarks(markedText) === blankCount của cloze gốc',
+    String(countMarks(markedText)),
+  )
+}
+
+console.log('\n══ marked-text: parseMarkedText đơn giản + stripMarks ══')
+{
+  const simple = 'The [meeting] was moved to [Friday].'
+  const tokens = parseMarkedText(simple)
+  const blanks = tokens.filter((t) => t.kind === 'blank')
+  check(blanks.length === 2, 'đúng 2 ô', String(blanks.length))
+  check(blanks[0]?.word === 'meeting' && blanks[1]?.word === 'Friday', 'đúng từ trong từng ô')
+  check(blanks[0]?.index === 0 && blanks[1]?.index === 1, 'index liên tục 0, 1')
+  check(
+    stripMarks(simple) === 'The meeting was moved to Friday.',
+    'stripMarks bỏ dấu ngoặc, giữ nguyên chữ bên trong',
+    stripMarks(simple),
+  )
+}
+
+console.log('\n══ validateTemplate — ngoặc cân, không lồng, không ô rỗng ══')
+{
+  check(validateTemplate('The [meeting] was moved.').length === 0, 'mẫu hợp lệ → không lỗi')
+  check(validateTemplate('Không có ô nào cả.').length === 0, 'mẫu 0 ô vẫn hợp lệ về CÚ PHÁP (luật "phải có ≥1 ô" thuộc validate-group-edit)')
+  check(validateTemplate('Thiếu ngoặc [đóng').length > 0, 'thiếu "]" → có lỗi')
+  check(validateTemplate('Thừa ngoặc ]đóng').length > 0, 'thừa "]" không có "[" → có lỗi')
+  check(validateTemplate('Lồng [nhau [sai] kìa].').length > 0, 'ngoặc lồng nhau → có lỗi')
+  check(validateTemplate('Ô rỗng [] ở đây.').length > 0, 'ô "[]" rỗng → có lỗi')
+  check(validateTemplate('Ô rỗng [   ] ở đây.').length > 0, 'ô chỉ có khoảng trắng → có lỗi (coi như rỗng)')
+}
+
+console.log('\n══ resolveMarkedText — GV đánh dấu ưu tiên hơn tự đục; ổn định qua nhiều lần gọi ══')
+{
+  const transcript = FIXTURE_ROUNDTRIP
+  const groupId = 'group-cua-mot-doan-hoi-thoai'
+
+  const r1 = resolveMarkedText({ transcript, template: null, groupId })
+  const r2 = resolveMarkedText({ transcript, template: null, groupId })
+  check(r1.blankSource === 'auto', 'chưa có template → blankSource = auto')
+  check(r1.markedText === r2.markedText, 'CÙNG groupId → CÙNG markedText qua 2 lần gọi (KI3, tự đục cố định)')
+
+  const other = resolveMarkedText({ transcript, template: null, groupId: 'group-khac-han' })
+  check(other.markedText !== r1.markedText, 'groupId KHÁC → bộ ô khác (không phải luôn trùng nhau)')
+
+  const teacherTemplate = 'The [manager] said the report is due.'
+  const withTemplate = resolveMarkedText({ transcript, template: teacherTemplate, groupId })
+  check(withTemplate.blankSource === 'teacher', 'có template GV (≥1 ô) → blankSource = teacher')
+  check(withTemplate.markedText === teacherTemplate, 'có template GV → dùng NGUYÊN VĂN template, không tự đục')
+
+  const emptyTemplate = resolveMarkedText({ transcript, template: 'khong co o nao', groupId })
+  check(emptyTemplate.blankSource === 'auto', 'template 0 ô (chưa đánh dấu gì) → coi như CHƯA có, tự đục')
 }
 
 console.log('\n══ harness tự kiểm ══')
