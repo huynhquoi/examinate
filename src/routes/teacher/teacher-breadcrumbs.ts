@@ -24,11 +24,26 @@ export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
   },
   { pattern: '/teacher/students', crumbs: [{ kind: 'static', label: 'Học sinh' }] },
   {
-    pattern: '/teacher/students/:studentId/practice',
+    pattern: '/teacher/students/:studentId',
     crumbs: [
       { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
       { kind: 'dynamic' },
-      { kind: 'static', label: 'Luyện tập' },
+    ],
+  },
+  {
+    pattern: '/teacher/students/:studentId/practice/:attemptId',
+    crumbs: [
+      { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
+      { kind: 'dynamic' },
+      { kind: 'static', label: 'Lượt luyện tập' },
+    ],
+  },
+  {
+    pattern: '/teacher/students/:studentId/dictation/:attemptId',
+    crumbs: [
+      { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
+      { kind: 'dynamic' },
+      { kind: 'static', label: 'Lượt dictation' },
     ],
   },
   { pattern: '/teacher/practice', crumbs: [{ kind: 'static', label: 'Luyện tập' }] },

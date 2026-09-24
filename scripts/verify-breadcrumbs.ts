@@ -64,10 +64,40 @@ const CASES: {
   },
   { path: '/teacher/students', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Học sinh'] },
   {
-    path: '/teacher/students/s1/practice',
+    path: '/teacher/students/s1',
+    routes: TEACHER_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Học sinh', '…'],
+  },
+  {
+    path: '/teacher/students/s1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
-    expected: ['Học sinh', 'Nguyễn Văn An', 'Luyện tập'],
+    expected: ['Học sinh', 'Nguyễn Văn An'],
+  },
+  {
+    path: '/teacher/students/s1/practice/a1',
+    routes: TEACHER_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Học sinh', '…', 'Lượt luyện tập'],
+  },
+  {
+    path: '/teacher/students/s1/practice/a1',
+    routes: TEACHER_BREADCRUMBS,
+    dynamicLabel: 'Nguyễn Văn An',
+    expected: ['Học sinh', 'Nguyễn Văn An', 'Lượt luyện tập'],
+  },
+  {
+    path: '/teacher/students/s1/dictation/a1',
+    routes: TEACHER_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Học sinh', '…', 'Lượt dictation'],
+  },
+  {
+    path: '/teacher/students/s1/dictation/a1',
+    routes: TEACHER_BREADCRUMBS,
+    dynamicLabel: 'Nguyễn Văn An',
+    expected: ['Học sinh', 'Nguyễn Văn An', 'Lượt dictation'],
   },
   { path: '/teacher/practice', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Luyện tập'] },
   {
@@ -150,8 +180,10 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 20,
-  'ĐỐI CHỨNG: đủ 20 ca (9 route GV + 11 route HS — phase 04 thêm /dictation/history*, một số có 2-3 biến thể nhãn)',
+  CASES.length === 25,
+  'ĐỐI CHỨNG: đủ 25 ca (14 route GV + 11 route HS — phase 05 thay 1 route ' +
+    '/teacher/students/:studentId/practice bằng 3 route (trang học viên + 2 trang ' +
+    'chi tiết lượt), mỗi route có biến thể nhãn động chưa/đã có)',
   String(CASES.length),
 )
 

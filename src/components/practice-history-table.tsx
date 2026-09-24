@@ -22,8 +22,11 @@
  * `onSelect` optional: có mới gắn `role="button"` + bàn phím (Enter/Space) +
  * `cursor-pointer` LẪN cột "Xem chi tiết" hiện nút tường minh (phase 03,
  * Requirements — trước đây chỉ có thể click cả dòng, không có gợi ý trực quan nào).
- * Không truyền → `student-practice.tsx` (trang GV) không đổi hành vi. Dòng `isDraft`
- * (bỏ dở) KHÔNG BAO GIỜ gắn handler — chưa nộp thì không có gì để xem lại.
+ * `onSelect` chỉ nhận `attemptId` — nơi gọi tự quyết định NAVIGATE ĐI ĐÂU, nên HS
+ * (`/history`) và GV (`student-practice-tab.tsx`, phase 05) trỏ tới hai route khác
+ * nhau (`/history/:id` và `/teacher/students/:studentId/practice/:id`) mà component
+ * này không cần biết gì về hai route đó. Dòng `isDraft` (bỏ dở) KHÔNG BAO GIỜ gắn
+ * handler — chưa nộp thì không có gì để xem lại.
  */
 import type { KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'

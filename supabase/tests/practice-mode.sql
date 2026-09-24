@@ -1,5 +1,5 @@
 -- Test `practice_identify` / `practice_start_attempt` / `grade_practice_attempt` /
--- `practice_history` / `practice_weak_questions` — che do Luyen tap (phase 01 +
+-- `practice_history_page` / `practice_weak_questions` — che do Luyen tap (phase 01 +
 -- migration `20260806200000` cho phep chon NHIEU part cung luc, tron Nghe+Doc).
 --
 -- NAM THU FILE NAY BAO VE:
@@ -797,13 +797,21 @@ select pg_temp.want((select id from _sh5) <> (select id from _sh1),
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- Kieu tra ve KHONG mang correct_answer/question_text/explanation.
+-- practice_history(uuid) da DROP o phase 05 (20260928090000) - thay bang
+-- practice_history_page(uuid,uuid,integer,integer), test day du o
+-- supabase/tests/teacher-student-activity.sql. F1/F3/F5 o day CHUYEN sang goi ham
+-- moi, giu nguyen y nghia phep thu cu (kieu tra ve khong lo dap an; GV khac -> 42501).
 select pg_temp.want(
-  pg_get_function_result('public.practice_history(uuid)'::regprocedure) not like '%correct_answer%'
-  and pg_get_function_result('public.practice_history(uuid)'::regprocedure) not like '%question_text%',
-  'F1: practice_history KHONG co correct_answer/question_text trong kieu tra ve');
+  pg_get_function_result('public.practice_history_page(uuid,uuid,integer,integer)'::regprocedure)
+    not like '%correct_answer%'
+  and pg_get_function_result('public.practice_history_page(uuid,uuid,integer,integer)'::regprocedure)
+    not like '%question_text%',
+  'F1: practice_history_page KHONG co correct_answer/question_text trong kieu tra ve');
 select pg_temp.want(
-  pg_get_function_result('public.practice_history(uuid)'::regprocedure) like '%exam_title%'
-  and pg_get_function_result('public.practice_history(uuid)'::regprocedure) like '%parts%',
+  pg_get_function_result('public.practice_history_page(uuid,uuid,integer,integer)'::regprocedure)
+    like '%exam_title%'
+  and pg_get_function_result('public.practice_history_page(uuid,uuid,integer,integer)'::regprocedure)
+    like '%parts%',
   'F1 DOI CHUNG: doc duoc kieu tra ve that (co exam_title, co parts dang mang)');
 
 select pg_temp.want(
@@ -824,7 +832,7 @@ set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"99990000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 
 create temp table _ph1 as
-select * from public.practice_history('99990000-1111-4000-8000-000000000001');
+select * from public.practice_history_page('99990000-1111-4000-8000-000000000001', null, 50, 0);
 create temp table _pw1 as
 select * from public.practice_weak_questions('99990000-1111-4000-8000-000000000001');
 
@@ -854,8 +862,8 @@ set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"99990000-0000-4000-8000-0000000000a2","role":"authenticated"}';
 
 select pg_temp.want_error(
-  $$ select * from public.practice_history('99990000-1111-4000-8000-000000000001') $$,
-  'F5: GV KHAC goi practice_history tren HS khong phai cua minh -> 42501', '42501');
+  $$ select * from public.practice_history_page('99990000-1111-4000-8000-000000000001', null, 50, 0) $$,
+  'F5: GV KHAC goi practice_history_page tren HS khong phai cua minh -> 42501', '42501');
 select pg_temp.want_error(
   $$ select * from public.practice_weak_questions('99990000-1111-4000-8000-000000000001') $$,
   'F6: GV KHAC goi practice_weak_questions tren HS khong phai cua minh -> 42501', '42501');

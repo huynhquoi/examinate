@@ -5,6 +5,13 @@
  * đóng/mở riêng — giữ trong route thì phải quản một `Map<id, form>` cho cả bảng, và
  * đó là cách để một lần render lại làm mất thứ GV đang gõ ở hàng khác.
  *
+ * ─── TÊN LÀ LINK (phase 05) ─────────────────────────────────────────────────
+ *
+ * Cột "Luyện tập" cũ (link riêng, luôn trỏ `/teacher/students/:id/practice`) đã bỏ
+ * — trang đích giờ gộp cả Luyện tập lẫn Dictation (`student-detail.tsx`), nên bản
+ * thân TÊN là link duy nhất tới đó. Chỉ áp dụng ở chế độ XEM: đang sửa thì ô tên là
+ * `<Input>`, không có gì để link.
+ *
  * ─── XOÁ PHẢI XÁC NHẬN ─────────────────────────────────────────────────────
  *
  * Xoá HS giờ cascade xoá luôn TOÀN BỘ lịch sử luyện tập của em ấy
@@ -71,17 +78,16 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
   if (!editing) {
     return (
       <TableRow>
-        <TableCell>{student.full_name}</TableCell>
-        <TableCell className="text-muted-foreground">{student.student_code ?? '—'}</TableCell>
-        <TableCell className="text-muted-foreground">{student.class_label ?? '—'}</TableCell>
         <TableCell>
           <Link
-            to={`/teacher/students/${student.id}/practice`}
+            to={`/teacher/students/${student.id}`}
             className="text-sm font-medium text-primary hover:underline"
           >
-            Luyện tập
+            {student.full_name}
           </Link>
         </TableCell>
+        <TableCell className="text-muted-foreground">{student.student_code ?? '—'}</TableCell>
+        <TableCell className="text-muted-foreground">{student.class_label ?? '—'}</TableCell>
         <TableCell className="text-right">
           <div className="flex justify-end gap-1.5">
             <Button type="button" variant="outline" size="sm" onClick={open}>
@@ -134,14 +140,6 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
           aria-label="Lớp"
           className="h-8"
         />
-      </TableCell>
-      <TableCell>
-        <Link
-          to={`/teacher/students/${student.id}/practice`}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Luyện tập
-        </Link>
       </TableCell>
       <TableCell className="text-right">
         <div className="flex justify-end gap-1.5">

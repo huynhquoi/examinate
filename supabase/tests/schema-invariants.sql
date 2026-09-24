@@ -275,15 +275,19 @@ select pg_temp.expect_true(
   ),
   'GRANT: anon/authenticated không có quyền trên sequence nào');
 
--- `practice_history`/`practice_weak_questions` thêm ở `20260805180000`: trang GV
--- đọc lịch sử/thống kê luyện tập của HS mình sở hữu — SECURITY DEFINER, gate
--- `created_by` dòng đầu.
+-- `practice_weak_questions` thêm ở `20260805180000`: trang GV đọc thống kê "câu
+-- hay sai" của HS mình sở hữu — SECURITY DEFINER, gate `created_by` dòng đầu.
 --
 -- `practice_exam_summary`/`practice_exam_weak_questions`/`practice_dashboard_overview`/
 -- `practice_top_wrong_questions` thêm ở `20260820230000`: thống kê luyện tập gộp
 -- THEO ĐỀ và THEO GV (trực giao với `practice_weak_questions` gộp theo HỌC SINH) —
 -- cùng posture SECURITY DEFINER, chỉ khác gate ("raise 42501" với 2 hàm theo-đề,
 -- "0 hàng" với 2 hàm toàn-hệ-thống, xem migration).
+--
+-- `practice_history_page`/`practice_student_exams`/`dictation_history_page` thêm ở
+-- `20260928090000` (phase 05): `practice_history(uuid)` cũ đã DROP (PostgREST cắt
+-- im lặng ở `max_rows=1000` — row cap) — thay bằng RPC phân trang, cùng gate
+-- `created_by` dòng đầu, cho trang GV "hoạt động của một học sinh".
 --
 -- `exam_question_stats` đã bị drop ở phase 01 cùng chế độ thi — bỏ khỏi allow-list.
 -- Allow-list vẫn bắt được drift, và nó nói rõ cái gì được phép — thêm hàm mới cho
@@ -293,12 +297,12 @@ select pg_temp.expect_true(
     select 1 from information_schema.role_routine_grants
     where routine_schema = 'public'
       and grantee in ('anon', 'authenticated')
-      and routine_name not in ('practice_history',
-                                'practice_weak_questions', 'practice_exam_summary',
+      and routine_name not in ('practice_weak_questions', 'practice_exam_summary',
                                 'practice_exam_weak_questions', 'practice_dashboard_overview',
-                                'practice_top_wrong_questions')
+                                'practice_top_wrong_questions', 'practice_history_page',
+                                'practice_student_exams', 'dictation_history_page')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 6 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 8 hàm cho phép, không hàm nào khác');
 
 -- `anon` thì KHÔNG được gì cả, kể cả hàm trong allow-list.
 select pg_temp.expect_true(
@@ -315,9 +319,27 @@ select pg_temp.expect_true(
     select 1 from information_schema.role_routine_grants
     where routine_schema = 'public'
       and grantee = 'authenticated'
-      and routine_name = 'practice_history'
+      and routine_name = 'practice_history_page'
   ),
-  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_history');
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_history_page');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'practice_student_exams'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của practice_student_exams');
+
+select pg_temp.expect_true(
+  exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema = 'public'
+      and grantee = 'authenticated'
+      and routine_name = 'dictation_history_page'
+  ),
+  'ĐỐI CHỨNG: truy vấn grant nhìn thấy được EXECUTE của dictation_history_page');
 
 select pg_temp.expect_true(
   exists (

@@ -1,10 +1,15 @@
 /**
- * Thống kê luyện tập của MỘT học sinh — cho trang GV `student-practice.tsx`.
+ * Thống kê "câu hay sai" của MỘT học sinh — cho tab Luyện tập của trang GV
+ * `student-detail.tsx` (phase 05, thay `student-practice.tsx` cũ).
  *
- * Đi qua hai RPC `security definer` (phase 01) vì "câu hay sai nhất" cần
- * `question_no`/`part` từ bảng `questions` — deny-all với `authenticated` (NEVER #2).
- * Cả hai hàm gate `students.created_by = auth.uid()` ở dòng đầu; dịch `42501` ở đây,
- * không tự kiểm lại phía client.
+ * `usePracticeHistory` (RPC `practice_history(uuid)`, không phân trang) đã BỎ ở
+ * phase 05 — PostgREST cắt im lặng ở `max_rows=1000`. Lịch sử giờ đi qua
+ * `usePracticeHistoryPage` (`use-student-activity.ts`, RPC `practice_history_page`).
+ *
+ * `usePracticeWeakQuestions` đi qua RPC `security definer` (phase 01) vì "câu hay
+ * sai nhất" cần `question_no`/`part` từ bảng `questions` — deny-all với
+ * `authenticated` (NEVER #2). Gate `students.created_by = auth.uid()` ở dòng đầu
+ * hàm; dịch `42501` ở đây, không tự kiểm lại phía client.
  */
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
@@ -44,21 +49,6 @@ export function translateOwnershipError(
   return error.message
 }
 
-/** Mọi lượt luyện tập của một em, mới nhất trước — kể cả lượt CHƯA NỘP (bỏ dở). */
-export function usePracticeHistory(studentId: string | null) {
-  return useQuery({
-    queryKey: ['teacher', 'practice-history', studentId ?? ''],
-    enabled: studentId !== null,
-    queryFn: async (): Promise<PracticeAttemptRow[]> => {
-      const { data, error } = await supabase.rpc('practice_history', {
-        p_student_id: studentId,
-      })
-      if (error) throw new Error(translateOwnershipError(error))
-      return (data ?? []) as PracticeAttemptRow[]
-    },
-  })
-}
-
 /**
  * Câu hay sai nhất của một em, trong MỘT đề cụ thể.
  *
@@ -68,8 +58,9 @@ export function usePracticeHistory(studentId: string | null) {
  * `(question_no, part)`. Nhưng `question_no` là số CỐ ĐỊNH theo cấu trúc TOEIC
  * (CLAUDE.md §3 — Part 5 luôn 101-130 ở MỌI đề), nên "câu 101 đề A" và "câu 101 đề B"
  * là hai câu khác nhau bị gộp thành một dòng nếu gọi không kèm đề — SAI, không phải
- * một lựa chọn hiển thị (ghi chú review M2 của phase 01). `student-practice.tsx` chịu
- * trách nhiệm luôn truyền một đề cụ thể cho hook này, không bao giờ "Tất cả".
+ * một lựa chọn hiển thị (ghi chú review M2 của phase 01). `student-practice-tab.tsx`
+ * (phase 05) chịu trách nhiệm luôn truyền một đề cụ thể cho hook này, không bao giờ
+ * "Tất cả".
  *
  * `hasSubmittedAttempt` do caller tính (đã có lượt ĐÃ NỘP cho đúng đề này chưa) —
  * cùng lý do `useQuestionStats`: gọi khi chưa có gì để đếm ra toàn số 0, trông như hệ

@@ -26,7 +26,9 @@ import { RequireAuth } from '@/features/teacher/require-auth'
 import { TeacherShell } from './teacher-shell'
 import { TeacherLogin } from './login'
 import { TeacherStudents } from './students'
-import { TeacherStudentPractice } from './student-practice'
+import { TeacherStudentDetail } from './student-detail'
+import { TeacherPracticeAttemptPage } from './teacher-practice-attempt'
+import { TeacherDictationAttemptPage } from './teacher-dictation-attempt'
 import { TeacherExams } from './exams'
 import { TeacherImportExam } from './import-exam'
 import { TeacherEditExam } from './edit-exam'
@@ -66,7 +68,9 @@ export default function TeacherApp() {
           }
         >
           <Route path="students" element={<TeacherStudents />} />
-          <Route path="students/:studentId/practice" element={<TeacherStudentPractice />} />
+          <Route path="students/:studentId" element={<TeacherStudentDetail />} />
+          <Route path="students/:studentId/practice/:attemptId" element={<TeacherPracticeAttemptPage />} />
+          <Route path="students/:studentId/dictation/:attemptId" element={<TeacherDictationAttemptPage />} />
           <Route path="exams" element={<TeacherExams />} />
           <Route path="exams/new" element={<TeacherImportExam />} />
           <Route path="exams/:examId/edit" element={<TeacherEditExam />} />

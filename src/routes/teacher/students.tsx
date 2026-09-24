@@ -119,7 +119,6 @@ export function TeacherStudents() {
                 <TableHead>Họ tên</TableHead>
                 <TableHead>Mã HS</TableHead>
                 <TableHead>Lớp</TableHead>
-                <TableHead>Luyện tập</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
