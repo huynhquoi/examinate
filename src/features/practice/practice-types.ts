@@ -19,19 +19,35 @@ import type { PracticeAttemptRow } from './practice-history-types'
 // `practice-history-types.ts`), không kéo runtime nào theo (CLAUDE.md §7).
 export type { PracticeAttemptRow }
 
+/** Tag gắn trên đề (TOEIC, ETS 2020…2026 — phase 02, GV quản lý ở trang sửa đề). */
+export type PracticeTag = {
+  id: string
+  name: string
+}
+
 export type PracticeExamCard = {
   id: string
   title: string
+  tags: PracticeTag[]
   /** Distinct part có câu trong đề, đã sort tăng dần. */
   parts: number[]
   hasListening: boolean
-  /** Số lượt ĐÃ NỘP của chính em đang đăng nhập, cho đề này. */
-  practiceCount: number
+  /** Tổng số câu của đề (không phải của một part). */
+  questionCount: number
 }
 
+/**
+ * `practice-hub` (phase 02, contract mới) — MỘT trang (`pageSize` cố định 20), lọc
+ * tag + tìm ở server (`practice_hub_page`). `tags` là danh sách TOÀN BỘ tag hệ thống
+ * (cho thanh lọc), KHÔNG phải tag của riêng trang hiện tại.
+ */
 export type PracticeHub = {
   studentName: string
+  tags: PracticeTag[]
   exams: PracticeExamCard[]
+  page: number
+  pageSize: number
+  total: number
 }
 
 /** Cùng hình dạng `ClientQuestion` (`src/features/exam/exam-types.ts`) — để dùng lại

@@ -18,6 +18,7 @@ import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-cont
 import { Button } from '@/components/ui/button'
 import { EditNavigator, type EditStatus } from '@/features/teacher/edit/components/edit-navigator'
 import { GroupEditCard } from '@/features/teacher/edit/components/group-edit-card'
+import { ExamTagEditor } from '@/features/teacher/components/exam-tag-editor'
 import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
 import { useExamEditor } from '@/features/teacher/edit/use-exam-editor'
 import { PageHeader } from '@/components/page-header'
@@ -108,6 +109,8 @@ export function TeacherEditExam() {
       />
 
       <ExamVisibilityToggle examId={examId} disabled={payload.exam.is_disabled} />
+
+      <ExamTagEditor examId={examId} />
 
       {save.isError && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">

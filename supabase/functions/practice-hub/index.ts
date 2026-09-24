@@ -1,28 +1,56 @@
 /**
- * `practice-hub` — thẻ các đề đang mở luyện tập, cho học sinh đã định danh.
+ * `practice-hub` — thẻ đề đang mở luyện tập: PHÂN TRANG + LỌC TAG + TÌM (phase 02).
  *
- * Lọc theo `is_disabled = false` — MỘT cờ duy nhất (CLAUDE.md §2/§9, A2). Không
- * còn hai cờ tách rời của bản cũ: đề mới tạo hiện ngay, GV bật `is_disabled` để
- * ẩn khỏi hub + `/dictation`.
+ * Viết lại contract cũ (danh sách phẳng, không phân trang, phase 01) — RPC
+ * `practice_hub_page` (migration 20260925090000) GỘP lọc `is_disabled`/tag/tên đề,
+ * gộp parts + has_listening + question_count, VÀ đếm tổng trong MỘT round-trip
+ * (`count(*) over ()`), thay hẳn `practice_hub_exam_parts` (đã drop cùng
+ * migration). KHÔNG còn `.from('questions')`/`.from('practice_attempts')…
+ * in('exam_id')` nào cắt ngang nhiều đề ở đây — mọi phép gộp nằm trong RPC (Key
+ * Insight 1, `verify:row-cap`).
  *
- * Trả ĐỀ + số lượt đã luyện, KHÔNG trả lịch sử chi tiết — học sinh xem lịch sử qua
- * `practice-history` (phase 02, action `list`/`detail`), GV xem qua
- * `practice_history`/`practice_weak_questions` (phase 05). Nhiều bản của cùng một
- * báo cáo là thứ không ai cần.
+ * `practiceCount` (số lượt đã luyện của CHÍNH học sinh này) đã RỜI khỏi hub —
+ * trang đề (`practice-exam`, phase 02) không cần số đó. `exam-practice-history.tsx`
+ * vẫn hiển thị lịch sử qua `practice-history?action=list`, tách hẳn khỏi hub.
+ *
+ * `tags` của thanh lọc: `select id, name from tags order by name` — vài chục
+ * hàng, không phân trang (Architecture, phase 02).
  *
  * KHÔNG yêu cầu JWT: học sinh không có tài khoản.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { handlePreflight, json } from '../_shared/http.ts'
+import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+
+const PAGE_SIZE = 20
+const MAX_PAGE = 1000
+const MAX_QUERY_LEN = 100
+
+type Body = {
+  identityToken?: unknown
+  page?: unknown
+  tagId?: unknown
+  q?: unknown
+  listeningOnly?: unknown
+}
+
+type PageRow = {
+  id: string
+  title: string
+  tags: { id: string; name: string }[]
+  parts: number[]
+  has_listening: boolean
+  question_count: number
+  total_count: number
+}
 
 Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let identityToken: unknown
+  let body: Body
   try {
-    identityToken = (await req.json())?.identityToken
+    body = ((await req.json()) ?? {}) as Body
   } catch {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
@@ -33,76 +61,85 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, identityToken)
+  const identity = await resolveIdentity(admin, body.identityToken)
   if (!identity.ok) return rejectIdentity()
 
-  const { data: exams, error: examsError } = await admin
-    .from('exams')
-    .select('id, title, created_at')
-    .eq('is_disabled', false)
-    .order('created_at', { ascending: false })
+  // ── Validate tham số lọc TRƯỚC khi gọi RPC — dạng sai phải là 400, không phải
+  // lọt tới Postgres rồi thành 500 khó hiểu. ──────────────────────────────────
+  let page = 1
+  if (body.page !== undefined) {
+    if (
+      typeof body.page !== 'number' ||
+      !Number.isInteger(body.page) ||
+      body.page < 1 ||
+      body.page > MAX_PAGE
+    ) {
+      return json({ error: 'bad_request', message: 'page không hợp lệ.' }, 400)
+    }
+    page = body.page
+  }
 
-  if (examsError) {
-    console.error(`practice-hub: doc exams loi ${examsError.code ?? '?'}`)
+  let tagId: string | null = null
+  if (body.tagId !== undefined && body.tagId !== null) {
+    if (typeof body.tagId !== 'string' || !UUID_RE.test(body.tagId)) {
+      return json({ error: 'bad_request', message: 'tagId không hợp lệ.' }, 400)
+    }
+    tagId = body.tagId
+  }
+
+  let q: string | null = null
+  if (body.q !== undefined && body.q !== null) {
+    if (typeof body.q !== 'string' || body.q.length > MAX_QUERY_LEN) {
+      return json({ error: 'bad_request', message: 'q không hợp lệ.' }, 400)
+    }
+    q = body.q
+  }
+
+  let listeningOnly = false
+  if (body.listeningOnly !== undefined) {
+    if (typeof body.listeningOnly !== 'boolean') {
+      return json({ error: 'bad_request', message: 'listeningOnly không hợp lệ.' }, 400)
+    }
+    listeningOnly = body.listeningOnly
+  }
+
+  const [tagsRes, pageRes] = await Promise.all([
+    admin.from('tags').select('id, name').order('name'),
+    admin.rpc('practice_hub_page', {
+      p_tag_id: tagId,
+      p_query: q,
+      p_listening_only: listeningOnly,
+      p_limit: PAGE_SIZE,
+      p_offset: (page - 1) * PAGE_SIZE,
+    }),
+  ])
+
+  if (tagsRes.error) {
+    console.error(`practice-hub: doc tags loi ${tagsRes.error.code ?? '?'}`)
+    return json({ error: 'server_error' }, 500)
+  }
+  if (pageRes.error) {
+    console.error(`practice-hub: goi practice_hub_page loi ${pageRes.error.code ?? '?'}`)
     return json({ error: 'server_error' }, 500)
   }
 
-  const examIds = (exams ?? []).map((e) => e.id)
-  if (examIds.length === 0) return json({ studentName: identity.fullName, exams: [] })
-
-  // ─── VÌ SAO `parts`/`hasListening` ĐI QUA RPC, KHÔNG PHẢI `.select()` THẲNG ──
-  //
-  // Bản trước đọc `questions.select('exam_id, part').in('exam_id', examIds)`.
-  // PostgREST cắt ở 1000 hàng và KHÔNG báo đã cắt — 10 đề x 200 câu = 2000 hàng,
-  // nên 4/10 đề trả `parts=[]` và học sinh thấy màn hình chọn part TRỐNG. Trần đó
-  // chia cho 200 câu/đề = hỏng từ đề thứ 6.
-  //
-  // `practice_hub_exam_parts` gộp ở Postgres, trả ĐÚNG MỘT HÀNG MỖI ĐỀ → trần 1000
-  // nghĩa là 1000 đề. Nó cũng nuốt luôn truy vấn `question_groups` cũ (cùng bảng,
-  // cùng lượt đọc). Xem migration 20260923090000 để biết đầy đủ lý lẽ.
-  //
-  // `practice_attempts` giữ nguyên `.select()` thẳng: đếm lượt CỦA MỘT HỌC SINH
-  // nên số hàng bị chặn bởi số lượt em đó đã nộp, không nhân theo số đề.
-  const [partsRes, attemptsRes] = await Promise.all([
-    admin.rpc('practice_hub_exam_parts', { p_exam_ids: examIds }),
-    admin
-      .from('practice_attempts')
-      .select('exam_id')
-      .eq('student_id', identity.studentId)
-      .in('exam_id', examIds)
-      .not('submitted_at', 'is', null),
-  ])
-
-  for (const res of [partsRes, attemptsRes]) {
-    if (res.error) {
-      console.error(`practice-hub: doc du lieu tong hop loi ${res.error.code ?? '?'}`)
-      return json({ error: 'server_error' }, 500)
-    }
-  }
-
-  type PartsRow = { exam_id: string; parts: number[] | null; has_listening: boolean }
-  const partsByExam = new Map<string, PartsRow>(
-    ((partsRes.data ?? []) as PartsRow[]).map((r) => [r.exam_id, r]),
-  )
-
-  const practiceCountByExam = new Map<string, number>()
-  for (const a of attemptsRes.data ?? []) {
-    practiceCountByExam.set(a.exam_id, (practiceCountByExam.get(a.exam_id) ?? 0) + 1)
-  }
+  const rows = (pageRes.data ?? []) as PageRow[]
 
   return json({
     studentName: identity.fullName,
-    exams: (exams ?? []).map((e) => {
-      // Đề chưa nhập group nào KHÔNG có hàng trong kết quả gộp — `parts: []` +
-      // `hasListening: false` là câu trả lời đúng cho ca đó, không phải lỗi.
-      const agg = partsByExam.get(e.id)
-      return {
-        id: e.id,
-        title: e.title,
-        parts: agg?.parts ?? [],
-        hasListening: agg?.has_listening ?? false,
-        practiceCount: practiceCountByExam.get(e.id) ?? 0,
-      }
-    }),
+    tags: tagsRes.data ?? [],
+    exams: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      tags: r.tags,
+      parts: r.parts,
+      hasListening: r.has_listening,
+      questionCount: r.question_count,
+    })),
+    page,
+    pageSize: PAGE_SIZE,
+    // 0 hàng trả về (đề không khớp lọc) không mang theo `total_count` nào —
+    // không phải lỗi, số trang lúc đó đúng là 0.
+    total: rows[0]?.total_count ?? 0,
   })
 })

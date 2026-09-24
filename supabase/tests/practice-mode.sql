@@ -792,63 +792,42 @@ select pg_temp.want_error(
   'G2: xoa de con luot luyen (cua s6) -> 23503 (FK restrict)', '23503');
 
 -- ════════════════════════════════════════════════════════════════════════════
--- HUB. practice_hub_exam_parts — gop parts/has_listening, MOT HANG MOI DE
+-- HUB. practice_hub_page — gop parts/has_listening, MOT HANG MOI DE
 --
--- Hoi quy cho su co prod 2026-09-23: practice-hub doc
--- `questions.select('exam_id, part').in('exam_id', examIds)` khong phan trang,
--- PostgREST cat im lang o 1000 hang, 4/10 de tra `parts=[]`. Ham nay gop o
--- Postgres nen so hang = so DE, khong nhan theo so cau.
+-- Hoi quy cho su co prod 2026-09-23 (PostgREST cat im lang o 1000 hang, de tra
+-- `parts=[]`). Phase 02 thay `practice_hub_exam_parts` bang `practice_hub_page`
+-- (phan trang + loc tag/tim ten o CUNG mot RPC) — test day du o
+-- exam-tags-and-hub-page.sql; o day chi giu phan gop parts tren fixture luyen tap.
 -- ════════════════════════════════════════════════════════════════════════════
 
 create temp table _hub as
-select * from practice_hub_exam_parts(
-  array[pg_temp.e_main(), pg_temp.e_reading(), pg_temp.e_closed()]::uuid[]);
+select * from practice_hub_page(null, null, false, 50, 0)
+where id in (pg_temp.e_main(), pg_temp.e_reading(), pg_temp.e_closed());
 
 select pg_temp.want(
-  (select count(*) = 3 from _hub),
-  'HUB1: 3 exam_id vao -> DUNG 3 hang ra (mot hang moi de)');
+  (select parts = array[2,5,6]::smallint[] from _hub where id = pg_temp.e_main()),
+  'HUB1: e_main (group Part 2/5/6) -> parts = {2,5,6}, da sap va bo trung');
 
 select pg_temp.want(
-  (select parts = array[2,5,6]::smallint[] from _hub where exam_id = pg_temp.e_main()),
-  'HUB2: e_main (group Part 2/5/6) -> parts = {2,5,6}, da sap va bo trung');
+  (select has_listening from _hub where id = pg_temp.e_main()),
+  'HUB2: e_main co group mang audio_url -> has_listening = true');
 
 select pg_temp.want(
-  (select has_listening from _hub where exam_id = pg_temp.e_main()),
-  'HUB3: e_main co group mang audio_url -> has_listening = true');
+  (select parts = array[5]::smallint[] from _hub where id = pg_temp.e_reading()),
+  'HUB3: e_reading (chi Part 5) -> parts = {5}');
 
 select pg_temp.want(
-  (select parts = array[5]::smallint[] from _hub where exam_id = pg_temp.e_reading()),
-  'HUB4: e_reading (chi Part 5) -> parts = {5}');
+  (select not has_listening from _hub where id = pg_temp.e_reading()),
+  'HUB4: e_reading khong audio o dau -> has_listening = false');
+
+-- KHAC ham cu: practice_hub_page TU loc is_disabled (mot RPC lam het, Key Insight 1).
+select pg_temp.want(
+  (select count(*) = 0 from _hub where id = pg_temp.e_closed()),
+  'HUB5: e_closed (is_disabled = true) -> KHONG ra hang');
 
 select pg_temp.want(
-  (select not has_listening from _hub where exam_id = pg_temp.e_reading()),
-  'HUB5: e_reading khong audio o dau -> has_listening = false');
-
--- KHONG loc is_disabled: e_closed co is_disabled = true nhung VAN ra hang. Gate
--- do thuoc ve practice-hub (no loc exams truoc khi goi ham nay) — kiem hai noi
--- thi hai noi se lech. Xem chu thich dau migration.
-select pg_temp.want(
-  (select count(*) = 1 from _hub where exam_id = pg_temp.e_closed()),
-  'HUB6: ham KHONG loc is_disabled — e_closed van ra hang (gate o tang tren)');
-
--- De khong ton tai / chua nhap group nao -> KHONG co hang. practice-hub phai tu
--- hieu "thieu hang" = parts [] + hasListening false, khong duoc coi la loi.
-select pg_temp.want(
-  (select count(*) = 0 from practice_hub_exam_parts(
-     array['99990000-dddd-4000-8000-00000000ffff']::uuid[])),
-  'HUB7: exam_id khong ton tai -> 0 hang (khong loi)');
-
-select pg_temp.want(
-  (select count(*) = 0 from practice_hub_exam_parts(array[]::uuid[])),
-  'HUB8: mang rong -> 0 hang, khong loi');
-
--- CHUNG CU rang ham doc `question_groups` chu KHONG doc `questions`: e_main co
--- 4 cau nhung chi 3 group. So hang trung gian ma ham dung la 3, khong phai 4 —
--- do la ly do trant 1000 khong con cham toi duoc.
-select pg_temp.want(
-  (select count(*) = 3 from question_groups where exam_id = pg_temp.e_main())
-  and (select count(*) = 4 from questions where exam_id = pg_temp.e_main()),
-  'HUB9: DOI CHUNG — e_main co 3 group / 4 cau, ham gop theo group');
+  (select question_count = 4 from _hub where id = pg_temp.e_main()),
+  'HUB6: e_main 3 group / 4 cau -> question_count = 4');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- Tu kiem bo do — suite luon-xanh con te hon khong co suite (HANDOFF §6)

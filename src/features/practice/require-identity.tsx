@@ -16,11 +16,11 @@
  *
  * ─── VÌ SAO `/practice` VẪN GIỮ FORM NHẬP TÊN RIÊNG CỦA NÓ ──────────────────
  * Gate ở đây chỉ biết "có token trong localStorage", KHÔNG biết token còn sống
- * hay đã chết. Khi `practiceHub` trả 403 giữa chừng (GV xoá em khỏi roster),
- * `usePracticeIdentity` quên token rồi hiện form NỘI BỘ của `/practice` NGAY —
- * đường đó phải giữ nguyên. "Dọn" hai form nhập tên còn một, tưởng là thừa, sẽ
- * khoá học sinh có token chết ra ngoài vĩnh viễn (xem `use-practice-identity.ts`,
- * `practice-identity-store.ts`).
+ * hay đã chết. Khi `practiceHub`/`practice-exam` trả 403 giữa chừng (GV xoá em
+ * khỏi roster), `use-identity-expiry.ts` quên token rồi hiện form NỘI BỘ của
+ * hub/trang đề NGAY — đường đó phải giữ nguyên. "Dọn" hai form nhập tên còn một,
+ * tưởng là thừa, sẽ khoá học sinh có token chết ra ngoài vĩnh viễn (xem
+ * `use-identity-expiry.ts`, `practice-identity-store.ts`).
  */
 import type { ReactNode } from 'react'
 import { IdentifyForm } from './components/identify-form'

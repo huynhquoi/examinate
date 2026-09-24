@@ -55,11 +55,18 @@ export function ExamRow({ exam }: Props) {
       <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="truncate font-medium">{exam.title}</p>
-          {exam.is_disabled ? (
-            <Badge variant="muted">Đã ẩn</Badge>
-          ) : (
-            <Badge variant="listening">Đang hiện</Badge>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {exam.is_disabled ? (
+              <Badge variant="muted">Đã ẩn</Badge>
+            ) : (
+              <Badge variant="listening">Đang hiện</Badge>
+            )}
+            {exam.tags.map((tag) => (
+              <Badge key={tag.id} variant="muted">
+                {tag.name}
+              </Badge>
+            ))}
+          </div>
         </div>
 
         <Link

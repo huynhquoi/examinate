@@ -1,31 +1,68 @@
 /**
- * `/dictation` — luyện nghe điền từ: chọn đề (chỉ đề có phần nghe) → chọn đoạn
- * Listening (Part 1-4) → nghe (`<audio controls>`, tua/dừng/nghe lại thoải mái,
- * kèm ảnh nếu có — chủ yếu Part 1) → điền từ bị đục khỏi transcript → bấm kiểm.
+ * `/dictation` — luyện nghe điền từ: chọn đề (chỉ đề có phần nghe, qua thanh tag +
+ * tìm + phân trang DÙNG CHUNG `/practice`, phase 02 Key Insight #5) → chọn đoạn
+ * Listening (Part 1-4) → nghe (`<audio controls>`, tua/dừng/nghe lại thoải mái, kèm
+ * ảnh nếu có — chủ yếu Part 1) → điền từ bị đục khỏi transcript → bấm kiểm.
  *
- * Route CHỈ còn JSX — máy trạng thái nằm ở `use-dictation-flow.ts`, cùng tiền lệ
- * `practice.tsx`/`use-practice-flow.ts`.
+ * Hub (tag/tìm/phân trang) tải qua `usePracticeHubPage({ listeningOnly: true })` —
+ * GỌI TRỰC TIẾP ở route này (cùng kiến trúc `routes/practice.tsx`), KHÔNG qua
+ * `use-dictation-flow.ts` (hook đó giờ chỉ lo đề đang xem + đoạn, xem doc-comment ở
+ * đó). State tag/q/page ở đây KHÔNG qua URL (khác `/practice`) — `/dictation` chưa
+ * cần bookmark theo bộ lọc, giữ state cục bộ là đủ.
  *
- * `/dictation/:examId` (URL) chỉ đánh dấu đang xem đề nào — cùng ngữ nghĩa
- * `/practice/:examId`, KHÔNG phải resume. Màn `doing` không có URL riêng: F5
- * giữa lúc điền vẫn mất bài điền (chấp nhận được — xem `use-dictation-flow.ts`).
+ * `usePracticeHubPage` phục hồi token chết TẠI CHỖ (hiện `IdentifyForm`) — LỆCH với
+ * quy ước của route này (Red Team #12, `use-dictation-flow.ts`: 403 → quên token +
+ * chuyển hẳn về `/`). Effect bên dưới chặn đúng một nhánh đó: `status ===
+ * 'need-identify'` → điều hướng về `/` thay vì để `usePracticeHubPage` tự vẽ form.
  */
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { PageHeader } from '@/components/page-header'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
 import { DictationExamPicker } from '@/features/dictation/components/dictation-exam-picker'
 import { DictationGroupPicker } from '@/features/dictation/components/dictation-group-picker'
 import { DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { useDictationFlow } from '@/features/dictation/use-dictation-flow'
-import { PageHeader } from '@/components/page-header'
+import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
+
+const SEARCH_DEBOUNCE_MS = 300
 
 export function Dictation() {
   const { examId: urlExamId } = useParams()
   const navigate = useNavigate()
   const flow = useDictationFlow(urlExamId)
   const { screen } = flow
+
+  const [tagId, setTagId] = useState<string | null>(null)
+  const [queryInput, setQueryInput] = useState('')
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(queryInput), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [queryInput])
+
+  const hubPage = usePracticeHubPage({ tagId, q: query, page, listeningOnly: true })
+  const { state: hubState } = hubPage
+
+  // Token chết giữa lúc xem hub → chuyển hẳn về `/` (KHÔNG hiện form tại chỗ — xem
+  // doc-comment đầu file, lệch có chủ đích với `/practice`).
+  useEffect(() => {
+    if (hubState.status === 'need-identify') navigate('/', { replace: true })
+  }, [hubState.status, navigate])
+
+  const changeTag = (next: string | null) => {
+    setTagId(next)
+    setPage(1)
+  }
+  const changeQuery = (next: string) => {
+    setQueryInput(next)
+    setPage(1)
+  }
 
   // Nhãn động breadcrumb (`/dictation/:examId` → tên đề) — chỉ `groups`/`doing` mới
   // gắn với một đề cụ thể; `hub`/`loading`/`error` thì không.
@@ -53,18 +90,16 @@ export function Dictation() {
                   Thử lại
                 </Button>
               )}
-              {screen.origin === 'exam' && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    navigate('/dictation')
-                    flow.backToHub()
-                  }}
-                >
-                  Quay lại danh sách đề
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  navigate('/dictation')
+                  flow.backToHub()
+                }}
+              >
+                Quay lại danh sách đề
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -73,14 +108,34 @@ export function Dictation() {
   }
 
   if (screen.kind === 'hub') {
+    if (hubState.status === 'loading' || hubState.status === 'need-identify') {
+      return (
+        <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
+          <p className="text-muted-foreground text-sm">Đang tải…</p>
+        </div>
+      )
+    }
+    if (hubState.status === 'error') {
+      return (
+        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{hubState.message}</p>
+      )
+    }
     return (
       <div className="w-full space-y-4">
         <DictationExamPicker
-          exams={screen.exams}
-          pending={flow.pending}
-          onOpenExam={(examId) => {
+          tags={hubState.tags}
+          exams={hubState.exams}
+          activeTagId={tagId}
+          onTagChange={changeTag}
+          query={queryInput}
+          onQueryChange={changeQuery}
+          page={hubState.page}
+          pageSize={hubState.pageSize}
+          total={hubState.total}
+          onPageChange={setPage}
+          onOpenExam={(examId, examTitle) => {
             navigate(`/dictation/${examId}`)
-            flow.selectExam(screen.exams, examId)
+            flow.selectExam(examId, examTitle)
           }}
         />
       </div>

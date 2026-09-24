@@ -19,9 +19,13 @@ type Props = {
   group: ReviewGroup
   items: ReviewQuestion[]
   registerRef: (questionNo: number, el: HTMLElement | null) => void
+  /** `'answer-key'` (phase 02) — tab "Đáp án/transcript" ở trang đề, KHÔNG gắn với
+   * một lượt làm cụ thể. Truyền xuống nguyên vẹn cho `QuestionCard`; audio/transcript
+   * đã luôn hiện `controls`/mở sẵn ở cả hai mode, không cần rẽ nhánh ở component này. */
+  mode?: 'review' | 'answer-key'
 }
 
-export function ReviewGroupCard({ group, items, registerRef }: Props) {
+export function ReviewGroupCard({ group, items, registerRef, mode = 'review' }: Props) {
   const hasContext = group.image_path !== null || group.passages.length > 0
 
   const material = (
@@ -75,7 +79,7 @@ export function ReviewGroupCard({ group, items, registerRef }: Props) {
       // `scroll-mt` để header dính không che mất câu vừa nhảy tới.
       className="scroll-mt-24"
     >
-      <QuestionCard q={q} />
+      <QuestionCard q={q} mode={mode} />
     </div>
   ))
 

@@ -37,6 +37,7 @@ const JOIN = `${env.apiUrl}/functions/v1/practice-join`
 const HUB = `${env.apiUrl}/functions/v1/practice-hub`
 const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
+const PRACTICE_EXAM = `${env.apiUrl}/functions/v1/practice-exam`
 
 /**
  * Chỉ những field script này thật sự đọc — không mô tả cả payload.
@@ -48,9 +49,37 @@ const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
  * hoá luôn hợp đồng JSON.
  */
 type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
+type HubExam = {
+  id: string
+  title: string
+  tags: { id: string; name: string }[]
+  parts: number[]
+  hasListening: boolean
+  questionCount: number
+}
 type HubResponse = {
   studentName?: string
-  exams?: { id: string; title: string; parts: number[]; hasListening: boolean; practiceCount: number }[]
+  tags?: { id: string; name: string }[]
+  exams?: HubExam[]
+  page?: number
+  pageSize?: number
+  total?: number
+  error?: string
+}
+type PracticeExamDetail = {
+  id: string
+  title: string
+  tags: { id: string; name: string }[]
+  parts: number[]
+  hasListening: boolean
+  questionCount: number
+}
+type PracticeExamDetailResponse = { exam?: PracticeExamDetail; error?: string; message?: string }
+type PracticeExamAnswersResponse = {
+  groups?: { part: number; transcript: string | null }[]
+  questions?: { part: number; correct_answer: string; explanation: string | null }[]
+  error?: string
+  message?: string
 }
 type StartResponse = {
   practiceAttemptId?: string
@@ -89,9 +118,15 @@ const join = (body: unknown) => typedPost<JoinResponse>(JOIN, body)
 const hub = (body: unknown) => typedPost<HubResponse>(HUB, body)
 const start = (body: unknown) => typedPost<StartResponse>(START, body)
 const submit = (body: unknown) => typedPost<SubmitResponse>(SUBMIT, body)
+const practiceExamDetail = (body: unknown) =>
+  typedPost<PracticeExamDetailResponse>(PRACTICE_EXAM, { action: 'detail', ...(body as object) })
+const practiceExamAnswers = (body: unknown) =>
+  typedPost<PracticeExamAnswersResponse>(PRACTICE_EXAM, { action: 'answers', ...(body as object) })
 
 const teacherId = await getTeacherId(admin)
 const studentIds: string[] = []
+// Gán trong try, dọn trong finally — khai ở scope ngoài cả hai để finally thấy được.
+let hubTagId = ''
 
 async function mkStudent(fullName: string): Promise<string> {
   const { data, error } = await admin
@@ -176,7 +211,7 @@ try {
     check(raw.status === 400, 'bytes không parse được JSON → 400', String(raw.status))
   }
 
-  // ── practice-hub ───────────────────────────────────────────────────────────
+  // ── practice-hub: contract mới — phân trang, lọc tag, tìm, listeningOnly ────
   console.log('\n══ practice-hub ══')
   {
     const junk = await hub({ identityToken: 'khong-phai-uuid' })
@@ -187,22 +222,165 @@ try {
     const r = await hub({ identityToken: tokenA })
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(r.json?.studentName === 'Nguyen Van A', 'trả đúng studentName')
+    check(r.json?.page === 1, 'page mặc định = 1', String(r.json?.page))
+    check(r.json?.pageSize === 20, 'pageSize = 20', String(r.json?.pageSize))
+    check((r.json?.tags ?? []).some((t) => t.name === 'TOEIC'), 'tags của thanh lọc có tag TOEIC (seed)')
 
-    const exams = (r.json?.exams ?? []) as { id: string; parts: number[]; hasListening: boolean }[]
-    const ids = exams.map((e) => e.id)
-    check(ids.includes(exam.examId), 'đề is_disabled=false → CÓ trong hub')
-    check(!ids.includes(closedExam.examId), 'đề is_disabled=true → KHÔNG xuất hiện trong hub')
+    // Cô lập khỏi mọi đề khác trong DB bằng tiền tố fixture — cùng khuôn
+    // exam-tags-and-hub-page.sql.
+    const scoped = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]' })
+    check(scoped.status === 200, 'lọc theo q: HTTP 200', String(scoped.status))
+    const scopedIds = (scoped.json?.exams ?? []).map((e) => e.id)
+    check(scopedIds.includes(exam.examId), 'q khớp tiền tố → CÓ đề Reading-only')
+    check(scopedIds.includes(fullExam.examId), 'q khớp tiền tố → CÓ đề có audio')
+    check(!scopedIds.includes(closedExam.examId), 'đề is_disabled=true → KHÔNG xuất hiện dù q khớp')
+    check(scoped.json?.total === 2, 'total đúng 2 (đề ẩn không tính)', String(scoped.json?.total))
 
-    const mine = exams.find((e) => e.id === exam.examId)
+    const mine = (scoped.json?.exams ?? []).find((e) => e.id === exam.examId)
     check(
       JSON.stringify(mine?.parts) === JSON.stringify([2, 5]),
       'parts đúng distinct part của đề (2 và 5)',
       JSON.stringify(mine?.parts),
     )
-    check(mine?.hasListening === false, 'hasListening = false (đề không có group audio)', String(mine?.hasListening))
+    check(mine?.hasListening === false, 'hasListening = false (đề không có group audio)')
+    check(mine?.questionCount === 31, 'questionCount = 31 (30 Part5 + 1 Part2)', String(mine?.questionCount))
+    check(Array.isArray(mine?.tags) && mine.tags.length === 0, 'đề chưa gán tag nào → tags: []')
 
-    const withAudio = exams.find((e) => e.id === fullExam.examId)
+    const withAudio = (scoped.json?.exams ?? []).find((e) => e.id === fullExam.examId)
     check(withAudio?.hasListening === true, 'đề có group audio → hasListening = true')
+
+    // ── listeningOnly ─────────────────────────────────────────────────────────
+    const onlyAudio = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]', listeningOnly: true })
+    const onlyAudioIds = (onlyAudio.json?.exams ?? []).map((e) => e.id)
+    check(
+      onlyAudioIds.length === 1 && onlyAudioIds[0] === fullExam.examId,
+      'listeningOnly: CHỈ đề có audio',
+      JSON.stringify(onlyAudioIds),
+    )
+    check(onlyAudio.json?.total === 1, 'listeningOnly: total = 1', String(onlyAudio.json?.total))
+
+    // ── tagId ─────────────────────────────────────────────────────────────────
+    const { data: tagRow, error: tagError } = await admin
+      .from('tags')
+      .insert({ name: '[PRACTICE-TEST] Tag riêng' })
+      .select('id')
+      .single()
+    if (tagError) throw new Error(`tạo tag test thất bại: ${tagError.message}`)
+    hubTagId = tagRow!.id as string
+    const { error: examTagError } = await admin
+      .from('exam_tags')
+      .insert({ exam_id: exam.examId, tag_id: hubTagId })
+    if (examTagError) throw new Error(`gán tag test thất bại: ${examTagError.message}`)
+
+    const byTag = await hub({ identityToken: tokenA, tagId: hubTagId })
+    const byTagIds = (byTag.json?.exams ?? []).map((e) => e.id)
+    check(
+      byTagIds.length === 1 && byTagIds[0] === exam.examId,
+      'lọc theo tagId: CHỈ đề mang tag đó',
+      JSON.stringify(byTagIds),
+    )
+    check(
+      (byTag.json?.exams?.[0]?.tags ?? []).some((t) => t.id === hubTagId),
+      'đề trả về mang đúng tag vừa gán',
+    )
+
+    // Trang vượt total: 0 hàng khớp OFFSET → total KHÔNG suy được từ hàng nào (vì
+    // không còn hàng nào để đính `count(*) over()` — Key Insight 4). Đây là hành
+    // vi THIẾT KẾ, không phải bug: frontend thấy exams=[] + page>1 thì tự thay URL
+    // về page=1 rồi gọi lại, lúc đó total mới đúng.
+    const overshoot = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]', page: 5 })
+    check(overshoot.status === 200, 'trang vượt total: vẫn HTTP 200', String(overshoot.status))
+    check((overshoot.json?.exams ?? []).length === 0, 'trang vượt total: exams rỗng')
+    check(overshoot.json?.total === 0, 'trang vượt total: total = 0 (0 hàng, không có gì để suy total thật)')
+
+    // ── dạng dữ liệu sai → 400, KHÔNG 500 ──────────────────────────────────────
+    for (const [label, body] of [
+      ['page = 0', { identityToken: tokenA, page: 0 }],
+      ['page thập phân', { identityToken: tokenA, page: 1.5 }],
+      ['page là chuỗi', { identityToken: tokenA, page: 'abc' }],
+      ['tagId không phải UUID', { identityToken: tokenA, tagId: 'khong-phai-uuid' }],
+      ['q quá dài (>100)', { identityToken: tokenA, q: 'x'.repeat(101) }],
+      ['listeningOnly không phải boolean', { identityToken: tokenA, listeningOnly: 'yes' }],
+    ] as [string, unknown][]) {
+      const rr = await hub(body)
+      check(rr.status === 400, `${label} → 400, KHÔNG 500`, String(rr.status))
+    }
+
+    const raw = await fetch(HUB, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'khong phai json',
+    })
+    check(raw.status === 400, 'body không JSON → 400', String(raw.status))
+  }
+
+  // ── practice-exam: action=detail ────────────────────────────────────────────
+  console.log('\n══ practice-exam: action=detail ══')
+  {
+    const junk = await practiceExamDetail({ identityToken: 'khong-phai-uuid', examId: exam.examId })
+    check(junk.status === 403, 'identityToken rác → 403', String(junk.status))
+
+    const r = await practiceExamDetail({ identityToken: tokenA, examId: exam.examId })
+    check(r.status === 200, 'HTTP 200', String(r.status))
+    check(r.json?.exam?.id === exam.examId, 'trả đúng exam.id')
+    check(r.json?.exam?.title === '[PRACTICE-TEST] Đề luyện tập', 'trả đúng title')
+    check(
+      JSON.stringify(r.json?.exam?.parts) === JSON.stringify([2, 5]),
+      'parts đúng [2,5]',
+      JSON.stringify(r.json?.exam?.parts),
+    )
+    check(r.json?.exam?.hasListening === false, 'hasListening = false')
+    check(r.json?.exam?.questionCount === 31, 'questionCount = 31', String(r.json?.exam?.questionCount))
+    check(Array.isArray(r.json?.exam?.tags), 'tags là mảng')
+
+    const notFound = await practiceExamDetail({ identityToken: tokenA, examId: crypto.randomUUID() })
+    const closed = await practiceExamDetail({ identityToken: tokenA, examId: closedExam.examId })
+    check(notFound.status === 404, 'examId không tồn tại → 404', String(notFound.status))
+    check(closed.status === 404, 'is_disabled=true → 404', String(closed.status))
+    check(notFound.json?.error === 'exam_unavailable', 'error = exam_unavailable', String(notFound.json?.error))
+    check(notFound.text === closed.text, 'HAI lý do trả response GIỐNG NHAU TỪNG BYTE')
+
+    const badExamId = await practiceExamDetail({ identityToken: tokenA, examId: 'khong-phai-uuid' })
+    check(badExamId.status === 400, 'examId không phải UUID → 400', String(badExamId.status))
+
+    const badAction = await typedPost<PracticeExamDetailResponse>(PRACTICE_EXAM, {
+      identityToken: tokenA, examId: exam.examId, action: 'banana',
+    })
+    check(badAction.status === 400, 'action lạ → 400', String(badAction.status))
+
+    const missingAction = await typedPost<PracticeExamDetailResponse>(PRACTICE_EXAM, {
+      identityToken: tokenA, examId: exam.examId,
+    })
+    check(missingAction.status === 400, 'thiếu action → 400', String(missingAction.status))
+
+    const raw = await fetch(PRACTICE_EXAM, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'khong phai json',
+    })
+    check(raw.status === 400, 'body không JSON → 400', String(raw.status))
+  }
+
+  // ── practice-exam: action=answers ───────────────────────────────────────────
+  console.log('\n══ practice-exam: action=answers ══')
+  {
+    const junk = await practiceExamAnswers({ identityToken: 'khong-phai-uuid', examId: exam.examId })
+    check(junk.status === 403, 'identityToken rác → 403', String(junk.status))
+
+    const r = await practiceExamAnswers({ identityToken: tokenA, examId: exam.examId })
+    check(r.status === 200, 'HTTP 200', String(r.status))
+    const questions = r.json?.questions ?? []
+    check(questions.length === 31, 'ĐÚNG 31 câu trả về (đếm, không chỉ grep)', String(questions.length))
+    check(
+      questions.every((q) => typeof q.correct_answer === 'string'),
+      'MỌI câu đều có correct_answer (đúng thiết kế — KHÔNG lọc theo scope nào)',
+    )
+    check(Array.isArray(r.json?.groups) && (r.json?.groups ?? []).length > 0, 'có groups')
+
+    const notFound = await practiceExamAnswers({ identityToken: tokenA, examId: crypto.randomUUID() })
+    const closed = await practiceExamAnswers({ identityToken: tokenA, examId: closedExam.examId })
+    check(notFound.status === 404, 'examId không tồn tại → 404', String(notFound.status))
+    check(closed.status === 404, 'is_disabled=true → 404', String(closed.status))
+    check(notFound.text === closed.text, 'HAI lý do trả response GIỐNG NHAU TỪNG BYTE')
+
+    const badExamId = await practiceExamAnswers({ identityToken: tokenA, examId: 'khong-phai-uuid' })
+    check(badExamId.status === 400, 'examId không phải UUID → 400', String(badExamId.status))
   }
 
   // ── practice-start ───────────────────────────────────────────────────────────
@@ -472,9 +650,13 @@ try {
   // practice_attempts CASCADE khi xoá student — dọn student TRƯỚC đề (FK restrict
   // trên exam_id, cùng thứ tự bắt buộc ở mọi suite dựng lượt luyện tập).
   for (const id of studentIds) await admin.from('students').delete().eq('id', id)
+  // Xoá tag TRƯỚC đề: `exam_tags.tag_id` cascade khi tag bị xoá, nên thứ tự
+  // không bắt buộc — nhưng xoá tag trước vẫn rõ ràng hơn (dọn thứ mình tạo thêm
+  // trước, dọn fixture gốc sau).
+  if (hubTagId) await admin.from('tags').delete().eq('id', hubTagId)
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)
   await cleanupExam(admin, fullExam.examId)
 }
 
-process.exit(h.summary('4 Edge Function luyện tập đúng'))
+process.exit(h.summary('4 Edge Function luyện tập + practice-exam đúng'))

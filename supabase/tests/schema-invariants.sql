@@ -209,9 +209,10 @@ select pg_temp.expect_true(
     where table_schema = 'public' and grantee = 'authenticated'
       -- Phase 01: hai bảng lượt thi/link lớp của chế độ thi cũ đã bị drop. GV chỉ
       -- còn chạm PostgREST trực tiếp trên 2 bảng của chính mình.
-      and table_name not in ('exams', 'students')
+      -- Phase 02: + `tags`/`exam_tags` (gắn tag cho đề — migration 20260925090000).
+      and table_name not in ('exams', 'students', 'tags', 'exam_tags')
   ),
-  'GRANT: authenticated chỉ chạm 2 bảng của GV');
+  'GRANT: authenticated chỉ chạm 4 bảng của GV (+ tags/exam_tags, phase 02)');
 
 select pg_temp.expect_true(
   not exists (
