@@ -4,21 +4,32 @@
  * Lượt CHƯA NỘP (bỏ dở) vẫn hiện, chỉ mờ đi + nhãn "bỏ dở" — đó là thông tin thật (em
  * ấy đã mở luyện rồi bỏ), không phải rác nên không ẩn.
  *
- * "Thời gian làm" chỉ tính được cho lượt ĐÃ NỘP (`submitted_at - started_at`). Lượt bỏ
- * dở hiện "—", KHÔNG hiện khoảng cách tới `now()` — con số đó chỉ nói em ấy bỏ dở bao
- * lâu rồi, không nói em ấy đã LÀM bao lâu.
+ * Cột "Ngày" = `submitted_at ?? started_at` (phase 03, Key Insight 6): `started_at`
+ * giờ BẤT BIẾN (không còn reset khi resume — CLAUDE.md §4), nên với lượt ĐÃ NỘP,
+ * ngày nộp mới là thứ tự thời gian đúng nghĩa với người xem; lượt CÒN DỞ chưa có
+ * `submitted_at` thì tạm dùng `started_at`.
+ *
+ * Cột "Thời gian làm" đọc THẲNG `duration_seconds` (HS báo, server đã kẹp —
+ * CLAUDE.md §7), KHÔNG còn tự tính `submitted_at − started_at`: công thức đó SAI từ
+ * khi `started_at` thành bất biến — lượt mở tuần trước, nộp hôm nay sẽ hiện "7 ngày"
+ * thay vì thời gian làm bài thật. Đọc bằng `typeof === 'number'`, không phải
+ * `!== null` — `practice_history(uuid)` (RPC phía GV) chưa trả cột này nên giá trị
+ * có thể là `undefined` (xem `practice-history-types.ts`).
  *
  * `total_score` NULL khi `scope='part'` (CHECK ở phase 01: một part lẻ không có điểm
  * quy đổi) — hiện "—", KHÔNG hiện 0 (0 trông như một điểm số thật).
  *
- * `onSelect` optional (phase 04, `/history`): có mới gắn `role="button"` + bàn phím
- * (Enter/Space) + `cursor-pointer`. Không truyền → `student-practice.tsx` (trang GV,
- * phase 03) không đổi hành vi. Dòng `isDraft` (bỏ dở) KHÔNG BAO GIỜ gắn handler —
- * chưa nộp thì không có gì để xem lại.
+ * `onSelect` optional: có mới gắn `role="button"` + bàn phím (Enter/Space) +
+ * `cursor-pointer` LẪN cột "Xem chi tiết" hiện nút tường minh (phase 03,
+ * Requirements — trước đây chỉ có thể click cả dòng, không có gợi ý trực quan nào).
+ * Không truyền → `student-practice.tsx` (trang GV) không đổi hành vi. Dòng `isDraft`
+ * (bỏ dở) KHÔNG BAO GIỜ gắn handler — chưa nộp thì không có gì để xem lại.
  */
 import type { KeyboardEvent } from 'react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { formatCountdown } from '@/features/exam/timer-math'
 import { cn } from '@/lib/utils'
 import type { PracticeAttemptRow } from '@/features/practice/practice-history-types'
 
@@ -26,14 +37,6 @@ function fmtDateTime(iso: string): string {
   const d = new Date(iso)
   const p = (n: number) => String(n).padStart(2, '0')
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
-}
-
-function fmtDuration(startIso: string, endIso: string): string {
-  const ms = new Date(endIso).getTime() - new Date(startIso).getTime()
-  const totalMinutes = Math.max(0, Math.round(ms / 60_000))
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  return h > 0 ? `${h}g ${m}p` : `${m} phút`
 }
 
 const scopeLabel = (scope: string, parts: number[] | null) =>
@@ -66,12 +69,14 @@ export function PracticeHistoryTable({ attempts, onSelect }: Props) {
             <TableHead className="text-right">Đúng/Tổng</TableHead>
             <TableHead className="text-right">Điểm</TableHead>
             <TableHead className="text-right">Thời gian làm</TableHead>
+            <TableHead className="text-right">Xem chi tiết</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {attempts.map((a) => {
             const isDraft = a.submitted_at === null
             const selectable = !isDraft && onSelect !== undefined
+            const dateIso = a.submitted_at ?? a.started_at
 
             const handleKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
               if (e.key !== 'Enter' && e.key !== ' ') return
@@ -89,7 +94,7 @@ export function PracticeHistoryTable({ attempts, onSelect }: Props) {
                 onKeyDown={selectable ? handleKeyDown : undefined}
               >
                 <TableCell>
-                  {fmtDateTime(a.started_at)}
+                  {fmtDateTime(dateIso)}
                   {isDraft && <span className="text-muted-foreground ml-1.5 text-xs">bỏ dở</span>}
                 </TableCell>
                 <TableCell className="whitespace-normal">{a.exam_title}</TableCell>
@@ -101,7 +106,22 @@ export function PracticeHistoryTable({ attempts, onSelect }: Props) {
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{a.total_score ?? '—'}</TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {!isDraft && a.submitted_at ? fmtDuration(a.started_at, a.submitted_at) : '—'}
+                  {typeof a.duration_seconds === 'number' ? formatCountdown(a.duration_seconds) : '—'}
+                </TableCell>
+                <TableCell className="text-right">
+                  {selectable && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSelect?.(a.attempt_id)
+                      }}
+                    >
+                      Xem chi tiết
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             )

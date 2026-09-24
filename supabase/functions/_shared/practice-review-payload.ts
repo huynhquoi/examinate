@@ -58,6 +58,8 @@ type AttemptRow = {
   scaled_listening: number | null
   scaled_reading: number | null
   total_score: number | null
+  duration_seconds: number | null
+  started_at: string
 }
 
 export type PracticeReviewScore = {
@@ -84,6 +86,10 @@ export type PracticeReviewPayload = {
   parts: number[] | null
   score: PracticeReviewScore
   submittedAt: string | null
+  /** Thời gian HS báo lúc nộp, server đã kẹp (phase 03) — `null` cho lượt cũ trước
+   *  migration `20260926090000` mà không có `submitted_at` để backfill. */
+  durationSeconds: number | null
+  startedAt: string
   groups: Array<
     Omit<ReviewGroup, 'image_url' | 'audio_url'> & {
       image_path: string | null
@@ -114,7 +120,7 @@ export async function buildPracticeReviewPayload(
       .from('practice_attempts')
       .select(
         'id, student_id, exam_id, scope, parts, submitted_at, raw_correct, raw_total, ' +
-          'scaled_listening, scaled_reading, total_score',
+          'scaled_listening, scaled_reading, total_score, duration_seconds, started_at',
       )
       .eq('id', attemptId)
       .maybeSingle()
@@ -167,6 +173,8 @@ export async function buildPracticeReviewPayload(
       parts,
       score,
       submittedAt: row.submitted_at,
+      durationSeconds: row.duration_seconds,
+      startedAt: row.started_at,
       groups: filtered.groups.map(({ image_url, audio_url, ...rest }) => ({
         ...rest,
         image_path: image_url !== null ? (signed.get(image_url) ?? null) : null,

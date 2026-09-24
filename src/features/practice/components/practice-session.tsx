@@ -28,6 +28,8 @@ type Props = {
   examTitle: string
   parts: number[]
   session: PracticeSessionData
+  /** Từ lúc màn `doing` mount tới lúc nộp — tính ở `practice-doing-view.tsx` (phase 03). */
+  getDurationSeconds: () => number
   /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
   onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
@@ -38,6 +40,7 @@ export function PracticeSessionView({
   examTitle,
   parts,
   session,
+  getDurationSeconds,
   onDirtyChange,
   onSubmitted,
 }: Props) {
@@ -70,7 +73,12 @@ export function PracticeSessionView({
   const doSubmit = useCallback(async () => {
     setSubmitError(null)
     try {
-      const result = await practiceSubmit(identityToken, session.practiceAttemptId, answers)
+      const result = await practiceSubmit(
+        identityToken,
+        session.practiceAttemptId,
+        answers,
+        getDurationSeconds(),
+      )
       onSubmitted(result)
     } catch (err) {
       setSubmitError(
@@ -79,7 +87,7 @@ export function PracticeSessionView({
           : 'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.',
       )
     }
-  }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
+  }, [answers, getDurationSeconds, identityToken, onSubmitted, session.practiceAttemptId])
 
   // ── Đồng hồ client, đếm từ lúc mount ────────────────────────────────────────
   const startRef = useRef(Date.now())
@@ -92,7 +100,7 @@ export function PracticeSessionView({
   }, [])
 
   const remaining =
-    session.selfTimerSeconds !== null ? session.selfTimerSeconds - elapsedSeconds : null
+    session.timeLimitSeconds !== null ? session.timeLimitSeconds - elapsedSeconds : null
 
   // Hết giờ → tự nộp. KHÔNG khoá cứng — cùng tinh thần clamp-không-reject của §7.
   const autoSubmittedRef = useRef(false)

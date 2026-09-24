@@ -27,6 +27,8 @@ type Props = {
   examTitle: string
   parts: number[]
   session: PracticeSessionData
+  /** Từ lúc màn `doing` mount tới lúc nộp — tính ở `practice-doing-view.tsx` (phase 03). */
+  getDurationSeconds: () => number
   /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
   onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
@@ -37,6 +39,7 @@ export function PracticeListening({
   examTitle,
   parts,
   session,
+  getDurationSeconds,
   onDirtyChange,
   onSubmitted,
 }: Props) {
@@ -73,7 +76,12 @@ export function PracticeListening({
   const doSubmit = useCallback(async () => {
     setSubmitError(null)
     try {
-      const result = await practiceSubmit(identityToken, session.practiceAttemptId, answers)
+      const result = await practiceSubmit(
+        identityToken,
+        session.practiceAttemptId,
+        answers,
+        getDurationSeconds(),
+      )
       onSubmitted(result)
     } catch (err) {
       setSubmitError(
@@ -82,7 +90,7 @@ export function PracticeListening({
           : 'Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.',
       )
     }
-  }, [answers, identityToken, onSubmitted, session.practiceAttemptId])
+  }, [answers, getDurationSeconds, identityToken, onSubmitted, session.practiceAttemptId])
 
   return (
     // `text-base`: nội dung câu hỏi luyện tập giữ 16px như màn thi thật, không tụt theo

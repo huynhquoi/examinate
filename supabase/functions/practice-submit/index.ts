@@ -52,20 +52,41 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let body: { identityToken?: unknown; practiceAttemptId?: unknown; answers?: unknown }
+  let body: {
+    identityToken?: unknown
+    practiceAttemptId?: unknown
+    answers?: unknown
+    durationSeconds?: unknown
+  }
   try {
     body = (await req.json()) ?? {}
   } catch {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, practiceAttemptId, answers } = body
+  const { identityToken, practiceAttemptId, answers, durationSeconds } = body
 
   // Lỗi hình dạng ở tầng TRÊN CÙNG của `answers` — chặn TRƯỚC khi tới RPC. Xem
   // comment đầy đủ ở `sanitizeAnswers`.
   if (typeof answers !== 'object' || answers === null || Array.isArray(answers)) {
     return json({ error: 'bad_request', message: 'answers phải là object { questionId: "A" }.' }, 400)
   }
+
+  // `durationSeconds` (phase 03) TUỲ CHỌN — thiếu vẫn nộp được (RPC mặc định NULL →
+  // kẹp về 0, xem migration `20260926090000`). CÓ mà sai dạng thì 400 ngay, không
+  // để lọt xuống RPC thành lỗi cast thô: âm/thập phân vẫn là SỐ hợp lệ về mặt kiểu
+  // (RPC tự kẹp giá trị, không phải việc validate ở đây) — chỉ chặn "không phải số".
+  if (
+    durationSeconds !== undefined &&
+    durationSeconds !== null &&
+    typeof durationSeconds !== 'number'
+  ) {
+    return json({ error: 'bad_request', message: 'durationSeconds phải là số.' }, 400)
+  }
+  const rpcDuration =
+    typeof durationSeconds === 'number' && Number.isFinite(durationSeconds)
+      ? Math.trunc(durationSeconds)
+      : null
 
   const admin = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
@@ -101,6 +122,7 @@ Deno.serve(async (req) => {
   const { error: rpcError } = await admin.rpc('grade_practice_attempt', {
     p_attempt_id: practiceAttemptId,
     p_answers: cleanAnswers,
+    p_duration_seconds: rpcDuration,
   })
 
   if (rpcError) {

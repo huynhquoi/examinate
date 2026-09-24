@@ -67,6 +67,10 @@ Deno.serve(async (req) => {
     return badRequest('parts phải là mảng số nguyên.')
   }
   if (
+    // Full test: KHÔNG validate selfTimerSeconds — RPC (phase 03) bỏ qua hẳn giá
+    // trị này với scope='full' (self_timer_seconds luôn ghi cứng 7200), nên dạng
+    // dữ liệu của nó không còn ảnh hưởng gì tới INSERT.
+    scope !== 'full' &&
     selfTimerSeconds !== undefined &&
     selfTimerSeconds !== null &&
     (typeof selfTimerSeconds !== 'number' ||
@@ -111,12 +115,14 @@ Deno.serve(async (req) => {
     return json({ error: 'server_error' }, 500)
   }
 
-  // Đọc lại `started_at` thật từ DB thay vì dùng đồng hồ EF: khi resume một lượt
-  // dở, RPC đặt `started_at = now()` PHÍA POSTGRES — đọc lại là cách duy nhất để
-  // trả đúng mốc đó, không lệch vài trăm ms với đồng hồ JS.
+  // Đọc lại `started_at`/`self_timer_seconds` THẬT từ DB thay vì tin đồng hồ/tham
+  // số EF vừa gửi: `started_at` là mốc bất biến (phase 03) HS mở lần đầu, không
+  // lệch vài trăm ms với đồng hồ JS; `self_timer_seconds` với scope='full' bị RPC
+  // GHI ĐÈ thành 7200 (bỏ qua `selfTimerSeconds` client gửi) — đọc lại DB là nguồn
+  // sự thật DUY NHẤT cho cả hai scope, không phải suy từ input.
   const { data: attemptRow, error: readError } = await admin
     .from('practice_attempts')
-    .select('started_at')
+    .select('started_at, self_timer_seconds')
     .eq('id', attemptId)
     .single()
   if (readError || !attemptRow) {
@@ -163,7 +169,10 @@ Deno.serve(async (req) => {
       groups,
       questions: visible.questions,
       audioSegments,
-      selfTimerSeconds: rpcSelfTimer,
+      // `timeLimitSeconds` (phase 03) thay hẳn `selfTimerSeconds` cũ — đọc THẲNG từ
+      // DB nên đúng cho cả hai scope: 7200 khi full (RPC ghi cứng), giá trị HS chọn
+      // (hoặc null = không giới hạn) khi part.
+      timeLimitSeconds: attemptRow.self_timer_seconds ?? null,
       startedAt: attemptRow.started_at,
     }
 

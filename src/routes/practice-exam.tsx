@@ -48,8 +48,11 @@ function PracticeExamPageReady({ exam, identityToken, onBackToHub }: ReadyProps)
       <PracticeExamDetail
         exam={exam}
         identityToken={identityToken}
+        starting={flow.starting}
         onPracticeParts={(parts) => flow.pickParts(parts)}
-        onPracticeFullTest={() => flow.pickParts(null)}
+        // Full test (phase 03): KHÔNG qua PartPicker — không có ô timer nào để
+        // chọn (§3), "Bắt đầu" ở đây gọi thẳng RPC như "Luyện lại" (`startDirect`).
+        onPracticeFullTest={() => flow.startDirect(null)}
         onBack={onBackToHub}
       />
     )
@@ -85,7 +88,7 @@ function PracticeExamPageReady({ exam, identityToken, onBackToHub }: ReadyProps)
   return (
     <PracticeReview
       result={screen.result}
-      onPracticeAgain={() => flow.retryParts(screen.parts)}
+      onPracticeAgain={() => flow.startDirect(screen.parts)}
       onBackToHub={onBackToHub}
     />
   )
