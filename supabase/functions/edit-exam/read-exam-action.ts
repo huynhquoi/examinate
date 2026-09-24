@@ -35,18 +35,28 @@ import { signMediaPaths } from '../_shared/signed-urls.ts'
 import { json } from '../_shared/http.ts'
 
 export async function handleRead(admin: SupabaseClient, examId: string): Promise<Response> {
-  const [examRes, review] = await Promise.all([
+  const [examRes, review, templateRes] = await Promise.all([
     admin
       .from('exams')
       .select('id, title, is_disabled, duration_listening, duration_reading')
       .eq('id', examId)
       .single(),
     fetchExamForReview(admin, examId),
+    // `dictation_template` (phase 04) KHÔNG nằm trong `REVIEW_GROUP_COLUMNS` của
+    // `_shared/exam-payload.ts` — file đó dùng CHUNG với `get-result`/`practice-submit`,
+    // không sửa cho một field riêng của MỘT trang. Đọc RIÊNG rồi ghép vào bên dưới.
+    admin.from('question_groups').select('id, dictation_template').eq('exam_id', examId),
   ])
 
   if (examRes.error || !examRes.data) {
     return json({ error: 'server_error', message: 'Không đọc được đề.' }, 500)
   }
+  if (templateRes.error) {
+    return json({ error: 'server_error', message: 'Không đọc được mẫu đục lỗ.' }, 500)
+  }
+  const templateByGroup = new Map(
+    (templateRes.data ?? []).map((g) => [g.id as string, g.dictation_template as string | null]),
+  )
 
   // MỘT lời gọi cho mọi media của đề — audio lẫn ảnh. Sinh lại mỗi render là cache
   // bust (xem `signed-urls.ts`); ở trang GV thì hậu quả nhẹ hơn lúc thi, nhưng vẫn
@@ -75,6 +85,7 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
       ...g,
       audio_path: g.audio_url ? (signed.get(g.audio_url) ?? null) : null,
       image_path: g.image_url ? (signed.get(g.image_url) ?? null) : null,
+      dictation_template: templateByGroup.get(g.id) ?? null,
       questions: questionsOf.get(g.id) ?? [],
     })),
   })

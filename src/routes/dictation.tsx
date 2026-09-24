@@ -2,7 +2,8 @@
  * `/dictation` — luyện nghe điền từ: chọn đề (chỉ đề có phần nghe, qua thanh tag +
  * tìm + phân trang DÙNG CHUNG `/practice`, phase 02 Key Insight #5) → chọn đoạn
  * Listening (Part 1-4) → nghe (`<audio controls>`, tua/dừng/nghe lại thoải mái, kèm
- * ảnh nếu có — chủ yếu Part 1) → điền từ bị đục khỏi transcript → bấm kiểm.
+ * ảnh nếu có — chủ yếu Part 1) → điền từ bị đục khỏi `markedText` → Nộp bài → xem
+ * kết quả (phase 04 — bỏ hẳn nút "Kiểm tra" giữa chừng, xem `use-dictation-flow.ts`).
  *
  * Hub (tag/tìm/phân trang) tải qua `usePracticeHubPage({ listeningOnly: true })` —
  * GỌI TRỰC TIẾP ở route này (cùng kiến trúc `routes/practice.tsx`), KHÔNG qua
@@ -14,6 +15,10 @@
  * quy ước của route này (Red Team #12, `use-dictation-flow.ts`: 403 → quên token +
  * chuyển hẳn về `/`). Effect bên dưới chặn đúng một nhánh đó: `status ===
  * 'need-identify'` → điều hướng về `/` thay vì để `usePracticeHubPage` tự vẽ form.
+ *
+ * TabBar "Luyện nghe" / "Lịch sử" (phase 04, Architecture) chỉ hiện ở màn hub —
+ * "Lịch sử" điều hướng sang `/dictation/history` (route RIÊNG, xem
+ * `routes/dictation-history.tsx`).
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -25,6 +30,8 @@ import { ClozeTranscript } from '@/features/dictation/components/cloze-transcrip
 import { DictationExamPicker } from '@/features/dictation/components/dictation-exam-picker'
 import { DictationGroupPicker } from '@/features/dictation/components/dictation-group-picker'
 import { DictationPlayer } from '@/features/dictation/components/dictation-player'
+import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
+import { DictationTabBar } from '@/features/dictation/components/dictation-tab-bar'
 import { useDictationFlow } from '@/features/dictation/use-dictation-flow'
 import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
 
@@ -64,10 +71,12 @@ export function Dictation() {
     setPage(1)
   }
 
-  // Nhãn động breadcrumb (`/dictation/:examId` → tên đề) — chỉ `groups`/`doing` mới
-  // gắn với một đề cụ thể; `hub`/`loading`/`error` thì không.
+  // Nhãn động breadcrumb (`/dictation/:examId` → tên đề) — chỉ những màn hình gắn
+  // với một đề cụ thể mới có; `hub`/`loading`/`error` thì không.
   useBreadcrumbLabel(
-    screen.kind === 'groups' || screen.kind === 'doing' ? screen.examTitle : undefined,
+    screen.kind === 'groups' || screen.kind === 'doing' || screen.kind === 'result'
+      ? screen.examTitle
+      : undefined,
   )
 
   if (screen.kind === 'loading') {
@@ -108,36 +117,34 @@ export function Dictation() {
   }
 
   if (screen.kind === 'hub') {
-    if (hubState.status === 'loading' || hubState.status === 'need-identify') {
-      return (
-        <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
-          <p className="text-muted-foreground text-sm">Đang tải…</p>
-        </div>
-      )
-    }
-    if (hubState.status === 'error') {
-      return (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{hubState.message}</p>
-      )
-    }
     return (
       <div className="w-full space-y-4">
-        <DictationExamPicker
-          tags={hubState.tags}
-          exams={hubState.exams}
-          activeTagId={tagId}
-          onTagChange={changeTag}
-          query={queryInput}
-          onQueryChange={changeQuery}
-          page={hubState.page}
-          pageSize={hubState.pageSize}
-          total={hubState.total}
-          onPageChange={setPage}
-          onOpenExam={(examId, examTitle) => {
-            navigate(`/dictation/${examId}`)
-            flow.selectExam(examId, examTitle)
-          }}
-        />
+        <DictationTabBar onOpenHistory={() => navigate('/dictation/history')} />
+
+        {hubState.status === 'loading' || hubState.status === 'need-identify' ? (
+          <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
+            <p className="text-muted-foreground text-sm">Đang tải…</p>
+          </div>
+        ) : hubState.status === 'error' ? (
+          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{hubState.message}</p>
+        ) : (
+          <DictationExamPicker
+            tags={hubState.tags}
+            exams={hubState.exams}
+            activeTagId={tagId}
+            onTagChange={changeTag}
+            query={queryInput}
+            onQueryChange={changeQuery}
+            page={hubState.page}
+            pageSize={hubState.pageSize}
+            total={hubState.total}
+            onPageChange={setPage}
+            onOpenExam={(examId, examTitle) => {
+              navigate(`/dictation/${examId}`)
+              flow.selectExam(examId, examTitle)
+            }}
+          />
+        )}
       </div>
     )
   }
@@ -160,6 +167,26 @@ export function Dictation() {
     )
   }
 
+  if (screen.kind === 'result') {
+    return (
+      <div className="w-full space-y-4">
+        <PageHeader
+          title={screen.examTitle}
+          back={{ label: 'Chọn đoạn khác', onClick: () => flow.backToGroups(screen) }}
+        />
+        <DictationResultView result={screen.result} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => flow.retryGroup(screen)}>
+            Làm lại
+          </Button>
+          <Button type="button" variant="outline" onClick={() => flow.backToGroups(screen)}>
+            Chọn đoạn khác
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   // screen.kind === 'doing'
   return (
     <div className="w-full space-y-4">
@@ -172,7 +199,18 @@ export function Dictation() {
         group={screen.group}
         onAudioError={() => flow.refreshAudioUrls(screen.examId)}
       />
-      <ClozeTranscript key={screen.group.id} group={screen.group} />
+      <ClozeTranscript
+        key={screen.group.id}
+        markedText={screen.group.markedText}
+        answers={screen.answers}
+        onAnswerChange={flow.setAnswer}
+      />
+      {flow.submitError !== null && (
+        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{flow.submitError}</p>
+      )}
+      <Button type="button" onClick={flow.submit} disabled={flow.pending}>
+        {flow.pending ? 'Đang nộp…' : 'Nộp bài'}
+      </Button>
     </div>
   )
 }

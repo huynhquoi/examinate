@@ -109,6 +109,46 @@ async function mkPracticeAttempt(examId: string): Promise<{ attemptId: string; s
   return { attemptId: attempt.id as string, studentId: student.id as string }
 }
 
+/** Cùng vai trò `mkPracticeAttempt` nhưng cho `dictation_attempts` (phase 04) —
+ *  dựng thẳng bằng service_role, không đi qua `dictation-submit` (không cần
+ *  đúng thuật toán đục lỗ thật, chỉ cần một hàng tồn tại để kích FK restrict). */
+async function mkDictationAttempt(
+  examId: string,
+): Promise<{ attemptId: string; studentId: string; groupId: string }> {
+  const { data: student, error: studentError } = await admin
+    .from('students')
+    .insert({ full_name: 'HS fixture verify-delete-exam dictation', created_by: teacherId })
+    .select('id')
+    .single()
+  if (studentError || !student) throw new Error(`tạo học sinh thất bại: ${studentError?.message}`)
+
+  const { data: group, error: groupError } = await admin
+    .from('question_groups')
+    .insert({ exam_id: examId, part: 2, order_index: 999, transcript: 'Hello there friend' })
+    .select('id')
+    .single()
+  if (groupError || !group) throw new Error(`tạo group thất bại: ${groupError?.message}`)
+
+  const { data: attempt, error: attemptError } = await admin
+    .from('dictation_attempts')
+    .insert({
+      student_id: student.id,
+      exam_id: examId,
+      group_id: group.id,
+      blank_source: 'auto',
+      marked_text: 'Hello [there] friend',
+      answers: ['there'],
+      blanks_total: 1,
+      correct_count: 1,
+      duration_seconds: 10,
+    })
+    .select('id')
+    .single()
+  if (attemptError || !attempt) throw new Error(`tạo dictation_attempt thất bại: ${attemptError?.message}`)
+
+  return { attemptId: attempt.id as string, studentId: student.id as string, groupId: group.id as string }
+}
+
 // ── 1. CLI: đề có LƯỢT LUYỆN TẬP → phải từ chối, không được xoá gì ──────────
 console.log('\n══ CLI: đề có lượt luyện tập ══')
 {
@@ -203,6 +243,28 @@ console.log('\n══ Edge Function delete-exam: 200 / 409 ══')
   await admin.from('practice_attempts').delete().eq('id', attemptId)
   await admin.from('students').delete().eq('id', studentId)
   await cleanupExam(admin, blockedExam.examId)
+}
+
+// ── 5. Edge Function: đề có LƯỢT LUYỆN NGHE ĐIỀN TỪ → 409 (phase 04) ────────
+console.log('\n══ Edge Function delete-exam: 409 has_dictation_attempts ══')
+{
+  const token = await signIn('gv@examinate.local', 'examinate-dev')
+
+  const dictationBlockedExam = await buildExam(admin, teacherId, '[DELETE-FN] De co luot dictation', 2)
+  const dictationFixture = await mkDictationAttempt(dictationBlockedExam.examId)
+
+  const rBlocked = await callDelete(dictationBlockedExam.examId, token)
+  want(rBlocked.status === 409, 'đề có dictation_attempts → 409', `status ${rBlocked.status}`)
+  want(
+    rBlocked.json?.error === 'has_dictation_attempts',
+    'error = has_dictation_attempts',
+    String(rBlocked.json?.error),
+  )
+  want((await rowCount('exams', dictationBlockedExam.examId)) === 1, 'đề bị chặn (dictation) VẪN còn nguyên')
+
+  await admin.from('dictation_attempts').delete().eq('id', dictationFixture.attemptId)
+  await admin.from('students').delete().eq('id', dictationFixture.studentId)
+  await cleanupExam(admin, dictationBlockedExam.examId)
 }
 
 console.log('\n══ harness tự kiểm ══')

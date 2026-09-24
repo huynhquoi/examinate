@@ -1,7 +1,9 @@
 /**
  * `dictation-start` — đọc, HẸP, STATELESS: `identityToken` + `examId` → group
- * Listening (Part 1-4) có transcript, kèm audio + ảnh (nếu có) đã ký. Phase 02
- * (luyện nghe điền từ).
+ * Listening (Part 1-4) đã có bộ ô sẵn (`markedText`/`blankSource`), kèm audio +
+ * ảnh (nếu có) đã ký. Phase 02 (luyện nghe điền từ), phase 04 (đục lỗ cố định —
+ * `resolveMarkedText` là NGUỒN DUY NHẤT quyết định bộ ô, dùng chung với
+ * `dictation-submit`).
  *
  * KHÔNG tạo hàng nào trong DB. KHÔNG đọc bảng `questions` — toàn bộ lý lẽ an toàn
  * của function này là bảng đó không xuất hiện ở bất kỳ đâu trong đường đi, không
@@ -11,6 +13,7 @@
  * KHÔNG yêu cầu JWT: học sinh không có tài khoản, cùng lý do cả họ `practice-*`.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { resolveMarkedText } from '../../../src/lib/dictation/resolve-dictation-cloze.ts'
 import {
   assertPayloadKeysSubset,
   fetchDictationGroupsIfEnabled,
@@ -65,11 +68,21 @@ Deno.serve(async (req) => {
 
     const payload = {
       groups: groups.map((g) => {
+        // Nguồn DUY NHẤT của bộ ô — dùng CHUNG với `dictation-submit` (chấm lại từ
+        // DB, không tin markedText client gửi lên). Trả `markedText`/`blankSource`,
+        // KHÔNG trả `transcript`/`dictation_template` thô — client chỉ cần PARSE
+        // (phase-04.md KI2), không tự đục lại.
+        const { markedText, blankSource } = resolveMarkedText({
+          transcript: g.transcript,
+          template: g.dictation_template,
+          groupId: g.id,
+        })
         const group = {
           id: g.id,
           part: g.part,
           orderIndex: g.order_index,
-          transcript: g.transcript,
+          markedText,
+          blankSource,
           // Group thiếu file trong bucket vẫn trả về — `signMediaPaths` bỏ qua path
           // thiếu, không ném. Transcript vẫn luyện đọc-điền được, client chỉ mất
           // nút phát/ảnh tương ứng.
@@ -82,7 +95,8 @@ Deno.serve(async (req) => {
           'id',
           'part',
           'orderIndex',
-          'transcript',
+          'markedText',
+          'blankSource',
           'imagePath',
           'audioPath',
           'audioDurationSeconds',

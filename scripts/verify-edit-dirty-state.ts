@@ -56,6 +56,7 @@ function group(overrides: Partial<EditableGroup> = {}): EditableGroup {
     image_path: null,
     passages: [],
     transcript: null,
+    dictation_template: null,
     questions: [question(), question({ id: 'q-2', question_no: 102, correct_answer: 'B' })],
     ...overrides,
   }
@@ -176,6 +177,24 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   const draft = clone(group())
   draft.image_url = 'e/anh-moi.png'
   check(isGroupDirty(group(), draft), 'ĐỐI CHỨNG: đổi image_url (path thật) → bẩn')
+}
+
+// ── dictation_template (phase 04) ───────────────────────────────────────────
+{
+  const draft = clone(group())
+  draft.dictation_template = ''
+  check(!isGroupDirty(group(), draft), "dictation_template '' vs null → KHÔNG bẩn (cùng quy ước transcript)")
+}
+{
+  const original = group({ dictation_template: 'The [meeting] was moved.' })
+  const draft = clone(original)
+  draft.dictation_template = ''
+  check(isGroupDirty(original, draft), 'ĐỐI CHỨNG: xoá dictation_template CÓ nội dung → bẩn')
+}
+{
+  const draft = clone(group())
+  draft.dictation_template = 'The [meeting] was moved.'
+  check(isGroupDirty(group(), draft), 'thêm dictation_template mới → bẩn')
 }
 
 // ── Chuẩn hoá là hàm dùng CHUNG cho so sánh và cho payload gửi đi ───────────

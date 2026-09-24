@@ -50,6 +50,9 @@ export type EditableGroup = {
   image_path: string | null
   passages: string[]
   transcript: string | null
+  /** GV đánh dấu `[từ]` tay (phase 04) — chỉ có nghĩa ở Part 1–4. `null` = chưa
+   *  đánh dấu, hệ thống tự đục cố định theo group id. */
+  dictation_template: string | null
   questions: EditableQuestion[]
 }
 

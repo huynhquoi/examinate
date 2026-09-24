@@ -21,11 +21,19 @@
  * của đề khác.
  *
  * Xoá THẤT BẠI không làm hỏng request: DB đã đúng, file mồ côi vài trăm KB là vô hại.
+ *
+ * ─── `dictation_template` (phase 04) VALIDATE Ở ĐÂY, CHECK Ở DB LÀ LƯỚI THỨ HAI ─
+ *
+ * `validateDictationTemplate` bắt trước: ngoặc cân/không lồng/không ô rỗng, Part
+ * 1-4, có ít nhất một ô nếu GV đã gõ gì đó — trả câu tiếng Việt rõ ràng. CHECK
+ * `question_groups_dictation_listening_only` ở DB vẫn đứng sau lưng (client bug
+ * hay validate ở đây bị bỏ sót thì DB vẫn chặn, chỉ là thông điệp kém thân thiện
+ * hơn — xem `edit-exam-group.sql`).
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
 import { BUCKET } from '../_shared/signed-urls.ts'
-import { validateGroupEdit, type EditQuestion } from './validate-group-edit.ts'
+import { validateDictationTemplate, validateGroupEdit, type EditQuestion } from './validate-group-edit.ts'
 
 /**
  * TOKEN từ `raise exception` của RPC → HTTP + tiếng Việt.
@@ -51,6 +59,11 @@ type GroupPatch = {
   image_url?: string | null
   passages?: unknown
   transcript?: string | null
+  dictation_template?: string | null
+  /** Part của group — GIỮ NGUYÊN, không sửa được ở trang này (§5 cấu trúc khoá
+   *  cứng). Client gửi kèm CHỈ để validate `dictation_template` ở đây, KHÔNG được
+   *  RPC dùng để ghi gì (RPC không đọc trường này khỏi payload group). */
+  part?: number
 }
 
 export async function handleSaveGroup(
@@ -95,8 +108,10 @@ export async function handleSaveGroup(
 
   // ── Validate lại ở server ─────────────────────────────────────────────────
   const issues = validateGroupEdit(questions)
-  if (issues.length > 0) {
-    return json({ error: 'invalid_group', message: issues.join('\n'), issues }, 400)
+  const templateIssues = validateDictationTemplate(group.dictation_template ?? null, group.part)
+  const allIssues = [...issues, ...templateIssues]
+  if (allIssues.length > 0) {
+    return json({ error: 'invalid_group', message: allIssues.join('\n'), issues: allIssues }, 400)
   }
 
   const { data, error } = await admin.rpc('edit_exam_group', {
@@ -111,6 +126,7 @@ export async function handleSaveGroup(
         image_url: group.image_url ?? null,
         passages: Array.isArray(group.passages) ? group.passages : [],
         transcript: group.transcript ?? null,
+        dictation_template: group.dictation_template ?? null,
       },
       questions,
     },

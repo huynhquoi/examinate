@@ -16,10 +16,15 @@
  * Chạy: npm run verify:dictation-fn (cần Supabase local đang chạy)
  */
 import { createClient } from '@supabase/supabase-js'
+import { stripMarks } from '../src/lib/dictation/marked-text.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
+
+/** Gộp khoảng trắng — so sánh `stripMarks(markedText)` với transcript gốc không
+ *  bị lệch vì xuống dòng/khoảng trắng kép mà `buildCloze` giữ nguyên. */
+const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -37,7 +42,8 @@ type DictationGroupResponse = {
   id: string
   part: number
   orderIndex: number
-  transcript: string
+  markedText: string
+  blankSource: string
   imagePath: string | null
   audioPath: string | null
   audioDurationSeconds: number | null
@@ -229,12 +235,31 @@ try {
       JSON.stringify(groups.map((g) => g.part)),
     )
 
-    // Đối chứng DƯƠNG — payload phải chứa ĐÚNG chuỗi transcript thật, không phải
-    // chỉ "có khoá transcript". Test xanh trên payload rỗng là bẫy đã có tiền lệ.
-    check(r.text.includes(TRANSCRIPT_PART1), 'payload chứa ĐÚNG transcript Part 1')
-    check(r.text.includes(TRANSCRIPT_PART2), 'payload chứa ĐÚNG transcript Part 2')
-    check(r.text.includes(TRANSCRIPT_PART3), 'payload chứa ĐÚNG transcript Part 3')
-    check(r.text.includes(TRANSCRIPT_PART4), 'payload chứa ĐÚNG transcript Part 4')
+    // Đối chứng DƯƠNG — payload KHÔNG còn trả `transcript` thô (phase 04): server
+    // tính `markedText` (transcript đã đục lỗ `[từ]`) rồi trả DUY NHẤT trường đó.
+    // `stripMarks(markedText)` (gộp khoảng trắng) phải khớp LẠI ĐÚNG transcript gốc
+    // — test xanh trên payload rỗng là bẫy đã có tiền lệ.
+    for (const [part, transcript] of [
+      [1, TRANSCRIPT_PART1], [2, TRANSCRIPT_PART2], [3, TRANSCRIPT_PART3], [4, TRANSCRIPT_PART4],
+    ] as const) {
+      const g = groups.find((x) => x.part === part)
+      check(
+        g !== undefined && collapse(stripMarks(g.markedText)) === collapse(transcript),
+        `group Part ${part}: stripMarks(markedText) khớp ĐÚNG transcript gốc`,
+        g?.markedText,
+      )
+      check(g?.blankSource === 'auto', `group Part ${part}: blankSource = auto (chưa GV đánh dấu)`, g?.blankSource)
+    }
+    // KI3 (phase-04.md): cùng groupId → cùng markedText qua HAI lần gọi khác nhau.
+    {
+      const r2 = await dictationStart({ identityToken: token, examId: exam.examId })
+      const g1 = groups.find((x) => x.part === 1)
+      const g2 = (r2.json?.groups ?? []).find((x) => x.part === 1)
+      check(
+        g1 !== undefined && g2 !== undefined && g1.markedText === g2.markedText,
+        'cùng group → cùng markedText qua 2 lần gọi dictation-start (tự đục CỐ ĐỊNH, không random mỗi lần mở)',
+      )
+    }
 
     // audioPath TƯƠNG ĐỐI, không phải URL nội bộ Docker (`http://kong:8000/...`).
     check(
@@ -262,9 +287,32 @@ try {
 
     // Lối ra bí mật — grep cả khoá của `questions` lẫn khoá không tồn tại trong
     // payload này, đề phòng ai đó "cải thiện" bằng cách nối thêm bảng đó.
-    for (const key of ['correct_answer', 'explanation', 'option_d', 'question_text', 'answer_key']) {
+    // `transcript`/`dictation_template`: phase 04 đổi hợp đồng — chỉ `markedText`
+    // đã đục lỗ được trả, KHÔNG còn transcript thô hay mẫu GV gõ tay nguyên văn.
+    for (const key of [
+      'correct_answer', 'explanation', 'option_d', 'question_text', 'answer_key',
+      'transcript', 'dictation_template',
+    ]) {
       check(!new RegExp(`"${key}"`).test(r.text), `dictation-start KHÔNG có khoá "${key}"`)
     }
+  }
+
+  console.log('\n══ dictation-start: GV đã đánh dấu dictation_template → blankSource = teacher ══')
+  {
+    const teacherTemplate = 'A [man] is standing near the bus stop with a small [suitcase].'
+    const { error } = await admin
+      .from('question_groups')
+      .update({ dictation_template: teacherTemplate })
+      .eq('id', part1GroupId)
+    if (error) throw new Error(`gắn dictation_template thất bại: ${error.message}`)
+
+    const r = await dictationStart({ identityToken: token, examId: exam.examId })
+    const g = (r.json?.groups ?? []).find((x) => x.part === 1)
+    check(g?.blankSource === 'teacher', 'blankSource = teacher khi GV đã đánh dấu', g?.blankSource)
+    check(g?.markedText === teacherTemplate, 'markedText = NGUYÊN VĂN template của GV, không tự đục nữa', g?.markedText)
+
+    // Dọn lại — các phép thử sau không phụ thuộc nhánh này.
+    await admin.from('question_groups').update({ dictation_template: null }).eq('id', part1GroupId)
   }
 
   console.log('\n══ dictation-start: đề chỉ Part 5–7 → 200, groups: [] (KHÔNG phải lỗi) ══')

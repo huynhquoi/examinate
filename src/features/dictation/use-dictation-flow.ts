@@ -6,7 +6,8 @@
  * `routes/dictation.tsx` (cùng kiến trúc `routes/practice.tsx`), vì hub giờ là dữ
  * liệu MỘT TRANG server-side, không phải danh sách tĩnh hook này giữ hộ nữa. Hook ở
  * đây chỉ còn lo: đề đang xem (từ URL `/dictation/:examId` hoặc do bấm thẻ), tải
- * đoạn (`dictationStart`), và điều hướng `groups ↔ doing`.
+ * đoạn (`dictationStart`), làm bài + nộp (phase 04), và điều hướng
+ * `groups ↔ doing ↔ result`.
  *
  * [Red Team #1] 403 của `practiceExamDetail`/`dictationStart` LÚC MOUNT (đọc
  * `initialExamId` từ URL) = token định danh CHẾT — xử lý DUY NHẤT: quên token rồi
@@ -18,26 +19,35 @@
  * không reload) — route này không sở hữu form nhập tên (`RequireIdentity` sở
  * hữu), dựng thêm state/context chỉ để tại-chỗ-hoá một nhánh hiếm là phí. Đừng
  * "sửa cho giống" ở đây (phase-03.md, Key Insights).
+ *
+ * Bug 2 (KI8): `refreshAudioUrls` tách sang `use-dictation-audio-refresh.ts` (giữ
+ * file này dưới 200 dòng) — đọc doc-comment ở đó để biết vì sao mỗi đề chỉ làm
+ * mới TỐI ĐA một lần trong phiên.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
+import { parseMarkedText } from '@/lib/dictation/marked-text'
 import { IdentityExpiredError, PracticeRejectedError } from '@/features/practice/practice-api'
 import { practiceExamDetail } from '@/features/practice/practice-exam-api'
 import type { PracticeExamCard } from '@/features/practice/practice-types'
 import { forgetIdentityToken, readIdentityToken } from '@/features/practice/practice-identity-store'
-import { dictationStart } from './dictation-api'
-import type { DictationGroup } from './dictation-types'
+import { dictationStart, dictationSubmit } from './dictation-api'
+import type { DictationGroup, DictationResult } from './dictation-types'
+import { useDictationAudioRefresh } from './use-dictation-audio-refresh'
 
 /** Cùng hình dạng thẻ đề của `/practice` (phase 02) — hub giờ dùng CHUNG một
  * `practice-hub`, `listeningOnly: true` đã đảm bảo `hasListening === true`. */
 export type DictationExamCard = PracticeExamCard
 
+type ExamContext = { examId: string; examTitle: string; groups: DictationGroup[] }
+
 export type Screen =
   | { kind: 'hub' }
   /** Đang tải đoạn của một đề vừa chọn (bấm thẻ, hoặc deep-link `/dictation/:examId`). */
   | { kind: 'loading' }
-  | { kind: 'groups'; examId: string; examTitle: string; groups: DictationGroup[] }
-  | { kind: 'doing'; examId: string; examTitle: string; groups: DictationGroup[]; group: DictationGroup }
+  | ({ kind: 'groups' } & ExamContext)
+  | ({ kind: 'doing'; group: DictationGroup; answers: Record<number, string>; startedAt: number } & ExamContext)
+  | ({ kind: 'result'; group: DictationGroup; result: DictationResult } & ExamContext)
   | {
       kind: 'error'
       message: string
@@ -49,10 +59,13 @@ export type Screen =
 export function useDictationFlow(initialExamId?: string) {
   const [screen, setScreen] = useState<Screen>(initialExamId !== undefined ? { kind: 'loading' } : { kind: 'hub' })
   const [identityToken, setIdentityToken] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   /**
-   * Chặn double-click bắn hai lời gọi `dictationStart` cùng lúc trước khi React
-   * kịp commit `disabled` — cùng bẫy `useSubmitGuard` đã tránh ở luồng luyện tập.
+   * Chặn double-click bắn hai lời gọi cùng lúc trước khi React kịp commit
+   * `disabled` — cùng bẫy `useSubmitGuard` đã tránh ở luồng luyện tập. Dùng CHUNG
+   * cho cả tải đoạn LẪN nộp bài — hai thao tác không bao giờ xảy ra đồng thời trên
+   * cùng một màn hình.
    */
   const guard = useSubmitGuard()
 
@@ -123,15 +136,67 @@ export function useDictationFlow(initialExamId?: string) {
     [identityToken, openGroups],
   )
 
-  const selectGroup = useCallback(
-    (current: Extract<Screen, { kind: 'groups' }>, group: DictationGroup) => {
-      setScreen({ ...current, kind: 'doing', group })
-    },
-    [],
-  )
+  const selectGroup = useCallback((current: Extract<Screen, { kind: 'groups' }>, group: DictationGroup) => {
+    setSubmitError(null)
+    setScreen({ ...current, kind: 'doing', group, answers: {}, startedAt: Date.now() })
+  }, [])
 
-  const backToGroups = useCallback((current: Extract<Screen, { kind: 'doing' }>) => {
-    setScreen({ ...current, kind: 'groups' })
+  const setAnswer = useCallback((index: number, value: string) => {
+    setScreen((prev) => {
+      if (prev.kind !== 'doing') return prev
+      return { ...prev, answers: { ...prev.answers, [index]: value } }
+    })
+  }, [])
+
+  /** Nộp bài — server chấm lại từ đầu, KHÔNG tin điểm client tự tính (nếu có). */
+  const submit = useCallback(() => {
+    void guard.run(async () => {
+      if (screen.kind !== 'doing' || identityToken === null) return
+      setSubmitError(null)
+
+      const blankCount = parseMarkedText(screen.group.markedText).filter((t) => t.kind === 'blank').length
+      const answers = Array.from({ length: blankCount }, (_, i) => screen.answers[i] ?? '')
+      const durationSeconds = Math.max(0, Math.round((Date.now() - screen.startedAt) / 1000))
+
+      try {
+        const result = await dictationSubmit(identityToken, {
+          examId: screen.examId,
+          groupId: screen.group.id,
+          answers,
+          blankCount,
+          durationSeconds,
+        })
+        setScreen({
+          kind: 'result',
+          examId: screen.examId,
+          examTitle: screen.examTitle,
+          groups: screen.groups,
+          group: screen.group,
+          result,
+        })
+      } catch (err) {
+        setSubmitError(err instanceof PracticeRejectedError ? err.message : 'Nộp bài thất bại. Kiểm tra mạng rồi thử lại.')
+      }
+    })
+  }, [screen, identityToken, guard.run])
+
+  /** "Làm lại" — lượt MỚI, cùng bộ ô (markedText không đổi), ô nhập về trống. */
+  const retryGroup = useCallback((current: Extract<Screen, { kind: 'result' }>) => {
+    setSubmitError(null)
+    setScreen({
+      kind: 'doing',
+      examId: current.examId,
+      examTitle: current.examTitle,
+      groups: current.groups,
+      group: current.group,
+      answers: {},
+      startedAt: Date.now(),
+    })
+  }, [])
+
+  const backToGroups = useCallback((current: Extract<Screen, { kind: 'doing' } | { kind: 'result' }>) => {
+    setSubmitError(null)
+    setScreen({ kind: 'groups', examId: current.examId, examTitle: current.examTitle, groups: current.groups })
   }, [])
 
   const backToHub = useCallback(() => {
@@ -142,38 +207,18 @@ export function useDictationFlow(initialExamId?: string) {
     retryRef.current?.()
   }, [])
 
-  // [Red Team #14] Signed URL audio hết hạn (TTL 3 giờ) khi tab để mở lâu — gọi
-  // lại `dictationStart` lấy URL mới, cập nhật `groups`/`group` TẠI CHỖ, không
-  // nhảy màn. Lỗi ở đây im lặng — transcript vẫn điền được dù mất nút phát.
-  const refreshAudioUrls = useCallback(
-    (examId: string) => {
-      if (identityToken === null) return
-      dictationStart(identityToken, examId)
-        .then((freshGroups) => {
-          setScreen((prev) => {
-            if (prev.kind === 'groups' && prev.examId === examId) {
-              return { ...prev, groups: freshGroups }
-            }
-            if (prev.kind === 'doing' && prev.examId === examId) {
-              const freshGroup = freshGroups.find((g) => g.id === prev.group.id) ?? prev.group
-              return { ...prev, groups: freshGroups, group: freshGroup }
-            }
-            return prev
-          })
-        })
-        .catch(() => {
-          // Không cứu được lần hai trong cùng phiên — im lặng, xem doc-comment trên.
-        })
-    },
-    [identityToken],
-  )
+  const refreshAudioUrls = useDictationAudioRefresh(identityToken, setScreen)
 
   return {
     screen,
     identityToken,
     pending: guard.pending,
+    submitError,
     selectExam,
     selectGroup,
+    setAnswer,
+    submit,
+    retryGroup,
     backToGroups,
     backToHub,
     retry,

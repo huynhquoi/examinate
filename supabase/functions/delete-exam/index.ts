@@ -4,10 +4,11 @@
  * Bản teacher-UI của `scripts/delete-exam.ts` (dùng service_role, chỉ chạy local).
  * Cùng thứ tự, cùng lý do — xem chú thích đầy đủ ở script đó. Tóm tắt:
  *
- *   1. `practice_attempts` có hàng nào cho đề này → CHẶN, trả 409. Đây là
- *      `on delete restrict` có chủ đích (§4: lịch sử luyện tập của học sinh đi
- *      theo đề) — kiểm trước để trả lỗi tiếng Việt, không để Postgres trả 23503.
- *      Muốn ẩn đề mà không mất lịch sử: bật `is_disabled` thay vì xoá.
+ *   1. `practice_attempts` HOẶC `dictation_attempts` có hàng nào cho đề này →
+ *      CHẶN, trả 409. Cả hai đều `on delete restrict` có chủ đích (§4: lịch sử
+ *      luyện tập/luyện nghe của học sinh đi theo đề) — kiểm trước để trả lỗi
+ *      tiếng Việt, không để Postgres trả 23503. Muốn ẩn đề mà không mất lịch sử:
+ *      bật `is_disabled` thay vì xoá.
  *   2. Media trước, DB sau: hàng `exams` mất thì không còn gì trỏ tới thư mục media.
  *      Bucket rỗng hoặc thư mục không tồn tại KHÔNG PHẢI lỗi — nghĩa là media đã bị
  *      xoá từ trước (hoặc đề chưa có media), cứ tiếp tục xoá đề, không trả not-found.
@@ -74,8 +75,9 @@ Deno.serve(async (req) => {
       .eq('exam_id', examId)
     return count ?? 0
   }
-  const [practiceAttempts, groups, questions] = await Promise.all([
+  const [practiceAttempts, dictationAttempts, groups, questions] = await Promise.all([
     countFor('practice_attempts'),
+    countFor('dictation_attempts'),
     countFor('question_groups'),
     countFor('questions'),
   ])
@@ -86,6 +88,17 @@ Deno.serve(async (req) => {
         error: 'has_practice_attempts',
         message:
           `Đề này có ${practiceAttempts} lượt luyện tập nên không xoá được. ` +
+          'Muốn ẩn đề khỏi học viên: bật "Ẩn đề" (is_disabled) ở trang sửa đề.',
+      },
+      409,
+    )
+  }
+  if (dictationAttempts > 0) {
+    return json(
+      {
+        error: 'has_dictation_attempts',
+        message:
+          `Đề này có ${dictationAttempts} lượt luyện nghe điền từ nên không xoá được. ` +
           'Muốn ẩn đề khỏi học viên: bật "Ẩn đề" (is_disabled) ở trang sửa đề.',
       },
       409,
