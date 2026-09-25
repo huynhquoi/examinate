@@ -11,8 +11,8 @@
  *
  * [Red Team #1] 403 của `practiceExamDetail`/`dictationStart` LÚC MOUNT (đọc
  * `initialExamId` từ URL) = token định danh CHẾT — xử lý DUY NHẤT: quên token rồi
- * `window.location.assign('/')`. 403 của `dictationStart` lúc CHỌN đề (bước
- * `selectExam`) KHÔNG BAO GIỜ có nghĩa đó (phase 02: mọi 4xx khác → `PracticeRejectedError`)
+ * `window.location.assign('/')`. 403 của `dictationStart` (bước sau `detail`)
+ * KHÔNG BAO GIỜ có nghĩa đó (phase 02: mọi 4xx khác → `PracticeRejectedError`)
  * — hiện message NGUYÊN VĂN tại chỗ, KHÔNG đụng token, KHÔNG reload, KHÔNG thử lại.
  *
  * [Red Team #12] Lệch có chủ đích với `/practice` (nơi đó phục hồi 403 TẠI CHỖ,
@@ -24,7 +24,7 @@
  * file này dưới 200 dòng) — đọc doc-comment ở đó để biết vì sao mỗi đề chỉ làm
  * mới TỐI ĐA một lần trong phiên.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { parseMarkedText } from '@/lib/dictation/marked-text'
 import { IdentityExpiredError, PracticeRejectedError } from '@/features/practice/practice-api'
@@ -62,42 +62,21 @@ export function useDictationFlow(initialExamId?: string) {
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   /**
-   * Chặn double-click bắn hai lời gọi cùng lúc trước khi React kịp commit
-   * `disabled` — cùng bẫy `useSubmitGuard` đã tránh ở luồng luyện tập. Dùng CHUNG
-   * cho cả tải đoạn LẪN nộp bài — hai thao tác không bao giờ xảy ra đồng thời trên
-   * cùng một màn hình.
+   * Chặn double-click bắn hai lời nộp cùng lúc trước khi React kịp commit
+   * `disabled` — cùng bẫy `useSubmitGuard` đã tránh ở luồng luyện tập.
    */
   const guard = useSubmitGuard()
 
-  const retryRef = useRef<(() => void) | null>(null)
+  /** Tăng để chạy lại hiệu ứng tải đề (nút "Thử lại" sau lỗi mạng của `dictation-start`). */
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const openGroups = useCallback(
-    (token: string, examId: string, examTitle: string) => {
-      void guard.run(async () => {
-        try {
-          const groups = await dictationStart(token, examId)
-          setScreen({ kind: 'groups', examId, examTitle, groups })
-        } catch (err) {
-          if (err instanceof PracticeRejectedError) {
-            setScreen({ kind: 'error', message: err.message, retryable: false })
-            return
-          }
-          retryRef.current = () => openGroups(token, examId, examTitle)
-          setScreen({
-            kind: 'error',
-            message: 'Không mở được luyện nghe cho đề này. Kiểm tra mạng rồi thử lại.',
-            retryable: true,
-          })
-        }
-      })
-    },
-    [guard.run],
-  )
-
-  // Mount: đọc token; nếu URL có `initialExamId` (deep-link `/dictation/:examId`),
-  // tải trực tiếp đề đó qua `practice-exam?action=detail` (Key Insight #2 — KHÔNG
-  // dò trong một trang hub cụ thể nào, vì hub giờ phân trang). Không tìm/không mở
-  // được luyện tập cho đề đó → rơi về hub, KHÔNG báo lỗi (URL gõ sai, hoặc GV vừa ẩn).
+  // Đường tải đề DUY NHẤT — theo `:examId` trên URL, cả khi bấm thẻ ở hub (route chỉ
+  // `navigate`) lẫn deep-link. Tải qua `practice-exam?action=detail` (Key Insight #2 —
+  // KHÔNG dò trong một trang hub cụ thể nào, vì hub giờ phân trang).
+  //   - `detail` lỗi (URL gõ sai, GV vừa ẩn) → rơi về hub, KHÔNG báo lỗi; token chết
+  //     → quên token, về `/`.
+  //   - `dictation-start` lỗi → màn lỗi tại chỗ: `PracticeRejectedError` hiện message
+  //     NGUYÊN VĂN, không thử lại; lỗi mạng/5xx thì có nút "Thử lại".
   useEffect(() => {
     const token = readIdentityToken()
     if (token === null) {
@@ -117,12 +96,26 @@ export function useDictationFlow(initialExamId?: string) {
     // không được đè state của deep-link mới (cùng mẫu `use-practice-exam-page.ts`).
     let cancelled = false
     setScreen({ kind: 'loading' })
-    practiceExamDetail(token, initialExamId)
-      .then((exam) => dictationStart(token, exam.id).then((groups) => ({ exam, groups })))
-      .then(({ exam, groups }) => {
-        if (!cancelled) setScreen({ kind: 'groups', examId: exam.id, examTitle: exam.title, groups })
-      })
-      .catch((err: unknown) => {
+    practiceExamDetail(token, initialExamId).then(
+      (exam) =>
+        dictationStart(token, exam.id).then(
+          (groups) => {
+            if (!cancelled) setScreen({ kind: 'groups', examId: exam.id, examTitle: exam.title, groups })
+          },
+          (err: unknown) => {
+            if (cancelled) return
+            setScreen(
+              err instanceof PracticeRejectedError
+                ? { kind: 'error', message: err.message, retryable: false }
+                : {
+                    kind: 'error',
+                    message: 'Không mở được luyện nghe cho đề này. Kiểm tra mạng rồi thử lại.',
+                    retryable: true,
+                  },
+            )
+          },
+        ),
+      (err: unknown) => {
         if (cancelled) return
         if (err instanceof IdentityExpiredError) {
           forgetIdentityToken()
@@ -130,20 +123,12 @@ export function useDictationFlow(initialExamId?: string) {
           return
         }
         setScreen({ kind: 'hub' })
-      })
+      },
+    )
     return () => {
       cancelled = true
     }
-  }, [initialExamId])
-
-  const selectExam = useCallback(
-    (examId: string, examTitle: string) => {
-      if (identityToken === null) return
-      setScreen({ kind: 'loading' })
-      openGroups(identityToken, examId, examTitle)
-    },
-    [identityToken, openGroups],
-  )
+  }, [initialExamId, reloadKey])
 
   const selectGroup = useCallback((current: Extract<Screen, { kind: 'groups' }>, group: DictationGroup) => {
     setSubmitError(null)
@@ -213,7 +198,7 @@ export function useDictationFlow(initialExamId?: string) {
   }, [])
 
   const retry = useCallback(() => {
-    retryRef.current?.()
+    setReloadKey((k) => k + 1)
   }, [])
 
   const refreshAudioUrls = useDictationAudioRefresh(identityToken, setScreen)
@@ -223,7 +208,6 @@ export function useDictationFlow(initialExamId?: string) {
     identityToken,
     pending: guard.pending,
     submitError,
-    selectExam,
     selectGroup,
     setAnswer,
     submit,
