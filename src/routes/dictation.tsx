@@ -139,10 +139,10 @@ export function Dictation() {
             pageSize={hubState.pageSize}
             total={hubState.total}
             onPageChange={setPage}
-            onOpenExam={(examId, examTitle) => {
-              navigate(`/dictation/${examId}`)
-              flow.selectExam(examId, examTitle)
-            }}
+            // CHỈ đổi URL — hiệu ứng deep-link của `useDictationFlow` (theo `:examId`)
+            // là đường tải DUY NHẤT, cùng khuôn `/practice`. Gọi thêm một lối tải
+            // riêng ở đây là hai chuỗi fetch song song, không huỷ lẫn nhau.
+            onOpenExam={(examId) => navigate(`/dictation/${examId}`)}
           />
         )}
       </div>
