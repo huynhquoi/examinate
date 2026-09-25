@@ -41,10 +41,12 @@ async function fetchExam(
   action: 'detail' | 'answers',
   examId: string,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-exam?action=${action}`, {
+  // `action` đi trong BODY — `practice-exam/index.ts` đọc `body.action`, cùng quy ước
+  // `practice-history-api.ts`. Để trên query string thì server thấy `undefined` → 400.
+  const res = await fetch(`${FUNCTIONS_BASE}/practice-exam`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken, examId }),
+    body: JSON.stringify({ identityToken, action, examId }),
   })
 
   if (res.status === 403) throw new IdentityExpiredError('Không xác định được học sinh.')
