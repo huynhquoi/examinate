@@ -431,10 +431,12 @@ select pg_temp.want(
 -- thu cong (cung meo dung o A2 cho last_seen_at) roi goi lai start() -
 -- started_at phai GIU NGUYEN gia tri backdate, khong nhay ve now(). Dung student
 -- 0006 (Tran Thi B) tren e_reading - khac ca student lan combo cua B9/_sa_read_*.
+-- Backdate 1 gio (< 7200s): luot full CON han, phai resume dung hang cu (B11 ben
+-- duoi thu nhanh da qua han).
 create temp table _sa_resume_1 as
 select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading(), 'full', null, null) as id;
 
-update practice_attempts set started_at = now() - interval '2 hours'
+update practice_attempts set started_at = now() - interval '1 hour'
  where id = (select id from _sa_resume_1);
 
 create temp table _sa_resume_2 as
@@ -443,9 +445,39 @@ select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading()
 select pg_temp.want((select id from _sa_resume_1) = (select id from _sa_resume_2),
   'B10: resume -> CUNG mot id (khong sinh hang moi)');
 select pg_temp.want(
-  (select started_at < now() - interval '1 hour' from practice_attempts
+  (select started_at < now() - interval '50 minutes' from practice_attempts
     where id = (select id from _sa_resume_1)),
   'B10: resume KHONG reset started_at ve now() - van la gia tri backdate');
+
+-- B11: luot full DANG DO da qua 7200s = luot bo do -> start() bo hang cu, tao luot
+-- MOI voi started_at = now() (client neo dong ho vao started_at, giu hang cu thi
+-- het gio ngay va tu nop bai trong). Cung student/de voi B10 (hang _sa_resume_1).
+update practice_attempts set started_at = now() - interval '7201 seconds'
+ where id = (select id from _sa_resume_1);
+
+create temp table _sa_stale as
+select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading(), 'full', null, null) as id;
+
+select pg_temp.want((select id from _sa_stale) <> (select id from _sa_resume_1),
+  'B11: full dang do qua 7200s -> luot MOI (id khac)');
+select pg_temp.want(
+  not exists (select 1 from practice_attempts where id = (select id from _sa_resume_1)),
+  'B11: hang bo do cu da bi xoa (khong con hai luot dang do)');
+select pg_temp.want(
+  (select started_at > now() - interval '1 minute' from practice_attempts
+    where id = (select id from _sa_stale)),
+  'B11: luot moi co started_at = now()');
+
+-- B12: nhanh bo luot qua han CHI ap cho scope='full' — luot part dang do cu bao
+-- lau van resume dung hang (part khong co dong ho chung 7200s).
+create temp table _sa_part_old as
+select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading(), 'part', array[5], null) as id;
+update practice_attempts set started_at = now() - interval '3 days'
+ where id = (select id from _sa_part_old);
+create temp table _sa_part_old_2 as
+select pg_temp.start('99990000-1111-4000-8000-000000000006', pg_temp.e_reading(), 'part', array[5], null) as id;
+select pg_temp.want((select id from _sa_part_old) = (select id from _sa_part_old_2),
+  'B12: part dang do 3 ngay -> van resume CUNG hang (khong bo)');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- C. grade_practice_attempt

@@ -86,6 +86,7 @@ type StartResponse = {
   questions?: { part: number }[]
   timeLimitSeconds?: number | null
   startedAt?: string
+  elapsedSeconds?: number
   intro?: unknown
   timing?: unknown
   savedAnswers?: unknown
@@ -438,6 +439,22 @@ try {
       String(fullWithWildTimer.json?.timeLimitSeconds),
     )
 
+    // elapsedSeconds: đồng hồ SERVER từ started_at — client neo đồng hồ full test vào
+    // số này, nên F5 giữa bài không được thêm 120 phút mới (CLAUDE.md §6).
+    const fullId = String(fullWithWildTimer.json?.practiceAttemptId ?? '')
+    const fresh = fullWithWildTimer.json?.elapsedSeconds
+    check(typeof fresh === 'number' && fresh >= 0 && fresh <= 5, 'lượt vừa mở: elapsedSeconds ≈ 0', String(fresh))
+    await admin
+      .from('practice_attempts')
+      .update({ started_at: new Date(Date.now() - 3600_000).toISOString() })
+      .eq('id', fullId)
+    const resumed = await start({ identityToken: tokenA, examId: exam.examId, scope: 'full' })
+    const el = resumed.json?.elapsedSeconds
+    check(resumed.json?.practiceAttemptId === fullId, 'mở lại lượt full dở 1 giờ → CÙNG lượt')
+    check(typeof el === 'number' && el >= 3600 && el <= 3610, 'mở lại lượt full dở 1 giờ → elapsedSeconds ≈ 3600', String(el))
+    // Trả started_at về now() — các phép thử sau (kẹp duration) không phụ thuộc mốc này.
+    await admin.from('practice_attempts').update({ started_at: new Date().toISOString() }).eq('id', fullId)
+
     const raw = await fetch(START, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'khong phai json',
     })
@@ -657,6 +674,12 @@ try {
       check(r.status === 400, `${label} → 400, KHÔNG 500`, String(r.status))
     }
 
+    // Trần số key (một đề ≤ 200 câu, trần 210) — chặn body phình vô hạn.
+    const tooMany: Record<string, string> = {}
+    for (let i = 0; i < 211; i++) tooMany[crypto.randomUUID()] = 'A'
+    const big = await submit({ identityToken: tokenB, practiceAttemptId: tmpAttempt, answers: tooMany })
+    check(big.status === 400, 'answers 211 key → 400 (quá trần 210)', String(big.status))
+
     const raw = await fetch(SUBMIT, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'khong phai json',
     })
@@ -674,12 +697,6 @@ try {
     for (let i = 0; i < 5; i++) answers[fullExam.byNo.get(101 + i)!] = fullExam.answerByNo.get(101 + i)!
 
     const r = await submit({ identityToken: tokenB, practiceAttemptId: attemptFull, answers })
-    // Trần số key (một đề ≤ 200 câu, trần 210) — chặn body phình vô hạn.
-    const tooMany: Record<string, string> = {}
-    for (let i = 0; i < 211; i++) tooMany[crypto.randomUUID()] = 'A'
-    const big = await submit({ identityToken: tokenB, practiceAttemptId: tmpAttempt, answers: tooMany })
-    check(big.status === 400, 'answers 211 key → 400 (quá trần 210)', String(big.status))
-
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(r.json?.score?.rawTotal === 6, 'rawTotal = 6 (5 Part5 + 1 Part2)', String(r.json?.score?.rawTotal))
     check(r.json?.score?.rawCorrect === 5, 'rawCorrect = 5', String(r.json?.score?.rawCorrect))

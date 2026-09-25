@@ -23,10 +23,12 @@
  * = lúc VÀO phase đó (hành vi CŨ, giữ nguyên) — `remaining` là `null` suốt phase Nghe.
  *
  * Full test (`totalLimitSeconds !== null`): đồng hồ CHUNG cho CẢ HAI phase, mốc =
- * lúc HS bấm "Bắt đầu" phần Nghe (`listening.started` chuyển true — user gesture,
- * CLAUDE.md §6), hoặc mount ngay nếu đề không có audio (lưới an toàn, không nên xảy
- * ra — "Full test đề thiếu audio" đã bị chặn ở tầng hiển thị nút). `remaining` hiện
- * SUỐT cả hai phase; về 0 ở BẤT KỲ phase nào → `onTimeUp` (tự nộp).
+ * lúc MOUNT, và `totalLimitSeconds` là số giây CÒN LẠI tại mốc đó — caller trừ sẵn
+ * thời gian lượt này đã trôi theo đồng hồ server (`session.elapsedSeconds`), nên F5
+ * giữa bài KHÔNG được thêm 120 phút mới (CLAUDE.md §6: đồng hồ chung không dừng khi
+ * mất tiến độ). Audio vẫn chỉ phát sau khi bấm "Bắt đầu" (user gesture) — đồng hồ
+ * không chờ nút đó. `remaining` hiện SUỐT cả hai phase; về 0 ở BẤT KỲ phase nào →
+ * `onTimeUp` (tự nộp).
  *
  * Tính `remaining` từ `Date.now() − mốc`, KHÔNG đếm tick — `setInterval` bị trình
  * duyệt throttle khi tab nền, đếm tick sẽ lệch giờ (Risk Assessment).
@@ -40,7 +42,7 @@ export function useTwoPhaseSession(
   listeningCeilingSeconds: number,
   /** `null` = không giới hạn (đếm lên, không tự nộp) — dùng cho mixed part khi HS chọn "Không giới hạn". Bỏ qua hẳn khi `totalLimitSeconds` khác `null`. */
   readingLimitSeconds: number | null,
-  /** Khác `null` → full test: đồng hồ CHUNG thay hẳn `readingLimitSeconds` (xem đầu file). */
+  /** Khác `null` → full test: số giây CÒN LẠI tính từ lúc mount, đồng hồ CHUNG thay hẳn `readingLimitSeconds` (xem đầu file). */
   totalLimitSeconds: number | null,
   /** `session.audioSegments.length > 0` — KHÔNG phải cờ `hasListening` của hub. */
   hasAudioSegments: boolean,
@@ -67,18 +69,14 @@ export function useTwoPhaseSession(
     return () => window.clearInterval(id)
   }, [phase, listening.started, listening.finished, listening.offsetAt, listeningCeilingSeconds, goToReading])
 
-  // ── Full test: đồng hồ CHUNG, mốc = lúc bấm Bắt đầu Nghe ───────────────────────
-  const totalAnchorRef = useRef<number | null>(null)
-  useEffect(() => {
-    if (totalLimitSeconds === null || totalAnchorRef.current !== null) return
-    if (!hasAudioSegments || listening.started) totalAnchorRef.current = Date.now()
-  }, [totalLimitSeconds, hasAudioSegments, listening.started])
-
-  const [totalRemaining, setTotalRemaining] = useState<number | null>(null)
+  // ── Full test: đồng hồ CHUNG, mốc = lúc mount (xem đầu file) ─────────────────────
+  const totalAnchorRef = useRef(Date.now())
+  const [totalRemaining, setTotalRemaining] = useState<number | null>(
+    totalLimitSeconds === null ? null : Math.max(0, totalLimitSeconds),
+  )
   useEffect(() => {
     if (totalLimitSeconds === null) return
     const id = window.setInterval(() => {
-      if (totalAnchorRef.current === null) return
       const elapsed = Math.floor((Date.now() - totalAnchorRef.current) / 1000)
       setTotalRemaining(Math.max(0, totalLimitSeconds - elapsed))
     }, 1000)

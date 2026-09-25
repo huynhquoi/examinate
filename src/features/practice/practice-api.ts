@@ -155,7 +155,11 @@ export async function practiceStart(
   if (
     typeof body?.practiceAttemptId !== 'string' ||
     !Array.isArray(body?.groups) ||
-    !Array.isArray(body?.questions)
+    !Array.isArray(body?.questions) ||
+    // Thiếu/không phải số (vd. `practice-start` bản cũ chưa deploy) → `7200 - undefined`
+    // = NaN ở đồng hồ full test, và NaN lọt qua guard `remaining > 0` → tự nộp bài
+    // TRỐNG ngay khi mount. Báo lỗi thay vì nộp hộ.
+    !Number.isFinite(body?.elapsedSeconds)
   ) {
     throw new MalformedPayloadError('Máy chủ không trả đúng đề luyện tập.')
   }

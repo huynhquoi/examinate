@@ -97,6 +97,12 @@ export type PracticeSession = {
    */
   timeLimitSeconds: number | null
   startedAt: string
+  /**
+   * Số giây từ `startedAt` tới lúc server trả response, tính bằng đồng hồ SERVER —
+   * client không tự trừ `startedAt` bằng `Date.now()` (lệch giờ máy HS là lệch luôn
+   * đồng hồ full test). `0` với lượt vừa tạo; lượt full dở > 7200s đã bị server bỏ.
+   */
+  elapsedSeconds: number
 }
 
 export type PracticeScore = {

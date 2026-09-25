@@ -61,7 +61,9 @@ export function PracticeDoingView({ identityToken, screen, onDirtyChange, onSubm
         scopeLabel="Full test"
         listeningCeilingSeconds={Math.min(audioTotalSeconds, FULL_TEST_SECONDS)}
         readingLimitSeconds={null}
-        totalLimitSeconds={FULL_TEST_SECONDS}
+        // Số giây CÒN LẠI của lượt — trừ thời gian đã trôi theo đồng hồ server, nên F5
+        // giữa bài không được thêm 120 phút mới (CLAUDE.md §6).
+        totalLimitSeconds={Math.max(0, FULL_TEST_SECONDS - session.elapsedSeconds)}
         session={session}
         getDurationSeconds={getDurationSeconds}
         onDirtyChange={onDirtyChange}

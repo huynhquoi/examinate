@@ -174,6 +174,9 @@ Deno.serve(async (req) => {
       // (hoặc null = không giới hạn) khi part.
       timeLimitSeconds: attemptRow.self_timer_seconds ?? null,
       startedAt: attemptRow.started_at,
+      // Đồng hồ SERVER — client neo đồng hồ full test vào số này, không vào giờ máy
+      // HS (CLAUDE.md §6: F5 giữa bài không được thêm 120 phút mới).
+      elapsedSeconds: Math.max(0, Math.floor((Date.now() - Date.parse(attemptRow.started_at)) / 1000)),
     }
 
     // Lưới an toàn cuối. Ném ra ngoài để caller trả 500 — thà lỗi còn hơn lộ đáp án.
