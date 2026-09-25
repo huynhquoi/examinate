@@ -26,7 +26,7 @@
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
 
-## Triển khai remote — kế hoạch pivot luyện tập (phase 01–05, migration `20260924090000` → `20260928090000`)
+## Triển khai remote — kế hoạch pivot luyện tập (phase 01–05, migration `20260924090000` → `20260929090000`)
 
 Plan đầy đủ: `plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`. Mỗi phase = 1 PR, remote đi RIÊNG theo
 thứ tự dưới (04 phụ thuộc cứng 01 nhưng CHỜ 02 merge — hub đổi contract mà dictation dùng chung; sau đó 03 ∥
@@ -85,6 +85,18 @@ supabase db push                                          # 20260928090000 (drop
 supabase functions deploy teacher-attempt-detail
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run test:student-activity:remote
+```
+
+### Sửa sau review PR #2 (migration `20260929090000_full_test_stale_restart.sql`)
+
+Đồng hồ full test neo vào `elapsedSeconds` của `practice-start`; lượt full dở quá 7200s bị bỏ khi mở lại.
+`dictation-start` che từ trong ô (`[]`). Deploy DB trước function: bản `practice-start` mới không phụ thuộc
+migration, nhưng client mới cần migration để lượt dở cũ không hết giờ ngay khi mở lại.
+
+```bash
+supabase db push                                          # 20260929090000
+supabase functions deploy practice-start practice-submit dictation-start
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 ```
 
 Sau phase 05, `supabase functions list --project-ref qufximgmstophbdysilg` phải khớp đủ 14 function ở mục

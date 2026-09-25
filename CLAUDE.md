@@ -123,7 +123,8 @@ Ngược lại **audio CHỈ được ở Part 1–4**, và đó là ràng buộ
 ### Luyện tập — thời lượng
 
 - **Làm cả đề ("Làm full test"): đếm ngược CỨNG `FULL_TEST_SECONDS = 7200` (120 phút), không cho chọn.** Hết
-  giờ tự nộp, không hỏi. Đồng hồ chạy LIÊN TỤC qua cả Nghe lẫn Đọc — Nghe tiêu bao nhiêu thì Đọc nhận phần còn
+  giờ tự nộp, không hỏi. Mốc là `started_at` của lượt, client nhận `elapsedSeconds` (đồng hồ SERVER) từ
+  `practice-start` — F5 giữa bài KHÔNG được thêm 120 phút mới. Đồng hồ chạy LIÊN TỤC qua cả Nghe lẫn Đọc — Nghe tiêu bao nhiêu thì Đọc nhận phần còn
   lại, KHÔNG phải hai deadline 45'/75' tách rời như chế độ thi cũ.
 - **Luyện theo Part:** preset "Không giới hạn" / 15 / 30 / 45 / 60 phút (mặc định Không giới hạn, học viên tự
   chọn). Part có Nghe (1–4) luôn chạy hết theo độ dài audio của part đó, bất kể preset đã chọn.
@@ -184,7 +185,9 @@ practice_attempts
   self_timer_seconds                       -- full: LUÔN 7200, học viên KHÔNG chọn được. part: học viên tự
                                             --   chọn preset Không giới hạn/15/30/45/60 phút.
   started_at                               -- mốc mở lượt LẦN ĐẦU — BẤT BIẾN, không reset khi mở lại lượt dở
-                                            --   (trước đó mỗi lần resume từng ghi đè giá trị này)
+                                            --   (trước đó mỗi lần resume từng ghi đè giá trị này). Ngoại lệ:
+                                            --   lượt full DỞ đã quá 7200s bị `practice_start_attempt` XOÁ, mở lại
+                                            --   = lượt MỚI (lượt dở không có đáp án nào được lưu nên không mất gì)
   submitted_at
   duration_seconds                         -- học viên BÁO (client đo lúc mount → lúc nộp), server KẸP
                                             --   [0, min(now() − started_at, trần)] — CHỈ để hiển thị/thống kê,
