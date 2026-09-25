@@ -31,8 +31,14 @@ const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 export function DictationTemplateField({ template, transcript, disabled, onChange }: Props) {
   const value = template ?? ''
   const trimmed = value.trim()
-  const issues = trimmed === '' ? [] : validateTemplate(value)
+  const syntaxIssues = trimmed === '' ? [] : validateTemplate(value)
   const markCount = trimmed === '' ? 0 : countMarks(value)
+  // Luật nghiệp vụ "đã nhập thì phải có ≥1 ô" — server chặn y hệt khi lưu
+  // (`validateDictationTemplate`); báo sớm ở đây để GV không chỉ biết sau khi bấm Lưu.
+  const issues =
+    syntaxIssues.length === 0 && trimmed !== '' && markCount === 0
+      ? ['Chưa đánh dấu từ nào — bọc từ cần đục trong ngoặc vuông, hoặc xoá trắng để hệ thống tự đục.']
+      : syntaxIssues
   const drift =
     trimmed !== '' &&
     issues.length === 0 &&
