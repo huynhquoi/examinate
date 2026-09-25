@@ -440,15 +440,15 @@ plan, không phải ở đây.
 | # | Phase | Việc chính | Phụ thuộc | Trạng thái |
 |---|-------|-----------|-----------|-----------|
 | 00 | Deploy bản vá `practice-hub` | Row cap 1000 cho hub (đã code, chưa deploy) | token Supabase mới | ✅ done — deploy remote 2026-09-24 |
-| 01 | Gỡ chế độ thi + `is_disabled` + CLAUDE.md | Xoá route/bảng/function thi; một cờ `is_disabled`; viết lại tài liệu này | — | ✅ done (local) |
-| 02 | Tag + hub phân trang + trang đề + tab đáp án | `tags`/`exam_tags`; `/practice` lọc + tìm + 20/trang; `/practice/:examId` (tab Đáp án/transcript) | 01 | ✅ done (local) |
-| 03 | Thời lượng + full test 120' + trang kết quả | `duration_seconds`; đồng hồ chung 7200s; trang kết quả Đúng/Sai/Bỏ qua theo Part | 02 | ✅ done (local) |
-| 04 | Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử | `dictation_template`, `dictation_attempts`; nộp bài mới hiện đáp án; `/dictation/history` | 01 (+ sau khi 02 merge) | ✅ done (local) |
-| 05 | Trang học viên cho GV | `/teacher/students/:studentId` — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ✅ done (local) |
+| 01 | Gỡ chế độ thi + `is_disabled` + CLAUDE.md | Xoá route/bảng/function thi; một cờ `is_disabled`; viết lại tài liệu này | — | ✅ done — deploy remote 2026-09-25 |
+| 02 | Tag + hub phân trang + trang đề + tab đáp án | `tags`/`exam_tags`; `/practice` lọc + tìm + 20/trang; `/practice/:examId` (tab Đáp án/transcript) | 01 | ✅ done — deploy remote 2026-09-25 |
+| 03 | Thời lượng + full test 120' + trang kết quả | `duration_seconds`; đồng hồ chung 7200s; trang kết quả Đúng/Sai/Bỏ qua theo Part | 02 | ✅ done — deploy remote 2026-09-25 |
+| 04 | Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử | `dictation_template`, `dictation_attempts`; nộp bài mới hiện đáp án; `/dictation/history` | 01 (+ sau khi 02 merge) | ✅ done — deploy remote 2026-09-25 |
+| 05 | Trang học viên cho GV | `/teacher/students/:studentId` — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ✅ done — deploy remote 2026-09-25 |
 
-Phase 00 đã deploy lên remote 2026-09-24. Phase 01–05 xong TRÊN LOCAL, **deploy remote còn hoãn** (đợt tổng
-theo mục "Triển khai remote" của từng phase file) — đọc phase file tương ứng trước khi giả định tính năng nào
-đã sống trên prod.
+Phase 00 đã deploy lên remote 2026-09-24. Phase 01–05 (cùng bản sửa sau review PR #2, migration
+`20260929090000`) deploy remote GỘP một đợt 2026-09-25: 6 migration, 14 Edge Function, xoá 8 function thi cũ,
+Vercel prod, `verify:all:remote` xanh. Bảng thi cũ trên prod trống lúc xoá (đã `pg_dump` phòng hờ, ngoài repo).
 
 Đồ thị phụ thuộc: `00` độc lập · `01 → 02 → 03` · `04` phụ thuộc cứng `01` nhưng CHỜ `02` merge (dictation dùng
 chung hub với trang đề) · sau đó `03 ∥ 04` chạy song song an toàn · `05` cần cả `03` và `04`.
