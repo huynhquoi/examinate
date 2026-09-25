@@ -1,7 +1,7 @@
 ---
 title: "Chuyển app từ thi thử sang luyện tập"
 description: "Gỡ hẳn chế độ thi, một cờ is_disabled, tag + hub phân trang, trang đề + tab đáp án, đo thời gian + full test 120', trang kết quả mới, dictation lưu lượt, trang học viên cho GV."
-status: pending
+status: implemented-locally-remote-pending
 priority: P1
 effort: "34h"
 branch: feat/practice-pivot
@@ -36,12 +36,12 @@ created: 2026-09-23
 
 | # | Phase | Effort | Hard dep | Trạng thái |
 |---|-------|--------|----------|-----------|
-| 00 | [Deploy bản vá practice-hub](phase-00-deploy-practice-hub-fix.md) | 0.25h | token mới | ⏸ chờ token mới |
-| 01 | [Gỡ chế độ thi + `is_disabled` + CLAUDE.md](phase-01-go-che-do-thi-va-is-disabled.md) | 9h | — | ⬜ |
-| 02 | [Tag + hub phân trang + trang đề + tab đáp án](phase-02-tag-hub-trang-de-dap-an.md) | 8h | 01 | ⬜ |
-| 03 | [Thời lượng + full 120' + trang kết quả](phase-03-thoi-luong-full-test-trang-ket-qua.md) | 7h | 02 | ⬜ |
-| 04 | [Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử](phase-04-dictation-luu-luot.md) | 6h | 01 (+ sau 02) | ⬜ |
-| 05 | [Trang học viên cho GV](phase-05-trang-hoc-vien-gv.md) | 4h | 03 + 04 | ⬜ |
+| 00 | [Deploy bản vá practice-hub](phase-00-deploy-practice-hub-fix.md) | 0.25h | token mới | ✓ Deployed prod 2026-09-24 |
+| 01 | [Gỡ chế độ thi + `is_disabled` + CLAUDE.md](phase-01-go-che-do-thi-va-is-disabled.md) | 9h | — | ✓ Done local (440abbe) |
+| 02 | [Tag + hub phân trang + trang đề + tab đáp án](phase-02-tag-hub-trang-de-dap-an.md) | 8h | 01 | ✓ Done local (a012bbb) |
+| 03 | [Thời lượng + full 120' + trang kết quả](phase-03-thoi-luong-full-test-trang-ket-qua.md) | 7h | 02 | ✓ Done local (ff5110d) |
+| 04 | [Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử](phase-04-dictation-luu-luot.md) | 6h | 01 (+ sau 02) | ✓ Done local (98f5171) |
+| 05 | [Trang học viên cho GV](phase-05-trang-hoc-vien-gv.md) | 4h | 03 + 04 | ✓ Done local (2ed3ecc) |
 
 ## Đồ thị phụ thuộc
 

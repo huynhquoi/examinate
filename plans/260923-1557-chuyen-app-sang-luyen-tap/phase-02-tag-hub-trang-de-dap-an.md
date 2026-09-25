@@ -18,12 +18,14 @@
 
 ## Overview
 
-- **Priority:** P1 · **Status:** ⬜ · **Effort:** 8h · **Phụ thuộc:** 01
-- Bảng `tags` + `exam_tags`, seed TOEIC + ETS 2020…2026; GV gán tag ở trang sửa đề (combobox, gõ tên mới = tạo).
-- Hub HS viết lại: thanh tag (chọn MỘT) trên cùng, ô tìm theo tên đề, phân trang số 20 đề/trang SERVER-SIDE.
-- Trang đề (ảnh 3): tag, tiêu đề, thông tin (thời gian, số part, số câu), tab "Thông tin đề" / "Đáp án/transcript",
+- **Priority:** P1 · **Status:** ✓ DONE local (commit a012bbb, verified offline/all) · **Effort:** 8h · **Phụ thuộc:** 01
+- ✓ Bảng `tags` + `exam_tags`, seed TOEIC + ETS 2020…2026; GV gán tag ở trang sửa đề (combobox, gõ tên mới = tạo).
+- ✓ Hub HS viết lại: thanh tag (chọn MỘT) trên cùng, ô tìm theo tên đề, phân trang số 20 đề/trang SERVER-SIDE.
+- ✓ Trang đề (ảnh 3): tag, tiêu đề, thông tin (thời gian, số part, số câu), tab "Thông tin đề" / "Đáp án/transcript",
   bảng "Kết quả làm bài của bạn" (CHỈ lượt luyện tập), tab dưới "Luyện tập" / "Làm full test". KHÔNG số người đã luyện (B4), KHÔNG Thảo luận.
-- Tab đáp án: Edge Function mới, gate `identityToken` + `is_disabled = false`.
+- ✓ Tab đáp án: Edge Function mới, gate `identityToken` + `is_disabled = false`.
+- **Deviation:** back button trên trang đề drops tag/q/page filters (tái dùng); dictation filters dùng local state không URL.
+- **Remote deployment:** hoãn.
 
 ## Key Insights
 
@@ -181,15 +183,16 @@ grant execute on function public.practice_hub_page(uuid, text, boolean, integer,
 
 ## Todo List
 
-- [ ] Migration tags/exam_tags/seed + `practice_hub_page` + drop RPC cũ
-- [ ] SQL test `exam-tags-and-hub-page.sql`
-- [ ] `practice-hub` contract phân trang/lọc/tìm
-- [ ] `practice-exam` detail + answers
-- [ ] Hub UI: tag bar, tìm, phân trang, URL state
-- [ ] Trang đề: info, tab đáp án, bảng kết quả, tab Luyện tập/Làm full test
-- [ ] Dictation picker theo hub mới
-- [ ] GV: tag editor + chip tag danh sách đề
-- [ ] Verify scripts + schema-invariants + CLAUDE.md
+- [x] Migration tags/exam_tags/seed + `practice_hub_page` + drop RPC cũ
+- [x] SQL test `exam-tags-and-hub-page.sql`
+- [x] `practice-hub` contract phân trang/lọc/tìm
+- [x] `practice-exam` detail + answers
+- [x] Hub UI: tag bar, tìm, phân trang, URL state
+- [x] Trang đề: info, tab đáp án, bảng kết quả, tab Luyện tập/Làm full test
+- [x] Dictation picker theo hub mới
+- [x] GV: tag editor + chip tag danh sách đề
+- [x] Verify scripts + schema-invariants + CLAUDE.md
+- [ ] **Remote:** `supabase db push` + `supabase functions deploy` + Vercel (hoãn)
 
 ## Success Criteria
 

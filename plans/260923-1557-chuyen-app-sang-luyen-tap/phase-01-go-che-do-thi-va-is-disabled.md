@@ -12,12 +12,12 @@
 
 ## Overview
 
-- **Priority:** P1 · **Status:** ⬜ · **Effort:** 9h
-- Xoá hẳn đường thi (route, 8 Edge Function, bảng + dữ liệu, SQL, cron, trang GV, script verify).
-- Một cờ `exams.is_disabled boolean not null default false` thay `is_published` + `practice_enabled`.
-- Bỏ khoá sửa đề đang mở. Nút ẩn/hiện đề chuyển về danh sách đề + trang sửa đề. Sửa `delete-exam`.
-- Viết lại CLAUDE.md cho thế giới chỉ-luyện-tập. Cập nhật `docs/deployment.md`.
-- **Không thêm tính năng.** Hub/trang đề/kết quả giữ hình dạng hiện tại — phase 02/03 mới đổi.
+- **Priority:** P1 · **Status:** ✓ DONE local (commit 440abbe, verified offline/all) · **Effort:** 9h
+- ✓ Xoá hẳn đường thi (route, 8 Edge Function, bảng + dữ liệu, SQL, cron, trang GV, script verify).
+- ✓ Một cờ `exams.is_disabled boolean not null default false` thay `is_published` + `practice_enabled`.
+- ✓ Bỏ khoá sửa đề đang mở. Nút ẩn/hiện đề trên danh sách đề + trang sửa đề. Sửa `delete-exam`.
+- ✓ Viết lại CLAUDE.md cho thế giới chỉ-luyện-tập. Cập nhật `docs/deployment.md`.
+- **Remote deployment:** hoãn, chờ user confirm (xóa dữ liệu thi prod).
 
 ## Key Insights
 
@@ -236,16 +236,17 @@ pg_cron extension GIỮ (vô hại, đảo được). Revoke/grant của mọi h
 
 ## Todo List
 
-- [ ] Migration `20260924090000_remove_exam_mode.sql` + `db:reset` sạch
-- [ ] Xoá 8 Edge Function + 5 `_shared` + khối `config.toml`
-- [ ] Sửa practice-hub / dictation-payload / edit-exam / delete-exam / score-conversion
-- [ ] Xoá route + feature frontend thi; cắt gọn module giữ lại
-- [ ] `use-exams.ts` + `exam-visibility-toggle.tsx` trên danh sách đề + trang sửa đề
-- [ ] Gỡ khoá sửa đề (banner, readOnly, regrade)
-- [ ] Gỡ cô lập theme `/t/`
-- [ ] Xoá/sửa scripts + SQL tests + `package.json`
-- [ ] Viết lại CLAUDE.md; sửa `docs/deployment.md`
-- [ ] Grep sạch (step 7)
+- [x] Migration `20260924090000_remove_exam_mode.sql` + `db:reset` sạch
+- [x] Xoá 8 Edge Function + 5 `_shared` + khối `config.toml`
+- [x] Sửa practice-hub / dictation-payload / edit-exam / delete-exam / score-conversion
+- [x] Xoá route + feature frontend thi; cắt gọn module giữ lại
+- [x] `use-exams.ts` + `exam-visibility-toggle.tsx` trên danh sách đề + trang sửa đề
+- [x] Gỡ khoá sửa đề (banner, readOnly, regrade)
+- [x] Gỡ cô lập theme `/t/`
+- [x] Xoá/sửa scripts + SQL tests + `package.json`
+- [x] Viết lại CLAUDE.md; sửa `docs/deployment.md`
+- [x] Grep sạch (step 7)
+- [ ] **Remote:** `supabase db push` + functions deploy/delete + Vercel (hoãn)
 
 ## Success Criteria
 

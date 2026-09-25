@@ -15,12 +15,14 @@
 
 ## Overview
 
-- **Priority:** P1 · **Status:** ⬜ · **Effort:** 7h · **Phụ thuộc:** 02
-- Cột `practice_attempts.duration_seconds`; thôi reset `started_at` khi mở lại lượt dở.
-- Full test: đếm ngược CỨNG 7200s, không chọn, hết giờ tự nộp; Nghe tiêu vào đồng hồ chung, Đọc nhận phần còn lại.
+- **Priority:** P1 · **Status:** ✓ DONE local (commit ff5110d, verified offline/all) · **Effort:** 7h · **Phụ thuộc:** 02
+- ✓ Cột `practice_attempts.duration_seconds`; thôi reset `started_at` khi mở lại lượt dở.
+- ✓ Full test: đếm ngược CỨNG 7200s, không chọn, hết giờ tự nộp; Nghe tiêu vào đồng hồ chung, Đọc nhận phần còn lại.
   Luyện part giữ preset Không giới hạn/15/30/45/60 (mặc định Không giới hạn); part Nghe chạy theo audio.
-- Trang kết quả mới (ảnh 1+2) dùng chung cho: ngay sau nộp, `/history/:attemptId`, (phase 05) GV. Bỏ qua ≠ Sai.
-- Link "Xem chi tiết" từ bảng "Kết quả làm bài của bạn" (phase 02).
+- ✓ Trang kết quả mới (ảnh 1+2) dùng chung cho: ngay sau nộp, `/history/:attemptId`, (phase 05) GV. Bỏ qua ≠ Sai.
+- ✓ Link "Xem chi tiết" từ bảng "Kết quả làm bài của bạn" (phase 02).
+- **Deviation:** `selfTimerSeconds` → `timeLimitSeconds` trong response payload.
+- **Remote deployment:** hoãn.
 
 ## Key Insights
 
@@ -143,14 +145,15 @@ Dùng ở: practice-review.tsx (sau nộp) · practice-attempt-detail-view.tsx (
 
 ## Todo List
 
-- [ ] Migration duration + start/grade RPC + backfill
-- [ ] SQL test kẹp/idempotent/không reset started_at
-- [ ] Edge start/submit/list/review payload
-- [ ] `summarize-practice-result.ts` + verify
-- [ ] Đồng hồ chung 7200s, tự nộp
-- [ ] Trang kết quả (5 component + sheet), gắn 2 chỗ dùng
-- [ ] Bảng lượt: thời gian + Xem chi tiết
-- [ ] Dọn component hết import; CLAUDE.md
+- [x] Migration duration + start/grade RPC + backfill
+- [x] SQL test kẹp/idempotent/không reset started_at
+- [x] Edge start/submit/list/review payload
+- [x] `summarize-practice-result.ts` + verify
+- [x] Đồng hồ chung 7200s, tự nộp
+- [x] Trang kết quả (5 component + sheet), gắn 2 chỗ dùng
+- [x] Bảng lượt: thời gian + Xem chi tiết
+- [x] Dọn component hết import; CLAUDE.md
+- [ ] **Remote:** `supabase db push` + functions deploy + Vercel (hoãn)
 
 ## Success Criteria
 
