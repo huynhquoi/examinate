@@ -105,3 +105,13 @@ Backend phía trên.
 ## Ghi chú
 
 - `.env`, `.env.remote`, `.env.db-remote` đều gitignore — không commit access token/service_role key.
+- **Local: function dùng `src/lib/**` trả 503 `BOOT_ERROR` ("Module not found …/src/lib/dictation/marked-text.ts")
+  sau `git checkout`/`pull`/`stash`.** CLI bind-mount TỪNG FILE ngoài `supabase/functions/` vào container; git
+  thay file bằng inode mới nên mount trỏ vào file đã xoá (Docker Desktop macOS). Không phải lỗi code — chạy
+  `docker restart supabase_edge_runtime_examinate`. Ảnh hưởng `dictation-start`, `dictation-submit`,
+  `teacher-attempt-detail` (và mọi function import `src/lib`).
+- **Remote: `supabase db push` in xong "Applying migration …" rồi treo mãi (0% CPU).** CLI chạy thêm một container
+  edge-runtime trích catalog (pg-delta) mà worker không thoát — lỗi CLI (`supabase/pg-toolbelt#312`). Kiểm
+  `select version from supabase_migrations.schema_migrations order by version desc limit 5` đã có migration mới
+  thì dừng lệnh, rồi `docker ps` tìm container edge-runtime không tên dự án và `docker rm -f` nó. Deploy function
+  bằng `supabase functions deploy … --use-api` để không đi qua Docker local.
