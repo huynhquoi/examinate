@@ -21,12 +21,19 @@
 - **Project:** `examinate` (ref `qufximgmstophbdysilg`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref qufximgmstophbdysilg` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 10 functions (`practice-join`, `practice-hub`, `practice-start`, `practice-submit`, `practice-history`, `dictation-start`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Số lượng sẽ tăng khi các phase 02–05 của kế hoạch pivot (tag/hub, thời lượng, dictation nộp bài, trang học viên GV — xem `plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) triển khai.
+- **Edge Functions:** `supabase functions deploy` — 14 functions (`practice-join`, `practice-hub`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được (không ảnh hưởng vì app không dùng vector/S3 protocol).
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
 
-## Gỡ function cũ trên remote (migration `20260924090000_remove_exam_mode.sql`, phase 01 pivot)
+## Triển khai remote — kế hoạch pivot luyện tập (phase 01–05, migration `20260924090000` → `20260928090000`)
+
+Plan đầy đủ: `plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`. Mỗi phase = 1 PR, remote đi RIÊNG theo
+thứ tự dưới (04 phụ thuộc cứng 01 nhưng CHỜ 02 merge — hub đổi contract mà dictation dùng chung; sau đó 03 ∥
+04 chạy song song an toàn; 05 cần cả 03 và 04). Phase 02–05 chỉ THÊM bảng/cột/RPC (additive) nên không có cửa
+sổ hazard "function cũ đọc phải bảng đã drop" như phase 01 — không cần gộp bước xoá function ở các phase đó.
+
+### Phase 01 — gỡ chế độ thi (migration `20260924090000_remove_exam_mode.sql`)
 
 Function thi cũ **VẪN SỐNG trên prod** sau `db push` tới khi bị xoá tường minh — deploy function mới không tự
 gỡ function cũ. Chạy liền các bước dưới trong MỘT lần (ngoài giờ học, cửa sổ giữa `db push` và xoá function là
@@ -41,6 +48,47 @@ supabase functions list --project-ref qufximgmstophbdysilg   # còn đúng 10 fu
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote
 ```
+
+(Phase 00 — bản vá `practice-hub` — đã DONE, deploy prod 2026-09-24, gộp sẵn vào bước trên nếu chưa làm riêng.)
+
+### Phase 02 — tag + hub phân trang + trang đề (migration `20260925090000_exam_tags_and_hub_page.sql`)
+
+```bash
+supabase db push                                          # 20260925090000
+supabase functions deploy practice-hub practice-exam      # practice-hub bản cũ gọi RPC đã drop → deploy NGAY sau push
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run test:hub-page:remote && npm run test:schema:remote
+```
+
+### Phase 03 — thời lượng + full test 120' + trang kết quả (migration `20260926090000_practice_duration.sql`)
+
+```bash
+supabase db push                                          # 20260926090000 (grade RPC có default → bản function cũ vẫn gọi được)
+supabase functions deploy practice-start practice-submit practice-history
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run test:practice:remote
+```
+
+### Phase 04 — dictation lưu lượt (migration `20260927090000_dictation_attempts.sql`)
+
+```bash
+supabase db push                                          # 20260927090000 (đổi timestamp nếu merge sau 03)
+supabase functions deploy dictation-start dictation-submit dictation-history edit-exam delete-exam
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run test:dictation:remote && npm run test:edit-exam-group:remote
+```
+
+### Phase 05 — trang học viên cho GV (migration `20260928090000_teacher_student_activity.sql`)
+
+```bash
+supabase db push                                          # 20260928090000 (drop practice_history cũ → deploy frontend ngay sau)
+supabase functions deploy teacher-attempt-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run test:student-activity:remote
+```
+
+Sau phase 05, `supabase functions list --project-ref qufximgmstophbdysilg` phải khớp đủ 14 function ở mục
+Backend phía trên.
 
 ## Ghi chú
 

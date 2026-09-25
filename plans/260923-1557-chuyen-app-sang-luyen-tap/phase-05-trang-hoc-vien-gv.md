@@ -14,9 +14,11 @@
 
 ## Overview
 
-- **Priority:** P2 · **Status:** ⬜ · **Effort:** 4h · **Phụ thuộc:** 03 (trang kết quả, `duration_seconds`) + 04 (`dictation_attempts`)
-- Bấm TÊN học viên ở `/teacher/students` → `/teacher/students/:studentId`: danh sách mọi lượt luyện tập + dictation (phân trang 20),
+- **Priority:** P2 · **Status:** ✓ DONE local (commit 2ed3ecc, verified offline/all) · **Effort:** 4h · **Phụ thuộc:** 03 + 04
+- ✓ Bấm TÊN học viên ở `/teacher/students` → `/teacher/students/:studentId`: danh sách mọi lượt luyện tập + dictation (phân trang 20),
   mở chi tiết từng lượt bằng CHÍNH trang kết quả của HS.
+- **Deviation:** kept `onSelect` callback instead of `detailHref` in `practice-history-table.tsx` for flexibility.
+- **Remote deployment:** hoãn.
 
 ## Key Insights
 
@@ -115,12 +117,12 @@ Breadcrumb (`teacher-breadcrumbs.ts`): `Học sinh › {tên}` · `Học sinh �
 
 ## Todo List
 
-- [ ] Migration 3 RPC phân trang/sở hữu, drop `practice_history(uuid)`
-- [ ] SQL test sở hữu + phân trang
-- [ ] `teacher-attempt-detail` + verify
-- [ ] Trang học viên 2 tab + phân trang
-- [ ] 2 trang chi tiết tái dùng ResultView
-- [ ] Tên HS là link; routes; breadcrumbs + verify
+- [x] Migration 3 RPC phân trang/sở hữu, drop `practice_history(uuid)`
+- [x] SQL test sở hữu + phân trang
+- [x] `teacher-attempt-detail` + verify
+- [x] Trang học viên 2 tab + phân trang
+- [x] 2 trang chi tiết tái dùng ResultView
+- [x] Tên HS là link; routes; breadcrumbs + verify
 
 ## Success Criteria
 

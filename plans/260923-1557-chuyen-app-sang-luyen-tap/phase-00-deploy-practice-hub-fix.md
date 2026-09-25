@@ -8,9 +8,9 @@
 
 ## Overview
 
-- **Priority:** P1 · **Status:** ⏸ chờ token mới · **Effort:** 0.25h
-- Còn đúng MỘT lệnh: deploy function `practice-hub`. Bị chặn vì `SUPABASE_ACCESS_TOKEN` trong `.env` trả 401.
-- Prod hiện AN TOÀN, không nửa vời: hàm SQL mới có nhưng chưa ai gọi → 5/10 đề vẫn `parts=[]` như trước.
+- **Priority:** P1 · **Status:** ✓ DONE (deployed prod 2026-09-24) · **Effort:** 0.25h
+- Deploy function `practice-hub` hoàn tất; verified 10/10 exams trả `parts=[1,2,3,4,5,6,7]`, `hasListening=true`.
+- Prod bây giờ sạch: mọi đề hiện đủ parts.
 
 ## Key Insights
 
@@ -32,9 +32,9 @@
 
 ## Todo List
 
-- [ ] Token mới trong `.env`
-- [ ] Deploy `practice-hub`
-- [ ] Xác minh 10/10 đề
+- [x] Token mới trong `.env`
+- [x] Deploy `practice-hub`
+- [x] Xác minh 10/10 đề
 
 ## Success Criteria
 

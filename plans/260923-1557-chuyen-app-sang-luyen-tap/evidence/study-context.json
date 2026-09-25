@@ -1,0 +1,26 @@
+{
+  "task": "Pivot the app from mock exams to practice only: remove exam mode, add is_disabled, tags + paginated hub + exam page, duration + 120-minute full test + result page, dictation save/history, teacher student page",
+  "mode": "interactive",
+  "acceptanceCriteria": [
+    "no exam-mode routes, functions, tables or cron remain",
+    "db reset, build, lint, verify:offline and verify:all pass",
+    "is_disabled hides an exam from hub, exam page and dictation while submitted attempts stay reviewable",
+    "hub filters by tag, searches and paginates 20 per page; full test fixed at 7200 seconds; duration correct on resume",
+    "dictation blanks fixed per group or teacher-marked, submitted attempts saved and listed in history",
+    "teacher opens a student page listing all practice and dictation attempts with detail"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20260924090000_remove_exam_mode.sql",
+    "supabase/migrations/20260925090000_exam_tags_and_hub_page.sql",
+    "supabase/migrations/20260926090000_practice_duration.sql",
+    "supabase/migrations/20260927090000_dictation_attempts.sql",
+    "supabase/migrations/20260928090000_teacher_student_activity.sql",
+    "supabase/functions/**",
+    "src/**",
+    "scripts/**",
+    "CLAUDE.md",
+    "docs/deployment.md"
+  ],
+  "blastRadius": ["student practice flow", "dictation flow", "teacher exam editing", "teacher student pages", "prod data on remote db push"],
+  "contracts": ["practice-hub", "practice-exam", "practice-start", "practice-submit", "practice-history", "dictation-start", "dictation-submit", "dictation-history", "teacher-attempt-detail", "edit-exam", "delete-exam", "score-conversion"]
+}

@@ -19,10 +19,11 @@
 
 ## Overview
 
-- **Priority:** P2 · **Status:** ⬜ · **Effort:** 6h · **Phụ thuộc cứng:** 01 · **Bắt đầu sau:** 02 merge (chung `dictation-exam-picker`/`use-dictation-flow`) · **Song song được với:** 03
-- Đơn vị = MỘT group Listening (C1). GV đánh dấu `[từ]` trong trường riêng ở trang sửa đề; group chưa đánh dấu → tự đục CỐ ĐỊNH theo group id (C2).
-- Chấm không phân biệt hoa/thường, bỏ dấu câu. Nghe lại tuỳ ý, KHÔNG nút kiểm tra; Nộp bài → hiện đáp án + đúng/sai + lưu lượt (C3/C4). Làm lại = lượt mới.
-- Lịch sử dictation riêng trong khu dictation (C5). Sửa 2 bug client.
+- **Priority:** P2 · **Status:** ✓ DONE local (commit 98f5171, verified offline/all) · **Effort:** 6h · **Phụ thuộc cứng:** 01 · **Bắt đầu sau:** 02 merge · **Song song được với:** 03
+- ✓ Đơn vị = MỘT group Listening (C1). GV đánh dấu `[từ]` trong trường riêng ở trang sửa đề; group chưa đánh dấu → tự đục CỐ ĐỊNH theo group id (C2).
+- ✓ Chấm không phân biệt hoa/thường, bỏ dấu câu. Nghe lại tuỳ ý, KHÔNG nút kiểm tra; Nộp bài → hiện đáp án + đúng/sai + lưu lượt (C3/C4). Làm lại = lượt mới.
+- ✓ Lịch sử dictation riêng trong khu dictation (C5). Sửa 2 bug client.
+- **Remote deployment:** hoãn.
 
 ## Key Insights
 
@@ -155,16 +156,17 @@ DictationResultView (dùng chung sau nộp / lịch sử / GV phase 05): "Đúng
 
 ## Todo List
 
-- [ ] Tách lib + seeded RNG + marked text + normalize mới
-- [ ] Migration cột template + bảng `dictation_attempts` + `edit_exam_group`
-- [ ] `dictation-start` trả `markedText`
-- [ ] `dictation-submit` + `dictation-history` + `_shared/dictation-review-payload.ts`
-- [ ] `delete-exam` đếm `dictation_attempts`
-- [ ] UI làm bài: bỏ nút kiểm tra, Nộp bài, kết quả
-- [ ] Lịch sử dictation (2 route, breadcrumb)
-- [ ] GV: trường mẫu đục lỗ
-- [ ] Bug `use-audio-preload` timeout + `refreshAudioUrls` một lần
-- [ ] SQL test + verify scripts + CLAUDE.md
+- [x] Tách lib + seeded RNG + marked text + normalize mới
+- [x] Migration cột template + bảng `dictation_attempts` + `edit_exam_group`
+- [x] `dictation-start` trả `markedText`
+- [x] `dictation-submit` + `dictation-history` + `_shared/dictation-review-payload.ts`
+- [x] `delete-exam` đếm `dictation_attempts`
+- [x] UI làm bài: bỏ nút kiểm tra, Nộp bài, kết quả
+- [x] Lịch sử dictation (2 route, breadcrumb)
+- [x] GV: trường mẫu đục lỗ
+- [x] Bug `use-audio-preload` timeout + `refreshAudioUrls` một lần
+- [x] SQL test + verify scripts + CLAUDE.md
+- [ ] **Remote:** `supabase db push` + functions deploy + Vercel (hoãn)
 
 ## Success Criteria
 
