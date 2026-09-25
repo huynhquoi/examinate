@@ -23,7 +23,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { practiceErrorResponse } from '../_shared/practice-errors.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
-import { buildPracticeReviewPayload } from '../_shared/practice-review-payload.ts'
+import { buildPracticeReviewPayload, PracticeReviewDenied } from '../_shared/practice-review-payload.ts'
+
+/** Một đề tối đa 200 câu — trần dư cho cả đề, chặn body phình vô hạn trước khi
+ *  lặp/gửi RPC (cùng tinh thần `MAX_ANSWERS` của `dictation-submit`). */
+const MAX_ANSWERS = 210
 
 /**
  * `grade_practice_attempt` KHÔNG tự validate dạng `p_answers` (phase 01 review M1):
@@ -70,6 +74,9 @@ Deno.serve(async (req) => {
   // comment đầy đủ ở `sanitizeAnswers`.
   if (typeof answers !== 'object' || answers === null || Array.isArray(answers)) {
     return json({ error: 'bad_request', message: 'answers phải là object { questionId: "A" }.' }, 400)
+  }
+  if (Object.keys(answers).length > MAX_ANSWERS) {
+    return json({ error: 'bad_request', message: `answers tối đa ${MAX_ANSWERS} câu.` }, 400)
   }
 
   // `durationSeconds` (phase 03) TUỲ CHỌN — thiếu vẫn nộp được (RPC mặc định NULL →
@@ -140,6 +147,7 @@ Deno.serve(async (req) => {
     const payload = await buildPracticeReviewPayload(admin, identity.studentId, practiceAttemptId)
     return json(payload)
   } catch (err) {
+    if (err instanceof PracticeReviewDenied) return rejectIdentity()
     console.error(err instanceof Error ? err.message : String(err))
     return json({ error: 'server_error' }, 500)
   }

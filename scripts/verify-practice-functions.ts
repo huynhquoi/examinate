@@ -674,6 +674,12 @@ try {
     for (let i = 0; i < 5; i++) answers[fullExam.byNo.get(101 + i)!] = fullExam.answerByNo.get(101 + i)!
 
     const r = await submit({ identityToken: tokenB, practiceAttemptId: attemptFull, answers })
+    // Trần số key (một đề ≤ 200 câu, trần 210) — chặn body phình vô hạn.
+    const tooMany: Record<string, string> = {}
+    for (let i = 0; i < 211; i++) tooMany[crypto.randomUUID()] = 'A'
+    const big = await submit({ identityToken: tokenB, practiceAttemptId: tmpAttempt, answers: tooMany })
+    check(big.status === 400, 'answers 211 key → 400 (quá trần 210)', String(big.status))
+
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(r.json?.score?.rawTotal === 6, 'rawTotal = 6 (5 Part5 + 1 Part2)', String(r.json?.score?.rawTotal))
     check(r.json?.score?.rawCorrect === 5, 'rawCorrect = 5', String(r.json?.score?.rawCorrect))
