@@ -14,7 +14,8 @@
  * Chạy: npm run verify:dictation-submit (cần Supabase local đang chạy)
  */
 import { createClient } from '@supabase/supabase-js'
-import { parseMarkedText } from '../src/lib/dictation/marked-text.ts'
+import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-text.ts'
+import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -137,22 +138,23 @@ try {
     check(otherToken.length > 0, 'có identityToken (em khác)')
   }
 
-  // Lấy markedText THẬT từ dictation-start — nguồn duy nhất quyết định bộ ô.
-  let markedText = ''
-  let blankCount = 0
-  let correctAnswers: string[] = []
-  console.log('\n══ dictation-start: lấy markedText để dựng đáp án đúng ══')
+  // dictation-start trả markedText ĐÃ CHE (`[]`) — đáp án đúng dựng từ CHÍNH hàm
+  // server dùng (`resolveMarkedText`), rồi đối chiếu bản che với payload thật.
+  const markedText = resolveMarkedText({ transcript: TRANSCRIPT, template: null, groupId }).markedText
+  const trueBlanks = parseMarkedText(markedText).filter((t) => t.kind === 'blank')
+  const blankCount = trueBlanks.length
+  const correctAnswers = trueBlanks.map((b) => b.word)
+  console.log('\n══ dictation-start: markedText đã che, cùng bộ ô với bản chấm ══')
   {
     const r = await start({ identityToken: token, examId: exam.examId })
     check(r.status === 200, 'HTTP 200', String(r.status))
     const group = (r.json?.groups ?? []).find((g) => g.id === groupId)
     check(group !== undefined, 'tìm thấy group vừa tạo trong payload')
-    markedText = group?.markedText ?? ''
-    check(markedText.includes('['), 'markedText có ít nhất một ô [ ]', markedText)
-
-    const blanks = parseMarkedText(markedText).filter((t) => t.kind === 'blank')
-    blankCount = blanks.length
-    correctAnswers = blanks.map((b) => b.word)
+    check(group?.markedText === maskMarkedText(markedText), 'markedText = bản chấm ĐÃ CHE từ', group?.markedText)
+    check(
+      correctAnswers.every((w) => !(group?.markedText ?? '').includes(`[${w}]`)),
+      'payload lúc làm bài KHÔNG chứa từ đáp án nào trong ô',
+    )
     check(blankCount > 0, 'có ít nhất 1 ô để nộp', String(blankCount))
   }
 

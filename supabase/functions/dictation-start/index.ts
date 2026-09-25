@@ -13,6 +13,7 @@
  * KHÔNG yêu cầu JWT: học sinh không có tài khoản, cùng lý do cả họ `practice-*`.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { maskMarkedText } from '../../../src/lib/dictation/marked-text.ts'
 import { resolveMarkedText } from '../../../src/lib/dictation/resolve-dictation-cloze.ts'
 import {
   assertPayloadKeysSubset,
@@ -69,9 +70,9 @@ Deno.serve(async (req) => {
     const payload = {
       groups: groups.map((g) => {
         // Nguồn DUY NHẤT của bộ ô — dùng CHUNG với `dictation-submit` (chấm lại từ
-        // DB, không tin markedText client gửi lên). Trả `markedText`/`blankSource`,
-        // KHÔNG trả `transcript`/`dictation_template` thô — client chỉ cần PARSE
-        // (phase-04.md KI2), không tự đục lại.
+        // DB, không tin markedText client gửi lên). Trả `markedText` ĐÃ CHE từ
+        // (`[từ]` → `[]`): client lúc làm bài chỉ cần vị trí/số ô để render, đáp án
+        // về cùng response nộp bài. KHÔNG trả `transcript`/`dictation_template` thô.
         const { markedText, blankSource } = resolveMarkedText({
           transcript: g.transcript,
           template: g.dictation_template,
@@ -81,7 +82,7 @@ Deno.serve(async (req) => {
           id: g.id,
           part: g.part,
           orderIndex: g.order_index,
-          markedText,
+          markedText: maskMarkedText(markedText),
           blankSource,
           // Group thiếu file trong bucket vẫn trả về — `signMediaPaths` bỏ qua path
           // thiếu, không ném. Transcript vẫn luyện đọc-điền được, client chỉ mất

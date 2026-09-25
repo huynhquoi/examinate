@@ -29,6 +29,7 @@ import { buildCloze, DEFAULT_BLANK_RATE, normalizeAnswer } from '../src/lib/dict
 import {
   clozeToMarkedText,
   countMarks,
+  maskMarkedText,
   parseMarkedText,
   stripMarks,
   validateTemplate,
@@ -325,6 +326,24 @@ console.log('\n══ resolveMarkedText — GV đánh dấu ưu tiên hơn tự 
 
   const emptyTemplate = resolveMarkedText({ transcript, template: 'khong co o nao', groupId })
   check(emptyTemplate.blankSource === 'auto', 'template 0 ô (chưa đánh dấu gì) → coi như CHƯA có, tự đục')
+}
+
+console.log('\n══ maskMarkedText — bản gửi lúc làm bài không lộ từ đáp án ══')
+{
+  const teacher = 'The [manager] said the [report] is due.'
+  check(maskMarkedText(teacher) === 'The [] said the [] is due.', 'template GV: mọi `[từ]` thành `[]`', maskMarkedText(teacher))
+
+  const auto = resolveMarkedText({ transcript: FIXTURE_ROUNDTRIP, template: null, groupId: 'g-mask' }).markedText
+  const masked = maskMarkedText(auto)
+  const trueBlanks = parseMarkedText(auto).filter((t) => t.kind === 'blank')
+  const maskedBlanks = parseMarkedText(masked).filter((t) => t.kind === 'blank')
+  check(trueBlanks.length > 0 && maskedBlanks.length === trueBlanks.length, 'tự đục: giữ ĐÚNG số ô', `${maskedBlanks.length}/${trueBlanks.length}`)
+  check(maskedBlanks.every((t) => t.kind === 'blank' && t.word === ''), 'tự đục: không ô nào còn chữ')
+  check(
+    stripMarks(masked) === parseMarkedText(auto).map((t) => (t.kind === 'text' ? t.text : '')).join(''),
+    'phần chữ NGOÀI ô giữ nguyên từng ký tự',
+  )
+  check(maskMarkedText('Open [bracket') === 'Open [bracket', 'ngoặc không đóng: giữ nguyên (không sập)')
 }
 
 console.log('\n══ harness tự kiểm ══')

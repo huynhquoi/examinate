@@ -16,15 +16,12 @@
  * Chạy: npm run verify:dictation-fn (cần Supabase local đang chạy)
  */
 import { createClient } from '@supabase/supabase-js'
-import { stripMarks } from '../src/lib/dictation/marked-text.ts'
+import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-text.ts'
+import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
-
-/** Gộp khoảng trắng — so sánh `stripMarks(markedText)` với transcript gốc không
- *  bị lệch vì xuống dòng/khoảng trắng kép mà `buildCloze` giữ nguyên. */
-const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -235,17 +232,26 @@ try {
       JSON.stringify(groups.map((g) => g.part)),
     )
 
-    // Đối chứng DƯƠNG — payload KHÔNG còn trả `transcript` thô (phase 04): server
-    // tính `markedText` (transcript đã đục lỗ `[từ]`) rồi trả DUY NHẤT trường đó.
-    // `stripMarks(markedText)` (gộp khoảng trắng) phải khớp LẠI ĐÚNG transcript gốc
-    // — test xanh trên payload rỗng là bẫy đã có tiền lệ.
+    // Đối chứng DƯƠNG — payload KHÔNG trả `transcript` thô (phase 04), và `markedText`
+    // lúc làm bài đã CHE từ (`[từ]` → `[]`): phải khớp ĐÚNG bản server tự tính rồi
+    // che — test xanh trên payload rỗng là bẫy đã có tiền lệ, nên kiểm cả số ô > 0.
     for (const [part, transcript] of [
       [1, TRANSCRIPT_PART1], [2, TRANSCRIPT_PART2], [3, TRANSCRIPT_PART3], [4, TRANSCRIPT_PART4],
     ] as const) {
       const g = groups.find((x) => x.part === part)
+      const expected =
+        g === undefined
+          ? null
+          : maskMarkedText(resolveMarkedText({ transcript, template: null, groupId: g.id }).markedText)
       check(
-        g !== undefined && collapse(stripMarks(g.markedText)) === collapse(transcript),
-        `group Part ${part}: stripMarks(markedText) khớp ĐÚNG transcript gốc`,
+        g !== undefined && g.markedText === expected,
+        `group Part ${part}: markedText = bản tự đục của server, ĐÃ CHE từ`,
+        g?.markedText,
+      )
+      const blanks = parseMarkedText(g?.markedText ?? '').filter((t) => t.kind === 'blank')
+      check(
+        blanks.length > 0 && blanks.every((t) => t.kind === 'blank' && t.word === ''),
+        `group Part ${part}: có ô, và KHÔNG ô nào lộ từ đáp án`,
         g?.markedText,
       )
       check(g?.blankSource === 'auto', `group Part ${part}: blankSource = auto (chưa GV đánh dấu)`, g?.blankSource)
@@ -309,7 +315,11 @@ try {
     const r = await dictationStart({ identityToken: token, examId: exam.examId })
     const g = (r.json?.groups ?? []).find((x) => x.part === 1)
     check(g?.blankSource === 'teacher', 'blankSource = teacher khi GV đã đánh dấu', g?.blankSource)
-    check(g?.markedText === teacherTemplate, 'markedText = NGUYÊN VĂN template của GV, không tự đục nữa', g?.markedText)
+    check(
+      g?.markedText === 'A [] is standing near the bus stop with a small [].',
+      'markedText = template của GV (không tự đục nữa), ô ĐÃ CHE — không lộ "man"/"suitcase"',
+      g?.markedText,
+    )
 
     // Dọn lại — các phép thử sau không phụ thuộc nhánh này.
     await admin.from('question_groups').update({ dictation_template: null }).eq('id', part1GroupId)

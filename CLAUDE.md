@@ -391,7 +391,9 @@ lúc luyện tập, để học viên không vô tình nhìn thấy trong khi t�
 của hệ thống, chỉ là một lưới an toàn cục bộ giữ payload làm bài gọn gàng.
 
 **`/dictation` (`dictation-start`) là cổng đọc riêng cho `transcript`, KHÔNG đọc bảng `questions` một lần nào**
-— `correct_answer`/`explanation` không có bề mặt nào tồn tại trong function đó để mà lộ. Cố ý KHÔNG gọi
+— `correct_answer`/`explanation` không có bề mặt nào tồn tại trong function đó để mà lộ. Nó trả `markedText`
+ĐÃ CHE từ đục (`[từ]` → `[]`, `maskMarkedText`): từ đáp án của ô chỉ về cùng response `dictation-submit`
+(snapshot `marked_text`), không nằm sẵn trong payload lúc đang làm. Cố ý KHÔNG gọi
 `assertNoSecretsInPayload` vì hàm đó chặn cứng key `transcript` — gọi vào sẽ crash 500 toàn bộ response. Đọc
 comment đầu `supabase/functions/_shared/dictation-payload.ts` trước khi động vào file đó.
 
