@@ -51,6 +51,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # `verify:audio-cut` gọi ffmpeg thật (cắt audio theo khoảng lặng) — runner
+      # ubuntu không có sẵn binary này.
+      - name: Cài ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       # Bao gồm `verify:student-bundle`, tức là có cả `npm run build` — nên không
       # cần một step build riêng.
       - name: Suite không cần DB
