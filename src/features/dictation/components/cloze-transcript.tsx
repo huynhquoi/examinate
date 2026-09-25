@@ -8,8 +8,9 @@
  * HAI CHẾ ĐỘ, phân biệt bằng SỰ CÓ MẶT của `correctByIndex`:
  *   - KHÔNG có → đang làm bài: input thường, `onAnswerChange` cập nhật lên cha.
  *   - CÓ → xem kết quả (vừa nộp / lịch sử / phase 05 GV): input `readOnly`, tô màu
- *     đúng/sai, hiện đáp án đúng dưới ô sai (đáp án nằm sẵn trong `markedText`,
- *     không cần truyền riêng).
+ *     đúng/sai, hiện đáp án đúng dưới ô sai (đáp án nằm sẵn trong `markedText` của
+ *     response NỘP BÀI, không cần truyền riêng). `markedText` lúc làm bài thì ô đã
+ *     che (`[]`, xem `maskMarkedText`) — không có đáp án nào để lộ.
  *
  * Ô nhập rộng CỐ ĐỊNH (`w-28`), KHÔNG theo độ dài đáp án — rộng theo độ dài là
  * phát lộ số ký tự, biến bài luyện thành trò đếm chữ (phase-03.md, Key Insights).

@@ -59,6 +59,18 @@ export function clozeToMarkedText(cloze: Cloze): string {
     .join('')
 }
 
+/**
+ * Che từ trong mọi ô: `[từ]` → `[]` — bản `dictation-start` gửi cho client LÚC LÀM
+ * BÀI. Giữ nguyên số ô, thứ tự ô và phần chữ ngoài ô (đủ để render ô nhập); đáp án
+ * chỉ về cùng response của `dictation-submit` (dựng từ snapshot `marked_text`), nên
+ * mở tab Network lúc đang làm không thấy được từ bị đục.
+ */
+export function maskMarkedText(markedText: string): string {
+  return parseMarkedText(markedText)
+    .map((t) => (t.kind === 'blank' ? '[]' : t.text))
+    .join('')
+}
+
 /** Bỏ mọi dấu `[`/`]`, giữ nguyên phần chữ bên trong — dùng để đối chiếu với
  *  `transcript` gốc (cảnh báo lệch ở trang sửa đề, KI1). */
 export function stripMarks(template: string): string {

@@ -20,6 +20,7 @@ export type DictationGroup = {
    * Văn bản đã đánh dấu `[từ]` — SERVER là nguồn DUY NHẤT của bộ ô (phase 04, KI2).
    * Client CHỈ `parseMarkedText`, KHÔNG tự đục lại (`buildCloze` không còn dùng ở
    * đây — bộ ô giờ CỐ ĐỊNH theo group, không phải random mỗi lần mở).
+   * Ô ĐÃ CHE (`[]`) — đáp án chỉ có trong `DictationResult.markedText` sau khi nộp.
    */
   markedText: string
   blankSource: 'teacher' | 'auto'
