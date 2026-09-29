@@ -18,6 +18,7 @@
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from './practice-api'
 import type { PracticeHistoryList, PracticeResult } from './practice-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -35,7 +36,7 @@ async function fetchHistory(
   action: 'list' | 'detail',
   extra: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-history`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-history')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identityToken, action, ...extra }),

@@ -21,6 +21,7 @@ import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import type { ReviewGroup, ReviewQuestion } from '@/features/result/result-types'
 import { IdentityExpiredError, PracticeRejectedError } from './practice-api'
 import type { PracticeExamCard } from './practice-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -43,7 +44,7 @@ async function fetchExam(
 ): Promise<Record<string, unknown>> {
   // `action` đi trong BODY — `practice-exam/index.ts` đọc `body.action`, cùng quy ước
   // `practice-history-api.ts`. Để trên query string thì server thấy `undefined` → 400.
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-exam`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-exam')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identityToken, action, examId }),

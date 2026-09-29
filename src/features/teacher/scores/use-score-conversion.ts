@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 import type { ScoreRow } from '@/lib/validate-score-conversion'
 import { unwrapFunctionResponse } from '../unwrap-function-response'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 export type ScoreReadResult = { rows: ScoreRow[]; issues: string[] }
 export type ScoreSaveResult = { ok: true; saved: number }
@@ -23,7 +24,7 @@ export function useScoreConversion() {
     queryKey: KEY,
     queryFn: () =>
       unwrapFunctionResponse<ScoreReadResult>(
-        supabase.functions.invoke('score-conversion?action=read', { method: 'POST' }),
+        supabase.functions.invoke(withFunctionRegion('score-conversion?action=read'), { method: 'POST' }),
       ),
   })
 }
@@ -33,7 +34,7 @@ export function useSaveScoreConversion() {
   return useMutation({
     mutationFn: (rows: ScoreRow[]) =>
       unwrapFunctionResponse<ScoreSaveResult>(
-        supabase.functions.invoke('score-conversion?action=save', { body: { rows } }),
+        supabase.functions.invoke(withFunctionRegion('score-conversion?action=save'), { body: { rows } }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })

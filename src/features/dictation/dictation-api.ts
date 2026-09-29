@@ -8,6 +8,7 @@
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from '@/features/practice/practice-api'
 import type { DictationGroup, DictationResult } from './dictation-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -38,7 +39,7 @@ export async function dictationStart(
   identityToken: string,
   examId: string,
 ): Promise<DictationGroup[]> {
-  const res = await fetch(`${FUNCTIONS_BASE}/dictation-start`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('dictation-start')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identityToken, examId }),
@@ -77,7 +78,7 @@ export async function dictationSubmit(
   identityToken: string,
   args: DictationSubmitArgs,
 ): Promise<DictationResult> {
-  const res = await fetch(`${FUNCTIONS_BASE}/dictation-submit`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('dictation-submit')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identityToken, ...args }),

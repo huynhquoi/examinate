@@ -11,6 +11,7 @@
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from '@/features/practice/practice-api'
 import type { DictationAttemptDetail, DictationHistoryList } from './dictation-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -28,7 +29,7 @@ async function callHistory(
   action: 'list' | 'detail',
   extra: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${FUNCTIONS_BASE}/dictation-history`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('dictation-history')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identityToken, action, ...extra }),

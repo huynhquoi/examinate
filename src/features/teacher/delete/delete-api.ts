@@ -6,6 +6,7 @@
  */
 import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 export type DeleteExamResult = {
   ok: true
@@ -14,5 +15,7 @@ export type DeleteExamResult = {
 }
 
 export function deleteExam(examId: string): Promise<DeleteExamResult> {
-  return unwrap<DeleteExamResult>(supabase.functions.invoke('delete-exam', { body: { examId } }))
+  return unwrap<DeleteExamResult>(
+    supabase.functions.invoke(withFunctionRegion('delete-exam'), { body: { examId } }),
+  )
 }

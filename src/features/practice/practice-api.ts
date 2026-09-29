@@ -12,6 +12,7 @@
  */
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import type { PracticeHub, PracticeResult, PracticeSession } from './practice-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -44,7 +45,7 @@ const readJson = (res: Response) =>
 export async function practiceJoin(
   name: string,
 ): Promise<{ identityToken: string; studentName: string }> {
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-join`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-join')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -87,7 +88,7 @@ export async function practiceHub(
   input?: PracticeHubInput,
   signal?: AbortSignal,
 ): Promise<PracticeHub> {
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-hub`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-hub')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -129,7 +130,7 @@ export async function practiceStart(
   identityToken: string,
   input: PracticeStartInput,
 ): Promise<PracticeSession> {
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-start`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-start')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -174,7 +175,7 @@ export async function practiceSubmit(
    *  gửi, server tự kẹp theo `started_at` + trần, KHÔNG quyết định điểm. */
   durationSeconds: number,
 ): Promise<PracticeResult> {
-  const res = await fetch(`${FUNCTIONS_BASE}/practice-submit`, {
+  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-submit')}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identityToken, practiceAttemptId, answers, durationSeconds }),

@@ -21,17 +21,20 @@ import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from '../import/media-bucket'
 import { normalizeGroup } from './group-dirty-state'
 import type { EditableGroup, ExamEditPayload, MediaUpload, SaveGroupResult } from './edit-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 export function fetchExamForEdit(examId: string): Promise<ExamEditPayload> {
   return unwrap<ExamEditPayload>(
-    supabase.functions.invoke('edit-exam?action=read', { body: { examId } }),
+    supabase.functions.invoke(withFunctionRegion('edit-exam?action=read'), { body: { examId } }),
   )
 }
 
 /** Xin signed upload URL. Server sinh path MỚI — không đè file đang dùng. */
 export function requestMediaUpload(examId: string, fileNames: string[]): Promise<MediaUpload[]> {
   return unwrap<{ uploads: MediaUpload[] }>(
-    supabase.functions.invoke('edit-exam?action=upload-media', { body: { examId, fileNames } }),
+    supabase.functions.invoke(withFunctionRegion('edit-exam?action=upload-media'), {
+      body: { examId, fileNames },
+    }),
   ).then((r) => r.uploads)
 }
 
@@ -60,7 +63,7 @@ export async function uploadMediaFile(up: MediaUpload, file: File): Promise<void
 export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGroupResult> {
   const g = normalizeGroup(draft)
   return unwrap<SaveGroupResult>(
-    supabase.functions.invoke('edit-exam?action=save-group', {
+    supabase.functions.invoke(withFunctionRegion('edit-exam?action=save-group'), {
       body: {
         examId,
         group: {

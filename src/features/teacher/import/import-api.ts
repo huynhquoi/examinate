@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from './media-bucket'
 import type { ImportReadResult, ParsedGroup, ParsedQuestion } from './import-types'
+import { withFunctionRegion } from '@/lib/edge-function-region'
 
 /**
  * Đọc file Excel. KHÔNG lưu file — server parse rồi bỏ.
@@ -26,7 +27,7 @@ export function readWorkbook(file: File, mediaNames: string[]): Promise<ImportRe
   form.append('file', file)
   form.append('mediaNames', JSON.stringify(mediaNames))
   return unwrap<ImportReadResult>(
-    supabase.functions.invoke('import-exam?action=read', { body: form }),
+    supabase.functions.invoke(withFunctionRegion('import-exam?action=read'), { body: form }),
   )
 }
 
@@ -38,7 +39,7 @@ export type UploadPlan = {
 /** Xin signed upload URL. `examId` do SERVER sinh — xem ghi chú trong Edge Function. */
 export function requestUploadUrls(fileNames: string[]): Promise<UploadPlan> {
   return unwrap<UploadPlan>(
-    supabase.functions.invoke('import-exam?action=upload', { body: { fileNames } }),
+    supabase.functions.invoke(withFunctionRegion('import-exam?action=upload'), { body: { fileNames } }),
   )
 }
 
@@ -88,6 +89,6 @@ export type ImportInput = {
 /** Ghi đề vào DB. Server validate LẠI trước khi ghi. */
 export function importExam(input: ImportInput): Promise<ImportReadResult & { examId?: string }> {
   return unwrap<ImportReadResult & { examId?: string }>(
-    supabase.functions.invoke('import-exam?action=import', { body: input }),
+    supabase.functions.invoke(withFunctionRegion('import-exam?action=import'), { body: input }),
   )
 }
