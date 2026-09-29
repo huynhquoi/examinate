@@ -1,15 +1,16 @@
 ---
 title: "Route lồng nhau cho luyện tập và dictation"
-description: "Mỗi bước (chọn part / làm bài / kết quả, chọn đoạn / nghe điền / kết quả) có URL riêng; layout cha tải dữ liệu 1 lần, truyền qua Outlet context."
+description: "Mỗi bước có URL riêng; layout cha tải dữ liệu 1 lần qua Outlet context; trang làm bài không breadcrumb, rời trang luôn qua modal xác nhận."
 status: pending
 priority: P2
-effort: 7h
+effort: 8.5h
 branch: feat/practice-dictation-nested-routes
 tags: [frontend, routing, practice, dictation, breadcrumbs]
 work_type: feature
 spec_waived: "SDD mode disabled (takumi.sddMode: off)"
 created: 2026-09-29
 phases:
+  - { id: "00", name: "Data router + guard rời trang làm bài", status: pending }
   - { id: "01", name: "Route lồng nhau /practice/:examId", status: pending }
   - { id: "02", name: "Route lồng nhau /dictation/:examId", status: pending }
   - { id: "03", name: "Nối route + breadcrumb + verify + docs", status: pending }
@@ -17,57 +18,62 @@ phases:
 
 # Route lồng nhau cho luyện tập và dictation
 
-**Nguồn quyết định (ĐÃ CHỐT, không mở lại):** [brainstorm](../reports/brainstorm-260929-1409-route-long-nhau-luyen-tap-dictation.md)
-— hướng A, quyết định #1–#5. **Luật:** [CLAUDE.md](../../CLAUDE.md) §2, §3, §6, §7; file < 200 dòng, kebab-case.
+**Nguồn quyết định:** [brainstorm](../reports/brainstorm-260929-1409-route-long-nhau-luyen-tap-dictation.md) (#1, #3–#5;
+**#2 đã ĐẢO theo user 2026-09-29**). **Luật:** [CLAUDE.md](../../CLAUDE.md) §2, §3, §6, §7; file < 200 dòng, kebab-case.
 
 ## Trục chung
 
-1. **Chỉ frontend.** Không migration, không Edge Function, không dependency mới. Không sửa `src/components/ui/*`.
-2. **§7 giữ nguyên:** route HS không chạm TanStack Query — Outlet context + `useState`/`useEffect` thuần.
-3. **Session KHÔNG vào `location.state`** (#1): `do` luôn gọi lại `practiceStart` lúc mount → đồng hồ server.
-   Chỉ **kết quả đã nộp** (bất biến) đi qua `location.state`.
-4. **Nộp xong:** `navigate(resultUrl, { replace: true, state })` (#3). Back giữa lúc làm = mất bài (#2, giữ `beforeunload`).
-5. **Không tự `play()`** lúc mount `do`/`:groupId` — nút "Bắt đầu" (user gesture) giữ nguyên.
-6. **Giữ nguyên ngữ nghĩa lỗi** trong doc-comment các hook cũ (Red Team #1/#12, `PracticeRejectedError` nguyên văn).
-7. **Đường dẫn tuyệt đối** (`/practice/${examId}/do?...`) — không `navigate('..')`, dễ đọc, khỏi bẫy relative.
-8. Commit conventional, KHÔNG `Co-Authored-By`, không dấu vết AI (CLAUDE.md §11).
+1. **Chỉ frontend**, không dependency mới, không sửa `src/components/ui/*`. §7: route HS không chạm TanStack Query.
+2. **Session KHÔNG vào `location.state`** (#1): `do` gọi lại `practiceStart` lúc mount; chỉ kết quả đã nộp đi qua state.
+3. **Trang làm bài** = `/practice/:examId/do` + `/dictation/:examId/:groupId` (KHÔNG gồm `result`): không breadcrumb;
+   rời bằng mọi cách → modal "Bạn có chắc muốn thoát? Bài làm sẽ không được lưu." (Ở lại / Thoát) qua `useBlocker`;
+   đóng tab / F5 / gõ URL → `beforeunload` native (không đặt được chữ). Chặn LUÔN, không chỉ khi đã chọn câu.
+4. **Không chặn:** nộp/tự nộp hết giờ → `allowLeave()` rồi `navigate(result, { replace: true, state })` (#3); setup → do; "Thoát".
+5. **Data router bán kính nhỏ:** `createBrowserRouter([{ path: '*', element: <AppRoot/> }])`, cây `<Routes>` giữ nguyên.
+6. Không tự `play()` lúc mount (nút "Bắt đầu" giữ nguyên); giữ nguyên ngữ nghĩa lỗi của các hook cũ (Red Team #1/#12).
+7. Đường dẫn tuyệt đối, không `navigate('..')`. Commit conventional, KHÔNG `Co-Authored-By` (CLAUDE.md §11).
 
 ## Phases
 
 | # | Phase | Effort | Phụ thuộc | Trạng thái |
 |---|-------|--------|-----------|-----------|
-| 01 | [Route lồng nhau `/practice/:examId`](phase-01-practice-nested-routes.md) | 2.5h | — | pending |
-| 02 | [Route lồng nhau `/dictation/:examId`](phase-02-dictation-nested-routes.md) | 2.5h | — | pending |
-| 03 | [Nối route + breadcrumb + verify + docs](phase-03-wire-routes-breadcrumbs-verify.md) | 2h | 01 + 02 | pending |
+| 00 | [Data router + guard rời trang làm bài](phase-00-data-router-and-leave-attempt-guard.md) | 1.5h | — | pending |
+| 01 | [Route lồng nhau `/practice/:examId`](phase-01-practice-nested-routes.md) | 2.5h | 00 | pending |
+| 02 | [Route lồng nhau `/dictation/:examId`](phase-02-dictation-nested-routes.md) | 2.5h | 00 | pending |
+| 03 | [Nối route + breadcrumb + verify + docs](phase-03-wire-routes-breadcrumbs-verify.md) | 2h | 00 + 01 + 02 | pending |
 
-**Đồ thị:** `01 ∥ 02 → 03`. 01 và 02 KHÔNG chạm chung file nào (bảng sở hữu dưới). File dùng chung
-(`app.tsx`, `student-breadcrumbs.ts`, `resolve-breadcrumbs.ts`, verify script, CLAUDE.md) thuộc **03**.
-Sau 01/02 app vẫn build được (route mới chưa gắn) nhưng CHƯA chạy đúng — test runtime ở 03.
+**Đồ thị:** `00 → (01 ∥ 02) → 03`. 01 và 02 KHÔNG chạm chung file (chỉ cùng IMPORT hook/dialog của 00, không sửa).
+`app.tsx` qua tay 00 rồi 03 (tuần tự). Sau 01/02 app build được nhưng route mới chưa gắn — test runtime ở 03.
 
 ## Sở hữu file
 
-| Phase | Glob |
+| Phase | File |
 |-------|------|
+| 00 | `src/app.tsx` (chỉ đổi router), `src/hooks/use-leave-attempt-guard.ts`, `src/components/leave-attempt-confirm-dialog.tsx`, `src/lib/theme/theme-class-sync.tsx` (comment) |
 | 01 | `src/routes/practice-exam*.tsx`, `src/features/practice/**` (chỉ file liệt kê trong phase) |
 | 02 | `src/routes/dictation.tsx`, `src/routes/dictation-exam*.tsx`, `src/routes/dictation-group-*.tsx`, `src/features/dictation/**` |
-| 03 | `src/app.tsx`, `src/routes/student-breadcrumbs.ts`, `src/components/app-shell/resolve-breadcrumbs.ts`, `scripts/verify-breadcrumbs.ts`, `CLAUDE.md` |
+| 03 | `src/app.tsx` (cây route), `src/routes/student-breadcrumbs.ts`, `src/components/app-shell/app-shell-header.tsx`, `resolve-breadcrumbs.ts` (comment), `scripts/verify-breadcrumbs.ts`, `CLAUDE.md` |
+
+## Quyết định đã chốt thêm (2026-09-29)
+
+- Brainstorm #2 đảo: có `useBlocker` + modal + `beforeunload` luôn bật ở trang làm bài (xem Trục chung #4–#6).
+- Hub `/dictation` mất bộ lọc tag/q/page khi Back từ `/dictation/:examId` — **user CHẤP NHẬN**, không chuyển sang URL.
+- Bỏ extension breadcrumb `to` có `:param` (YAGNI — trang làm bài không còn breadcrumb; setup/result có nút về).
 
 ## Đo thành công
 
-- Mỗi bước một URL; Back lùi đúng một bước; rời `do`/`:groupId` → `<audio>`/ảnh unmount (không còn trong DOM).
-- F5 ở `do` full test → đồng hồ tiếp tục theo `elapsedSeconds` server, không reset 120'.
-- Breadcrumb tên đề ở `do`/`setup`/`result`/`:groupId` là link về trang đề/chọn đoạn.
-- Xanh: `npx tsc -b`, `npx eslint .`, `npm run build`, `verify:breadcrumbs`, `verify:student-bundle`,
-  `verify:offline`; `verify:practice-flow` (local Supabase — hợp đồng HTTP không đổi, chạy để chắc).
+- Mỗi bước một URL; Back ngoài trang làm bài lùi đúng một bước; trang làm bài không có breadcrumb. Rời trang làm bài bằng Back/sidebar/nút → modal; "Ở lại" giữ đáp án + audio + đồng hồ; "Thoát" → audio/ảnh unmount.
+- Nộp tay / tự nộp hết giờ → kết quả, không modal. F5 `do` full test → đồng hồ theo server, không reset 120'.
+- Xanh: `tsc -b`, `eslint .`, `build`, `verify:breadcrumbs`, `verify:student-bundle`, `verify:offline`, `verify:practice-flow`.
 
 ## Rollback
 
-Frontend thuần, một PR: `git revert` merge commit → Vercel prod về bản cũ. Không dữ liệu nào phải di chuyển.
+Frontend thuần, một PR: `git revert` merge commit → Vercel prod về bản cũ, không dữ liệu phải di chuyển. Không revert
+riêng 00 khi 01/02 còn (`useBlocker` ném lỗi ngoài data router).
 
 ## Câu chưa giải quyết
 
-1. Hub `/dictation` giữ tag/q/page bằng state cục bộ → sau khi tách, Back từ `/dictation/:examId` về hub
-   **mất bộ lọc** (trước đây giữ được vì dùng chung instance). Plan mặc định: CHẤP NHẬN (ít đề, rẻ). Nếu
-   không chấp nhận → phase phụ: chuyển hub dictation sang `useSearchParams` như `/practice`.
-2. Brainstorm ghi "F5 ở `result` (mất state) → về route cha" — thực tế `history.state` SỐNG qua F5, nên F5 vẫn
-   hiện kết quả; mất state chỉ khi mở URL ở tab mới/bookmark. Hành vi "thiếu state → về cha" vẫn đúng như chốt.
+1. **Xác nhận với user:** trang nghe điền `/dictation/:examId/:groupId` cũng áp modal + `beforeunload` (mặc định CÓ —
+   dictation cũng mất đáp án khi rời).
+2. Nút back trong header trang làm bài (dictation "Chọn đoạn khác", "Về trang đề" ở màn lỗi `do`): giữ và đi qua modal
+   (mặc định) hay bỏ hẳn cho khớp "không có lối back"?

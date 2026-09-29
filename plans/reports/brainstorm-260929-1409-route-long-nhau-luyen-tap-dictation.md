@@ -30,8 +30,13 @@
 1. F5 / mở thẳng `do` → tự gọi lại `practiceStart` (cùng hàng lượt, đồng hồ server — full test KHÔNG được 120' mới,
    CLAUDE.md §3/§7). Đáp án đang làm vẫn mất như F5 hiện nay. KHÔNG dùng `location.state` cho session (history.state
    sống qua F5 → `elapsedSeconds` cũ → sai đồng hồ).
-2. Back giữa lúc làm có đáp án: CHẤP NHẬN mất bài (giữ `beforeunload` hiện có). Không chuyển `createBrowserRouter`
-   để lấy `useBlocker` — đụng `app.tsx` + subtree `/teacher/*`, không đáng.
+2. ~~Back giữa lúc làm có đáp án: CHẤP NHẬN mất bài (giữ `beforeunload` hiện có). Không chuyển `createBrowserRouter`
+   để lấy `useBlocker`.~~ **ĐẢO 2026-09-29 theo user:** "trang làm đề thi, luyện tập không có breadcrum để back về.
+   Khi thoát ra khỏi trang đó phải có modal cảnh báo rằng bạn có chắc muốn thoát không, bài làm sẽ không được lưu.
+   (thoát bằng bất cứ cách nào ví dụ như tắt trang, thoát page)". → Trang làm bài (`/practice/:examId/do`,
+   `/dictation/:examId/:groupId`) ẩn breadcrumb; điều hướng trong app → modal xác nhận qua `useBlocker` (chuyển sang
+   data router bán kính nhỏ: `createBrowserRouter` splat `*` bọc cây `<Routes>` cũ); đóng tab/F5/gõ URL →
+   `beforeunload` native, bật LUÔN. Nộp/tự nộp hết giờ → kết quả KHÔNG bị chặn. Chi tiết: plan `260929-1409-…` phase 00.
 3. Nộp xong → `navigate(result, { replace: true, state })`: Back từ kết quả về trang đề/chọn đoạn, không quay lại bài
    đã nộp. `history.state` sống qua F5 nên F5 ở `result` vẫn hiện kết quả; chỉ mở URL ở tab mới/bookmark
    (không có state) → về route cha. Không sửa Edge Function (`PracticeResult` không có `attemptId`).
@@ -40,6 +45,7 @@
 
 ## Cần để ý
 - `student-breadcrumbs.ts` + `verify:breadcrumbs`: thêm pattern cho route mới, thứ tự tĩnh trước động.
+- Hub `/dictation` mất bộ lọc tag/q/page khi Back từ trang đề (hết dùng chung instance) — user CHẤP NHẬN 2026-09-29.
 - `verify:student-bundle`: route HS vẫn không chạm TanStack Query.
 - Refresh signed URL dictation (`use-dictation-audio-refresh`) phải cập nhật `groups` ở layout, không ở màn con.
 - Listening vẫn cần nút "Bắt đầu" (user gesture) — mount `do` không được tự `play()`.

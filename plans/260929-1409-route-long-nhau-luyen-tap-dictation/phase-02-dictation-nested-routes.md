@@ -1,12 +1,12 @@
 # Phase 02 — Route lồng nhau `/dictation/:examId`
 
 ## Context Links
-- [plan.md](plan.md) · [brainstorm](../reports/brainstorm-260929-1409-route-long-nhau-luyen-tap-dictation.md)
+- [plan.md](plan.md) · [phase 00](phase-00-data-router-and-leave-attempt-guard.md) (guard) · [brainstorm](../reports/brainstorm-260929-1409-route-long-nhau-luyen-tap-dictation.md)
 - CLAUDE.md §6 (signed URL TTL 3h), §8 (`dictation-start` che ô, KHÔNG `assertNoSecretsInPayload`)
 - Code hiện tại: `src/routes/dictation.tsx`, `src/features/dictation/use-dictation-flow.ts`, `use-dictation-audio-refresh.ts`
 
 ## Overview
-- Priority: P2 · Status: pending · Chạy song song được với 01 (không chung file).
+- Priority: P2 · Status: pending · Cần phase 00 (hook guard); chạy song song được với 01 (không chung file).
 - Tách `<Dictation>` dùng chung cho `/dictation` và `/dictation/:examId` thành: hub riêng + layout đề + 3 route con.
   `app.tsx` gắn ở phase 03.
 
@@ -22,13 +22,19 @@
 5. Route `:groupId` phải remount khi đổi đoạn → route bọc ngoài đọc `groupId`, render `<Inner key={groupId} …/>`.
 6. Hub dictation: bỏ nhánh `screen.kind === 'hub'` → chỉ còn `usePracticeHubPage({ listeningOnly: true })` + tab bar.
    Giữ effect `need-identify → navigate('/')`.
+7. **Brainstorm #2 đã đảo:** `:groupId` là trang làm bài → `useLeaveAttemptGuard` + dialog (chặn LUÔN). Mặc định do
+   coordinator (dictation cũng mất đáp án khi rời) — cần user xác nhận (plan.md). Route `result` KHÔNG guard.
+8. `:groupId` chỉ mount khi layout `ready` → nhánh token chết `window.location.assign('/')` của layout chạy TRƯỚC khi
+   guard gắn `beforeunload` → không bật hộp thoại native nhầm.
 
 ## Requirements
 - `/dictation` hub: như màn hub hiện tại; bấm thẻ → `/dictation/:examId`.
 - `/dictation/:examId` (index): `PageHeader` (back "Đề khác" → `/dictation`) + `DictationGroupPicker`; chọn đoạn → `/dictation/:examId/:groupId`.
 - `:groupId`: `DictationPlayer key={group.id}` + `ClozeTranscript` + Nộp bài; `groupId` không có trong `groups` →
-  `<Navigate to="/dictation/:examId" replace />`. Back label "Chọn đoạn khác" → index. KHÔNG tự `play()`.
-- Nộp → `navigate('/dictation/:examId/:groupId/result', { replace: true, state: { groupId, result } })`.
+  `<Navigate to="/dictation/:examId" replace />` (trước khi guard mount). Nút back header "Chọn đoạn khác" → index
+  QUA modal. KHÔNG tự `play()`. Breadcrumb ẩn (phase 03).
+- Guard: `useLeaveAttemptGuard()` + `<LeaveAttemptConfirmDialog/>` trong component inner (keyed `groupId`).
+- Nộp → `allowLeave()` rồi `navigate('/dictation/:examId/:groupId/result', { replace: true, state: { groupId, result } })`.
 - `:groupId/result`: `DictationResultView`; "Làm lại" → `:groupId` (push, ô trống); "Chọn đoạn khác" → index.
   State thiếu/`groupId` lệch → `<Navigate to="/dictation/:examId" replace />`.
 - `/dictation/history*` không đổi, vẫn khớp trước `:examId` (react-router xếp hạng segment tĩnh cao hơn).
@@ -51,7 +57,7 @@ answers (state con) → `dictationSubmit` → `DictationResult` → `history.sta
 **Tạo**
 - `src/routes/dictation-exam.tsx` — layout (~90: loading/error/Outlet + `useBreadcrumbLabel(examTitle)`)
 - `src/routes/dictation-exam-groups.tsx` (~35)
-- `src/routes/dictation-group-doing.tsx` (~80)
+- `src/routes/dictation-group-doing.tsx` (~90, gồm guard + dialog)
 - `src/routes/dictation-group-result.tsx` (~55)
 - `src/features/dictation/dictation-exam-outlet-context.ts` — type + `useDictationExamOutlet()`
 - `src/features/dictation/use-dictation-exam.ts` — effect tải (chép từ `use-dictation-flow.ts`, cờ `cancelled`) + `retry` + `groups` + refresh
@@ -72,7 +78,7 @@ answers (state con) → `dictationSubmit` → `DictationResult` → `history.sta
 2. Sửa `use-dictation-audio-refresh.ts` sang `setGroups`.
 3. Tạo outlet context + layout `dictation-exam.tsx` (màn lỗi giữ nút "Thử lại"/"Quay lại danh sách đề").
 4. Tạo `use-dictation-group-attempt.ts` (chép `submit`: đếm ô bằng `parseMarkedText`, `durationSeconds` từ `startedAt`).
-5. Tạo 3 route con. `retryGroup` cũ = điều hướng về `:groupId` (mount mới → ô trống, `startedAt` mới).
+5. Tạo 3 route con; `:groupId` gắn guard, `allowLeave()` ngay trước `navigate(result)`. `retryGroup` cũ = điều hướng về `:groupId` (mount mới → ô trống, `startedAt` mới).
 6. Rút `dictation.tsx` còn hub; xoá `use-dictation-flow.ts`; sửa doc-comment.
 7. `npx tsc -b` + `npx eslint src` + `wc -l` (< 200).
 
@@ -81,7 +87,7 @@ answers (state con) → `dictationSubmit` → `DictationResult` → `history.sta
 - [ ] use-dictation-audio-refresh.ts → setGroups
 - [ ] dictation-exam-outlet-context.ts + layout dictation-exam.tsx
 - [ ] use-dictation-group-attempt.ts
-- [ ] 3 route con groups/doing/result
+- [ ] 3 route con groups/doing/result (guard ở doing)
 - [ ] dictation.tsx chỉ hub; xoá use-dictation-flow.ts; sửa comment
 - [ ] tsc + eslint xanh; mọi file < 200 dòng
 
@@ -95,7 +101,8 @@ answers (state con) → `dictationSubmit` → `DictationResult` → `history.sta
 | Refresh URL không tới màn con | TB | TB | `groups` ở layout, con suy `group` theo id mỗi render |
 | Refresh làm remount → mất answers | Thấp | TB | answers ở route con keyed `groupId` (không đổi khi refresh) |
 | Vòng lặp refresh khi file hỏng vĩnh viễn | Thấp | Cao | giữ `refreshedExamsRef` |
-| Hub mất bộ lọc khi Back | Chắc chắn | Thấp | chấp nhận (plan.md câu chưa giải quyết #1) |
+| Hub mất bộ lọc khi Back | Chắc chắn | Thấp | USER ĐÃ CHẤP NHẬN (plan.md, quyết định đã chốt) |
+| Modal hiện sau khi nộp | TB | TB | `allowLeave()` trước `navigate(result)`; manual test |
 | Response đề cũ đè đề mới khi đổi `examId` | Thấp | TB | cờ `cancelled` như cũ |
 
 ## Security Considerations
@@ -103,4 +110,4 @@ answers (state con) → `dictationSubmit` → `DictationResult` → `history.sta
 - Token chỉ qua context, không vào URL/`history.state`. `result` state = lượt đã nộp của chính HS.
 
 ## Next Steps
-- Phase 03 gắn route, breadcrumb, manual test.
+- Phase 03 gắn route, ẩn breadcrumb ở `:groupId`, manual test.
