@@ -1,7 +1,8 @@
 /**
- * Media của MỘT đoạn — ảnh (nếu có, chủ yếu Part 1: mô tả bức ảnh, không có ảnh
- * thì không biết đang mô tả cái gì — CLAUDE.md §3, ảnh được phép ở MỌI part) +
- * audio native `<audio controls>`. KHÔNG tái dùng
+ * Media của MỘT đoạn — `DictationPlayer` (audio native `<audio controls>`) và
+ * `DictationImage` (ảnh nếu có, chủ yếu Part 1: mô tả bức ảnh, không có ảnh thì không
+ * biết đang mô tả cái gì — CLAUDE.md §3, ảnh được phép ở MỌI part; tách riêng để nơi
+ * gọi đặt ảnh cạnh ô điền từ). KHÔNG tái dùng
  * `useSequentialAudio`/`useListeningPlayback` (`src/features/exam/audio/**`): bộ
  * đó xây để KHÔNG cho tua/dừng, nối liền 54 file theo một mốc offset — đúng
  * NGƯỢC với luyện nghe, nơi nghe lại một câu năm lần là chính việc
@@ -33,16 +34,7 @@ type Props = {
 
 export function DictationPlayer({ group, onAudioError }: Props) {
   return (
-    <div className="border-border bg-card space-y-4 rounded-xl border-[1.5px] p-4">
-      {group.imagePath !== null && (
-        <img
-          src={mediaUrl(group.imagePath)}
-          alt=""
-          onError={onAudioError}
-          className="border-border w-full rounded-lg border-[1.5px] object-contain"
-        />
-      )}
-
+    <div className="border-border bg-card rounded-xl border-[1.5px] p-4">
       {group.audioPath === null ? (
         // Group thiếu file trong bucket — transcript vẫn luyện đọc-điền được,
         // chỉ mất nút phát (phase 02, `signMediaPaths` bỏ qua path thiếu, không ném).
@@ -59,5 +51,22 @@ export function DictationPlayer({ group, onAudioError }: Props) {
         </audio>
       )}
     </div>
+  )
+}
+
+/**
+ * Ảnh của đoạn (Part 1, graphic Part 3/4) — TÁCH khỏi `DictationPlayer` để trang làm
+ * bài đặt nó ở cột PHẢI, cạnh ô điền từ (yêu cầu GV 2026-09-29: ảnh full-width quá to).
+ * Nơi gọi chỉ mount khi `imagePath !== null`. `onError` → xin lại signed URL, cùng
+ * đường với audio ([Red Team #14] ở trên).
+ */
+export function DictationImage({ imagePath, onError }: { imagePath: string; onError: () => void }) {
+  return (
+    <img
+      src={mediaUrl(imagePath)}
+      alt=""
+      onError={onError}
+      className="border-border max-h-[45vh] w-full rounded-lg border-[1.5px] object-contain md:max-h-[80vh]"
+    />
   )
 }

@@ -29,6 +29,10 @@
  * (sidebar, Back, gõ URL khác) đều qua `useLeaveAttemptGuard` + `LeaveAttemptConfirmDialog`.
  * KHÔNG tự `play()` audio lúc mount (CLAUDE.md §6) — `DictationPlayer` chỉ render
  * `<audio controls>`, học sinh tự bấm play.
+ *
+ * Bố cục (yêu cầu GV 2026-09-29): audio full-width trên cùng. Đoạn CÓ ảnh → từ `md`
+ * chia 2 cột 1-1, ô điền từ trái / ảnh phải (ảnh sticky, transcript dài vẫn thấy ảnh);
+ * mobile xếp dọc, ảnh lên trên. Đoạn KHÔNG ảnh → ô điền từ full-width như cũ.
  */
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
@@ -36,7 +40,7 @@ import { Button } from '@/components/ui/button'
 import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
 import { useLeaveAttemptGuard } from '@/hooks/use-leave-attempt-guard'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
-import { DictationPlayer } from '@/features/dictation/components/dictation-player'
+import { DictationImage, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { useDictationExamOutlet } from '@/features/dictation/dictation-exam-outlet-context'
 import type { DictationGroup, DictationResult } from '@/features/dictation/dictation-types'
 import { useDictationGroupAttempt } from '@/features/dictation/use-dictation-group-attempt'
@@ -61,11 +65,24 @@ function DictationGroupAttempt({ examId, examTitle, identityToken, group, onAudi
     })
   })
 
+  const cloze = (
+    <ClozeTranscript markedText={group.markedText} answers={attempt.answers} onAnswerChange={attempt.setAnswer} />
+  )
+
   return (
     <div className="w-full space-y-4">
       <PageHeader title={examTitle} />
       <DictationPlayer group={group} onAudioError={onAudioError} />
-      <ClozeTranscript markedText={group.markedText} answers={attempt.answers} onAnswerChange={attempt.setAnswer} />
+      {group.imagePath === null ? (
+        cloze
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 md:items-start">
+          <div className="order-2 min-w-0 md:order-1">{cloze}</div>
+          <div className="order-1 md:sticky md:top-4 md:order-2">
+            <DictationImage imagePath={group.imagePath} onError={onAudioError} />
+          </div>
+        </div>
+      )}
       {attempt.submitError !== null && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{attempt.submitError}</p>
       )}
