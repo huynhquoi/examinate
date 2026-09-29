@@ -2,21 +2,21 @@
  * `/practice/:examId/do?parts=..&timer=..` (phase 01) — trang làm bài luyện tập.
  * KHÔNG breadcrumb (phase 03 ẩn), KHÔNG nút back trong trang kể cả màn lỗi (user
  * chốt — plan.md "Quyết định đã chốt thêm": bỏ nút "Về trang đề" ở màn lỗi `do`) —
- * lối ra hợp lệ DUY NHẤT ngoài modal xác nhận là nộp bài/tự nộp hết giờ.
+ * khi đã vào bài (`ready`), lối ra hợp lệ DUY NHẤT ngoài modal xác nhận là nộp bài/tự
+ * nộp hết giờ.
  *
- * Guard (`useLeaveAttemptGuard`, phase 00) + dialog render ở MỌI trạng thái route —
- * kể cả `starting`/`error` (Requirements phase-01.md: "chặn đơn giản, một luật").
+ * Guard (`useLeaveAttemptGuard`, phase 00) CHỈ bật khi `status === 'ready'` — lúc đó mới
+ * có bài để mất. `starting`/`error`/`invalid` rời tự do, không modal, không
+ * `beforeunload`: màn lỗi không-thử-lại-được (token chết, GV vừa ẩn đề — `practiceStart`
+ * gộp mọi 4xx thành `PracticeRejectedError`) không còn là ngõ cụt chỉ thoát được qua modal
+ * "Bài làm sẽ không được lưu" dù chưa có bài nào.
  *
- * Query sai (`usePracticeStartSession` trả `status: 'invalid'`) CỐ Ý KHÔNG dùng
- * `<Navigate>` thẳng: `<Navigate>` tự gọi `navigate()` trong effect riêng của nó, lúc
- * đó `allowRef` của guard vẫn `false` — blocker sẽ hiểu nhầm đây là một lượt RỜI TRANG
- * cần xác nhận và hiện modal ngay khi vào bằng URL sai (chưa ai bấm gì cả). Effect
- * dưới đây tự gọi `allowLeave()` TRƯỚC `navigate(replace)` để tự-sửa URL không bị chặn
- * — cùng khuôn với `onSubmitted`.
+ * Query sai (`usePracticeStartSession` trả `status: 'invalid'`) → `<Navigate>` thẳng về
+ * trang đề: guard đang tắt ở trạng thái đó nên blocker không chặn nhầm.
  */
-import { useCallback, useEffect } from 'react'
+import { useCallback } from 'react'
 import { Loader2 } from 'lucide-react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -40,15 +40,8 @@ export function PracticeExamDo() {
   const search = searchParams.toString()
   const navigate = useNavigate()
   const { exam, identityToken } = usePracticeExamOutlet()
-  const { allowLeave, dialogProps } = useLeaveAttemptGuard()
   const sessionState = usePracticeStartSession(identityToken, exam, search)
-
-  // Query sai → tự sửa về trang đề, KHÔNG qua `<Navigate>` thẳng (xem doc-comment đầu file).
-  useEffect(() => {
-    if (sessionState.status !== 'invalid') return
-    allowLeave()
-    navigate(`/practice/${examId}`, { replace: true })
-  }, [sessionState.status, allowLeave, navigate, examId])
+  const { allowLeave, dialogProps } = useLeaveAttemptGuard(sessionState.status === 'ready')
 
   const onSubmitted = useCallback(
     (result: PracticeResult) => {
@@ -60,7 +53,11 @@ export function PracticeExamDo() {
 
   let content: React.ReactNode = null
 
-  if (sessionState.status === 'starting' || sessionState.status === 'invalid') {
+  if (sessionState.status === 'invalid') {
+    return <Navigate to={`/practice/${examId}`} replace />
+  }
+
+  if (sessionState.status === 'starting') {
     content = (
       <Centered>
         <div className="flex flex-col items-center gap-2 text-center">

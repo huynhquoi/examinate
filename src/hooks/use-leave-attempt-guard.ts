@@ -17,9 +17,15 @@
  * So `pathname` + `search` giữa `currentLocation`/`nextLocation`: hook chỉ mount ở trang
  * làm bài, và ở đó query LÀ phạm vi lượt (`do?parts=&timer=`) — đổi query = `practiceStart`
  * lại = mất bài đang làm, nên cũng phải qua modal. Chỉ đổi hash thì không tính.
+ *
+ * `enabled` (mặc định `true`): `false` = CHƯA có bài nào để mất (đang `starting`, hoặc
+ * màn lỗi của `practice-start` — token chết, GV vừa ẩn đề) → không modal, không
+ * `beforeunload`. Không có tham số này, màn lỗi không-thử-lại-được là ngõ cụt: "Thử lại"
+ * lỗi mãi, lối ra duy nhất là modal "Bài làm sẽ không được lưu" dù chưa có bài nào.
  */
 import { useCallback, useEffect, useRef } from 'react'
 import { useBlocker } from 'react-router-dom'
+import { shouldBlockLeave } from './should-block-leave-attempt'
 
 export type LeaveAttemptDialogProps = {
   open: boolean
@@ -39,17 +45,15 @@ export type LeaveAttemptGuard = {
   dialogProps: LeaveAttemptDialogProps
 }
 
-export function useLeaveAttemptGuard(): LeaveAttemptGuard {
+export function useLeaveAttemptGuard(enabled = true): LeaveAttemptGuard {
   const allowRef = useRef(false)
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      !allowRef.current &&
-      (currentLocation.pathname !== nextLocation.pathname ||
-        currentLocation.search !== nextLocation.search),
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    shouldBlockLeave({ enabled, allowed: allowRef.current, currentLocation, nextLocation }),
   )
 
   useEffect(() => {
+    if (!enabled) return
     function handleBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault()
       // Trình duyệt hiện hộp thoại NATIVE dựa trên việc `returnValue` có được set hay
@@ -59,7 +63,7 @@ export function useLeaveAttemptGuard(): LeaveAttemptGuard {
     }
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [])
+  }, [enabled])
 
   const allowLeave = useCallback(() => {
     allowRef.current = true
