@@ -158,6 +158,10 @@ question_groups          -- MỌI part đều đi qua bảng này, kể cả gro
                           --   không còn "chỉ lộ sau khi GV mở review" của chế độ thi cũ (bỏ hẳn)
   dictation_template     -- text, nullable; GV đánh dấu từ đục bằng `[từ]`. CHECK chỉ Part 1-4. Group chưa
                           --   đánh dấu → tự đục CỐ ĐỊNH, seed = FNV-1a(group.id) (không random mỗi lần mở)
+                          --   Tự đục CHỈ chọn từ viết thường, không phải hư từ (đại từ/sở hữu, giới từ, trợ
+                          --   động từ… — `dictation-function-words.ts`), ưu tiên từ không đuôi `-ly`. Trang sửa
+                          --   đề HIỆN SẴN đúng bản tự đục đó trong ô mẫu (cùng `resolveMarkedText`) — GV chỉ sửa
+                          --   dấu `[ ]`, không sửa thì cột vẫn NULL
 
 questions
   id, group_id, question_no (1-200)
