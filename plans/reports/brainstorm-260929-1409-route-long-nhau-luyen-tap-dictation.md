@@ -43,6 +43,10 @@
 4. `setup` là route riêng (không dialog).
 5. Nhánh mới `feat/practice-dictation-nested-routes` từ `main`, PR riêng.
 
+## Chốt thêm (2026-09-29)
+- Modal chặn thoát áp cho CẢ trang làm luyện tập (`do`) lẫn nghe điền (`:groupId`).
+- Trang làm bài KHÔNG có nút back trong trang (bỏ "Chọn đoạn khác" header dictation, "Về trang đề" ở màn lỗi `do`).
+
 ## Cần để ý
 - `student-breadcrumbs.ts` + `verify:breadcrumbs`: thêm pattern cho route mới, thứ tự tĩnh trước động.
 - Hub `/dictation` mất bộ lọc tag/q/page khi Back từ trang đề (hết dùng chung instance) — user CHẤP NHẬN 2026-09-29.

@@ -58,11 +58,13 @@ phases:
 
 - Brainstorm #2 đảo: có `useBlocker` + modal + `beforeunload` luôn bật ở trang làm bài (xem Trục chung #4–#6).
 - Hub `/dictation` mất bộ lọc tag/q/page khi Back từ `/dictation/:examId` — **user CHẤP NHẬN**, không chuyển sang URL.
+- Trang nghe điền `/dictation/:examId/:groupId` CŨNG có modal + `beforeunload` — **user chốt CÓ**.
+- BỎ mọi nút back trong trang làm bài (dictation "Chọn đoạn khác" ở header, "Về trang đề" ở màn lỗi `do`) — **user chốt**.
 - Bỏ extension breadcrumb `to` có `:param` (YAGNI — trang làm bài không còn breadcrumb; setup/result có nút về).
 
 ## Đo thành công
 
-- Mỗi bước một URL; Back ngoài trang làm bài lùi đúng một bước; trang làm bài không có breadcrumb. Rời trang làm bài bằng Back/sidebar/nút → modal; "Ở lại" giữ đáp án + audio + đồng hồ; "Thoát" → audio/ảnh unmount.
+- Mỗi bước một URL; Back ngoài trang làm bài lùi đúng một bước; trang làm bài không có breadcrumb. Rời trang làm bài bằng Back/sidebar → modal; "Ở lại" giữ đáp án + audio + đồng hồ; "Thoát" → audio/ảnh unmount.
 - Nộp tay / tự nộp hết giờ → kết quả, không modal. F5 `do` full test → đồng hồ theo server, không reset 120'.
 - Xanh: `tsc -b`, `eslint .`, `build`, `verify:breadcrumbs`, `verify:student-bundle`, `verify:offline`, `verify:practice-flow`.
 
@@ -73,7 +75,4 @@ riêng 00 khi 01/02 còn (`useBlocker` ném lỗi ngoài data router).
 
 ## Câu chưa giải quyết
 
-1. **Xác nhận với user:** trang nghe điền `/dictation/:examId/:groupId` cũng áp modal + `beforeunload` (mặc định CÓ —
-   dictation cũng mất đáp án khi rời).
-2. Nút back trong header trang làm bài (dictation "Chọn đoạn khác", "Về trang đề" ở màn lỗi `do`): giữ và đi qua modal
-   (mặc định) hay bỏ hẳn cho khớp "không có lối back"?
+Không còn.

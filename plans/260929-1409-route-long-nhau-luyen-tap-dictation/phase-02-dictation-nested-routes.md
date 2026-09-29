@@ -31,8 +31,8 @@
 - `/dictation` hub: như màn hub hiện tại; bấm thẻ → `/dictation/:examId`.
 - `/dictation/:examId` (index): `PageHeader` (back "Đề khác" → `/dictation`) + `DictationGroupPicker`; chọn đoạn → `/dictation/:examId/:groupId`.
 - `:groupId`: `DictationPlayer key={group.id}` + `ClozeTranscript` + Nộp bài; `groupId` không có trong `groups` →
-  `<Navigate to="/dictation/:examId" replace />` (trước khi guard mount). Nút back header "Chọn đoạn khác" → index
-  QUA modal. KHÔNG tự `play()`. Breadcrumb ẩn (phase 03).
+  `<Navigate to="/dictation/:examId" replace />` (trước khi guard mount). `PageHeader` chỉ còn tiêu đề — BỎ nút back "Chọn đoạn khác"
+  (user chốt: trang làm bài không có lối back trong trang; rời bằng sidebar/Back → modal). KHÔNG tự `play()`. Breadcrumb ẩn (phase 03).
 - Guard: `useLeaveAttemptGuard()` + `<LeaveAttemptConfirmDialog/>` trong component inner (keyed `groupId`).
 - Nộp → `allowLeave()` rồi `navigate('/dictation/:examId/:groupId/result', { replace: true, state: { groupId, result } })`.
 - `:groupId/result`: `DictationResultView`; "Làm lại" → `:groupId` (push, ô trống); "Chọn đoạn khác" → index.

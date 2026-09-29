@@ -112,7 +112,7 @@ git diff --name-only main -- src | xargs wc -l   # mọi file tạo/sửa < 200 
 - [ ] Back trình duyệt → modal "Bạn có chắc muốn thoát? Bài làm sẽ không được lưu."; "Ở lại" → URL giữ nguyên, đáp án
       còn, audio vẫn phát đúng vị trí, đồng hồ chạy tiếp; "Thoát" → lùi, audio DỪNG, `<audio>`/`<img>` gỡ khỏi DOM.
 - [ ] Bấm link sidebar (desktop + drawer mobile) → modal; tương tự hai nút.
-- [ ] Nút header "Chọn đoạn khác" (dictation) / "Về trang đề" ở màn lỗi `do` → modal.
+- [ ] Trang làm bài (`do` mọi trạng thái, dictation `:groupId`) KHÔNG có nút back trong trang, không breadcrumb.
 - [ ] F5 / đóng tab / gõ URL khác → hộp thoại NATIVE của trình duyệt (sau khi đã bấm vào trang ít nhất 1 lần), kể cả khi CHƯA chọn câu nào.
 - [ ] F5 → chọn "Tải lại" ở `do` full test sau ~2 phút → đồng hồ tiếp tục (~117'), không về 120'.
 - [ ] Nộp tay → trang kết quả, KHÔNG modal, KHÔNG hộp thoại native. Dictation nộp → kết quả, không modal.

@@ -30,11 +30,11 @@
 - `/practice/:examId` (index): `PracticeExamDetail`; chọn part → `/practice/:id/setup?parts=1,2`; full test → `/practice/:id/do`.
 - `setup?parts=`: `PartPicker`; "Bắt đầu" → `do?parts=..[&timer=..]` (push); "Quay lại" → index.
 - `do[?parts=..&timer=..]`: mount → `practiceStart` → `PracticeDoingView`. Lỗi: `PracticeRejectedError` hiện
-  NGUYÊN VĂN; khác → "Không bắt đầu được lượt luyện tập này. Thử lại." + nút Thử lại + Về trang đề.
+  NGUYÊN VĂN; khác → "Không bắt đầu được lượt luyện tập này. Thử lại." + nút Thử lại (KHÔNG có nút "Về trang đề" — user chốt: trang làm bài không có lối back trong trang; rời bằng sidebar/Back → modal).
 - `do` gọi `useLeaveAttemptGuard()` + render `<LeaveAttemptConfirmDialog/>` ở MỌI trạng thái của route (kể cả starting/error
   — chặn đơn giản, một luật). Breadcrumb ẩn ở `do` (phase 03).
 - Nộp xong / tự nộp → `allowLeave()` rồi `navigate('/practice/:id/result', { replace: true, state: { examId, result } })` — không modal.
-- setup → do là điều hướng TỪ trang không có guard → không bị chặn. "Về trang đề" ở màn lỗi của `do` đi qua modal (chấp nhận).
+- setup → do là điều hướng TỪ trang không có guard → không bị chặn.
 - `result`: đọc `location.state`; thiếu/sai hình dạng/`examId` lệch → `<Navigate to="/practice/:id" replace />`.
   "Luyện lại" → `do` (full) hoặc `do?parts=result.parts` (KHÔNG timer — đúng hành vi `startDirect` cũ). "Về danh sách" → `/practice`.
 - **Validate query** (dùng chung `setup` + `do`): `parts` = số nguyên 1–7, không trùng, ⊆ `exam.parts`, chuẩn hoá
