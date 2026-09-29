@@ -83,13 +83,13 @@ answers (state con) → `dictationSubmit` → `DictationResult` → `history.sta
 7. `npx tsc -b` + `npx eslint src` + `wc -l` (< 200).
 
 ## Todo List
-- [ ] use-dictation-exam.ts (giữ 403 → quên token + `/`)
-- [ ] use-dictation-audio-refresh.ts → setGroups
-- [ ] dictation-exam-outlet-context.ts + layout dictation-exam.tsx
-- [ ] use-dictation-group-attempt.ts
-- [ ] 3 route con groups/doing/result (guard ở doing)
-- [ ] dictation.tsx chỉ hub; xoá use-dictation-flow.ts; sửa comment
-- [ ] tsc + eslint xanh; mọi file < 200 dòng
+- [x] use-dictation-exam.ts (giữ 403 → quên token + `/`)
+- [x] use-dictation-audio-refresh.ts → setGroups
+- [x] dictation-exam-outlet-context.ts + layout dictation-exam.tsx
+- [x] use-dictation-group-attempt.ts
+- [x] 3 route con groups/doing/result (guard ở doing)
+- [x] dictation.tsx chỉ hub; xoá use-dictation-flow.ts; sửa comment
+- [x] tsc + eslint xanh; mọi file < 200 dòng
 
 ## Success Criteria
 - `grep -rn "useDictationFlow\|use-dictation-flow" src` rỗng.

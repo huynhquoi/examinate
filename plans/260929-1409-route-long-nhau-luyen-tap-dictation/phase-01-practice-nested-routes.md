@@ -92,15 +92,15 @@ Không đụng: `practice-review.tsx`, `practice-*-session.tsx`, `use-practice-e
 8. `npx tsc -b` + `npx eslint src` + `wc -l` mọi file tạo/sửa (< 200).
 
 ## Todo List
-- [ ] practice-step-params.ts (+ ca biên: `parts=0`, `parts=1,1`, `parts=8`, `parts=abc`, timer lạ, timer + chỉ Nghe)
-- [ ] practice-exam-outlet-context.ts
-- [ ] use-practice-start-session.ts
-- [ ] practice-exam.tsx → layout
-- [ ] 4 route con index/setup/do/result
-- [ ] Bỏ prop chết ở PartPicker/ExamInfoTab/PracticeExamDetail; đổi type PracticeDoingView
-- [ ] Guard ở `do` (allowLeave trước navigate result); xoá `onDirtyChange` ở 4 component
-- [ ] Xoá use-practice-flow.ts; sửa comment tham chiếu
-- [ ] tsc + eslint xanh; mọi file < 200 dòng
+- [x] practice-step-params.ts (+ ca biên: `parts=0`, `parts=1,1`, `parts=8`, `parts=abc`, timer lạ, timer + chỉ Nghe)
+- [x] practice-exam-outlet-context.ts
+- [x] use-practice-start-session.ts
+- [x] practice-exam.tsx → layout
+- [x] 4 route con index/setup/do/result
+- [x] Bỏ prop chết ở PartPicker/ExamInfoTab/PracticeExamDetail; đổi type PracticeDoingView
+- [x] Guard ở `do` (allowLeave trước navigate result); xoá `onDirtyChange` ở 4 component
+- [x] Xoá use-practice-flow.ts; sửa comment tham chiếu
+- [x] tsc + eslint xanh; mọi file < 200 dòng
 
 ## Success Criteria
 - `grep -rn "use-practice-flow\|usePracticeFlow" src` rỗng (comment `app.tsx` để phase 03 dọn).

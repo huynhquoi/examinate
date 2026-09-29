@@ -358,6 +358,19 @@ cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn n
 (`practice-identity-store`), tách biệt hoàn toàn với đáp án của một lượt. Mất định danh chỉ bắt gõ lại tên,
 không ảnh hưởng gì tới lượt đang làm (lượt đang làm mất theo cách khác, ở trên).
 
+### Route lồng nhau — mỗi bước một URL, rời trang làm bài luôn qua xác nhận
+
+`/practice/:examId` và `/dictation/:examId` là LAYOUT ROUTE: mỗi bước có URL riêng (`index`/`setup`/`do`/`result`
+bên luyện tập; `index`/`:groupId`/`:groupId/result` bên dictation), không còn máy trạng thái giữ tại chỗ. F5 ở
+trang làm bài (`do`, `:groupId`) gọi LẠI `practice-start`/dictation tương ứng trên CÙNG hàng lượt đang dở, đồng
+hồ tính theo SERVER (`started_at`) — không phải state client nên không reset về đầu. Trang làm bài KHÔNG có
+breadcrumb (`student-breadcrumbs.ts`: `crumbs: []`) và rời bằng BẤT KỲ cách nào trong app (Back, sidebar, gõ URL
+khác) đều qua modal xác nhận (`useBlocker` + `useLeaveAttemptGuard`); đóng tab/F5/gõ URL mới ngoài app thay vào
+đó là hộp thoại NATIVE của trình duyệt (`beforeunload`). Kết quả vừa nộp đi qua `location.state` (F5/bookmark
+thẳng KHÔNG resume được, tự về trang đề) — khớp mục "Đáp án" ở trên. App dùng data router
+(`createBrowserRouter([{ path: '*', element: <AppRoot/> }])` bọc `<Routes>` con cháu giữ NGUYÊN) CHỈ để có
+`useBlocker` — không đổi gì khác về cấu trúc route.
+
 ### TanStack Query — CHỈ trong `/teacher`
 
 - **KHÔNG dùng TanStack Query cho state làm bài của học sinh.** Đáp án đang làm là state phiên làm việc thuần

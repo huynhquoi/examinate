@@ -6,7 +6,8 @@
 - **URL:** https://examinate.vercel.app
 - **Deploy command:** `vercel --prod --token "$VERCEL_ACCESS_TOKEN"` (token đọc từ `.env`, KHÔNG commit)
 - **Build:** `npm run build` (Vite mặc định, mode production) — env vars lấy từ Vercel Dashboard, KHÔNG dùng `--mode remote` khi build trên Vercel
-- **Config:** `vercel.json` ở repo root — SPA rewrite (`/(.*) → /index.html`) vì app dùng `react-router` `BrowserRouter`
+- **Config:** `vercel.json` ở repo root — SPA rewrite (`/(.*) → /index.html`) vì app dùng `react-router` chế độ browser history (`createBrowserRouter` + `RouterProvider`, xem `src/app.tsx`)
+- **Deploy source:** Vercel CLI KHÔNG đọc `.gitignore` — whitelist riêng ở `.vercelignore` (repo root) quyết định file nào lên deployment. Thiếu file mới trong whitelist → build fail trên Vercel (an toàn, không lộ); thừa file nhạy cảm (`.env*`, đề thật) → lộ ra ngoài. Sau deploy, đối chiếu danh sách file thật đã upload qua `GET /v6/deployments/{id}/files`.
 - **Environment Variables (Production only):**
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_PUBLISHABLE_KEY`

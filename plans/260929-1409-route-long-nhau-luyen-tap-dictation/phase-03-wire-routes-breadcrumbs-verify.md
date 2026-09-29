@@ -80,13 +80,13 @@ AppRoot → <Routes>
 6. Chạy verify + manual test.
 
 ## Todo List
-- [ ] student-breadcrumbs.ts (5 hàng, đúng thứ tự, `[]` cho do/:groupId)
-- [ ] app-shell-header.tsx ẩn dòng breadcrumb khi rỗng
-- [ ] verify-breadcrumbs.ts (ca mới, nhóm 2 bỏ qua hàng rỗng, số đếm)
-- [ ] app.tsx cây route + comment
-- [ ] CLAUDE.md §7
-- [ ] Verify tự động xanh
-- [ ] Manual test đủ checklist
+- [x] student-breadcrumbs.ts (5 hàng, đúng thứ tự, `[]` cho do/:groupId)
+- [x] app-shell-header.tsx ẩn dòng breadcrumb khi rỗng
+- [x] verify-breadcrumbs.ts (ca mới, nhóm 2 bỏ qua hàng rỗng, số đếm)
+- [x] app.tsx cây route + comment
+- [x] CLAUDE.md §7
+- [x] Verify tự động xanh
+- [ ] Manual test đủ checklist (human-only)
 
 ## Success Criteria — lệnh verify
 ```

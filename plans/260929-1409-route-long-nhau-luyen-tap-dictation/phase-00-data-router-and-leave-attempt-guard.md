@@ -71,12 +71,12 @@ nộp / hết giờ → allowLeave() → navigate(result, { replace: true, state
 4. Sửa doc-comment `theme-class-sync.tsx`. `npx tsc -b`, `npx eslint .`, `npm run build`, `npm run verify:student-bundle`.
 
 ## Todo List
-- [ ] app.tsx → data router, cây `<Routes>` không đổi
-- [ ] Smoke test route HS + GV + lazy `/teacher/*`
-- [ ] use-leave-attempt-guard.ts
-- [ ] leave-attempt-confirm-dialog.tsx (buttonVariants, không asChild+Button)
-- [ ] Doc-comment theme-class-sync
-- [ ] tsc/eslint/build/verify:student-bundle xanh
+- [x] app.tsx → data router, cây `<Routes>` không đổi
+- [x] Smoke test route HS + GV + lazy `/teacher/*`
+- [x] use-leave-attempt-guard.ts
+- [x] leave-attempt-confirm-dialog.tsx (buttonVariants, không asChild+Button)
+- [x] Doc-comment theme-class-sync
+- [x] tsc/eslint/build/verify:student-bundle xanh
 
 ## Success Criteria
 - Mọi route cũ chạy y như trước (smoke test bước 2); `verify:student-bundle` xanh (TanStack vẫn chỉ ở chunk GV).

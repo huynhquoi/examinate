@@ -1,7 +1,7 @@
 ---
 title: "Route lồng nhau cho luyện tập và dictation"
 description: "Mỗi bước có URL riêng; layout cha tải dữ liệu 1 lần qua Outlet context; trang làm bài không breadcrumb, rời trang luôn qua modal xác nhận."
-status: pending
+status: implemented-pending-manual-test
 priority: P2
 effort: 8.5h
 branch: feat/practice-dictation-nested-routes
@@ -10,10 +10,10 @@ work_type: feature
 spec_waived: "SDD mode disabled (takumi.sddMode: off)"
 created: 2026-09-29
 phases:
-  - { id: "00", name: "Data router + guard rời trang làm bài", status: pending }
-  - { id: "01", name: "Route lồng nhau /practice/:examId", status: pending }
-  - { id: "02", name: "Route lồng nhau /dictation/:examId", status: pending }
-  - { id: "03", name: "Nối route + breadcrumb + verify + docs", status: pending }
+  - { id: "00", name: "Data router + guard rời trang làm bài", status: done }
+  - { id: "01", name: "Route lồng nhau /practice/:examId", status: done }
+  - { id: "02", name: "Route lồng nhau /dictation/:examId", status: done }
+  - { id: "03", name: "Nối route + breadcrumb + verify + docs", status: done }
 ---
 
 # Route lồng nhau cho luyện tập và dictation
@@ -37,13 +37,15 @@ phases:
 
 | # | Phase | Effort | Phụ thuộc | Trạng thái |
 |---|-------|--------|-----------|-----------|
-| 00 | [Data router + guard rời trang làm bài](phase-00-data-router-and-leave-attempt-guard.md) | 1.5h | — | pending |
-| 01 | [Route lồng nhau `/practice/:examId`](phase-01-practice-nested-routes.md) | 2.5h | 00 | pending |
-| 02 | [Route lồng nhau `/dictation/:examId`](phase-02-dictation-nested-routes.md) | 2.5h | 00 | pending |
-| 03 | [Nối route + breadcrumb + verify + docs](phase-03-wire-routes-breadcrumbs-verify.md) | 2h | 00 + 01 + 02 | pending |
+| 00 | [Data router + guard rời trang làm bài](phase-00-data-router-and-leave-attempt-guard.md) | 1.5h | — | done |
+| 01 | [Route lồng nhau `/practice/:examId`](phase-01-practice-nested-routes.md) | 2.5h | 00 | done |
+| 02 | [Route lồng nhau `/dictation/:examId`](phase-02-dictation-nested-routes.md) | 2.5h | 00 | done |
+| 03 | [Nối route + breadcrumb + verify + docs](phase-03-wire-routes-breadcrumbs-verify.md) | 2h | 00 + 01 + 02 | done (manual test pending) |
 
 **Đồ thị:** `00 → (01 ∥ 02) → 03`. 01 và 02 KHÔNG chạm chung file (chỉ cùng IMPORT hook/dialog của 00, không sửa).
 `app.tsx` qua tay 00 rồi 03 (tuần tự). Sau 01/02 app build được nhưng route mới chưa gắn — test runtime ở 03.
+
+**Phase 03 manual test (human browser click-through checklist) PENDING.** Verify tự động xanh; phase status = done.
 
 ## Sở hữu file
 
