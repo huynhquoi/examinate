@@ -1,0 +1,47 @@
+{
+  "task": "Tách luyện tập thi và luyện nghe điền từ thành route lồng nhau (mỗi bước một URL) và chặn rời trang làm bài bằng modal xác nhận + beforeunload",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "mỗi bước practice (index/setup/do/result) và dictation (index/:groupId/:groupId/result) có URL riêng",
+    "rời trang làm bài unmount ảnh, audio, đoạn văn (không còn DOM mồ côi do key trùng)",
+    "rời trang làm bài trong app hiện modal xác nhận; đóng tab/F5 hiện beforeunload",
+    "nộp bài và tự nộp hết giờ sang trang kết quả không qua modal",
+    "F5 ở do gọi lại practiceStart, full test không được 120 phút mới",
+    "trang làm bài không có breadcrumb và không có nút back trong trang",
+    "tsc, eslint, build, verify:offline, verify:practice-flow xanh",
+    "bấm thử trên trình duyệt theo checklist phase 03"
+  ],
+  "touchpoints": [
+    "src/app.tsx",
+    "src/hooks/use-leave-attempt-guard.ts",
+    "src/components/leave-attempt-confirm-dialog.tsx",
+    "src/routes/practice-exam.tsx",
+    "src/routes/practice-exam-index.tsx",
+    "src/routes/practice-exam-setup.tsx",
+    "src/routes/practice-exam-do.tsx",
+    "src/routes/practice-exam-result.tsx",
+    "src/routes/dictation.tsx",
+    "src/routes/dictation-exam.tsx",
+    "src/routes/dictation-exam-groups.tsx",
+    "src/routes/dictation-group-doing.tsx",
+    "src/routes/dictation-group-result.tsx",
+    "src/features/practice/practice-step-params.ts",
+    "src/features/practice/use-practice-start-session.ts",
+    "src/features/dictation/use-dictation-exam.ts",
+    "src/features/dictation/use-dictation-group-attempt.ts",
+    "src/routes/student-breadcrumbs.ts",
+    "scripts/verify-breadcrumbs.ts",
+    "scripts/verify-practice-step-params.ts"
+  ],
+  "blastRadius": [
+    "luồng luyện tập full test và theo part",
+    "luồng luyện nghe điền từ",
+    "breadcrumb trang học viên",
+    "route /teacher/* dưới data router mới",
+    "bundle học viên không chứa TanStack Query"
+  ],
+  "contracts": [
+    "URL /practice/:examId, /dictation/:examId, /dictation/history/:attemptId giữ nguyên",
+    "Edge Function practice-start/practice-submit/dictation-start/dictation-submit không đổi"
+  ]
+}

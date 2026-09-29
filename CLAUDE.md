@@ -358,6 +358,22 @@ cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn n
 (`practice-identity-store`), tách biệt hoàn toàn với đáp án của một lượt. Mất định danh chỉ bắt gõ lại tên,
 không ảnh hưởng gì tới lượt đang làm (lượt đang làm mất theo cách khác, ở trên).
 
+### Route lồng nhau — mỗi bước một URL, rời trang làm bài luôn qua xác nhận
+
+`/practice/:examId` và `/dictation/:examId` là LAYOUT ROUTE: mỗi bước có URL riêng (`index`/`setup`/`do`/`result`
+bên luyện tập; `index`/`:groupId`/`:groupId/result` bên dictation), không còn máy trạng thái giữ tại chỗ. F5 ở
+`do` gọi LẠI `practice-start` trên CÙNG hàng lượt đang dở — full test giữ đồng hồ SERVER (`started_at`, không về
+120'); luyện theo part có đặt giờ thì đếm lại từ đầu (đồng hồ đó là của client). F5 ở `:groupId` chỉ tải lại
+đoạn (dictation không có hàng "đang dở"). Trang làm bài KHÔNG có breadcrumb (`student-breadcrumbs.ts`:
+`crumbs: []`) và, KHI ĐÃ VÀO BÀI, rời bằng BẤT KỲ cách nào trong app (Back, sidebar, gõ URL khác) đều qua modal
+xác nhận (`useBlocker` + `useLeaveAttemptGuard`); đóng tab/F5/gõ URL mới ngoài app thay vào đó là hộp thoại
+NATIVE của trình duyệt (`beforeunload`). `do` đang `starting`/lỗi `practice-start` thì KHÔNG chặn
+(`useLeaveAttemptGuard(enabled)`) — chưa có bài nào để mất, và màn lỗi không-thử-lại-được không được thành ngõ
+cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN LẠI (react-router giữ state trong
+`history.state`, signed URL media hết hạn sau 3 giờ), bookmark/tab mới thì về trang đề. App dùng data router
+(`createBrowserRouter([{ path: '*', element: <AppRoot/> }])` bọc `<Routes>` con cháu giữ NGUYÊN) CHỈ để có
+`useBlocker` — không đổi gì khác về cấu trúc route.
+
 ### TanStack Query — CHỈ trong `/teacher`
 
 - **KHÔNG dùng TanStack Query cho state làm bài của học sinh.** Đáp án đang làm là state phiên làm việc thuần

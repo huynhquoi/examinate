@@ -1,0 +1,27 @@
+{
+  "score": 7,
+  "criticalCount": 0,
+  "decision": "REWORK",
+  "acceptanceCovered": [
+    "mỗi bước practice (index/setup/do/result) và dictation (index/:groupId/:groupId/result) có URL riêng — xác nhận qua đọc src/app.tsx (route tree lồng nhau thật) và verify:breadcrumbs (31/31 pass, mỗi URL khớp đúng pattern riêng)",
+    "rời trang làm bài unmount ảnh, audio, đoạn văn (không còn DOM mồ côi do key trùng) — xác nhận qua đọc code: src/routes/dictation-group-doing.tsx chỉ còn MỘT `<DictationGroupAttempt key={groupId}>` ở một cấp (không còn hai phần tử JSX cùng cấp mang cùng key như bản cũ) — đây là bảo đảm xác định của thuật toán reconcile theo key của React, không phụ thuộc trình duyệt cụ thể nào",
+    "nộp bài và tự nộp hết giờ sang trang kết quả không qua modal — xác nhận qua code trace: allowLeave() (set allowRef.current=true) luôn gọi TRƯỚC navigate() ở cả 2 nơi (practice-exam-do.tsx onSubmitted, dictation-group-doing.tsx onSubmitted), và predicate useBlocker đọc allowRef nên trả false ngay — đối chiếu với chữ ký Blocker/useBlocker thật trong node_modules/react-router",
+    "F5 ở do gọi lại practiceStart, full test không được 120 phút mới — nửa frontend xác nhận qua use-practice-start-session.ts (effect gọi practiceStart vô điều kiện mỗi lần mount, F5 = mount mới); nửa backend xác nhận qua đọc supabase/migrations/20260929090000_full_test_stale_restart.sql (đã merge trước PR này, ngoài touchpoints): practice_start_attempt upsert KHÔNG set started_at ở nhánh DO UPDATE, chỉ set self_timer_seconds",
+    "trang làm bài không có breadcrumb và không có nút back trong trang — breadcrumb xác nhận qua student-breadcrumbs.ts (`crumbs: []` cho /practice/:examId/do và /dictation/:examId/:groupId) + verify:breadcrumbs pass; nút back xác nhận qua đọc code: practice-exam-do.tsx không render PageHeader/back nào (kể cả màn lỗi), dictation-group-doing.tsx PageHeader không truyền prop `back`",
+    "tsc, eslint, build, verify:offline, verify:practice-flow xanh — tsc/eslint/build/verify:offline tự chạy lại độc lập trong phiên review này (exit 0 cả bốn, bao gồm npm run verify:practice-step-params mới thêm); verify:practice-flow (đụng DB local dùng chung nhiều reviewer nên không tự chạy lại) lấy từ temper-results.json — command thật, exitCode 0, status pass, khớp schema"
+  ],
+  "regressionChecked": [
+    "luồng luyện tập full test và theo part — code trace use-practice-start-session.ts + practice-step-params.ts, cộng verify:practice-step-params (tự chạy, pass) và verify:practice-flow (temper-results, pass)",
+    "luồng luyện nghe điền từ — code trace use-dictation-group-attempt.ts/use-dictation-exam.ts (logic submit/tải đề giữ nguyên so với hook cũ đã xoá), cộng verify:dictation-submit (temper-results, pass)",
+    "breadcrumb trang học viên — verify:breadcrumbs tự chạy lại, 31/31 pass, bao gồm case mới /practice/:examId/do, /practice/:examId/setup|result, /dictation/:examId/:groupId(/result)",
+    "route /teacher/* dưới data router mới — đọc src/app.tsx: subtree /teacher/* vẫn cùng `<Routes>` lazy cũ, chỉ bọc thêm MỘT route splat `*` duy nhất của createBrowserRouter, không đổi cấu trúc bên trong",
+    "bundle học viên không chứa TanStack Query — verify:student-bundle tự chạy lại (qua verify:offline), pass: bundle học sinh sạch marker TanStack, chunk có TanStack chỉ tới được qua import động của teacher-app"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [
+    "Modal xác nhận rời trang THỰC SỰ hiện trên trình duyệt, và đóng tab/F5 THỰC SỰ kích hoạt hộp thoại beforeunload gốc của trình duyệt — wiring đúng qua code trace (blocker.state === 'blocked' → AlertDialog open; event.preventDefault()+returnValue='' đúng idiom) nhưng chưa ai xác nhận bằng mắt trên trình duyệt thật trong phiên này (không có trình duyệt trong môi trường review) — cùng loại rủi ro coordinator nêu (vd. Chrome có ràng buộc 'sticky activation' cho beforeunload chưa được thử thực tế)",
+    "bấm thử trên trình duyệt theo checklist phase 03 — chưa ai thực hiện; không có trình duyệt trong môi trường review này"
+  ],
+  "reachableRegressions": []
+}

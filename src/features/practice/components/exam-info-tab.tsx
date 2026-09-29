@@ -66,13 +66,11 @@ function PartToggle({
 
 type Props = {
   exam: PracticeExamCard
-  /** Đang gọi `practice-start` cho full test (phase 03) — vô hiệu hoá nút, đổi nhãn. */
-  starting: boolean
   onPracticeParts: (parts: number[]) => void
   onPracticeFullTest: () => void
 }
 
-export function ExamInfoTab({ exam, starting, onPracticeParts, onPracticeFullTest }: Props) {
+export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [subTab, setSubTab] = useState(0)
 
@@ -160,8 +158,8 @@ export function ExamInfoTab({ exam, starting, onPracticeParts, onPracticeFullTes
                 <p className="text-muted-foreground text-sm">
                   Làm trọn 200 câu, đếm ngược cố định 120 phút — không chọn được giờ.
                 </p>
-                <Button type="button" onClick={onPracticeFullTest} disabled={starting}>
-                  {starting ? 'Đang bắt đầu…' : 'Bắt đầu full test'}
+                <Button type="button" onClick={onPracticeFullTest}>
+                  Bắt đầu full test
                 </Button>
               </>
             ) : (

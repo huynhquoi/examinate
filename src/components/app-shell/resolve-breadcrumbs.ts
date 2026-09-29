@@ -1,8 +1,16 @@
 /**
- * Breadcrumb = bảng cấu hình TĨNH khớp bằng `matchPath` — app dùng `<BrowserRouter>`
- * (không phải data router) nên `useMatches()`/route `handle` KHÔNG dùng được (phase 03,
- * Key Insight #1). Hàm thuần, không phụ thuộc React — test được trực tiếp bằng
- * `scripts/verify-breadcrumbs.ts`.
+ * Breadcrumb = bảng cấu hình TĨNH khớp bằng `matchPath` — app dùng data router
+ * (`createBrowserRouter` với một route splat `*` DUY NHẤT trỏ vào `AppRoot`, xem
+ * `src/app.tsx`) bọc `<Routes>` con cháu, nên `useMatches()`/route `handle` vẫn KHÔNG
+ * dùng được: route THẬT (`/practice/:examId/do`, `/dictation/:examId/:groupId`, …)
+ * sống trong `<Routes>` bên trong, không phải trong cây route của
+ * `createBrowserRouter` — cây đó chỉ có đúng một route (`*`). Hàm thuần, không phụ
+ * thuộc React — test được trực tiếp bằng `scripts/verify-breadcrumbs.ts`.
+ *
+ * `crumbs: []` trong bảng cấu hình (vd trang làm bài) là CHỦ Ý — nghĩa là "route này
+ * KHÔNG có thanh breadcrumb", khác hẳn path không khớp route nào (trả `null` — có thể
+ * là quên cấu hình). `AppShellHeader` chỉ render dòng breadcrumb khi mảng có ≥1 phần
+ * tử.
  *
  * Bảng route thật nằm ở `src/routes/teacher/teacher-breadcrumbs.ts` và
  * `src/routes/student-breadcrumbs.ts` (đúng bảng route → breadcrumb ở phase-03.md).

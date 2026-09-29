@@ -126,6 +126,27 @@ const CASES: {
     expected: ['Luyện tập thi', 'TOEIC Test 1'],
   },
   {
+    path: '/practice/e1/setup',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Luyện tập thi', '…', 'Chọn part'],
+  },
+  {
+    path: '/practice/e1/setup',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'TOEIC Test 1',
+    expected: ['Luyện tập thi', 'TOEIC Test 1', 'Chọn part'],
+  },
+  // Trang làm bài — `crumbs: []`, KHÔNG phải thiếu cấu hình (khác path lạ → `null`,
+  // xem nhóm 4 bên dưới).
+  { path: '/practice/e1/do', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: [] },
+  {
+    path: '/practice/e1/result',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'TOEIC Test 1',
+    expected: ['Luyện tập thi', 'TOEIC Test 1', 'Kết quả'],
+  },
+  {
     path: '/dictation',
     routes: STUDENT_BREADCRUMBS,
     dynamicLabel: null,
@@ -136,6 +157,14 @@ const CASES: {
     routes: STUDENT_BREADCRUMBS,
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Luyện nghe điền từ', 'TOEIC Test 1'],
+  },
+  // Trang làm bài của một đoạn — `crumbs: []`, cùng lý do `/practice/e1/do` ở trên.
+  { path: '/dictation/e1/g1', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: [] },
+  {
+    path: '/dictation/e1/g1/result',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'TOEIC Test 1',
+    expected: ['Luyện nghe điền từ', 'TOEIC Test 1', 'Kết quả'],
   },
   {
     path: '/dictation/history',
@@ -180,10 +209,11 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 25,
-  'ĐỐI CHỨNG: đủ 25 ca (14 route GV + 11 route HS — phase 05 thay 1 route ' +
-    '/teacher/students/:studentId/practice bằng 3 route (trang học viên + 2 trang ' +
-    'chi tiết lượt), mỗi route có biến thể nhãn động chưa/đã có)',
+  CASES.length === 31,
+  'ĐỐI CHỨNG: đủ 31 ca (14 route GV + 17 route HS — phase 03 thêm ' +
+    '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
+    'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
+    '`crumbs: []` không có gì để biến thể)',
   String(CASES.length),
 )
 
@@ -194,6 +224,10 @@ console.log('\n══ 2. crumb cuối không mang `to` (trang hiện tại, khô
 
 let anyRouteEmpty = false
 for (const route of ALL_ROUTES) {
+  // Trang làm bài (`crumbs: []`) không có crumb cuối để kiểm — bỏ qua CÓ CHỦ Ý, khác
+  // "không khớp được" (nhánh dưới, vẫn tính là FAIL).
+  if (route.crumbs.length === 0) continue
+
   // Path giả để khớp pattern — thay mọi `:param` bằng một segment cụ thể.
   const probePath = route.pattern.replace(/:[a-zA-Z]+/g, 'x')
   const resolved = resolveBreadcrumbs(probePath, [route], 'X')
@@ -205,7 +239,7 @@ for (const route of ALL_ROUTES) {
   const last = resolved[resolved.length - 1]
   want(last.to === undefined, `${route.pattern}: crumb cuối ("${last.label}") không có \`to\``, JSON.stringify(last))
 }
-want(!anyRouteEmpty, 'ĐỐI CHỨNG: mọi pattern trong 2 bảng đều tự khớp được probe path của chính nó')
+want(!anyRouteEmpty, 'ĐỐI CHỨNG: mọi pattern (trừ trang làm bài `crumbs: []`) tự khớp được probe path của chính nó')
 
 // ════════════════════════════════════════════════════════════════════════════════
 // 3. Crumb ĐỘNG không bao giờ mang `to`
@@ -247,6 +281,15 @@ want(
 want(
   resolveBreadcrumbs('/teacher/exams', ALL_ROUTES, null) !== null,
   'ĐỐI CHỨNG: path thật (/teacher/exams) PHẢI khớp được, không phải null luôn luôn',
+)
+
+// Trang làm bài: `crumbs: []` (mảng RỖNG, route CÓ khớp) — khác path lạ (`null`, route
+// KHÔNG khớp) — hai giá trị "falsy-ish" này không được lẫn vào nhau.
+const doResolved = resolveBreadcrumbs('/practice/e1/do', STUDENT_BREADCRUMBS, null)
+want(
+  doResolved !== null && doResolved.length === 0,
+  "'/practice/e1/do' → mảng RỖNG (trang làm bài ẩn breadcrumb), KHÔNG phải null",
+  JSON.stringify(doResolved),
 )
 
 console.log('\n══ harness tự kiểm ══')

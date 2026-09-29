@@ -1,0 +1,46 @@
+{
+  "commands": [
+    {
+      "command": "npx tsc -b",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "typecheck: exit 0 — ",
+      "ts": "2026-09-29T08:18:42.082098+00:00"
+    },
+    {
+      "command": "npx eslint .",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "lint: exit 0 — ✖ 4 problems (0 errors, 4 warnings)",
+      "ts": "2026-09-29T08:18:43.945365+00:00"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "build: exit 0 — - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.",
+      "ts": "2026-09-29T08:18:48.954295+00:00"
+    },
+    {
+      "command": "npm run verify:offline",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "offline verify suite: exit 0 — - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.",
+      "ts": "2026-09-29T08:19:03.528428+00:00"
+    },
+    {
+      "command": "npm run verify:practice-flow",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "practice edge-function flow against local Supabase: exit 0 — ✓ luồng luyện tập đúng từ đầu tới cuối",
+      "ts": "2026-09-29T08:19:06.395732+00:00"
+    },
+    {
+      "command": "npm run verify:dictation-submit",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "dictation submit against local Supabase: exit 0 — ✓ dictation-submit + dictation-history đúng",
+      "ts": "2026-09-29T08:19:08.412514+00:00"
+    }
+  ]
+}

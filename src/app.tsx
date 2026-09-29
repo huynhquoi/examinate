@@ -1,15 +1,23 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { RequireIdentity } from './features/practice/require-identity'
 import { ThemeClassSync } from './lib/theme/theme-class-sync'
-import { Dictation } from './routes/dictation'
+import { DictationHub } from './routes/dictation'
 import { DictationAttemptPage } from './routes/dictation-attempt'
+import { DictationExamLayout } from './routes/dictation-exam'
+import { DictationExamGroups } from './routes/dictation-exam-groups'
+import { DictationGroupDoing } from './routes/dictation-group-doing'
+import { DictationGroupResult } from './routes/dictation-group-result'
 import { DictationHistoryPage } from './routes/dictation-history'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
 import { Practice } from './routes/practice'
 import { PracticeExamPage } from './routes/practice-exam'
+import { PracticeExamDo } from './routes/practice-exam-do'
+import { PracticeExamIndex } from './routes/practice-exam-index'
+import { PracticeExamResult } from './routes/practice-exam-result'
+import { PracticeExamSetup } from './routes/practice-exam-setup'
 import { PracticeShell } from './routes/practice-shell'
 
 /**
@@ -55,14 +63,20 @@ function ExamNotFound() {
   )
 }
 
-export function App() {
+/**
+ * Cây route THẬT — element gốc của route splat `*` bên dưới (`router`). Tách khỏi
+ * `App` để `createBrowserRouter` có JSX để trỏ vào ở module scope (phase-00 Key
+ * Insight #1): `useBlocker` (dùng ở trang làm bài từ phase 01/02) CHỈ chạy được
+ * trong data router, không chạy được với `<BrowserRouter>` thường.
+ */
+function AppRoot() {
   return (
-    <BrowserRouter>
+    <>
       {/*
-        Cần `useLocation` (react-router) nên phải nằm TRONG `BrowserRouter`, đứng
-        NGOÀI `<Routes>`. Áp lại `.dark`/`color-scheme` mỗi khi route hoặc theme
-        preference đổi (điều hướng SPA); lần tải đầu đã được `public/theme-init.js` lo
-        trước React mount, tránh nháy màu. Render null, không có UI.
+        Nằm TRONG cây route (`RouterProvider`), NGOÀI `<Routes>`. Áp lại
+        `.dark`/`color-scheme` mỗi khi route hoặc theme preference đổi (điều hướng
+        SPA); lần tải đầu đã được `public/theme-init.js` lo trước React mount, tránh
+        nháy màu. Render null, không có UI.
       */}
       <ThemeClassSync />
       {/*
@@ -82,39 +96,62 @@ export function App() {
 
             {/*
               `/practice` = hub (tag + tìm + phân trang, URL giữ `?tag=&q=&page=`).
-              `/practice/:examId` (phase 02, MỚI) = trang MỘT đề, route RIÊNG —
-              `PracticeExamPage` tự tải theo `examId` qua `practice-exam?action=detail`,
-              KHÔNG còn dò trong danh sách hub (hub giờ chỉ giữ trang hiện tại, phase
-              02 Key Insight #2). Màn `doing`/`review` vẫn KHÔNG có URL riêng — F5
-              giữa lúc làm bài vẫn mất bài dở (chấp nhận được, xem `use-practice-flow.ts`).
+              `/practice/:examId` = LAYOUT (`PracticeExamPage`, phase 01 reshape) tải
+              đề MỘT LẦN qua `practice-exam?action=detail`, giao cho 4 route con qua
+              Outlet context — mỗi bước một URL riêng, thay hẳn máy trạng thái
+              `detail → picking → doing → review` cũ:
+                index    → chọn part/full test
+                `setup`  → xác nhận part + chọn giờ tự nộp (chưa gọi `practice-start`)
+                `do`     → TRANG LÀM BÀI — guard rời trang (`useLeaveAttemptGuard`),
+                           KHÔNG breadcrumb (`student-breadcrumbs.ts`: `crumbs: []`);
+                           F5 gọi lại `practice-start`, đồng hồ tính theo SERVER
+                           (`started_at`), không reset về đầu
+                `result` → xem lại NGAY sau khi nộp, đọc `location.state.result` —
+                           F5/Back/Forward hiện lại (state nằm trong
+                           `history.state`), bookmark/tab mới thì về trang đề
 
               `/practice` bookmark thẳng vẫn chạy đúng — layout route bọc MỌI path
               khớp bên dưới nó bất kể người dùng vào từ URL nào (cùng cách
               `/teacher/students` hoạt động dưới `RequireAuth`).
             */}
             <Route path="/practice" element={<Practice />} />
-            <Route path="/practice/:examId" element={<PracticeExamPage />} />
+            <Route path="/practice/:examId" element={<PracticeExamPage />}>
+              <Route index element={<PracticeExamIndex />} />
+              <Route path="setup" element={<PracticeExamSetup />} />
+              <Route path="do" element={<PracticeExamDo />} />
+              <Route path="result" element={<PracticeExamResult />} />
+            </Route>
 
             {/*
-              `/dictation/:examId` cùng ngữ nghĩa `/practice/:examId` ở trên — CHỈ
-              đánh dấu đang xem đề nào, KHÔNG phải resume (xem `dictation.tsx`).
+              `/dictation/:examId` = LAYOUT (`DictationExamLayout`, phase 02) tải đề +
+              danh sách đoạn Nghe MỘT LẦN, giao cho 3 route con qua Outlet context —
+              đổi đoạn chỉ đổi route con, không tải lại đề:
+                index             → chọn đoạn Listening (Part 1-4)
+                `:groupId`        → TRANG LÀM BÀI của một đoạn — guard rời trang,
+                                    KHÔNG breadcrumb (`student-breadcrumbs.ts`:
+                                    `crumbs: []`)
+                `:groupId/result` → xem lại NGAY sau khi nộp, đọc `location.state`
 
-              `/dictation/history` + `/dictation/history/:attemptId` (phase 04) PHẢI
-              đứng TRƯỚC `/dictation/:examId` — khớp segment tĩnh trước động, đúng
-              nguyên tắc `resolveBreadcrumbs`/`student-breadcrumbs.ts` (thứ tự đó
-              dùng `.find()` tuần tự nên bắt buộc; `<Routes>` của react-router tự
-              xếp hạng nên không bắt buộc, nhưng giữ CÙNG thứ tự cho khỏi rối).
+              `/dictation/history` + `/dictation/history/:attemptId` PHẢI đứng TRƯỚC
+              `/dictation/:examId` — khớp segment tĩnh trước động, đúng nguyên tắc
+              `resolveBreadcrumbs`/`student-breadcrumbs.ts` (thứ tự đó dùng `.find()`
+              tuần tự nên bắt buộc; `<Routes>` của react-router tự xếp hạng nên không
+              bắt buộc, nhưng giữ CÙNG thứ tự cho khỏi rối).
             */}
-            <Route path="/dictation" element={<Dictation />} />
+            <Route path="/dictation" element={<DictationHub />} />
             <Route path="/dictation/history" element={<DictationHistoryPage />} />
             <Route path="/dictation/history/:attemptId" element={<DictationAttemptPage />} />
-            <Route path="/dictation/:examId" element={<Dictation />} />
+            <Route path="/dictation/:examId" element={<DictationExamLayout />}>
+              <Route index element={<DictationExamGroups />} />
+              <Route path=":groupId" element={<DictationGroupDoing />} />
+              <Route path=":groupId/result" element={<DictationGroupResult />} />
+            </Route>
 
             {/*
-              `/history` (mọi đề) + `/history/:attemptId` (chi tiết một lượt). Route
-              THẬT (khác `doing`/`review` của `/practice` ở trên) — lịch sử là dữ
-              liệu ĐÃ NỘP, đọc lại được bất cứ lúc nào nên bookmark được, back/forward
-              đúng nghĩa.
+              `/history` (mọi đề) + `/history/:attemptId` (chi tiết một lượt). Lịch sử
+              là dữ liệu ĐÃ NỘP, đọc lại được bất cứ lúc nào — bookmark được, back/
+              forward đúng nghĩa, KHÔNG có `useLeaveAttemptGuard` (khác `do`/`:groupId`
+              ở trên — hai route đó mới là "trang làm bài" cần chặn rời trang).
             */}
             <Route path="/history" element={<PracticeHistoryPage />} />
             <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />
@@ -138,6 +175,18 @@ export function App() {
           <Route path="*" element={<ExamNotFound />} />
         </Routes>
       </ErrorBoundary>
-    </BrowserRouter>
+    </>
   )
+}
+
+/**
+ * Bán kính data router nhỏ nhất để có `useBlocker` (phase-00 Key Insight #1): một
+ * route splat `*` DUY NHẤT trỏ vào `AppRoot`, cây `<Routes>` con cháu bên trong giữ
+ * NGUYÊN — kể cả `/teacher/*` lazy có `<Routes>` riêng của nó. Tạo ở MODULE SCOPE
+ * (không phải trong `App`) để không bị tạo lại mỗi lần render.
+ */
+const router = createBrowserRouter([{ path: '*', element: <AppRoot /> }])
+
+export function App() {
+  return <RouterProvider router={router} />
 }

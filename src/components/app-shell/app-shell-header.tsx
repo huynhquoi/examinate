@@ -45,7 +45,11 @@ export function AppShellHeader({ breadcrumbRoutes }: Props) {
         </div>
       </div>
 
-      <div className="px-4 py-3">{crumbs && <AppShellBreadcrumb crumbs={crumbs} />}</div>
+      {crumbs && crumbs.length > 0 && (
+        <div className="px-4 py-3">
+          <AppShellBreadcrumb crumbs={crumbs} />
+        </div>
+      )}
     </header>
   )
 }

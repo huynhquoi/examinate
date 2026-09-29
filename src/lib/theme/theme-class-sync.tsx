@@ -4,7 +4,7 @@
  * mount). File này lo phần `theme-init.js` không lo được: học sinh bật dark ở
  * `/practice` rồi bấm vào lịch sử (điều hướng SPA, `react-router` không reload trang).
  *
- * Mount trong `BrowserRouter`, NGOÀI `<Routes>` (xem `src/app.tsx`) — không phụ thuộc
+ * Mount trong cây route (`RouterProvider`), NGOÀI `<Routes>` (xem `src/app.tsx`) — không phụ thuộc
  * route hiện tại (không còn màn nào cần "luôn sáng" cưỡng chế theo route — đường thi
  * cũ có yêu cầu đó, đã gỡ), chỉ cần theme preference.
  *

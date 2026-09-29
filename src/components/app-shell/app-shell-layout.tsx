@@ -40,7 +40,7 @@ export function AppShellLayout({ nav, breadcrumbRoutes, account, children }: Pro
           <AppShellHeader breadcrumbRoutes={breadcrumbRoutes} />
 
           <div className="flex min-h-0 flex-1">
-            <aside className="hidden w-[220px] shrink-0 flex-col justify-between border-r border-border sm:flex">
+            <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-border sm:flex">
               <AppShellNav items={nav} />
               <div className="border-t border-border p-2 pt-4">{account}</div>
             </aside>

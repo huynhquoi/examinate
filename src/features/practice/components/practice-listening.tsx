@@ -12,7 +12,7 @@
  * server (phase-04.md Key Insights): không có điểm vào sổ, không có mốc server để
  * neo, và không có gì để bù giờ.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
@@ -29,27 +29,13 @@ type Props = {
   session: PracticeSessionData
   /** Từ lúc màn `doing` mount tới lúc nộp — tính ở `practice-doing-view.tsx` (phase 03). */
   getDurationSeconds: () => number
-  /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
-  onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
 }
 
-export function PracticeListening({
-  identityToken,
-  examTitle,
-  parts,
-  session,
-  getDurationSeconds,
-  onDirtyChange,
-  onSubmitted,
-}: Props) {
+export function PracticeListening({ identityToken, examTitle, parts, session, getDurationSeconds, onSubmitted }: Props) {
   const [answers, setAnswers] = useState<AnswerMap>({})
   const guard = useSubmitGuard()
   const [submitError, setSubmitError] = useState<string | null>(null)
-
-  useEffect(() => {
-    onDirtyChange(Object.keys(answers).length > 0)
-  }, [answers, onDirtyChange])
 
   const playback = useListeningPlayback(session.audioSegments)
 

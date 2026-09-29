@@ -11,8 +11,11 @@
  * cho MÀN THI — ở đây tương đương "trang xem lại" (§8: bật `controls`), không
  * phải màn thi. Đừng xoá `controls` khỏi `<audio>` này.
  *
- * Component KHÔNG tự đặt `key` — nơi gọi (`dictation.tsx`) phải truyền
- * `key={group.id}` để đổi đoạn ép remount, reset vị trí phát của đoạn cũ.
+ * Component KHÔNG tự đặt `key` — nơi gọi (`routes/dictation-group-doing.tsx`, phase
+ * 02) ép remount đổi đoạn bằng cách đặt `key={groupId}` lên CẢ SUBTREE làm bài (bọc
+ * ngoài component này), KHÔNG đặt `key` riêng lẻ lên component này. Rải cùng một
+ * `key` lên nhiều phần tử JSX cùng cấp (bản `routes/dictation.tsx` cũ làm vậy) là
+ * đúng bug đã sửa ở đó — đọc doc-comment đầu `dictation-group-doing.tsx`.
  *
  * [Red Team #14] Signed URL audio TTL 3 giờ — dài hơn khung 2 tiếng của bài thi
  * thật mà pattern `signMediaPaths` vốn được thiết kế cho, và tab `/dictation` để
