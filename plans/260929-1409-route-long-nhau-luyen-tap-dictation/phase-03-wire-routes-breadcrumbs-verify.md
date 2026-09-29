@@ -116,6 +116,8 @@ git diff --name-only main -- src | xargs wc -l   # mọi file tạo/sửa < 200 
 - [ ] F5 / đóng tab / gõ URL khác → hộp thoại NATIVE của trình duyệt (sau khi đã bấm vào trang ít nhất 1 lần), kể cả khi CHƯA chọn câu nào.
 - [ ] F5 → chọn "Tải lại" ở `do` full test sau ~2 phút → đồng hồ tiếp tục (~117'), không về 120'.
 - [ ] Nộp tay → trang kết quả, KHÔNG modal, KHÔNG hộp thoại native. Dictation nộp → kết quả, không modal.
+- [ ] `do` đang "Đang bắt đầu…" hoặc màn lỗi `practice-start` (vd GV ẩn đề sau khi mở trang đề) → Back/sidebar rời NGAY, không modal, không hộp thoại native.
+- [ ] F5 / Back rồi Forward ở `result` → kết quả HIỆN LẠI (state nằm trong `history.state`); chỉ bookmark/tab mới mới về trang đề.
 - [ ] Hết giờ tự nộp (part Đọc `timer=900`, hoặc hạ tạm hằng số ở local) → kết quả, KHÔNG modal; lặp lại khi modal đang mở → modal đóng, sang kết quả.
 - [ ] Mount `do` phần Nghe → KHÔNG tự phát; phải bấm "Bắt đầu". Network: 1 `practice-start`/mount (prod build).
 - [ ] setup → "Bắt đầu" → `do` không modal; result → "Luyện lại"/"Làm lại" → trang làm bài mới không modal.

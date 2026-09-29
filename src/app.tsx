@@ -107,7 +107,8 @@ function AppRoot() {
                            F5 gọi lại `practice-start`, đồng hồ tính theo SERVER
                            (`started_at`), không reset về đầu
                 `result` → xem lại NGAY sau khi nộp, đọc `location.state.result` —
-                           F5/bookmark thẳng KHÔNG resume được, tự về trang đề
+                           F5/Back/Forward hiện lại (state nằm trong
+                           `history.state`), bookmark/tab mới thì về trang đề
 
               `/practice` bookmark thẳng vẫn chạy đúng — layout route bọc MỌI path
               khớp bên dưới nó bất kể người dùng vào từ URL nào (cùng cách

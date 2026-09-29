@@ -362,12 +362,15 @@ không ảnh hưởng gì tới lượt đang làm (lượt đang làm mất the
 
 `/practice/:examId` và `/dictation/:examId` là LAYOUT ROUTE: mỗi bước có URL riêng (`index`/`setup`/`do`/`result`
 bên luyện tập; `index`/`:groupId`/`:groupId/result` bên dictation), không còn máy trạng thái giữ tại chỗ. F5 ở
-trang làm bài (`do`, `:groupId`) gọi LẠI `practice-start`/dictation tương ứng trên CÙNG hàng lượt đang dở, đồng
-hồ tính theo SERVER (`started_at`) — không phải state client nên không reset về đầu. Trang làm bài KHÔNG có
-breadcrumb (`student-breadcrumbs.ts`: `crumbs: []`) và rời bằng BẤT KỲ cách nào trong app (Back, sidebar, gõ URL
-khác) đều qua modal xác nhận (`useBlocker` + `useLeaveAttemptGuard`); đóng tab/F5/gõ URL mới ngoài app thay vào
-đó là hộp thoại NATIVE của trình duyệt (`beforeunload`). Kết quả vừa nộp đi qua `location.state` (F5/bookmark
-thẳng KHÔNG resume được, tự về trang đề) — khớp mục "Đáp án" ở trên. App dùng data router
+`do` gọi LẠI `practice-start` trên CÙNG hàng lượt đang dở — full test giữ đồng hồ SERVER (`started_at`, không về
+120'); luyện theo part có đặt giờ thì đếm lại từ đầu (đồng hồ đó là của client). F5 ở `:groupId` chỉ tải lại
+đoạn (dictation không có hàng "đang dở"). Trang làm bài KHÔNG có breadcrumb (`student-breadcrumbs.ts`:
+`crumbs: []`) và, KHI ĐÃ VÀO BÀI, rời bằng BẤT KỲ cách nào trong app (Back, sidebar, gõ URL khác) đều qua modal
+xác nhận (`useBlocker` + `useLeaveAttemptGuard`); đóng tab/F5/gõ URL mới ngoài app thay vào đó là hộp thoại
+NATIVE của trình duyệt (`beforeunload`). `do` đang `starting`/lỗi `practice-start` thì KHÔNG chặn
+(`useLeaveAttemptGuard(enabled)`) — chưa có bài nào để mất, và màn lỗi không-thử-lại-được không được thành ngõ
+cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN LẠI (react-router giữ state trong
+`history.state`, signed URL media hết hạn sau 3 giờ), bookmark/tab mới thì về trang đề. App dùng data router
 (`createBrowserRouter([{ path: '*', element: <AppRoot/> }])` bọc `<Routes>` con cháu giữ NGUYÊN) CHỈ để có
 `useBlocker` — không đổi gì khác về cấu trúc route.
 
