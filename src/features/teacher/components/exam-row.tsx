@@ -2,13 +2,13 @@
  * Một dòng đề trong danh sách `/teacher/exams`.
  *
  * Bấm vào card/tên đề → thẳng trang sửa đề (không còn trang "chi tiết" riêng — đường
- * thi đã gỡ, không còn gì để theo dõi ngoài nội dung đề). Ẩn/hiện và xoá gom vào menu
+ * thi đã gỡ, không còn gì để theo dõi ngoài nội dung đề). Sửa, ẩn/hiện và xoá gom vào menu
  * 3 chấm — `stopPropagation` ở trigger lẫn content vì `DropdownMenuContent` portal ra
  * `document.body` nhưng vẫn bubble theo CÂY REACT (không phải cây DOM) lên `onClick`
  * của Card, nên thiếu nó là bấm menu item cũng bị điều hướng theo card luôn.
  */
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
@@ -69,15 +69,6 @@ export function ExamRow({ exam }: Props) {
           </div>
         </div>
 
-        <Link
-          to={`/teacher/exams/${exam.id}/edit`}
-          onClick={(e) => e.stopPropagation()}
-          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
-        >
-          <Pencil />
-          Sửa
-        </Link>
-
         <DropdownMenu>
           {/*
             KHÔNG `asChild` qua `<Button>`: `button.tsx` là file đóng băng và không bọc
@@ -89,12 +80,16 @@ export function ExamRow({ exam }: Props) {
           <DropdownMenuTrigger
             type="button"
             aria-label="Hành động khác"
-            className={cn(buttonVariants({ variant: 'outline', size: 'icon' }))}
+            className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
             onClick={(e) => e.stopPropagation()}
           >
             <MoreVertical />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+            <DropdownMenuItem onClick={goToEdit}>
+              <Pencil />
+              Sửa
+            </DropdownMenuItem>
             {exam.is_disabled ? (
               <DropdownMenuItem onClick={() => setVisibilityConfirming(true)}>
                 <Eye />
