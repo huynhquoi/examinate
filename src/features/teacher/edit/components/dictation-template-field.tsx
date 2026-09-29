@@ -3,9 +3,15 @@
  * `group-passages-panel.tsx` chỉ mount component này khi `isListening`, không tự
  * kiểm lại điều kiện đó ở đây).
  *
- * "Chép từ transcript": nạp `transcript` NGUYÊN VĂN vào ô — GV tự bọc `[ ]` quanh
- * từ muốn đục. KHÔNG tự động đục hộ — đó là việc của server khi ô này để trống
- * (CLAUDE.md §4, `resolveMarkedText`).
+ * Mẫu còn TRỐNG (`template === null`) → ô HIỆN SẴN bản tự đục của chính đoạn này —
+ * `resolveMarkedText` là CÙNG hàm, CÙNG seed (`groupId`) mà `dictation-start`/
+ * `dictation-submit` dùng, nên đó đúng là bản học sinh đang thấy. GV chỉ sửa dấu `[ ]`
+ * (yêu cầu GV 2026-09-29: không phải tự điền từ đầu). Không sửa gì → KHÔNG ghi gì
+ * (`template` vẫn `null`), gợi ý tự đi theo transcript khi GV sửa transcript. Sửa xong
+ * lại y hệt gợi ý → cũng coi như `null`.
+ *
+ * "Về gợi ý tự động": bỏ mẫu GV đã đánh dấu, quay về `null` (thay nút "Chép từ
+ * transcript" cũ — chép nguyên văn không dấu `[ ]`, thừa từ khi ô đã có sẵn gợi ý).
  *
  * Validate cú pháp (`validateTemplate`) + đếm ô (`countMarks`) NGAY TRÊN CLIENT —
  * phản hồi tức thì. Server validate LẠI trước khi ghi (`validateDictationTemplate`
@@ -16,10 +22,13 @@
  * khoảng trắng) → GV sửa transcript sau khi đã đánh dấu, quên cập nhật mẫu
  * (phase-04.md KI1).
  */
+import { useMemo } from 'react'
 import { countMarks, stripMarks, validateTemplate } from '@/lib/dictation/marked-text'
+import { resolveMarkedText } from '@/lib/dictation/resolve-dictation-cloze'
 import { Textarea } from '@/components/ui/textarea'
 
 type Props = {
+  groupId: string
   template: string | null
   transcript: string | null
   disabled: boolean
@@ -28,18 +37,27 @@ type Props = {
 
 const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-export function DictationTemplateField({ template, transcript, disabled, onChange }: Props) {
-  const value = template ?? ''
+export function DictationTemplateField({ groupId, template, transcript, disabled, onChange }: Props) {
+  const suggestion = useMemo(
+    () =>
+      transcript !== null && transcript.trim() !== ''
+        ? resolveMarkedText({ transcript, template: null, groupId }).markedText
+        : null,
+    [transcript, groupId],
+  )
+  const showingSuggestion = template === null && suggestion !== null
+  const value = template ?? suggestion ?? ''
   const trimmed = value.trim()
-  const syntaxIssues = trimmed === '' ? [] : validateTemplate(value)
+  const syntaxIssues = trimmed === '' || showingSuggestion ? [] : validateTemplate(value)
   const markCount = trimmed === '' ? 0 : countMarks(value)
   // Luật nghiệp vụ "đã nhập thì phải có ≥1 ô" — server chặn y hệt khi lưu
   // (`validateDictationTemplate`); báo sớm ở đây để GV không chỉ biết sau khi bấm Lưu.
   const issues =
-    syntaxIssues.length === 0 && trimmed !== '' && markCount === 0
+    syntaxIssues.length === 0 && trimmed !== '' && !showingSuggestion && markCount === 0
       ? ['Chưa đánh dấu từ nào — bọc từ cần đục trong ngoặc vuông, hoặc xoá trắng để hệ thống tự đục.']
       : syntaxIssues
   const drift =
+    !showingSuggestion &&
     trimmed !== '' &&
     issues.length === 0 &&
     transcript !== null &&
@@ -49,26 +67,34 @@ export function DictationTemplateField({ template, transcript, disabled, onChang
     <div className="space-y-1">
       <div className="flex items-baseline justify-between">
         <span className="text-muted-foreground text-sm font-medium">Mẫu đục lỗ (luyện nghe điền từ)</span>
-        {!disabled && transcript !== null && transcript.trim() !== '' && (
+        {!disabled && template !== null && (
           <button
             type="button"
-            onClick={() => onChange(transcript)}
+            onClick={() => onChange(null)}
             className="text-muted-foreground hover:text-foreground text-sm"
           >
-            Chép từ transcript
+            Về gợi ý tự động
           </button>
         )}
       </div>
       <Textarea
         value={value}
-        onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value
+          onChange(next === '' || next === suggestion ? null : next)
+        }}
         disabled={disabled}
-        rows={3}
+        rows={6}
         placeholder='Đánh dấu từ cần đục bằng ngoặc vuông, vd. "The [meeting] was moved to [Friday]." Để trống — hệ thống tự đục.'
         aria-label="Mẫu đục lỗ"
       />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        {trimmed !== '' && issues.length === 0 && (
+        {showingSuggestion && (
+          <span className="text-muted-foreground">
+            Gợi ý tự động ({markCount} ô) — học sinh đang thấy đúng bản này. Sửa dấu [ ] để dùng bản của bạn.
+          </span>
+        )}
+        {!showingSuggestion && trimmed !== '' && issues.length === 0 && (
           <span className="text-muted-foreground">Đã đánh dấu {markCount} ô.</span>
         )}
         {issues.map((issue, i) => (

@@ -106,6 +106,7 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
 
       {isListening && (
         <DictationTemplateField
+          groupId={group.id}
           template={group.dictation_template}
           transcript={group.transcript}
           disabled={disabled}
