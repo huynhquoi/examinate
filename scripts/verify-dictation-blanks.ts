@@ -346,6 +346,34 @@ console.log('\n══ maskMarkedText — bản gửi lúc làm bài không lộ 
   check(maskMarkedText('Open [bracket') === 'Open [bracket', 'ngoặc không đóng: giữ nguyên (không sập)')
 }
 
+console.log('\n══ Yêu cầu GV 2026-09-29: không đục đại từ/sở hữu, tên riêng; -ly xếp sau ══')
+{
+  const pronouns = 'She told him their plan. We gave her our keys. They said his car was theirs.'
+  const cloze = buildCloze(pronouns, { rate: 1, rng: makeLcg(1) })
+  const blanked = cloze.tokens.filter((t) => t.kind === 'blank').map((t) => t.word.toLowerCase())
+  check(
+    blanked.every((w) => ['told', 'plan', 'gave', 'keys', 'said', 'car'].includes(w)),
+    'rate=1: chỉ đục danh/động từ, không đại từ/sở hữu nào',
+    JSON.stringify(blanked),
+  )
+
+  const names = 'We met Maria in Tokyo on Friday. The Johnson report arrives soon.'
+  const nameCloze = buildCloze(names, { rate: 1, rng: makeLcg(1) })
+  const capital = nameCloze.tokens.filter((t) => t.kind === 'blank' && /^[A-Z]/.test(t.word))
+  check(capital.length === 0, 'rate=1: không từ viết hoa nào (tên riêng, thứ, từ đầu câu) bị đục', JSON.stringify(capital))
+
+  const contractions = "They're folding papers. We don't need it's box."
+  const cCloze = buildCloze(contractions, { rate: 1, rng: makeLcg(1) })
+  const cBlanked = cCloze.tokens.filter((t) => t.kind === 'blank').map((t) => t.word)
+  check(!cBlanked.some((w) => /['’]/.test(w)), 'dạng rút gọn đại từ/trợ động từ không bị đục', JSON.stringify(cBlanked))
+
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const ly = buildCloze('He quickly finished reports.', { rate: 0.4, rng: makeLcg(seed) })
+    const words = ly.tokens.filter((t) => t.kind === 'blank').map((t) => t.word)
+    check(!words.includes('quickly'), `seed ${seed}: câu còn từ khác thì không đục từ -ly`, JSON.stringify(words))
+  }
+}
+
 console.log('\n══ harness tự kiểm ══')
 check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 

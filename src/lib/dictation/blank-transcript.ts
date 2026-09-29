@@ -13,17 +13,24 @@
  *      nên phép nối ngược luôn đúng bất kể tách câu đúng/sai — vì vậy phép nối
  *      ngược một mình không bắt được lỗi tách câu, phải kiểm bằng tỉ lệ đục lỗ
  *      trên fixture khó (xem verify script).
- *   3. Từ ĐỦ ĐIỀU KIỆN: độ dài >= 3, không phải `STOPWORDS`, không đứng ngay
+ *   3. Từ ĐỦ ĐIỀU KIỆN: độ dài >= 3, KHÔNG viết hoa chữ đầu (loại tên riêng, thứ/
+ *      tháng, từ đầu câu — thường là chủ ngữ; yêu cầu GV 2026-09-29), không phải hư
+ *      từ (`FUNCTION_WORDS` — đại từ, từ sở hữu, giới từ, trợ động từ…; dạng rút gọn
+ *      xét nửa trước dấu nháy, "they're" → "they"), không đứng ngay
  *      trước một `gap` bắt đầu bằng `:` ([Red Team #13], cho dạng "Man:"), và
  *      không khớp `SPEAKER_TAG_RE` (tag giọng đọc THẬT trong transcript ETS —
  *      "M-Au"/"W-Br"/"M-Cn"..., KHÔNG có dấu `:`, phát hiện từ dùng thử thật).
  *   4. Số ô/câu = `clamp(round(eligible * rate), 1, eligible)`; 0 từ đủ điều
- *      kiện → 0 ô (KHÔNG hạ chuẩn xuống stopword để đạt tối thiểu).
- *   5. Chọn không lặp bằng `rng` (mặc định `Math.random`, tiêm được để tái lập).
+ *      kiện → 0 ô (KHÔNG hạ chuẩn xuống hư từ để đạt tối thiểu).
+ *   5. Chọn không lặp bằng `rng` (mặc định `Math.random`, tiêm được để tái lập),
+ *      ƯU TIÊN từ không đuôi `-ly` (gần đúng "danh/động từ trước, trạng từ sau" khi
+ *      không có POS tagger) — chỉ lấy tới từ `-ly` khi câu thiếu từ khác.
  *      `index` đánh số LIÊN TỤC toàn transcript, theo thứ tự xuất hiện.
  *   6. `blank.word` giữ NGUYÊN DẠNG gốc — so khớp là việc của `normalizeAnswer`
  *      (bỏ dấu câu, không phân biệt hoa/thường — xem doc-comment của hàm đó).
  */
+
+import { FUNCTION_WORDS } from './dictation-function-words.ts'
 
 export type ClozeToken =
   | { kind: 'gap'; text: string } // khoảng trắng + dấu câu, giữ NGUYÊN VĂN
@@ -35,16 +42,6 @@ export type Cloze = { tokens: ClozeToken[]; blankCount: number }
 export const DEFAULT_BLANK_RATE = 0.18
 
 const ABBREVIATIONS = ['mr', 'mrs', 'ms', 'dr', 'st', 'vs', 'etc', 'a.m', 'p.m']
-
-// Danh sách ngắn có chủ đích — bộ lọc >= 3 ký tự đã dọn phần lớn hư từ.
-const STOPWORDS = new Set([
-  'the', 'and', 'but', 'for', 'with', 'from', 'that', 'this', 'these', 'those',
-  'they', 'them', 'their', 'there', 'here', 'you', 'your', 'our', 'his', 'her',
-  'its', 'was', 'were', 'are', 'has', 'have', 'had', 'been', 'will', 'would',
-  'can', 'could', 'should', 'not', 'all', 'any', 'one', 'two', 'out', 'get',
-  'got', 'just', 'about', 'into', 'than', 'then', 'when', 'what', 'who', 'how',
-  'why', 'now', 'some', 'more', 'very', 'also', 'too', 'yes', 'okay',
-])
 
 const TOKEN_RE = /[A-Za-z][A-Za-z'’-]*|[^A-Za-z]+/g
 
@@ -134,7 +131,12 @@ function tokenizeSentences(sentences: string[]): RawToken[] {
 function isEligible(token: RawToken, next: RawToken | undefined): boolean {
   if (token.type !== 'word') return false
   if (token.text.length < 3) return false
-  if (STOPWORDS.has(token.text.toLowerCase())) return false
+  // Chữ hoa đầu → tên riêng / từ đầu câu. Tag giọng đọc "M-Au" cũng rơi vào đây.
+  if (/^[A-Z]/.test(token.text)) return false
+  // Dạng rút gọn xét NỬA TRƯỚC dấu nháy: "it's"/"we're"/"I'm" (< 3 ký tự) và
+  // "they're"/"can't" (hư từ) đều loại; "manager's" giữ.
+  const base = token.text.toLowerCase().split(/['’]/)[0]
+  if (base.length < 3 || FUNCTION_WORDS.has(base)) return false
   // [Red Team #13] Nhãn người nói dạng "Man:"/"Woman:"/"Narrator:" — từ ngay
   // trước một gap bắt đầu bằng ':' không đủ điều kiện đục, bất kể độ dài.
   if (next && next.type === 'gap' && next.text.startsWith(':')) return false
@@ -153,13 +155,22 @@ function quotaFor(eligibleCount: number, rate: number): number {
 }
 
 /** Fisher-Yates đầy đủ, dùng `rng` tiêm vào — cùng seed cho cùng kết quả. */
-function pickIndices(pool: number[], k: number, rng: () => number): Set<number> {
+function shuffle(pool: number[], rng: () => number): number[] {
   const arr = pool.slice()
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1))
     ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
-  return new Set(arr.slice(0, k))
+  return arr
+}
+
+/** Trạng từ đuôi `-ly` ("quickly") xếp SAU — xem bước 5 ở doc-comment đầu file. */
+const isLowPriority = (word: string) => /ly$/i.test(word)
+
+function pickIndices(pool: number[], k: number, rng: () => number, words: RawToken[]): Set<number> {
+  const preferred = shuffle(pool.filter((i) => !isLowPriority(words[i].text)), rng)
+  const fallback = shuffle(pool.filter((i) => isLowPriority(words[i].text)), rng)
+  return new Set([...preferred, ...fallback].slice(0, k))
 }
 
 export function buildCloze(
@@ -185,7 +196,7 @@ export function buildCloze(
   for (const indices of bySentence.values()) {
     const quota = quotaFor(indices.length, rate)
     if (quota === 0) continue
-    for (const idx of pickIndices(indices, quota, rng)) blankFlatIndices.add(idx)
+    for (const idx of pickIndices(indices, quota, rng, rawTokens)) blankFlatIndices.add(idx)
   }
 
   const tokens: ClozeToken[] = []
