@@ -1,29 +1,42 @@
 /**
- * Một dòng đề trong danh sách `/teacher/exams`.
+ * Một dòng đề trong bảng `/teacher/exams`.
  *
- * Bấm vào card/tên đề → thẳng trang sửa đề (không còn trang "chi tiết" riêng — đường
- * thi đã gỡ, không còn gì để theo dõi ngoài nội dung đề). Sửa, ẩn/hiện và xoá gom vào menu
- * 3 chấm — `stopPropagation` ở trigger lẫn content vì `DropdownMenuContent` portal ra
- * `document.body` nhưng vẫn bubble theo CÂY REACT (không phải cây DOM) lên `onClick`
- * của Card, nên thiếu nó là bấm menu item cũng bị điều hướng theo card luôn.
+ * TÊN ĐỀ là link sang trang sửa (cùng kiểu "tên là link" của `student-row.tsx`) —
+ * KHÔNG bắt click cả dòng: dòng có ô tag bấm được và menu 3 chấm, click cả dòng thì
+ * mọi thứ bấm được bên trong phải `stopPropagation` (và `DropdownMenuContent`/
+ * `PopoverContent` portal ra `document.body` nhưng vẫn bubble theo CÂY REACT, nên rất
+ * dễ sót). Sửa, ẩn/hiện và xoá gom vào menu 3 chấm.
+ *
+ * Xác nhận "Hiện đề"/"Xoá đề" mở thành một dòng phụ trải hết các cột ngay dưới dòng đề —
+ * mở cái này thì đóng cái kia, không để hai khung xác nhận chồng nhau.
  */
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Fragment, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { DeleteExamButton } from '@/features/teacher/delete/delete-exam-button'
+import { ExamTagChips } from '@/features/teacher/components/exam-tag-chips'
 import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
 import type { TeacherExam } from '@/features/teacher/use-exams'
 import { useSetExamDisabled } from '@/features/teacher/use-exams'
 import { cn } from '@/lib/utils'
+
+/** Số cột của bảng — cho `colSpan` của dòng xác nhận. Đổi cột ở `routes/teacher/exams.tsx` thì đổi cả đây. */
+export const EXAM_TABLE_COLUMNS = 5
+
+function formatDate(iso: string): string {
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`
+}
 
 type Props = {
   exam: TeacherExam
@@ -37,103 +50,106 @@ export function ExamRow({ exam }: Props) {
   const [visibilityConfirming, setVisibilityConfirming] = useState(false)
   const [deleteConfirming, setDeleteConfirming] = useState(false)
 
-  const goToEdit = () => navigate(`/teacher/exams/${exam.id}/edit`)
+  const editPath = `/teacher/exams/${exam.id}/edit`
 
   return (
-    <Card
-      role="button"
-      tabIndex={0}
-      onClick={goToEdit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          goToEdit()
-        }
-      }}
-      className="cursor-pointer transition-colors hover:bg-muted/40"
-    >
-      <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="truncate font-medium">{exam.title}</p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {exam.is_disabled ? (
-              <Badge variant="muted">Đã ẩn</Badge>
-            ) : (
-              <Badge variant="listening">Đang hiện</Badge>
-            )}
-            {exam.tags.map((tag) => (
-              <Badge key={tag.id} variant="muted">
-                {tag.name}
-              </Badge>
-            ))}
-          </div>
-        </div>
-
-        <DropdownMenu>
-          {/*
-            KHÔNG `asChild` qua `<Button>`: `button.tsx` là file đóng băng và không bọc
-            `React.forwardRef` — ở React 18, Radix gắn `ref` lên component hàm thường
-            thì ref bị rớt, khiến trigger không định vị/mở được popup. Áp thẳng
-            `buttonVariants` lên `DropdownMenuTrigger` (tự forward ref đúng) thay vì
-            sửa file đóng băng.
-          */}
-          <DropdownMenuTrigger
-            type="button"
-            aria-label="Hành động khác"
-            className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <MoreVertical />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem onClick={goToEdit}>
-              <Pencil />
-              Sửa
-            </DropdownMenuItem>
-            {exam.is_disabled ? (
-              <DropdownMenuItem onClick={() => setVisibilityConfirming(true)}>
-                <Eye />
-                Hiện đề
+    <Fragment>
+      <TableRow>
+        <TableCell className="max-w-72">
+          <Link to={editPath} className="block truncate font-medium hover:underline">
+            {exam.title}
+          </Link>
+        </TableCell>
+        <TableCell>
+          {exam.is_disabled ? (
+            <Badge variant="muted">Đã ẩn</Badge>
+          ) : (
+            <Badge variant="listening">Đang hiện</Badge>
+          )}
+        </TableCell>
+        <TableCell className="text-muted-foreground tabular-nums">{formatDate(exam.created_at)}</TableCell>
+        <TableCell className="min-w-48 whitespace-normal">
+          <ExamTagChips examId={exam.id} assigned={exam.tags} compact />
+        </TableCell>
+        <TableCell className="w-0 text-right">
+          <DropdownMenu>
+            {/*
+              KHÔNG `asChild` qua `<Button>`: `button.tsx` là file đóng băng và không bọc
+              `React.forwardRef` — ở React 18, Radix gắn `ref` lên component hàm thường
+              thì ref bị rớt, khiến trigger không định vị/mở được popup. Áp thẳng
+              `buttonVariants` lên `DropdownMenuTrigger` (tự forward ref đúng) thay vì
+              sửa file đóng băng.
+            */}
+            <DropdownMenuTrigger
+              type="button"
+              aria-label="Hành động khác"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
+            >
+              <MoreVertical />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => navigate(editPath)}>
+                <Pencil />
+                Sửa
               </DropdownMenuItem>
-            ) : (
+              {exam.is_disabled ? (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setDeleteConfirming(false)
+                    setVisibilityConfirming(true)
+                  }}
+                >
+                  <Eye />
+                  Hiện đề
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  disabled={setExamDisabled.isPending}
+                  onClick={() => setExamDisabled.mutate({ examId: exam.id, disabled: true })}
+                >
+                  <EyeOff />
+                  {setExamDisabled.isPending ? 'Đang ẩn…' : 'Ẩn đề'}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
-                disabled={setExamDisabled.isPending}
-                onClick={() => setExamDisabled.mutate({ examId: exam.id, disabled: true })}
+                variant="destructive"
+                onClick={() => {
+                  setVisibilityConfirming(false)
+                  setDeleteConfirming(true)
+                }}
               >
-                <EyeOff />
-                {setExamDisabled.isPending ? 'Đang ẩn…' : 'Ẩn đề'}
+                <Trash2 />
+                Xoá đề
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onClick={() => setDeleteConfirming(true)}>
-              <Trash2 />
-              Xoá đề
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </CardContent>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </TableCell>
+      </TableRow>
 
-      {visibilityConfirming && (
-        <CardContent className="pt-0" onClick={(e) => e.stopPropagation()}>
-          <ExamVisibilityToggle
-            examId={exam.id}
-            disabled={exam.is_disabled}
-            hideTrigger
-            confirming={visibilityConfirming}
-            onConfirmingChange={setVisibilityConfirming}
-          />
-        </CardContent>
+      {(visibilityConfirming || deleteConfirming) && (
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={EXAM_TABLE_COLUMNS} className="whitespace-normal">
+            {visibilityConfirming && (
+              <ExamVisibilityToggle
+                examId={exam.id}
+                disabled={exam.is_disabled}
+                hideTrigger
+                confirming={visibilityConfirming}
+                onConfirmingChange={setVisibilityConfirming}
+              />
+            )}
+            {deleteConfirming && (
+              <DeleteExamButton
+                examId={exam.id}
+                examTitle={exam.title}
+                hideTrigger
+                confirming={deleteConfirming}
+                onConfirmingChange={setDeleteConfirming}
+              />
+            )}
+          </TableCell>
+        </TableRow>
       )}
-      {deleteConfirming && (
-        <CardContent className="pt-0" onClick={(e) => e.stopPropagation()}>
-          <DeleteExamButton
-            examId={exam.id}
-            examTitle={exam.title}
-            hideTrigger
-            confirming={deleteConfirming}
-            onConfirmingChange={setDeleteConfirming}
-          />
-        </CardContent>
-      )}
-    </Card>
+    </Fragment>
   )
 }

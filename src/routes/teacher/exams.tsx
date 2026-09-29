@@ -6,16 +6,43 @@
  * hằng số TOEIC, báo lỗi kèm số dòng, và đưa media lên bucket.
  *
  * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
+ *
+ * Tìm tên + lọc tag chạy TRÊN MÁY, trên dữ liệu `useExams()` đã tải (một GV, vài chục
+ * đề) — không gọi server thêm. State lọc tạm, rời trang là mất (không query string).
  */
+import { useMemo, useState } from 'react'
 import { Inbox, Plus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { ExamRow } from '@/features/teacher/components/exam-row'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { EXAM_TABLE_COLUMNS, ExamRow } from '@/features/teacher/components/exam-row'
+import { ExamListToolbar } from '@/features/teacher/components/exam-list-toolbar'
+import type { Tag } from '@/features/teacher/use-exam-tags'
 import { useExams } from '@/features/teacher/use-exams'
 
 export function TeacherExams() {
   const exams = useExams()
+  const [query, setQuery] = useState('')
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+
+  // Chỉ tag đang gắn trên ít nhất một đề — chọn tag không đề nào có thì luôn ra rỗng.
+  const availableTags = useMemo(() => {
+    const byId = new Map<string, Tag>()
+    for (const exam of exams.data ?? []) for (const tag of exam.tags) byId.set(tag.id, tag)
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+  }, [exams.data])
+
+  // Tag đã chọn mà vừa bị gỡ khỏi mọi đề thì bỏ khỏi bộ lọc — nếu không, nó biến khỏi
+  // menu nhưng vẫn lọc, GV kẹt ở danh sách rỗng mà không có ô nào để bỏ tích.
+  const activeTagIds = selectedTagIds.filter((id) => availableTags.some((t) => t.id === id))
+
+  const needle = query.trim().toLowerCase()
+  const filtered = (exams.data ?? []).filter(
+    (exam) =>
+      (needle.length === 0 || exam.title.toLowerCase().includes(needle)) &&
+      activeTagIds.every((id) => exam.tags.some((t) => t.id === id)),
+  )
 
   return (
     <div className="w-full space-y-6">
@@ -56,9 +83,38 @@ export function TeacherExams() {
 
       {exams.data && exams.data.length > 0 && (
         <div className="space-y-3">
-          {exams.data.map((exam) => (
-            <ExamRow key={exam.id} exam={exam} />
-          ))}
+          <ExamListToolbar
+            query={query}
+            onQueryChange={setQuery}
+            tags={availableTags}
+            selectedTagIds={activeTagIds}
+            onSelectedTagIdsChange={setSelectedTagIds}
+          />
+          <div className="overflow-hidden rounded-xl border-[1.5px] border-border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tên</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead>Ngày tạo</TableHead>
+                  <TableHead>Tag</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((exam) => (
+                  <ExamRow key={exam.id} exam={exam} />
+                ))}
+                {filtered.length === 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={EXAM_TABLE_COLUMNS} className="py-6 text-center text-muted-foreground">
+                      Không có đề nào khớp bộ lọc.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       )}
     </div>
