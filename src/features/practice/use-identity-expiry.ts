@@ -1,8 +1,9 @@
 /**
  * Xử lý 403 ĐƠN NGHĨA (token định danh chết) DÙNG CHUNG cho hub + trang đề (phase
- * 02, Key Insight #8) — tách ra khỏi `use-practice-identity.ts` cũ (nay đã xoá, xem
- * `use-practice-flow.ts`) vì cả `use-practice-hub-page.ts` lẫn `use-practice-exam-page.ts`
- * đều cần đúng một hành vi này.
+ * 02, Key Insight #8) — tách ra khỏi `use-practice-identity.ts` cũ (nay đã xoá, cùng
+ * máy trạng thái `detail → picking → doing → review` — phase 01 thay bằng route lồng
+ * nhau) vì cả `use-practice-hub-page.ts` lẫn `use-practice-exam-page.ts` đều cần
+ * đúng một hành vi này.
  *
  * HÀNH VI Y CŨ: token chết → xoá token, hiện `IdentifyForm` TẠI CHỖ (không
  * `navigate`, không reload) — nơi gọi tự quyết định render `IdentifyForm` khi

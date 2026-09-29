@@ -1,56 +1,51 @@
 /**
- * Xác nhận trước khi bắt đầu luyện một part hoặc full test.
+ * Xác nhận part + giờ tự nộp trước khi vào `do` (phase 01: `onStart` giờ chỉ PUSH URL
+ * ở `routes/practice-exam-setup.tsx`, KHÔNG tự gọi RPC — nên hết khái niệm "đang chờ"
+ * hay lỗi start ở màn này, hai prop `starting`/`error` bản cũ đã xoá — YAGNI).
  *
- * Ô chọn giờ tự nộp CHỈ hiện với Part 5/6/7 (Đọc). Part 1–4 (Nghe) và full test đều
- * KHÔNG có ô này: độ dài băng đã là giới hạn cho part Nghe, và full test dùng đúng
- * `duration_listening`/`duration_reading` của đề — cả hai không có gì để "tự nộp sớm
- * hơn" mà cần chọn (phase-04.md Key Insights).
+ * `parts` LUÔN có giá trị (không còn `null`/full test) — full test giờ đi thẳng
+ * `index → do`, không qua màn này nữa (`practice-exam-setup.tsx` tự Navigate về
+ * trang đề nếu lỡ thiếu `parts`).
  *
- * Mặc định KHÔNG GIỚI HẠN cho Đọc — luyện theo part là để học chậm, không phải mô
- * phỏng áp lực thi thật (phase-03.md, quyết định #7). `selfTimerSeconds` KHÔNG cưỡng
- * chế ở server (chỉ CHECK khoảng 60..10800) — hết giờ ở client chỉ tự nộp, không khoá.
+ * Ô chọn giờ tự nộp CHỈ hiện với Part 5/6/7 (Đọc) — độ dài băng đã là giới hạn cho
+ * part Nghe. Mặc định KHÔNG GIỚI HẠN — luyện theo part là để học chậm, không phải mô
+ * phỏng áp lực thi thật. `selfTimerSeconds` KHÔNG cưỡng chế ở server (chỉ CHECK
+ * khoảng 60..10800) — hết giờ ở client chỉ tự nộp, không khoá.
  */
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { READING_PARTS } from '@/lib/toeic-constants'
+import { TIMER_PRESET_SECONDS } from '../practice-step-params'
 
 const READING = new Set<number>(READING_PARTS)
 
+/** "Không giới hạn" (`seconds: null`) + một nút cho mỗi mốc trong `TIMER_PRESET_SECONDS`
+ *  (DRY — validator `practice-step-params.ts` và UI dùng chung MỘT nguồn giây). */
 const PRESETS: { label: string; seconds: number | null }[] = [
   { label: 'Không giới hạn', seconds: null },
-  { label: '15 phút', seconds: 15 * 60 },
-  { label: '30 phút', seconds: 30 * 60 },
-  { label: '45 phút', seconds: 45 * 60 },
-  { label: '60 phút', seconds: 60 * 60 },
+  ...TIMER_PRESET_SECONDS.map((seconds) => ({ label: `${seconds / 60} phút`, seconds })),
 ]
 
 type Props = {
   examTitle: string
-  /** `null` = full test (không phải part tự chọn). */
-  parts: number[] | null
-  starting: boolean
-  error: string | null
+  parts: number[]
   onStart: (selfTimerSeconds: number | null) => void
   onCancel: () => void
 }
 
-export function PartPicker({ examTitle, parts, starting, error, onStart, onCancel }: Props) {
+export function PartPicker({ examTitle, parts, onStart, onCancel }: Props) {
   const [selfTimerSeconds, setSelfTimerSeconds] = useState<number | null>(null)
   // Hiện ô giờ khi lựa chọn có ÍT NHẤT một part Đọc — kể cả khi trộn cùng part
-  // Nghe (mixed). Chỉ-Nghe hoặc full test thì không: băng/đề đã là giới hạn.
-  const showTimer = parts !== null && parts.some((p) => READING.has(p))
+  // Nghe (mixed). Chỉ-Nghe thì không: băng đã là giới hạn.
+  const showTimer = parts.some((p) => READING.has(p))
 
   return (
     <Card>
       <CardContent className="space-y-4">
         <div>
-          <p className="text-muted-foreground text-sm tracking-wide uppercase">
-            {examTitle || 'Luyện tập'}
-          </p>
-          <h2 className="text-xl font-bold">
-            {parts === null ? 'Full test' : `Part ${parts.join(', ')}`}
-          </h2>
+          <p className="text-muted-foreground text-sm tracking-wide uppercase">{examTitle || 'Luyện tập'}</p>
+          <h2 className="text-xl font-bold">Part {parts.join(', ')}</h2>
         </div>
 
         {showTimer && (
@@ -64,7 +59,6 @@ export function PartPicker({ examTitle, parts, starting, error, onStart, onCance
                   size="sm"
                   variant={selfTimerSeconds === p.seconds ? 'default' : 'outline'}
                   onClick={() => setSelfTimerSeconds(p.seconds)}
-                  disabled={starting}
                 >
                   {p.label}
                 </Button>
@@ -73,21 +67,12 @@ export function PartPicker({ examTitle, parts, starting, error, onStart, onCance
           </div>
         )}
 
-        {error !== null && (
-          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
-        )}
-
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={onCancel} disabled={starting} className="flex-1">
+          <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
             Quay lại
           </Button>
-          <Button
-            type="button"
-            onClick={() => onStart(showTimer ? selfTimerSeconds : null)}
-            disabled={starting}
-            className="flex-1"
-          >
-            {starting ? 'Đang bắt đầu…' : 'Bắt đầu luyện tập'}
+          <Button type="button" onClick={() => onStart(showTimer ? selfTimerSeconds : null)} className="flex-1">
+            Bắt đầu luyện tập
           </Button>
         </div>
       </CardContent>

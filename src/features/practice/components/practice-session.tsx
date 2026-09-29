@@ -30,8 +30,6 @@ type Props = {
   session: PracticeSessionData
   /** Từ lúc màn `doing` mount tới lúc nộp — tính ở `practice-doing-view.tsx` (phase 03). */
   getDurationSeconds: () => number
-  /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
-  onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
 }
 
@@ -41,16 +39,11 @@ export function PracticeSessionView({
   parts,
   session,
   getDurationSeconds,
-  onDirtyChange,
   onSubmitted,
 }: Props) {
   const [answers, setAnswers] = useState<AnswerMap>({})
   const guard = useSubmitGuard()
   const [submitError, setSubmitError] = useState<string | null>(null)
-
-  useEffect(() => {
-    onDirtyChange(Object.keys(answers).length > 0)
-  }, [answers, onDirtyChange])
 
   const questionsByGroup = useMemo(() => {
     const map = new Map<string, typeof session.questions>()

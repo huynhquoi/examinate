@@ -1,6 +1,8 @@
 /**
- * Rẽ nhánh 'doing' của `/practice` — tách khỏi `routes/practice.tsx` để route đó ở
- * dưới 200 dòng (cùng tiền lệ tách `use-practice-flow.ts`/`use-practice-identity.ts`).
+ * Rẽ nhánh của trang làm bài `/practice/:examId/do` (phase 01: route con, tách khỏi
+ * `routes/practice-exam-do.tsx` để route đó ở dưới 200 dòng — cùng tiền lệ tách máy
+ * trạng thái cũ (`use-practice-identity.ts`, và bản trước đó gộp cả bốn màn) ra
+ * nhiều file nhỏ).
  *
  * Rẽ BỐN: full test (`parts === null`) · trộn Nghe+Đọc · chỉ Nghe · chỉ Đọc (mặc
  * định). "Trộn" và "full test" dùng CHUNG `PracticeTwoPhaseSession` — khác nhau ở
@@ -12,11 +14,15 @@
  * báo lúc nộp luôn tính từ đây, không phải từ lúc mỗi session con tự mount (dù thực
  * tế lệch nhau không đáng kể — một chỗ tính là để không lặp lại boilerplate `Date.now()`
  * ở 3 file).
+ *
+ * KHÔNG còn `onDirtyChange` (phase 01, Key Insight #7): `beforeunload` chỉ-khi-dirty
+ * của máy trạng thái cũ đã thay bằng `useLeaveAttemptGuard` — chặn LUÔN ở
+ * `routes/practice-exam-do.tsx`, không cần biết học sinh đã chọn câu nào chưa.
  */
 import { useCallback, useRef } from 'react'
 import { FULL_TEST_SECONDS, LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import type { PracticeResult } from '../practice-types'
-import type { Screen } from '../use-practice-flow'
+import type { PracticeDoingInput } from '../use-practice-start-session'
 import { PracticeListening } from './practice-listening'
 import { PracticeSessionView } from './practice-session'
 import { PracticeTwoPhaseSession } from './practice-two-phase-session'
@@ -35,12 +41,11 @@ const MIXED_LISTENING_BUFFER_SECONDS = 60
 
 type Props = {
   identityToken: string
-  screen: Extract<Screen, { kind: 'doing' }>
-  onDirtyChange: (dirty: boolean) => void
+  screen: PracticeDoingInput
   onSubmitted: (result: PracticeResult) => void
 }
 
-export function PracticeDoingView({ identityToken, screen, onDirtyChange, onSubmitted }: Props) {
+export function PracticeDoingView({ identityToken, screen, onSubmitted }: Props) {
   const { examTitle, parts, session } = screen
 
   const mountedAtRef = useRef(Date.now())
@@ -66,7 +71,6 @@ export function PracticeDoingView({ identityToken, screen, onDirtyChange, onSubm
         totalLimitSeconds={Math.max(0, FULL_TEST_SECONDS - session.elapsedSeconds)}
         session={session}
         getDurationSeconds={getDurationSeconds}
-        onDirtyChange={onDirtyChange}
         onSubmitted={onSubmitted}
       />
     )
@@ -88,7 +92,6 @@ export function PracticeDoingView({ identityToken, screen, onDirtyChange, onSubm
         totalLimitSeconds={null}
         session={session}
         getDurationSeconds={getDurationSeconds}
-        onDirtyChange={onDirtyChange}
         onSubmitted={onSubmitted}
       />
     )
@@ -102,7 +105,6 @@ export function PracticeDoingView({ identityToken, screen, onDirtyChange, onSubm
         parts={parts}
         session={session}
         getDurationSeconds={getDurationSeconds}
-        onDirtyChange={onDirtyChange}
         onSubmitted={onSubmitted}
       />
     )
@@ -115,7 +117,6 @@ export function PracticeDoingView({ identityToken, screen, onDirtyChange, onSubm
       parts={parts}
       session={session}
       getDurationSeconds={getDurationSeconds}
-      onDirtyChange={onDirtyChange}
       onSubmitted={onSubmitted}
     />
   )

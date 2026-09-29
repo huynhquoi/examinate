@@ -7,9 +7,11 @@
  * là cơ chế "tải lười" (Requirements): component đó gọi API trong effect lúc mount,
  * không mount thì không gọi.
  *
- * React Router KHÔNG remount trang này khi HS mở đề này rồi mở đề khác (route giữ
- * nguyên `/practice/:examId`, chỉ `examId` đổi) — `useEffect` dưới đây reset `tab`
- * mỗi khi `exam.id` đổi (cùng lý do reset ở `results.tsx`, P3).
+ * Render bởi `PracticeExamIndex` (`/practice/:examId`, route index — phase 01), bên
+ * trong layout `PracticeExamPage`. React Router KHÔNG remount layout đó khi HS mở đề
+ * này rồi mở đề khác (route giữ nguyên `/practice/:examId`, chỉ `examId` đổi), và
+ * outlet index cũng không remount theo — `useEffect` dưới đây reset `tab` mỗi khi
+ * `exam.id` đổi (cùng lý do reset ở `results.tsx`, P3).
  */
 import { useEffect, useState } from 'react'
 import { TabBar } from '@/components/tab-bar'
@@ -25,22 +27,12 @@ const TOP_TABS = ['Thông tin đề', 'Đáp án/transcript']
 type Props = {
   exam: PracticeExamCard
   identityToken: string
-  /** Đang gọi `practice-start` cho full test (phase 03: nút gọi thẳng, không qua
-   *  `PartPicker` nên cần tự hiện trạng thái đang chờ ở đây). */
-  starting: boolean
   onPracticeParts: (parts: number[]) => void
   onPracticeFullTest: () => void
   onBack: () => void
 }
 
-export function PracticeExamDetail({
-  exam,
-  identityToken,
-  starting,
-  onPracticeParts,
-  onPracticeFullTest,
-  onBack,
-}: Props) {
+export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPracticeFullTest, onBack }: Props) {
   const [tab, setTab] = useState(0)
 
   useEffect(() => setTab(0), [exam.id])
@@ -69,12 +61,7 @@ export function PracticeExamDetail({
       <TabBar tabs={TOP_TABS} active={tab} onChange={setTab} />
 
       {tab === 0 && (
-        <ExamInfoTab
-          exam={exam}
-          starting={starting}
-          onPracticeParts={onPracticeParts}
-          onPracticeFullTest={onPracticeFullTest}
-        />
+        <ExamInfoTab exam={exam} onPracticeParts={onPracticeParts} onPracticeFullTest={onPracticeFullTest} />
       )}
 
       {tab === 1 && <ExamAnswersTab identityToken={identityToken} examId={exam.id} />}

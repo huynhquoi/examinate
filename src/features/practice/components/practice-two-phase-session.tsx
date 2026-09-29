@@ -17,7 +17,7 @@
  * bỏ. Nên ở đây CHỈ ẩn UI (chỉ render đúng một phase tại một thời điểm), không lọc
  * lại dữ liệu — lọc lại không đóng thêm gì vì dữ liệu đã nằm ở client.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
@@ -46,8 +46,6 @@ type Props = {
   session: PracticeSessionData
   /** Từ lúc màn `doing` mount tới lúc nộp — tính MỘT lần ở `practice-doing-view.tsx`. */
   getDurationSeconds: () => number
-  /** Có ít nhất một câu đã chọn — cho `beforeunload` ở route cha. */
-  onDirtyChange: (dirty: boolean) => void
   onSubmitted: (result: PracticeResult) => void
 }
 
@@ -60,16 +58,11 @@ export function PracticeTwoPhaseSession({
   totalLimitSeconds,
   session,
   getDurationSeconds,
-  onDirtyChange,
   onSubmitted,
 }: Props) {
   const [answers, setAnswers] = useState<AnswerMap>({})
   const guard = useSubmitGuard()
   const [submitError, setSubmitError] = useState<string | null>(null)
-
-  useEffect(() => {
-    onDirtyChange(Object.keys(answers).length > 0)
-  }, [answers, onDirtyChange])
 
   const onSelect = useCallback((questionId: string, option: AnswerOption) => {
     setAnswers((prev) => ({ ...prev, [questionId]: option }))
