@@ -1,16 +1,3 @@
-/**
- * Hợp đồng `action` giữa client và Edge Function hai-action của học sinh — GUARD
- * ĐỌC SOURCE, không cần DB.
- *
- * VÌ SAO CẦN: `practice-exam-api.ts` từng gửi `action` trên query string trong khi
- * `practice-exam/index.ts` đọc `body.action` → MỌI lời gọi từ UI trả 400, nhưng
- * `verify:practice-fn` vẫn xanh vì script đó gọi thẳng server, không đi qua client.
- * Lỗi chỉ lộ ra trên prod. Suite này đối chiếu CẢ HAI phía theo từng cặp.
- *
- * Quy ước hiện tại: function học sinh đọc `action` trong BODY; function GV
- * (`edit-exam`, `import-exam`, `score-conversion`) đọc query string — mỗi phía phải
- * khớp phía kia, không bắt hai nhóm dùng chung một kiểu.
- */
 import { readFileSync } from 'node:fs'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -25,7 +12,6 @@ const PAIRS: Pair[] = [
   { fn: 'dictation-history', client: 'src/features/dictation/dictation-history-api.ts' },
 ]
 
-/** Bỏ comment để một câu mô tả như "`practice-exam?action=detail`" không đánh lừa guard. */
 const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
 function checkPair(serverSrc: string, clientSrc: string): string[] {

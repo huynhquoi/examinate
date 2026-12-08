@@ -1,16 +1,3 @@
-/**
- * Test hai module cắt băng phía BROWSER.
- *
- * Sáu thứ file này bảo vệ:
- *   1. Bộ dò trên PCM đếm ra ĐÚNG 100 khoảng nghỉ trên băng biết trước cấu trúc
- *   2. PARITY: nó đồng ý với bộ dò ffmpeg của CLI — hai bên, một thuật toán mốc
- *   3. Khoảng lặng chạy tới HẾT FILE vẫn được tính (chỗ ffmpeg bỏ sót)
- *   4. Frame MP3 bóc ra đúng: tổng độ dài khớp ffprobe
- *   5. File lát ra PHÁT ĐƯỢC và đúng độ dài — đo bằng ffprobe, không tin phép tính
- *   6. File không phải MP3 → chặn kèm lời chỉ dẫn, không ném lỗi khó hiểu
- *
- * Chạy: npm run verify:browser-audio-cut
- */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -36,7 +23,6 @@ const work = join(tmpdir(), `examinate-browser-cut-${process.pid}`)
 rmSync(work, { recursive: true, force: true })
 mkdirSync(work, { recursive: true })
 
-/** Đọc mẫu PCM từ WAV 16-bit mono do `build-fake-tape` sinh. */
 function pcmFromWav(wav: Uint8Array): { samples: Float32Array; sampleRate: number } {
   const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
   const sampleRate = view.getUint32(24, true)
@@ -53,7 +39,6 @@ try {
   writeFileSync(wavPath, tape.wav)
   const { samples, sampleRate } = pcmFromWav(tape.wav)
 
-  // ── 1 + 2. Dò trên PCM, và đối chiếu với ffmpeg ────────────────────────────
   console.log('\n══ dò khoảng nghỉ trên PCM ══')
   const pcmSilences = detectSilencesInPcm(samples, sampleRate)
   check(pcmSilences.length === 100, 'đếm ĐÚNG 100 khoảng nghỉ = số câu Listening', String(pcmSilences.length))
@@ -69,7 +54,6 @@ try {
 
   console.log('\n══ khoảng lặng tới hết file ══')
   {
-    // Băng kết bằng im lặng — ffmpeg KHÔNG in `silence_end` cho trường hợp này.
     const trailing = new Float32Array(sampleRate * 10)
     for (let i = 0; i < sampleRate * 2; i++) trailing[i] = 0.5
     const got = detectSilencesInPcm(trailing, sampleRate)
@@ -77,7 +61,6 @@ try {
     check(Math.abs(got[0].end - 10) < 0.05, 'và đóng đúng ở cuối file', got[0]?.end.toFixed(2) ?? '')
   }
 
-  // ── 3. Frame MP3 ──────────────────────────────────────────────────────────
   console.log('\n══ bóc frame MP3 ══')
   const mp3Path = join(work, 'bang.mp3')
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wavPath, '-ac', '1', '-b:a', '64k', mp3Path])
@@ -104,7 +87,6 @@ try {
     check(msg.includes('npm run cut:audio'), 'và chỉ đường dùng CLI cho .m4a/.wav')
   }
 
-  // ── 4. Lát thật rồi đo lại bằng ffprobe ───────────────────────────────────
   console.log('\n══ lát MP3 rồi đo lại ══')
   {
     const groups = buildValidExamFixture().groups
@@ -112,7 +94,6 @@ try {
     const proposal = proposeCues(names, groups, pcmSilences, totalSeconds(frames))
     check(proposal.method === 'counted', 'mốc SUY RA từ cấu trúc', proposal.method)
 
-    // Kiểm vài đoạn rải khắp các part thay vì cả 54 — mỗi lần ffprobe là một process.
     const picks = [0, 5, 6, 30, 31, 43, 44, 53]
     let worstDrift = 0
     for (const i of picks) {
@@ -120,7 +101,6 @@ try {
       const { blob, seconds } = sliceMp3(mp3, frames, cue.startSeconds, cue.endSeconds)
       const out = join(work, cue.file)
       writeFileSync(out, new Uint8Array(await blob.arrayBuffer()))
-      // ffprobe đọc được nghĩa là bytes lát ra LÀ MP3 hợp lệ, không chỉ là byte rác.
       const probed = probeAudioDurationSeconds(out)
       worstDrift = Math.max(worstDrift, Math.abs(probed - seconds))
     }
@@ -130,12 +110,10 @@ try {
     check(first.blob.type === 'audio/mpeg', 'blob mang type audio/mpeg', first.blob.type)
     check(first.blob.size > 1000, 'blob có nội dung thật', `${first.blob.size} byte`)
 
-    // Part 3 là nhóm 3 câu → phải dài hơn hẳn Part 1 (1 câu).
     const p1 = sliceMp3(mp3, frames, proposal.cues[0].startSeconds, proposal.cues[0].endSeconds).seconds
     const p3 = sliceMp3(mp3, frames, proposal.cues[31].startSeconds, proposal.cues[31].endSeconds).seconds
     check(p3 > p1 * 2, `đoạn Part 3 (${p3.toFixed(0)}s) dài hơn hẳn Part 1 (${p1.toFixed(0)}s)`)
 
-    // Tổng các đoạn phải phủ gần hết băng — hở nghĩa là mất bài nghe.
     const covered = proposal.cues.reduce((n, c) => n + (c.endSeconds - c.startSeconds), 0)
     check(
       Math.abs(covered - totalSeconds(frames)) < 1,

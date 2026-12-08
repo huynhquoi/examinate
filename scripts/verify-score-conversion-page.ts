@@ -1,20 +1,3 @@
-/**
- * Test Edge Function `score-conversion` — trang GV xem/sửa bảng quy đổi.
- *
- * Bốn thứ file này bảo vệ:
- *   1. KHÔNG có JWT → không đọc, không ghi (bảng deny-all với anon/authenticated)
- *   2. `read` trả đủ 202 dòng, và trả ĐÚNG số đang nằm trong DB
- *   3. `save` chạy ĐÚNG validator mà importer CSV chạy — bảng hỏng thì KHÔNG ghi gì
- *   4. `save` hợp lệ → ghi đủ N dòng, trả `{ ok: true, saved: N }`
- *
- * Phase 01 đã bỏ `remap_scaled_scores`: bảng lượt thi thử cũ (nơi có điểm ĐÃ CHẤM
- * cần tính lại khi sửa bảng quy đổi) đã bị drop. Luyện tập chấm ngay lúc nộp
- * (`grade_practice_attempt`) và giữ nguyên điểm đó — sửa bảng quy đổi sau này
- * KHÔNG chấm lại lịch sử cũ (xem comment đầu `score-conversion/index.ts`). Vì
- * vậy suite này không còn cần dựng đề/attempt để kiểm "chấm lại".
- *
- * Chạy: npm run verify:score-conversion-page
- */
 import { createClient } from '@supabase/supabase-js'
 import { cleanupScoreConversion, snapshotScoreConversion } from './lib/grading-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
@@ -54,7 +37,6 @@ async function call(action: string, token: string | null, body?: unknown) {
   return { status: res.status, json }
 }
 
-/** Bảng hợp lệ: phi tuyến (qua được phép kiểm NEVER #9), neo đúng hai đầu. */
 function validTable(bump = 0): ScoreRow[] {
   const rows: ScoreRow[] = []
   for (const section of ['listening', 'reading'] as const) {
@@ -71,7 +53,6 @@ const token = await signIn('gv@examinate.local', 'examinate-dev')
 const scoresBefore = await snapshotScoreConversion(admin)
 
 try {
-  // ── 1. Không có JWT ────────────────────────────────────────────────────────
   console.log('\n══ không có JWT ══')
   {
     const r = await call('read', null)
@@ -82,7 +63,6 @@ try {
     check(junk.status === 401, 'token rác → 401', String(junk.status))
   }
 
-  // ── 2. read trả đúng thứ trong DB ──────────────────────────────────────────
   console.log('\n══ read ══')
   {
     await cleanupScoreConversion(admin, validTable())
@@ -98,14 +78,13 @@ try {
     check(l50?.scaled === want?.scaled, 'trả ĐÚNG số đang nằm trong DB', `${l50?.scaled}`)
   }
 
-  // ── 3. save từ chối bảng hỏng, và KHÔNG ghi gì ─────────────────────────────
   console.log('\n══ save: bảng hỏng ══')
   {
     const before = await snapshotScoreConversion(admin)
 
     const notMonotone = validTable()
     const i = notMonotone.findIndex((x) => x.section === 'reading' && x.raw_correct === 50)
-    notMonotone[i] = { ...notMonotone[i], scaled: 5 } // tụt hẳn xuống đáy
+    notMonotone[i] = { ...notMonotone[i], scaled: 5 }
     const r1 = await call('save', token, { rows: notMonotone })
     check(r1.status === 400, 'bảng KHÔNG đơn điệu → 400', String(r1.status))
     check(
@@ -133,7 +112,6 @@ try {
     )
   }
 
-  // ── 4. save hợp lệ → ghi đủ, trả { ok, saved } ─────────────────────────────
   console.log('\n══ save: bảng hợp lệ ══')
   {
     const r = await call('save', token, { rows: validTable(3) })

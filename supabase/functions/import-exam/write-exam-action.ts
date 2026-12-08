@@ -1,17 +1,3 @@
-/**
- * `action=import` — cửa DUY NHẤT vào DB. Mọi phép kiểm cuối nằm ở đây.
- *
- * ─── MỌI PATH MEDIA PHẢI NẰM DƯỚI `examId` CỦA CHÍNH LẦN NHẬP NÀY ──────────
- *
- * Không kiểm thì client sửa `mediaPaths` trỏ sang thư mục của đề GV KHÁC là xong — signed
- * URL lúc thi do server sinh theo đường dẫn trong DB, nên audio của người ta sẽ phát
- * trong đề này.
- *
- * ─── VÀ VALIDATE LẠI, DÙ BƯỚC `read` ĐÃ VALIDATE ───────────────────────────
- *
- * Client giữ rows trong state giữa hai bước, nên nó SỬA ĐƯỢC trước khi gửi. Cái đã
- * validate không phải cái đang ghi.
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { buildImportPayload } from '../../../scripts/lib/exam-import/build-import-payload.ts'
 import type { ParsedWorkbook } from '../../../scripts/lib/exam-import/exam-import-types.ts'
@@ -55,8 +41,8 @@ export async function handleImport(
     return json({ error: 'bad_request', message: 'Thiếu tên đề.' }, 400)
   }
 
-  // Mọi path media phải nằm dưới `examId` — xem khối comment đầu file.
   for (const [name, path] of Object.entries(mediaPaths)) {
+    // Reject media paths outside the exam's own folder.
     if (path !== `${examId}/${name}`) {
       return json(
         {
@@ -68,8 +54,6 @@ export async function handleImport(
     }
   }
 
-  // Validate LẠI ở server. Client đã validate ở bước `read`, nhưng nó có thể sửa rows
-  // trước khi gửi — và đây là cửa duy nhất vào DB.
   const checked = validateAndSummarise(wb, new Set(Object.keys(mediaPaths)))
   if (!checked.ok) return json(checked)
 
@@ -79,10 +63,9 @@ export async function handleImport(
       ...buildImportPayload(wb, {
         title,
         pathByFileName: new Map(Object.entries(mediaPaths)),
-        // Độ dài do BROWSER đo trên chính file đó (`measureAudioSeconds`). CLI dùng
-        // ffprobe. Cùng phép đo, khác công cụ — và cả hai làm tròn LÊN.
         audioDurationSeconds: (fileName) => {
           const seconds = durations[fileName]
+          // Durations come from the browser; sanity-check them since they drive audio timeline.
           if (!Number.isInteger(seconds) || seconds <= 0 || seconds > 3600) {
             throw new Error(
               `Độ dài audio không hợp lệ cho "${fileName}": ${seconds}. ` +
@@ -93,7 +76,6 @@ export async function handleImport(
         },
       }),
       exam_id: examId,
-      // Từ JWT, KHÔNG từ body: GV chỉ nhập được đề cho chính mình.
       created_by: teacherId,
     }
   } catch (err) {

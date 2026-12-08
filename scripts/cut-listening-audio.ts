@@ -1,23 +1,3 @@
-/**
- * Cắt một file Listening dài thành 54 file, mỗi group một file (CLAUDE.md §6).
- *
- * HAI BƯỚC, cố ý:
- *
- *   1. npx tsx scripts/cut-listening-audio.ts --in bang.mp3 --xlsx de.xlsx --cue cue.tsv
- *      → dò khoảng nghỉ, suy ra mốc, GHI RA cue.tsv. Không cắt gì cả.
- *
- *   2. (mở cue.tsv, nghe thử, sửa mốc nào lệch)
- *
- *   3. npx tsx scripts/cut-listening-audio.ts --in bang.mp3 --xlsx de.xlsx --cue cue.tsv --cut --out media/
- *      → validate cue.tsv rồi cắt, xong tự đo lại từng file.
- *
- * Vì sao không một bước: cắt lệch một chỗ ở Part 3 làm mọi câu sau đó lệch theo, âm
- * thầm, cho tới khi học sinh thi thật. Một lần nghe thử tốn vài phút; một mốc sai tốn
- * cả buổi thi.
- *
- * Tên file đích lấy từ cột `audio_file` trong Excel — không tự đặt tên, để khỏi phải
- * đổi tên tay 54 file trước khi import.
- */
 import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -51,8 +31,6 @@ const cuePath = flag('cue')
 const outDir = flag('out')
 const doCut = args.includes('--cut')
 const minSilence = Number(flag('min-silence') ?? DEFAULT_MIN_SILENCE_SECONDS)
-// Mốc câu 1. Bỏ trống thì script tự giải theo ràng buộc "còn đúng 100 khoảng nghỉ";
-// đặt tay khi đoạn đầu còn ôm phần đọc yêu cầu và ví dụ.
 const startFlag = flag('start')
 const startSeconds = startFlag === undefined ? undefined : parseTimecode(startFlag)
 
@@ -76,7 +54,6 @@ for (const [label, p] of [['--in', inPath], ['--xlsx', xlsxPath]] as const) {
   }
 }
 
-// ── Đọc Excel để biết cần cắt ra những tên file nào ─────────────────────────
 const book = new ExcelJS.Workbook()
 try {
   await book.xlsx.load((await stripXlsxComments(JSZip, readFileSync(xlsxPath))) as never)
@@ -104,12 +81,9 @@ const totalSeconds = probeAudioDurationSeconds(inPath)
 console.log(`\n→ Băng gốc: ${inPath} (${formatTimecode(totalSeconds)})`)
 console.log(`→ Đề cần ${files.length} file, tên lấy từ cột audio_file trong Excel`)
 
-// ── Bước 1: đề xuất mốc ────────────────────────────────────────────────────
 if (!doCut) {
   console.log(`\n→ Dò khoảng lặng (ngưỡng ${minSilence}s)…`)
   const silences = detectSilences(inPath, undefined, minSilence)
-  // Lần hai ở ngưỡng MỊN — chỉ để tìm mốc câu 1. Khe hở trước một câu (~1.3s) ngắn hơn
-  // ngưỡng đếm (3s) nên lần dò kia không thấy; xem `firstFileStart`.
   console.log(`→ Dò lại ở ngưỡng ${FINE_SILENCE_SECONDS}s để tìm mốc câu 1…`)
   const fineSilences = detectSilences(inPath, undefined, FINE_SILENCE_SECONDS)
   const { cues, method, note } = proposeCues(
@@ -131,7 +105,6 @@ if (!doCut) {
   process.exit(0)
 }
 
-// ── Bước 2: cắt theo mốc đã xem lại ────────────────────────────────────────
 if (outDir === undefined) {
   console.error('\n✗ --cut cần kèm --out <thư mục>\n')
   process.exit(1)

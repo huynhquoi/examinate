@@ -1,19 +1,3 @@
-/**
- * `action=answers` — đáp án + giải thích + transcript của MỘT đề, tab "Đáp
- * án/transcript" ở trang đề (tải LƯỜI — chỉ gọi khi học sinh mở tab).
- *
- * KHÁC `practice-history?action=detail`: đó là xem lại MỘT LƯỢT LUYỆN TẬP đã
- * nộp, lọc theo `scope`/`parts` của lượt đó (`buildPracticeReviewPayload`). Ở
- * đây là bảng câu hỏi/đáp án CHUNG của cả đề, KHÔNG lọc theo scope nào — học sinh
- * xem toàn bộ đáp án của đề để tự đối chiếu, không gắn với lượt luyện nào.
- *
- * Gate DUY NHẤT: `is_disabled = false` (đề còn mở). KHÔNG có `review_unlocked_at`
- * hay `submitted_at` nào ở đây — không có lượt thi thử nào để mà khoá (chế độ
- * thi thử đã gỡ, CLAUDE.md §2/§8, A3). `identityToken` hợp lệ (đã kiểm ở
- * `index.ts`) chỉ để chặn người không có token thật, không dùng để lọc nội dung.
- *
- * KHÔNG gọi `assertNoSecretsInPayload` — xem khối comment đầu `index.ts`.
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { fetchExamForReview } from '../_shared/exam-payload.ts'
 import { json, UUID_RE } from '../_shared/http.ts'
@@ -27,6 +11,7 @@ export async function handleAnswers(admin: SupabaseClient, examId: unknown): Pro
     return json({ error: 'bad_request', message: 'examId không hợp lệ.' }, 400)
   }
 
+  // Disabled exams must not expose answers.
   const { data: examRow, error: examError } = await admin
     .from('exams')
     .select('id')
@@ -47,6 +32,7 @@ export async function handleAnswers(admin: SupabaseClient, examId: unknown): Pro
       .filter((u): u is string => u !== null)
     const signed = await signMediaPaths(admin, mediaPaths)
 
+    // Do not call assertNoSecretsInPayload: this payload intentionally contains answers and transcript.
     return json({
       groups: review.groups.map(({ image_url, audio_url, ...rest }) => ({
         ...rest,

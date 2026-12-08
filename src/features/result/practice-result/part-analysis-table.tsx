@@ -1,14 +1,3 @@
-/**
- * "Phân tích chi tiết" theo Part: Part | Đúng | Sai | Bỏ qua | Độ chính xác | chip
- * từng câu (phase 03, Requirements) — chip tô xanh/đỏ/xám để thấy NGAY cụm câu sai
- * nằm ở đâu trong part, không chỉ một con số tổng.
- *
- * Nhận cả `byPart` (số tổng hợp, từ `summarize-practice-result.ts`) LẪN `questions`
- * thô — `byPart.questionNos` chỉ là danh sách số câu, không mang trạng thái từng
- * câu; tô màu chip phải phân loại lại bằng `classifyPracticeQuestion` trên
- * `questions`. Không phá vỡ hình dạng `byPart` đã chốt trong plan (chỉ để tính số
- * tổng hợp) chỉ vì component này cần thêm dữ liệu.
- */
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { ReviewQuestion } from '../result-types'

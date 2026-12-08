@@ -1,12 +1,3 @@
-/**
- * Dữ liệu MỘT trang hub (phase 02) — lọc tag + tìm + phân trang SERVER-SIDE qua
- * `practiceHub()`. Dùng bởi cả `/practice` (`routes/practice.tsx`, URL state) LẪN
- * `/dictation` (`listeningOnly: true`, state nội bộ không qua URL) — tham số truyền
- * vào là nguồn sự thật DUY NHẤT, hook này không tự giữ tag/q/page.
- *
- * `AbortController`: đổi tham số (gõ tìm, đổi tag, đổi trang) trước khi request
- * trước kịp về → huỷ request cũ, tránh response cũ đè lên response mới (race).
- */
 import { useEffect, useState } from 'react'
 import { IdentityExpiredError, PracticeRejectedError, practiceHub } from './practice-api'
 import type { PracticeExamCard, PracticeTag } from './practice-types'

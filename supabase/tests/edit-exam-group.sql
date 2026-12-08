@@ -1,16 +1,3 @@
--- Test `edit_exam_group(jsonb)`.
---
--- THỨ FILE NÀY BẢO VỆ: CẤU TRÚC ĐỀ KHÔNG SỬA ĐƯỢC. Tập `questions[].id` gửi lên
--- phải khớp CHÍNH XÁC tập câu đang thuộc group. Lọt một payload thiếu câu = câu
--- đó giữ nội dung cũ trong im lặng, và GV tưởng đã sửa. Lọt một payload thừa câu
--- = ghi đè câu của group khác.
---
--- Phase 01 (gỡ chế độ thi) đã bỏ cổng `EDIT_PUBLISHED` (đề đang hiện vẫn sửa được
--- mọi lúc — A2) và bỏ hàm chấm lại cùng bảng lượt thi cũ (đã drop cùng chế độ
--- thi) — hàm giờ chỉ còn MỘT việc: ghi một nhóm câu, all-or-nothing.
---
--- Chạy: npm run test:edit-exam-group  /  :remote
-
 \set ON_ERROR_STOP on
 begin;
 set client_min_messages to notice;
@@ -20,9 +7,6 @@ create temp table _r (label text, passed boolean);
 create or replace function pg_temp.want(cond boolean, label text) returns void as $f$
 begin insert into _r values (label, coalesce(cond, false)); end $f$ language plpgsql;
 
--- Kỳ vọng lỗi — VÀ PHẢI LỖI VÌ ĐÚNG LÝ DO. Cùng khuôn với `import-exam-atomicity.sql`:
--- `exception when others` trơn làm mọi exception thành PASS, nên một assert mới làm
--- hàm chết vì lý do hoàn toàn khác vẫn "PASS".
 create or replace function pg_temp.want_error(sql text, label text, expected_sqlstate text)
   returns void as $f$
 declare actual text; msg text;
@@ -38,8 +22,6 @@ begin
         false);
       return;
     end if;
-    -- Message PHẢI ASCII thuần — PostgREST 14.15 nuốt sạch code/message/hint khi có
-    -- ký tự ngoài ASCII. Xem HANDOFF §2.
     if msg ~ '[^[:ascii:]]' then
       insert into _r values (label || format(' [MESSAGE KHÔNG ASCII: %s]', msg), false);
       return;
@@ -48,11 +30,6 @@ begin
   end;
 end $f$ language plpgsql;
 
--- ════════════════════════════════════════════════════════════════════════════
--- FIXTURE
--- ════════════════════════════════════════════════════════════════════════════
-
--- Hai GV: A sở hữu đề, B không. Cổng sở hữu cần cả hai để test được cả hai chiều.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
                         email_confirmed_at, created_at, updated_at,
                         confirmation_token, recovery_token, email_change,
@@ -66,9 +43,6 @@ values
    'authenticated', 'authenticated', 'gv-b-edit@test.local', 'x', now(), now(), now(),
    '', '', '', '', '', '', '', '');
 
--- Đề: 1 group Part 2 (có audio, 1 câu) + 1 group Part 5 (2 câu). Nhỏ nhất mà vẫn
--- có đủ: một group Listening để test ràng buộc audio, một group nhiều câu để test
--- khoá cấu trúc.
 create or replace function pg_temp.mk_exam(p_owner uuid, p_title text) returns uuid as $f$
   select import_exam(jsonb_build_object(
     'created_by', p_owner, 'title', p_title,
@@ -104,7 +78,6 @@ create or replace function pg_temp.exam_a() returns uuid as
 create or replace function pg_temp.exam_b() returns uuid as
   $f$ select exam_b from _fx $f$ language sql;
 
--- Group Part 5 của đề A (2 câu) — đối tượng chính của mọi phép thử khoá cấu trúc.
 create or replace function pg_temp.g5() returns uuid as $f$
   select id from question_groups where exam_id = pg_temp.exam_a() and part = 5
 $f$ language sql;
@@ -115,9 +88,6 @@ create or replace function pg_temp.qid(p_no integer) returns uuid as $f$
   select id from questions where exam_id = pg_temp.exam_a() and question_no = p_no
 $f$ language sql;
 
--- Payload hợp lệ cho group Part 5. Mọi phép thử `jsonb_set` lên đây để đổi ĐÚNG
--- MỘT thứ — payload viết riêng cho từng case thì không biết nó fail vì thứ đang
--- test hay vì một field chép thiếu.
 create or replace function pg_temp.p5(p_teacher uuid default 'aaaaaaaa-0000-4000-8000-00000000000a')
   returns jsonb as $f$
   select jsonb_build_object(
@@ -139,10 +109,6 @@ $f$ language sql;
 
 \o /dev/null
 
--- ════════════════════════════════════════════════════════════════════════════
--- edit_exam_group — CỔNG
--- ════════════════════════════════════════════════════════════════════════════
-
 select pg_temp.want_error(
   $$ select edit_exam_group(pg_temp.p5('bbbbbbbb-0000-4000-8000-00000000000b')) $$,
   'GV khác → EDIT_NOT_OWNER', '42501');
@@ -159,8 +125,6 @@ select pg_temp.want_error(
 select pg_temp.want_error(
   $$ select edit_exam_group(jsonb_set(pg_temp.p5(), '{questions}', '"khong-phai-array"'::jsonb)) $$,
   'questions không phải array → EDIT_BAD_PAYLOAD', '22023');
-
--- ── Khoá cấu trúc: bốn cách phá, bốn lần từ chối ────────────────────────────
 
 select pg_temp.want_error($$
   select edit_exam_group(jsonb_set(pg_temp.p5(), '{questions}',
@@ -186,8 +150,6 @@ select pg_temp.want_error($$
     to_jsonb(pg_temp.qid(7))))
 $$, 'thay một câu bằng câu của group khác → MISMATCH', '22023');
 
--- ── Ràng buộc DB vẫn đứng sau lưng ──────────────────────────────────────────
-
 select pg_temp.want_error($$
   select edit_exam_group(jsonb_set(jsonb_set(pg_temp.p5(),
     '{group,audio_url}', '"media/moi.mp3"'), '{group,audio_duration_seconds}', '30'))
@@ -197,7 +159,6 @@ select pg_temp.want_error($$
   select edit_exam_group(jsonb_set(pg_temp.p5(), '{questions,0,correct_answer}', '"Z"'))
 $$, 'correct_answer ngoài A-D → CHECK', '23514');
 
--- ĐỀ A group Part 2: đáp án D trong khi chỉ có 3 option.
 select pg_temp.want_error($$
   select edit_exam_group(jsonb_build_object(
     'teacher_id', 'aaaaaaaa-0000-4000-8000-00000000000a',
@@ -215,18 +176,11 @@ select pg_temp.want_error($$
   select edit_exam_group(jsonb_set(pg_temp.p5(), '{group,audio_duration_seconds}', '30'))
 $$, 'duration mà không có audio_url → CHECK audio_needs_duration', '23514');
 
--- ── Không gì bị ghi qua các phép thử trên ───────────────────────────────────
 select pg_temp.want(
   (select question_text from questions where id = pg_temp.qid(101)) = 'q101'
   and (select correct_answer from questions where id = pg_temp.qid(102)) = 'B'
   and (select audio_url from question_groups where id = pg_temp.g5()) is null,
   'sau 10 lần từ chối: KHÔNG dòng nào bị ghi');
-
--- ════════════════════════════════════════════════════════════════════════════
--- edit_exam_group — ĐỐI CHỨNG: payload hợp lệ PHẢI ghi được
---
--- Không có khối này thì mọi phép thử trên vẫn PASS khi hàm chặn TẤT CẢ.
--- ════════════════════════════════════════════════════════════════════════════
 
 do $$
 declare v_out jsonb;
@@ -255,8 +209,6 @@ begin
 exception when others then
   perform pg_temp.want(false, 'thay ảnh thất bại: ' || left(sqlerrm, 90));
 end $$;
-
--- ── dictation_template (phase 04) ───────────────────────────────────────────
 
 select pg_temp.want_error($$
   select edit_exam_group(jsonb_set(pg_temp.p5(), '{group,dictation_template}',
@@ -305,7 +257,6 @@ exception when others then
   perform pg_temp.want(false, 'lưu dictation_template rỗng thất bại: ' || left(sqlerrm, 90));
 end $$;
 
--- Xoá audio: url và duration phải cùng về NULL (CHECK bắt cặp).
 do $$
 declare v_out jsonb;
 begin
@@ -329,10 +280,6 @@ exception when others then
   perform pg_temp.want(false, 'xoá audio thất bại: ' || left(sqlerrm, 90));
 end $$;
 
--- ════════════════════════════════════════════════════════════════════════════
--- Đề ĐANG HIỆN vẫn sửa được (A2 — khoá đề-đang-mở kiểu cũ / `EDIT_PUBLISHED` đã gỡ)
--- ════════════════════════════════════════════════════════════════════════════
-
 select pg_temp.want(
   (select not is_disabled from exams where id = pg_temp.exam_a()),
   'exam_a đang HIỆN (is_disabled=false, mặc định A2) — điều kiện cần cho phép thử dưới');
@@ -347,10 +294,6 @@ exception when others then
   perform pg_temp.want(false, 'sửa đề đang hiện bị chặn oan: ' || left(sqlerrm, 90));
 end $$;
 
--- ════════════════════════════════════════════════════════════════════════════
--- GRANT — hàm KHÔNG được lọt ra `authenticated`/`anon`
--- ════════════════════════════════════════════════════════════════════════════
-
 select pg_temp.want(
   not has_function_privilege('authenticated', 'public.edit_exam_group(jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.edit_exam_group(jsonb)', 'execute'),
@@ -359,13 +302,9 @@ select pg_temp.want(
   has_function_privilege('service_role', 'public.edit_exam_group(jsonb)', 'execute'),
   'ĐỐI CHỨNG: service_role EXECUTE được');
 
--- ════════════════════════════════════════════════════════════════════════════
--- Tự kiểm bộ đo — suite luôn-xanh còn tệ hơn không có suite
--- ════════════════════════════════════════════════════════════════════════════
-
 select pg_temp.want(false, 'PROBE-want');
-select pg_temp.want_error($$ select 1/0 $$, 'PROBE-code', 'P0001');   -- thật ra 22012
-select pg_temp.want_error($$ select 1 $$, 'PROBE-ok-path', '42501');  -- không lỗi
+select pg_temp.want_error($$ select 1/0 $$, 'PROBE-code', 'P0001');
+select pg_temp.want_error($$ select 1 $$, 'PROBE-ok-path', '42501');
 
 select pg_temp.want((select not passed from _r where label = 'PROBE-want'),
   'TỰ KIỂM: want ĐẾM FAIL khi điều kiện sai');

@@ -1,10 +1,3 @@
-/**
- * Bảng mọi đề của GV kèm thống kê luyện tập — trang `/teacher/practice`. Phase 03.
- *
- * Đề chưa ai luyện vẫn hiện (RPC `practice_dashboard_overview` LEFT JOIN), số 0 —
- * thông tin thật, không phải rác. `avg_total_score` NULL hiện "—", KHÔNG hiện 0 (0
- * trông như một điểm số thật).
- */
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'

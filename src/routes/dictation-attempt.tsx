@@ -1,14 +1,3 @@
-/**
- * `/dictation/history/:attemptId` — chi tiết một lượt luyện nghe điền từ đã nộp.
- * Route THẬT, tự tải lại từ `attemptId` trong URL — F5 không mất gì.
- *
- * 403 (lượt của em khác, HOẶC token chết — server không phân biệt được, xem
- * `dictation-history-api.ts`) → thông báo từ chối TẠI CHỖ, KHÔNG xoá token, KHÔNG
- * đá về form nhập tên (cùng nguyên tắc `/history/:attemptId`).
- *
- * `audioPath` (ký lại, nghe lại tự do — CLAUDE.md §6 "trang xem lại: bật controls")
- * hiện nếu có; group thiếu file audio trong bucket thì `null`, KHÔNG hiện nút phát.
- */
 import { Loader2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'

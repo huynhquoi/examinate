@@ -1,23 +1,3 @@
-/**
- * Một hàng học sinh: xem, và sửa TẠI CHỖ.
- *
- * Là component riêng chứ không phải JSX trong `students.tsx` vì mỗi hàng cần state
- * đóng/mở riêng — giữ trong route thì phải quản một `Map<id, form>` cho cả bảng, và
- * đó là cách để một lần render lại làm mất thứ GV đang gõ ở hàng khác.
- *
- * ─── TÊN LÀ LINK (phase 05) ─────────────────────────────────────────────────
- *
- * Cột "Luyện tập" cũ (link riêng, luôn trỏ `/teacher/students/:id/practice`) đã bỏ
- * — trang đích giờ gộp cả Luyện tập lẫn Dictation (`student-detail.tsx`), nên bản
- * thân TÊN là link duy nhất tới đó. Chỉ áp dụng ở chế độ XEM: đang sửa thì ô tên là
- * `<Input>`, không có gì để link.
- *
- * ─── XOÁ PHẢI XÁC NHẬN ─────────────────────────────────────────────────────
- *
- * Xoá HS giờ cascade xoá luôn TOÀN BỘ lịch sử luyện tập của em ấy
- * (`practice_attempts.student_id … on delete cascade`, xem `use-students.ts`) —
- * không hoàn tác được, nên bấm Xoá không được thi hành ngay.
- */
 import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -48,8 +28,6 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
   })
 
   const open = () => {
-    // Nạp lại từ prop mỗi lần MỞ, không phải chỉ lúc mount: một lần lưu ở nơi khác
-    // (hoặc bấm Huỷ rồi mở lại) thì ô nhập phải khớp thứ đang có trên server.
     setForm({
       fullName: student.full_name,
       studentCode: student.student_code ?? '',

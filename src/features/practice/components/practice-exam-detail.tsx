@@ -1,18 +1,3 @@
-/**
- * Trang đề (phase 02, "ảnh 3") — header (chip tag, tiêu đề, thời lượng/part/số câu)
- * + TabBar trên cùng "Thông tin đề" / "Đáp án/transcript". KHÔNG số người đã luyện
- * (Key Insight B4), KHÔNG Thảo luận.
- *
- * `ExamAnswersTab` chỉ mount khi tab đang mở (điều kiện `tab === 1` dưới) — đó CHÍNH
- * là cơ chế "tải lười" (Requirements): component đó gọi API trong effect lúc mount,
- * không mount thì không gọi.
- *
- * Render bởi `PracticeExamIndex` (`/practice/:examId`, route index — phase 01), bên
- * trong layout `PracticeExamPage`. React Router KHÔNG remount layout đó khi HS mở đề
- * này rồi mở đề khác (route giữ nguyên `/practice/:examId`, chỉ `examId` đổi), và
- * outlet index cũng không remount theo — `useEffect` dưới đây reset `tab` mỗi khi
- * `exam.id` đổi (cùng lý do reset ở `results.tsx`, P3).
- */
 import { useEffect, useState } from 'react'
 import { TabBar } from '@/components/tab-bar'
 import { Badge } from '@/components/ui/badge'

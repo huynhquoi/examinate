@@ -1,18 +1,3 @@
-/**
- * Test 4 Edge Function luyện tập: `practice-join`, `practice-hub`, `practice-start`,
- * `practice-submit`. CLAUDE.md NEVER #1 · phase 02.
- *
- * `practice-submit` là LỐI RA THỨ BA của `correct_answer` (sau `get-result` và
- * `edit-exam?action=read`) — soi kỹ hơn phần còn lại của file này:
- *
- *   1. `filterToParts` theo scope PHẢI đúng — luyện Part 5 mà trả cả 200 câu là
- *      hỏng nặng nhất có thể xảy ra. Đếm số câu, không chỉ grep khoá.
- *   2. Ba lý do từ chối (token rác / lượt của em khác / lượt không tồn tại) PHẢI
- *      gộp thành CÙNG một 403, cùng message.
- *   3. `practice-start` PHẢI không có `correct_answer`/`explanation`/`transcript`.
- *
- * Chạy: npm run verify:practice-fn
- */
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -39,15 +24,6 @@ const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
 const PRACTICE_EXAM = `${env.apiUrl}/functions/v1/practice-exam`
 
-/**
- * Chỉ những field script này thật sự đọc — không mô tả cả payload.
- *
- * `postFunction` trả `json: Record<string, unknown> | null`: index signature giá
- * trị `unknown` khiến chuỗi optional-chaining kiểu `r.json?.score?.rawTotal` gãy ở
- * TypeScript (`unknown` xuyên qua `?.` bị thu hẹp về `{}`, không phải lỗi thật).
- * Khai kiểu tường minh cho từng response tránh việc đó, và làm test tự tài liệu
- * hoá luôn hợp đồng JSON.
- */
 type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
 type HubExam = {
   id: string
@@ -109,14 +85,11 @@ type SubmitResponse = {
   questions?: { part: number; correct_answer: string; id: string }[]
 }
 
-/** Bọc `postFunction` để `json` mang kiểu cụ thể thay vì `Record<string, unknown>`. */
 async function typedPost<T>(url: string, body: unknown) {
   const r = await postFunction(url, body)
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
 
-// `postFunction` KHÔNG gửi apikey và KHÔNG gửi Authorization — mọi phép thử dưới
-// đây tự nó là bằng chứng `verify_jwt = false` có hiệu lực cho cả 4 function.
 const join = (body: unknown) => typedPost<JoinResponse>(JOIN, body)
 const hub = (body: unknown) => typedPost<HubResponse>(HUB, body)
 const start = (body: unknown) => typedPost<StartResponse>(START, body)
@@ -128,7 +101,6 @@ const practiceExamAnswers = (body: unknown) =>
 
 const teacherId = await getTeacherId(admin)
 const studentIds: string[] = []
-// Gán trong try, dọn trong finally — khai ở scope ngoài cả hai để finally thấy được.
 let hubTagId = ''
 
 async function mkStudent(fullName: string): Promise<string> {
@@ -142,15 +114,11 @@ async function mkStudent(fullName: string): Promise<string> {
   return data!.id as string
 }
 
-// Đề chính: 30 câu Part 5 + 1 câu Part 2, KHÔNG audio (Reading-only). `is_disabled`
-// mặc định `false` (hiện ngay khi tạo, phase 01 Key Insight 3) — không cần bật tay.
 const exam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Đề luyện tập', 30)
 
-// Đề đã ẩn — GV bật `is_disabled` tay, khác mặc định.
 const closedExam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Đã ẩn', 2)
 await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 
-// Đề CÓ Listening, cho nhánh scope=full "total là số tra bảng".
 const fullExam = await buildExam(admin, teacherId, '[PRACTICE-TEST] Có audio', 5)
 await addAudioPart(admin, fullExam.examId, 1)
 
@@ -162,7 +130,6 @@ try {
   await mkStudent('Nguyen Van A')
   await mkStudent('Tran Thi B')
 
-  // ── practice-join ──────────────────────────────────────────────────────────
   console.log('\n══ practice-join: tên khớp roster ══')
   let tokenA = ''
   {
@@ -191,9 +158,6 @@ try {
     check(!r.text.includes('Nguyen Van A'), 'message KHÔNG liệt kê tên nào trong roster')
     check(!r.text.includes('Tran Thi B'), 'message KHÔNG gợi ý tên gần giống')
 
-    // Sai dạng: rỗng / chỉ khoảng trắng / quá dài — CÙNG mã với tên không khớp
-    // (spec: "sai dạng → name_not_in_roster, không nói rõ vì sao" — cố ý không
-    // phân biệt được với người gọi).
     for (const [label, name] of [
       ['tên rỗng', ''],
       ['tên chỉ khoảng trắng', '   '],
@@ -214,7 +178,6 @@ try {
     check(raw.status === 400, 'bytes không parse được JSON → 400', String(raw.status))
   }
 
-  // ── practice-hub: contract mới — phân trang, lọc tag, tìm, listeningOnly ────
   console.log('\n══ practice-hub ══')
   {
     const junk = await hub({ identityToken: 'khong-phai-uuid' })
@@ -229,8 +192,6 @@ try {
     check(r.json?.pageSize === 20, 'pageSize = 20', String(r.json?.pageSize))
     check((r.json?.tags ?? []).some((t) => t.name === 'TOEIC'), 'tags của thanh lọc có tag TOEIC (seed)')
 
-    // Cô lập khỏi mọi đề khác trong DB bằng tiền tố fixture — cùng khuôn
-    // exam-tags-and-hub-page.sql.
     const scoped = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]' })
     check(scoped.status === 200, 'lọc theo q: HTTP 200', String(scoped.status))
     const scopedIds = (scoped.json?.exams ?? []).map((e) => e.id)
@@ -252,7 +213,6 @@ try {
     const withAudio = (scoped.json?.exams ?? []).find((e) => e.id === fullExam.examId)
     check(withAudio?.hasListening === true, 'đề có group audio → hasListening = true')
 
-    // ── listeningOnly ─────────────────────────────────────────────────────────
     const onlyAudio = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]', listeningOnly: true })
     const onlyAudioIds = (onlyAudio.json?.exams ?? []).map((e) => e.id)
     check(
@@ -262,7 +222,6 @@ try {
     )
     check(onlyAudio.json?.total === 1, 'listeningOnly: total = 1', String(onlyAudio.json?.total))
 
-    // ── tagId ─────────────────────────────────────────────────────────────────
     const { data: tagRow, error: tagError } = await admin
       .from('tags')
       .insert({ name: '[PRACTICE-TEST] Tag riêng' })
@@ -287,16 +246,11 @@ try {
       'đề trả về mang đúng tag vừa gán',
     )
 
-    // Trang vượt total: 0 hàng khớp OFFSET → total KHÔNG suy được từ hàng nào (vì
-    // không còn hàng nào để đính `count(*) over()` — Key Insight 4). Đây là hành
-    // vi THIẾT KẾ, không phải bug: frontend thấy exams=[] + page>1 thì tự thay URL
-    // về page=1 rồi gọi lại, lúc đó total mới đúng.
     const overshoot = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]', page: 5 })
     check(overshoot.status === 200, 'trang vượt total: vẫn HTTP 200', String(overshoot.status))
     check((overshoot.json?.exams ?? []).length === 0, 'trang vượt total: exams rỗng')
     check(overshoot.json?.total === 0, 'trang vượt total: total = 0 (0 hàng, không có gì để suy total thật)')
 
-    // ── dạng dữ liệu sai → 400, KHÔNG 500 ──────────────────────────────────────
     for (const [label, body] of [
       ['page = 0', { identityToken: tokenA, page: 0 }],
       ['page thập phân', { identityToken: tokenA, page: 1.5 }],
@@ -315,7 +269,6 @@ try {
     check(raw.status === 400, 'body không JSON → 400', String(raw.status))
   }
 
-  // ── practice-exam: action=detail ────────────────────────────────────────────
   console.log('\n══ practice-exam: action=detail ══')
   {
     const junk = await practiceExamDetail({ identityToken: 'khong-phai-uuid', examId: exam.examId })
@@ -360,7 +313,6 @@ try {
     check(raw.status === 400, 'body không JSON → 400', String(raw.status))
   }
 
-  // ── practice-exam: action=answers ───────────────────────────────────────────
   console.log('\n══ practice-exam: action=answers ══')
   {
     const junk = await practiceExamAnswers({ identityToken: 'khong-phai-uuid', examId: exam.examId })
@@ -386,7 +338,6 @@ try {
     check(badExamId.status === 400, 'examId không phải UUID → 400', String(badExamId.status))
   }
 
-  // ── practice-start ───────────────────────────────────────────────────────────
   console.log('\n══ practice-start: PRACTICE_CLOSED gộp hai lý do ══')
   {
     const notFound = await start({
@@ -417,14 +368,11 @@ try {
     })
     check(badPartsElement.status === 400, 'parts có phần tử không phải số → 400', String(badPartsElement.status))
 
-    // scope='part': dạng dữ liệu vẫn bị chặn ở EF (lưới an toàn trước CHECK DB).
     const badTimer = await start({
       identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5], selfTimerSeconds: 20000,
     })
     check(badTimer.status === 400, 'scope=part, selfTimerSeconds ngoài 60..10800 → 400', String(badTimer.status))
 
-    // scope='full': KHÔNG validate selfTimerSeconds (phase 03) — RPC bỏ qua hẳn giá
-    // trị này, self_timer_seconds luôn ghi cứng 7200 bất kể client gửi gì.
     const fullWithWildTimer = await start({
       identityToken: tokenA, examId: exam.examId, scope: 'full', selfTimerSeconds: 20000,
     })
@@ -439,8 +387,6 @@ try {
       String(fullWithWildTimer.json?.timeLimitSeconds),
     )
 
-    // elapsedSeconds: đồng hồ SERVER từ started_at — client neo đồng hồ full test vào
-    // số này, nên F5 giữa bài không được thêm 120 phút mới (CLAUDE.md §6).
     const fullId = String(fullWithWildTimer.json?.practiceAttemptId ?? '')
     const fresh = fullWithWildTimer.json?.elapsedSeconds
     check(typeof fresh === 'number' && fresh >= 0 && fresh <= 5, 'lượt vừa mở: elapsedSeconds ≈ 0', String(fresh))
@@ -452,7 +398,6 @@ try {
     const el = resumed.json?.elapsedSeconds
     check(resumed.json?.practiceAttemptId === fullId, 'mở lại lượt full dở 1 giờ → CÙNG lượt')
     check(typeof el === 'number' && el >= 3600 && el <= 3610, 'mở lại lượt full dở 1 giờ → elapsedSeconds ≈ 3600', String(el))
-    // Trả started_at về now() — các phép thử sau (kẹp duration) không phụ thuộc mốc này.
     await admin.from('practice_attempts').update({ started_at: new Date().toISOString() }).eq('id', fullId)
 
     const raw = await fetch(START, {
@@ -460,7 +405,6 @@ try {
     })
     check(raw.status === 400, 'body không JSON → 400', String(raw.status))
 
-    // BAD_SCOPE / PART_EMPTY dịch cùng một message (bảng mã lỗi phase 02).
     const scopeFullWithPart = await start({
       identityToken: tokenA, examId: exam.examId, scope: 'full', parts: [5],
     })
@@ -497,25 +441,20 @@ try {
     check(r.json?.timing === undefined, 'KHÔNG có timing')
     check(r.json?.savedAnswers === undefined, 'KHÔNG có savedAnswers')
 
-    // Lối ra bí mật — grep cả khoá lẫn kiểm đối chứng có đề thật.
     for (const key of ['correct_answer', 'explanation', 'transcript', 'answer_key']) {
       check(!new RegExp(`"${key}"`).test(r.text), `practice-start KHÔNG có khoá "${key}"`)
     }
 
-    // Gọi lại (resume) → CÙNG attempt id, không sinh hàng mới.
     const again = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
     check(again.json?.practiceAttemptId === attemptPart5, 'gọi lại (resume) → CÙNG attempt id')
   }
 
-  // ── practice-submit ──────────────────────────────────────────────────────────
   console.log('\n══ practice-submit: chấm scope=part, lọc đúng phạm vi ══')
   {
     const answers: Record<string, string> = {}
     for (let i = 0; i < 24; i++) answers[exam.byNo.get(101 + i)!] = exam.answerByNo.get(101 + i)!
-    // Trộn thêm một key KHÔNG phải UUID và một key thuộc Part 2 (ngoài scope) —
-    // M1: EF phải lọc key theo UUID_RE trước khi gọi RPC, và RPC tự lọc theo scope.
     answers['khong-phai-uuid'] = 'A'
-    answers[exam.byNo.get(7)!] = 'A' // câu Part 2 — ngoài scope 'part'=5
+    answers[exam.byNo.get(7)!] = 'A'
 
     const r = await submit({
       identityToken: tokenA, practiceAttemptId: attemptPart5, answers,
@@ -536,7 +475,6 @@ try {
     check(questions.every((q) => typeof q.correct_answer === 'string'), 'MỌI câu đều có correct_answer (đúng thiết kế)')
 
     const submittedAtFirst = r.json?.submittedAt
-    // Nộp lại lần 2 với đáp án KHÁC — idempotent: số không đổi.
     const again = await submit({
       identityToken: tokenA, practiceAttemptId: attemptPart5,
       answers: { [exam.byNo.get(101)!]: 'Z' },
@@ -545,19 +483,12 @@ try {
     check(again.json?.submittedAt === submittedAtFirst, 'submittedAt KHÔNG đổi')
   }
 
-  // Kẹp CHI TIẾT (âm/quá trần/vượt elapsed thật) đã có bộ test riêng ở
-  // `supabase/tests/practice-mode.sql` (C6-C9, SQL trực tiếp) — ở đây chỉ chứng
-  // minh ĐƯỜNG DÂY end-to-end: EF nhận `durationSeconds`, truyền đúng xuống RPC,
-  // trả lại trong response, và idempotent giống mọi field khác.
   console.log('\n══ practice-submit: durationSeconds — nhận, kẹp theo started_at, trả lại ══')
   {
     const startRes = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
     const attemptId = String(startRes.json?.practiceAttemptId ?? '')
     check(attemptId !== '', 'có practiceAttemptId cho phép thử durationSeconds')
 
-    // Backdate started_at: độ trễ mạng thật của HTTP call (có thể dưới 1s) làm
-    // elapsed=0 che mất mọi giá trị durationSeconds gửi lên nếu không backdate —
-    // cùng kỹ thuật với `practice-mode.sql`.
     const { error: backdateError } = await admin
       .from('practice_attempts')
       .update({ started_at: new Date(Date.now() - 120_000).toISOString() })
@@ -590,13 +521,8 @@ try {
     check(badShape.status === 400, 'durationSeconds là chuỗi → 400, KHÔNG 500', String(badShape.status))
   }
 
-  // Sinh ra vì feedback "cho chọn nhiều part để luyện cùng lúc, trộn được luôn" —
-  // đề fixture chỉ có đúng Part 2 (1 câu, Nghe) + Part 5 (30 câu, Đọc), nên
-  // parts=[2,5] vừa test tròn Nghe+Đọc vừa test "chọn hết part của đề" KHÔNG tự
-  // biến thành scope=full (total vẫn phải NULL).
   console.log('\n══ practice-start + submit: NHIỀU part cùng lúc, trộn Nghe+Đọc (parts=[5,2]) ══')
   {
-    // Thứ tự KHÔNG sắp (5 trước 2) — RPC phải tự chuẩn hoá thành [2,5].
     const r = await start({ identityToken: tokenB, examId: exam.examId, scope: 'part', parts: [5, 2] })
     check(r.status === 200, 'practice-start HTTP 200', String(r.status))
     const attemptMulti = String(r.json?.practiceAttemptId ?? '')
@@ -640,7 +566,6 @@ try {
     })
     check(garbage.status === 403, 'identityToken rác → 403', String(garbage.status))
 
-    // Bắt đầu MỘT lượt mới cho em A rồi thử nộp bằng identityToken của em B.
     const startForA = await start({ identityToken: tokenA, examId: exam.examId, scope: 'full' })
     const attemptForA = String(startForA.json?.practiceAttemptId ?? '')
     const wrongOwner = await submit({
@@ -655,7 +580,6 @@ try {
     check(noSuchAttempt.status === 403, 'practiceAttemptId không tồn tại → 403', String(noSuchAttempt.status))
     check(noSuchAttempt.text === garbage.text, 'CÙNG message với token rác (ba lý do gộp một)')
 
-    // Dọn attempt scope=full vừa mượn tạm — nộp cho sạch để không vướng CHECK.
     await submit({ identityToken: tokenA, practiceAttemptId: attemptForA, answers: {} })
   }
 
@@ -674,7 +598,6 @@ try {
       check(r.status === 400, `${label} → 400, KHÔNG 500`, String(r.status))
     }
 
-    // Trần số key (một đề ≤ 200 câu, trần 210) — chặn body phình vô hạn.
     const tooMany: Record<string, string> = {}
     for (let i = 0; i < 211; i++) tooMany[crypto.randomUUID()] = 'A'
     const big = await submit({ identityToken: tokenB, practiceAttemptId: tmpAttempt, answers: tooMany })
@@ -685,7 +608,6 @@ try {
     })
     check(raw.status === 400, 'body không JSON → 400', String(raw.status))
 
-    // Dọn: nộp thật để attempt không treo mãi ở trạng thái mở.
     await submit({ identityToken: tokenB, practiceAttemptId: tmpAttempt, answers: {} })
   }
 
@@ -734,12 +656,7 @@ try {
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   await cleanupScoreConversion(admin, scoresBefore)
-  // practice_attempts CASCADE khi xoá student — dọn student TRƯỚC đề (FK restrict
-  // trên exam_id, cùng thứ tự bắt buộc ở mọi suite dựng lượt luyện tập).
   for (const id of studentIds) await admin.from('students').delete().eq('id', id)
-  // Xoá tag TRƯỚC đề: `exam_tags.tag_id` cascade khi tag bị xoá, nên thứ tự
-  // không bắt buộc — nhưng xoá tag trước vẫn rõ ràng hơn (dọn thứ mình tạo thêm
-  // trước, dọn fixture gốc sau).
   if (hubTagId) await admin.from('tags').delete().eq('id', hubTagId)
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)

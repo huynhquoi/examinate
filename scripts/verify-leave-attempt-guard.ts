@@ -1,11 +1,3 @@
-/**
- * Test `shouldBlockLeave` — predicate của `useLeaveAttemptGuard` (trang làm bài `do` /
- * `:groupId`). Ca chính: guard TẮT (`enabled: false` — `do` đang `starting`/lỗi
- * `practice-start`) thì KHÔNG chặn gì, để màn lỗi không-thử-lại-được không thành ngõ
- * cụt chỉ thoát được qua modal "Bài làm sẽ không được lưu".
- *
- * Chạy: npm run verify:leave-attempt-guard
- */
 import { shouldBlockLeave } from '../src/hooks/should-block-leave-attempt.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 

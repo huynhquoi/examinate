@@ -1,20 +1,3 @@
-/**
- * Test `dictation-start` — cổng đọc THỨ BA cho transcript Listening Part 1-4 (luyện nghe
- * điền từ, phase 02). CLAUDE.md NEVER #1 · phase 02.
- *
- * Ba việc phải soi kỹ, cùng lý do đã ghi ở `verify-practice-functions.ts`:
- *
- *   1. Đối chứng DƯƠNG bắt buộc: payload phải chứa ĐÚNG chuỗi transcript của
- *      fixture — test xanh trên payload rỗng là bẫy có tiền lệ trong repo
- *      (`verify-no-answer-leak.ts` ghi lại đúng bẫy này).
- *   2. Đối chứng ÂM: không chỉ `correct_answer`, còn `question_text`/`option_d`/
- *      `answer_key` — ai đó nối bảng `questions` vào hàm này là lỗi nặng nhất có
- *      thể xảy ra ở đây (function này được thiết kế để KHÔNG BAO GIỜ đọc bảng đó).
- *   3. `is_disabled = true` VÀ `examId` không tồn tại phải trả CÙNG một 403,
- *      giống hệt từng byte — không cho người dò `examId` biết họ đang dò đúng hướng.
- *
- * Chạy: npm run verify:dictation-fn (cần Supabase local đang chạy)
- */
 import { createClient } from '@supabase/supabase-js'
 import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-text.ts'
 import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
@@ -47,14 +30,11 @@ type DictationGroupResponse = {
 }
 type DictationResponse = { groups?: DictationGroupResponse[]; error?: string; message?: string }
 
-/** Bọc `postFunction` để `json` mang kiểu cụ thể — cùng khuôn `verify-practice-functions.ts`. */
 async function typedPost<T>(url: string, body: unknown) {
   const r = await postFunction(url, body)
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
 
-// `postFunction` KHÔNG gửi apikey và KHÔNG gửi Authorization — mọi phép thử dưới
-// đây tự nó là bằng chứng `verify_jwt = false` có hiệu lực.
 const join = (body: unknown) => typedPost<JoinResponse>(JOIN, body)
 const dictationStart = (body: unknown) => typedPost<DictationResponse>(DICTATION, body)
 
@@ -80,32 +60,13 @@ const TRANSCRIPT_PART3 =
 const TRANSCRIPT_PART4 =
   'W-Br  Day la doan doc thoai Part 4, dung de kiem tra thu tu group theo (part, order_index).'
 
-// Đề chính: `is_disabled` mặc định `false` (hiện ngay khi tạo, phase 01 Key
-// Insight 3) — không cần bật tay. buildExam tự tạo Part 5 (2 câu, transcript
-// NULL — không phải Listening nên KHÔNG BAO GIỜ được xuất hiện) + Part 2 (1 câu,
-// transcript NULL — dùng riêng để kiểm "group Part 2 không có transcript thì
-// không xuất hiện", KHÁC với group Part 2 CÓ transcript được tạo thêm bên dưới).
 const exam = await buildExam(admin, teacherId, '[DICTATION-TEST] Đề luyện nghe', 2)
 
-// `addAudioPart` chèn group ở order_index CỐ ĐỊNH `900 + part`, không set
-// transcript và không trả lại hàng vừa insert (Red Team #15) — 3 bước bắt buộc:
-// (1) tạo group bằng addAudioPart, (2) query lại lọc CẢ exam_id LẪN part/order_index
-// (không chỉ part — script khác chạy song song dựng cùng part sẽ bị update nhầm
-// nếu thiếu exam_id), (3) update transcript đúng hàng vừa tìm.
-// Cả BỐN part Listening (1-4) — DICTATION_PARTS mở rộng từ [3,4] sau khi phát hiện
-// thật (ảnh chụp học sinh dùng thử) rằng Part 1/2 vẫn nên đục lỗ được.
 await addAudioPart(admin, exam.examId, 1, 8)
 await addAudioPart(admin, exam.examId, 2, 12)
 await addAudioPart(admin, exam.examId, 3, 41)
 await addAudioPart(admin, exam.examId, 4, 55)
 
-// `addAudioPart` chỉ ghi `audio_url` trên DB — nó KHÔNG upload file thật lên bucket
-// (đúng comment ở `grading-fixtures.ts`: `grade_attempt` không đụng Storage nên
-// không cần). Ở ĐÂY thì cần: `signMediaPaths` chỉ trả path TƯƠNG ĐỐI cho file THẬT
-// SỰ tồn tại trong bucket — thiếu file thì `audioPath` hợp lệ nhưng là `null` (đã
-// có test riêng cho ca đó ở `verify-listening-payload.ts`). Upload byte rác đủ để
-// `createSignedUrls` coi là tồn tại; nội dung không cần đúng audio thật vì
-// `dictation-start` không đọc nội dung file, chỉ ký path.
 const uploadedAudioPaths = [
   `${exam.examId}/p1-audio.mp3`,
   `${exam.examId}/p2-audio.mp3`,
@@ -146,8 +107,6 @@ await setTranscript(2, TRANSCRIPT_PART2)
 await setTranscript(3, TRANSCRIPT_PART3)
 await setTranscript(4, TRANSCRIPT_PART4)
 
-// Ảnh CHỈ gắn cho group Part 1 (mô tả bức ảnh) — Part 2/3/4 KHÔNG có ảnh, dùng
-// làm đối chứng ÂM `imagePath === null` cho những group đó.
 const uploadedImagePath = `${exam.examId}/p1-photo.jpg`
 {
   const { error: uploadError } = await admin.storage
@@ -164,9 +123,6 @@ const uploadedImagePath = `${exam.examId}/p1-photo.jpg`
   if (updateError) throw new Error(`gắn image_url Part 1 thất bại: ${updateError.message}`)
 }
 
-// Đối chứng ÂM về group: một group Part 3 KHÁC, transcript NULL — PHẢI không xuất
-// hiện trong payload. `addAudioPart` không tái dùng được cho part 3 lần hai (unique
-// (exam_id, part, order_index) đã chiếm ở 903) nên chèn tay, order_index khác hẳn.
 const { error: nullTranscriptError } = await admin
   .from('question_groups')
   .insert({ exam_id: exam.examId, part: 3, order_index: 950 })
@@ -174,13 +130,9 @@ if (nullTranscriptError) {
   throw new Error(`chèn group transcript NULL thất bại: ${nullTranscriptError.message}`)
 }
 
-// Đề đã ẩn — GV bật `is_disabled` tay, khác mặc định.
 const closedExam = await buildExam(admin, teacherId, '[DICTATION-TEST] Đã ẩn', 2)
 await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 
-// Đề đang hiện (mặc định) nhưng KHÔNG có group Listening nào CÓ transcript (chỉ
-// Part 5 + Part 2 mặc định của buildExam, cả hai transcript NULL) — nhánh
-// "groups: [] hợp lệ, không phải lỗi".
 const readingOnlyExam = await buildExam(admin, teacherId, '[DICTATION-TEST] Chỉ Đọc', 2)
 
 async function tableCounts() {
@@ -216,9 +168,6 @@ try {
       groups.every((g) => g.part >= 1 && g.part <= 4),
       'chỉ Part 1-4 (Listening)',
     )
-    // Part 2 CÓ transcript (group vừa tạo, order_index 902) phải xuất hiện; group
-    // Part 2 MẶC ĐỊNH của `buildExam` (transcript NULL, order_index 0) và Part 5
-    // (không phải Listening, không bao giờ thuộc DICTATION_PARTS) thì KHÔNG.
     check(groups.some((g) => g.part === 2), 'group Part 2 CÓ transcript xuất hiện')
     check(!groups.some((g) => g.part === 5), 'group Part 5 (không phải Listening) KHÔNG xuất hiện')
     check(
@@ -232,9 +181,6 @@ try {
       JSON.stringify(groups.map((g) => g.part)),
     )
 
-    // Đối chứng DƯƠNG — payload KHÔNG trả `transcript` thô (phase 04), và `markedText`
-    // lúc làm bài đã CHE từ (`[từ]` → `[]`): phải khớp ĐÚNG bản server tự tính rồi
-    // che — test xanh trên payload rỗng là bẫy đã có tiền lệ, nên kiểm cả số ô > 0.
     for (const [part, transcript] of [
       [1, TRANSCRIPT_PART1], [2, TRANSCRIPT_PART2], [3, TRANSCRIPT_PART3], [4, TRANSCRIPT_PART4],
     ] as const) {
@@ -256,7 +202,6 @@ try {
       )
       check(g?.blankSource === 'auto', `group Part ${part}: blankSource = auto (chưa GV đánh dấu)`, g?.blankSource)
     }
-    // KI3 (phase-04.md): cùng groupId → cùng markedText qua HAI lần gọi khác nhau.
     {
       const r2 = await dictationStart({ identityToken: token, examId: exam.examId })
       const g1 = groups.find((x) => x.part === 1)
@@ -267,14 +212,12 @@ try {
       )
     }
 
-    // audioPath TƯƠNG ĐỐI, không phải URL nội bộ Docker (`http://kong:8000/...`).
     check(
       groups.every((g) => typeof g.audioPath === 'string' && g.audioPath.startsWith('/')),
       'audioPath là đường dẫn TƯƠNG ĐỐI bắt đầu bằng "/"',
       JSON.stringify(groups.map((g) => g.audioPath)),
     )
 
-    // imagePath: CHỈ group Part 1 có ảnh; Part 2/3/4 phải là `null`.
     const part1Group = groups.find((g) => g.part === 1)
     check(
       typeof part1Group?.imagePath === 'string' && part1Group.imagePath.startsWith('/'),
@@ -291,10 +234,6 @@ try {
       'audioDurationSeconds có số',
     )
 
-    // Lối ra bí mật — grep cả khoá của `questions` lẫn khoá không tồn tại trong
-    // payload này, đề phòng ai đó "cải thiện" bằng cách nối thêm bảng đó.
-    // `transcript`/`dictation_template`: phase 04 đổi hợp đồng — chỉ `markedText`
-    // đã đục lỗ được trả, KHÔNG còn transcript thô hay mẫu GV gõ tay nguyên văn.
     for (const key of [
       'correct_answer', 'explanation', 'option_d', 'question_text', 'answer_key',
       'transcript', 'dictation_template',
@@ -321,7 +260,6 @@ try {
       g?.markedText,
     )
 
-    // Dọn lại — các phép thử sau không phụ thuộc nhánh này.
     await admin.from('question_groups').update({ dictation_template: null }).eq('id', part1GroupId)
   }
 
@@ -353,9 +291,6 @@ try {
     const missing = await dictationStart({ examId: exam.examId })
     check(missing.status === 403, 'thiếu identityToken → 403', String(missing.status))
 
-    // Định danh chạy TRƯỚC khi đọc đề: token rác trên một examId CHƯA BẬT luyện
-    // tập vẫn phải trả CÙNG 403 invalid_identity — không lộ "examId đó có hợp lệ
-    // hay không" cho người không có token thật.
     const junkOnClosed = await dictationStart({
       identityToken: 'khong-phai-uuid',
       examId: closedExam.examId,

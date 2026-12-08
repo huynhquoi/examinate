@@ -1,27 +1,9 @@
-/**
- * Đường dây tới Edge Function `import-exam`.
- *
- * Dùng `supabase.functions.invoke` chứ không `fetch` thuần: nó tự gắn `Authorization`
- * từ session GV, và function này là function DUY NHẤT của dự án cần JWT. Gắn tay thì
- * một lần refresh token là gửi token cũ.
- *
- * KHÔNG dùng TanStack Query cho `upload`: nó là một chuỗi thao tác có tiến độ (61 file),
- * không phải một mutation. Trang này sống trong subtree `/teacher` nên vẫn dùng Query
- * cho những mutation thật (xem `use-import-exam.ts`).
- */
 import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from './media-bucket'
 import type { ImportReadResult, ParsedGroup, ParsedQuestion } from './import-types'
 import { withFunctionRegion } from '@/lib/edge-function-region'
 
-/**
- * Đọc file Excel. KHÔNG lưu file — server parse rồi bỏ.
- *
- * `mediaNames` để validator kiểm được "file được tham chiếu có trong số file bạn đã
- * chọn". Chưa chọn media thì truyền rỗng: validator bỏ riêng phép thử đó và vẫn báo mọi
- * lỗi khác, nên GV sửa được cấu trúc đề trước rồi mới đi tìm file.
- */
 export function readWorkbook(file: File, mediaNames: string[]): Promise<ImportReadResult> {
   const form = new FormData()
   form.append('file', file)
@@ -36,20 +18,12 @@ export type UploadPlan = {
   uploads: { name: string; path: string; token: string }[]
 }
 
-/** Xin signed upload URL. `examId` do SERVER sinh — xem ghi chú trong Edge Function. */
 export function requestUploadUrls(fileNames: string[]): Promise<UploadPlan> {
   return unwrap<UploadPlan>(
     supabase.functions.invoke(withFunctionRegion('import-exam?action=upload'), { body: { fileNames } }),
   )
 }
 
-/**
- * Upload media TRỰC TIẾP lên Storage bằng signed URL.
- *
- * Không đi qua Edge Function: 61 file / ~21 MB qua một function có giới hạn body là
- * đường sai. Signed upload URL nghĩa là browser nói thẳng với Storage, mà `authenticated`
- * vẫn KHÔNG có policy nào trên bucket — quyền nằm trong token, dùng một lần, một path.
- */
 export async function uploadMedia(
   plan: UploadPlan,
   filesByName: Map<string, File>,
@@ -86,7 +60,6 @@ export type ImportInput = {
   durations: Record<string, number>
 }
 
-/** Ghi đề vào DB. Server validate LẠI trước khi ghi. */
 export function importExam(input: ImportInput): Promise<ImportReadResult & { examId?: string }> {
   return unwrap<ImportReadResult & { examId?: string }>(
     supabase.functions.invoke(withFunctionRegion('import-exam?action=import'), { body: input }),

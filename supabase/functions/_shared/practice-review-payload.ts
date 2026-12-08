@@ -1,28 +1,3 @@
-/**
- * `buildPracticeReviewPayload` — dựng payload xem lại của MỘT lượt luyện tập đã nộp.
- *
- * TRÍCH XUẤT có chủ đích từ `practice-submit` (phase 02, Key Insights) — không phải
- * refactor tiện tay. Logic join `questions`/`question_groups` để lấy
- * `correct_answer`/`explanation` rồi lọc theo scope là chỗ DUY NHẤT trong chế độ
- * luyện tập biết làm việc đó. `practice-history?action=detail` giờ cũng cần đúng
- * logic ấy để xem lại LỊCH SỬ (không chỉ lượt vừa nộp) — viết bản thứ hai là tạo
- * bản sao của CỔNG BẢO MẬT, và hai bản sẽ lệch nhau. Đây là MỘT hàm, dùng chung 2
- * caller (`practice-submit`, `practice-history`).
- *
- * AN TOÀN THEO CẤU TRÚC, KHÔNG THEO CALLER: hàm tự đọc hàng `practice_attempts`, tự
- * kiểm chủ sở hữu (`student_id === studentId`) và `submitted_at IS NOT NULL` — caller
- * KHÔNG được tự kiểm hai điều đó trước khi gọi. Một caller thứ ba sau này (endpoint
- * debug, tool export...) gọi thẳng hàm này mà quên kiểm vẫn không lộ đáp án, vì kiểm
- * nằm TRONG hàm. Ném `PracticeReviewDenied` khi một trong ba lý do (not_found/
- * forbidden/not_submitted) đúng; caller bắt riêng lỗi này để trả 403 — CÙNG thông
- * điệp bất kể lý do (phân biệt được là cho người dò biết họ đang dò đúng hướng).
- *
- * `score` cũng dựng Ở ĐÂY, từ CHÍNH hàng vừa đọc (`mapAttemptRowToScore`) — không
- * nhận `score` dựng sẵn từ caller. `grade_practice_attempt` (RPC) đã ghi đè
- * `raw_correct`/.../`total_score` vào hàng TRƯỚC KHI cả hai caller gọi hàm này, nên
- * đọc lại đúng hàng đó là MỘT nguồn số duy nhất — không còn "hai nguồn số, một hình
- * dạng payload" (một từ RPC camelCase, một hand-roll snake_case).
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
   fetchExamForReview,
@@ -35,10 +10,6 @@ import { signMediaPaths } from './signed-urls.ts'
 
 const ALL_PARTS = [...LISTENING_PARTS, ...READING_PARTS]
 
-/**
- * Ba lý do từ chối, GỘP LÀM MỘT 403 ở caller (xem comment đầu file) — `reason` chỉ
- * để log nội bộ (KHÔNG bao giờ đưa vào response), không phải để phân biệt message.
- */
 export class PracticeReviewDenied extends Error {
   constructor(public readonly reason: 'not_found' | 'forbidden' | 'not_submitted') {
     super(`practice_review_denied:${reason}`)
@@ -70,7 +41,6 @@ export type PracticeReviewScore = {
   total: number | null
 }
 
-/** MỘT hàm, MỘT nguồn số cho `score` — xem comment đầu file. */
 function mapAttemptRowToScore(row: AttemptRow): PracticeReviewScore {
   return {
     rawCorrect: row.raw_correct ?? null,
@@ -86,8 +56,6 @@ export type PracticeReviewPayload = {
   parts: number[] | null
   score: PracticeReviewScore
   submittedAt: string | null
-  /** Thời gian HS báo lúc nộp, server đã kẹp (phase 03) — `null` cho lượt cũ trước
-   *  migration `20260926090000` mà không có `submitted_at` để backfill. */
   durationSeconds: number | null
   startedAt: string
   groups: Array<
@@ -99,17 +67,6 @@ export type PracticeReviewPayload = {
   questions: Array<ReviewQuestion & { selected: string | null; isCorrect: boolean | null }>
 }
 
-/**
- * Dựng payload xem lại của một lượt luyện tập — dùng chung `practice-submit` (ngay
- * sau khi chấm) và `practice-history?action=detail` (xem lại về sau, bất kể lúc
- * nào).
- *
- * Toàn bộ thân hàm nằm trong MỘT try/catch: lỗi ở bước đọc hàng/kiểm quyền ném
- * `PracticeReviewDenied`; lỗi bất ngờ ở bước join đề/ký media (đề bị xoá, object
- * storage lỗi tạm thời) được RETHROW NGUYÊN VẸN — không nuốt lỗi — để mỗi caller tự
- * quyết định mã trạng thái (`PracticeReviewDenied` → 403, lỗi khác → 500). Không
- * được để bất kỳ throw nào lọt ra ngoài `Deno.serve` chưa bắt của caller.
- */
 export async function buildPracticeReviewPayload(
   admin: SupabaseClient,
   studentId: string,
@@ -130,6 +87,7 @@ export async function buildPracticeReviewPayload(
     }
     const row = data as AttemptRow | null
     if (!row) throw new PracticeReviewDenied('not_found')
+    // Attempt must belong to the identified student.
     if (row.student_id !== studentId) throw new PracticeReviewDenied('forbidden')
     if (row.submitted_at === null) throw new PracticeReviewDenied('not_submitted')
 
@@ -140,11 +98,6 @@ export async function buildPracticeReviewPayload(
 
     const review = await fetchExamForReview(admin, row.exam_id)
 
-    // `filterToParts` đòi hình dạng `ExamForClient` (có field `exam`) nhưng chỉ đọc
-    // `.groups`/`.questions` — `ExamForReview` thiếu đúng field không dùng đó. Ép
-    // kiểu qua `unknown` để KHÔNG viết một hàm lọc thứ hai (đúng ý phase-02.md); an
-    // toàn vì `filterToParts` không bao giờ đọc `.exam` (xem thân hàm ở
-    // `exam-sections.ts`).
     const filtered = filterToParts(review as unknown as ExamForClient, allowedParts) as unknown as {
       groups: ReviewGroup[]
       questions: ReviewQuestion[]
@@ -164,10 +117,6 @@ export async function buildPracticeReviewPayload(
     }
     const answerByQuestion = new Map((savedAnswers ?? []).map((a) => [a.question_id, a]))
 
-    // KHÔNG gọi `assertNoSecretsInPayload` Ở ĐÂY — nhánh này CỐ Ý chứa
-    // `correct_answer`/`explanation`/`transcript` (§8, sau khi `submitted_at` đã
-    // đóng dấu). Đây là sự bất đối xứng của `result-payload.ts` lặp lại y nguyên —
-    // đừng "sửa" nó thành gọi, function sẽ ném và chết.
     return {
       scope,
       parts,
@@ -190,8 +139,6 @@ export async function buildPracticeReviewPayload(
       }),
     }
   } catch (err) {
-    // Rethrow NGUYÊN VẸN — không nuốt lỗi. `PracticeReviewDenied` hay lỗi bất ngờ
-    // đều đi tiếp lên caller nguyên xi; caller là nơi quyết định 403 hay 500.
     throw err
   }
 }

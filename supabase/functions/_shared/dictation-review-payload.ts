@@ -1,18 +1,3 @@
-/**
- * Dựng payload kết quả MỘT lượt luyện nghe điền từ TỪ SNAPSHOT — không đọc lại
- * `question_groups` hiện tại. GV sửa `dictation_template`/`transcript` sau khi học
- * viên đã nộp KHÔNG làm sai lịch sử của lượt đó (phase-04.md KI4).
- *
- * Chấm lại per-blank (`correct: boolean[]`) từ `marked_text` (chứa sẵn đáp án đúng
- * trong `[ ]`) + `answers` snapshot, bằng `parseMarkedText` + `normalizeAnswer` —
- * KHÔNG lưu `correct: boolean[]` trong DB (suy ra được từ hai cột đã có, lưu thêm
- * là một chỗ có thể LỆCH với `correct_count` nếu code chấm đổi sau này).
- *
- * Dùng CHUNG bởi `dictation-submit` (ngay sau khi INSERT) và
- * `dictation-history/detail-action.ts` (đọc lại lượt cũ) — một bản code cho cả
- * hai hình dạng response giống hệt nhau (DRY, cùng nguyên tắc
- * `practice-review-payload.ts`).
- */
 import { normalizeAnswer } from '../../../src/lib/dictation/blank-transcript.ts'
 import { parseMarkedText } from '../../../src/lib/dictation/marked-text.ts'
 

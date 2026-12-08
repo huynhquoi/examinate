@@ -1,21 +1,3 @@
-/**
- * Nhập đề từ Excel qua web. Không cần terminal.
- *
- * ─── FILE EXCEL KHÔNG ĐƯỢC LƯU ─────────────────────────────────────────────
- *
- * Tải lên để ĐỌC, hiện lên UI, rồi biến mất cùng request. Chỉ file MEDIA lên bucket, vì
- * đề cần chúng lúc thi.
- *
- * ─── VÌ SAO ĐÂY LÀ TRANG "ĐỌC VÀ ĐỐI CHIẾU", KHÔNG PHẢI TRANG SOẠN 200 CÂU ──
- *
- * Excel LÀ công cụ soạn đề (CLAUDE.md §5): gõ 200 câu trong form web chậm hơn gõ trong
- * Excel, và không có copy-paste theo cột. Việc của trang này là ba thứ Excel không làm
- * được: đối chiếu với hằng số TOEIC, báo lỗi kèm số dòng, và đưa media lên bucket.
- *
- * Sửa nội dung thì sửa trong Excel rồi đọc lại — mỗi lần đọc lại chỉ mất một request.
- *
- * Điều phối ba bước nằm ở `use-exam-import.ts`; file này chỉ là JSX.
- */
 import { Database, ListChecks, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -53,7 +35,6 @@ export function TeacherImportExam() {
     <div className="w-full space-y-4">
       <PageHeader title="Nhập đề mới" back={{ label: 'Đề thi', to: '/teacher/exams' }} />
 
-      {/* ── 1. File Excel ── */}
       <Card className="py-4">
         <CardContent className="space-y-3 px-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -98,7 +79,6 @@ export function TeacherImportExam() {
         </CardContent>
       </Card>
 
-      {/* ── 2. Media ── */}
       <ImportMediaPanel
         chosen={mediaNames}
         referenced={read?.mediaFiles ?? []}
@@ -116,7 +96,6 @@ export function TeacherImportExam() {
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{error}</p>
       )}
 
-      {/* ── 3. Đối chiếu ── */}
       {read !== null && (
         <>
           <section className="space-y-2">

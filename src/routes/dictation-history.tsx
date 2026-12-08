@@ -1,13 +1,3 @@
-/**
- * `/dictation/history` — lịch sử MỌI lượt luyện nghe điền từ của em đang định
- * danh, mọi đề, mọi đoạn — mới nhất trên đầu, phân trang 20/trang (server-side,
- * cùng khuôn `dictation-history/list-action.ts`). Route THẬT (bookmark được) —
- * cùng lý do `/history` (phase-04.md).
- *
- * Route không auth thứ BẢY của app (CLAUDE.md §2 NEVER #8) — nằm TRONG layout
- * route `RequireIdentity` ở `app.tsx`, dùng CHUNG gate với `/dictation`, không
- * thêm bề mặt gác mới.
- */
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'

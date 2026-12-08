@@ -1,16 +1,3 @@
--- Test bảng `dictation_attempts` + cột `question_groups.dictation_template`.
---
--- THỨ FILE NÀY BẢO VỆ: ràng buộc TẦNG DB — thứ Edge Function `dictation-submit`
--- không lách qua được dù có bug. `blanks_total > 0`, `answers` khớp độ dài,
--- `correct_count` trong khoảng hợp lệ, `duration_seconds` kẹp [0, 10800],
--- `dictation_template` chỉ ở Part 1-4, FK cascade/restrict đúng hướng, và
--- anon/authenticated KHÔNG chạm được bảng này (chỉ service_role qua Edge Function).
---
--- Migration: 20260927090000_dictation_attempts.sql. Test qua Edge Function thật
--- (verify:dictation-submit) nằm ở file KHÁC — file này chỉ soi ràng buộc DB.
---
--- Chạy: npm run test:dictation  /  :remote
-
 \set ON_ERROR_STOP on
 begin;
 set client_min_messages to notice;
@@ -20,9 +7,6 @@ create temp table _r (label text, passed boolean);
 create or replace function pg_temp.want(cond boolean, label text) returns void as $f$
 begin insert into _r values (label, coalesce(cond, false)); end $f$ language plpgsql;
 
--- Cùng khuôn `edit-exam-group.sql`/`schema-invariants.sql`: so SQLSTATE, không chỉ
--- "có lỗi hay không" — một assertion sai tên cột (42703) không được tính là PASS
--- cho một phép thử kỳ vọng CHECK violation (23514).
 create or replace function pg_temp.want_error(sql text, label text, expected_sqlstate text)
   returns void as $f$
 declare actual text; msg text;
@@ -51,9 +35,6 @@ begin
   end;
 end $f$ language plpgsql;
 
--- ════════════════════════════════════════════════════════════════════════════
--- FIXTURE
--- ════════════════════════════════════════════════════════════════════════════
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
                         email_confirmed_at, created_at, updated_at,
                         confirmation_token, recovery_token, email_change,
@@ -74,8 +55,6 @@ insert into question_groups (id, exam_id, part, order_index, transcript) values
 insert into students (id, full_name, created_by) values
   ('dddddddd-0000-4000-8000-000000000004', 'HS test dictation', 'aaaaaaaa-0000-4000-8000-00000000000d');
 
--- `p_blanks_total`/`p_correct`/`p_answers`/`p_duration` biến thiên — mọi phép thử
--- CHECK dưới đây chỉ đổi ĐÚNG MỘT tham số, để biết chắc nó fail vì thứ đang test.
 create or replace function pg_temp.mk_attempt(
   p_blanks_total int, p_correct int, p_answers jsonb, p_duration int, p_source text default 'auto'
 ) returns uuid as $f$
@@ -88,17 +67,10 @@ create or replace function pg_temp.mk_attempt(
   returning id;
 $f$ language sql;
 
--- ════════════════════════════════════════════════════════════════════════════
--- ĐỐI CHỨNG: hàng hợp lệ PHẢI ghi được — không có nó, mọi phép thử want_error bên
--- dưới vẫn PASS khi hàm/bảng chặn TẤT CẢ (kể cả dữ liệu đúng).
--- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.want_ok(
   $$ select pg_temp.mk_attempt(1, 1, '["meeting"]'::jsonb, 30) $$,
   'ĐỐI CHỨNG: hàng hợp lệ ghi được');
 
--- ════════════════════════════════════════════════════════════════════════════
--- CHECK
--- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.want_error(
   $$ select pg_temp.mk_attempt(0, 0, '[]'::jsonb, 10) $$,
   'blanks_total = 0 → CHECK blanks_total > 0', '23514');
@@ -143,7 +115,6 @@ select pg_temp.want_ok(
   $$ select pg_temp.mk_attempt(1, 1, '["dung"]'::jsonb, 10800) $$,
   'ĐỐI CHỨNG: duration_seconds = 10800 vẫn hợp lệ (biên trên)');
 
--- ── question_groups.dictation_template — CHECK Part 1-4 only ────────────────
 select pg_temp.want_error($$
   update question_groups set dictation_template = 'The [meeting] was moved.'
   where id = 'dddddddd-0000-4000-8000-000000000003'
@@ -159,10 +130,6 @@ select pg_temp.want_ok($$
   where id = 'dddddddd-0000-4000-8000-000000000003'
 $$, 'ĐỐI CHỨNG: dictation_template = NULL luôn hợp lệ ở MỌI part');
 
--- ════════════════════════════════════════════════════════════════════════════
--- FK — restrict trên exam_id (lịch sử đi theo đề), cascade trên group_id (snapshot
--- hết nghĩa khi group bị xoá)
--- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.want_error(
   $$ delete from exams where id = 'dddddddd-0000-4000-8000-000000000001' $$,
   'xoá exam còn dictation_attempts → FK restrict', '23503');
@@ -182,9 +149,6 @@ exception when others then
   perform pg_temp.want(false, 'cascade xoá group thất bại: ' || left(sqlerrm, 90));
 end $$;
 
--- ════════════════════════════════════════════════════════════════════════════
--- RLS + GRANT — chỉ service_role chạm được bảng này
--- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.want(
   (select relrowsecurity from pg_class where relname = 'dictation_attempts'),
   'RLS: bật trên dictation_attempts');
@@ -212,9 +176,6 @@ select pg_temp.want(
   ),
   'ĐỐI CHỨNG: service_role SELECT được dictation_attempts');
 
--- ════════════════════════════════════════════════════════════════════════════
--- Tự kiểm bộ đo — suite luôn-xanh còn tệ hơn không có suite
--- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.want(false, 'PROBE-want');
 select pg_temp.want_error($$ select 1 $$, 'PROBE-ok-path', '23514');
 

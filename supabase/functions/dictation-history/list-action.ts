@@ -1,15 +1,3 @@
-/**
- * `action=list` — lịch sử MỌI lượt luyện nghe điền từ của một em, phân trang
- * 20/trang (server-side, `range` + `count: 'exact'` — dùng CHUNG cách phân trang
- * với `practice_hub_page`). KHÔNG lọc `is_disabled` — xem lại lượt ĐÃ NỘP không đi
- * qua cổng đó (§8, cùng quyết định đã chốt ở `practice-history/detail-action.ts`).
- *
- * Truy vấn TÁCH RIÊNG cho tên đề + part/order_index của group (không dùng cú pháp
- * embed-resource `exams(title)`/`question_groups(...)` của PostgREST) — cùng
- * khuôn `practice-history/list-action.ts`: hình dạng object/mảng embed-resource
- * trả về phụ thuộc quan hệ FK, dễ vỡ nếu sau này thêm FK thứ hai. Gộp trong JS
- * luôn tường minh.
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
 

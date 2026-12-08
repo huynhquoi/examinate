@@ -1,11 +1,3 @@
-/**
- * Cắt một băng Listening dài thành 54 file, nghe thử, rồi mới đồng ý dùng.
- *
- * Không có file nào lên bucket trước khi GV bấm đồng ý — cắt xong chỉ nằm trong RAM
- * của tab. Vì sao có bước nghe: mốc do máy suy ra từ cấu trúc đề, nhưng phép suy đó
- * dựa vào điều kiện "dò đúng 100 khoảng nghỉ", và điều kiện đó phụ thuộc từng băng.
- * Cắt lệch một chỗ ở Part 3 làm mọi câu sau lệch theo, âm thầm, tới lúc thi thật (§6).
- */
 import { Scissors } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -16,7 +8,6 @@ import { useTapeCutter } from '../audio-cut/use-tape-cutter'
 
 type Props = {
   groups: ListeningGroup[] | undefined
-  /** Nhận 54 file đã cắt — trang nhập đề gộp vào danh sách media. */
   onAccept: (files: File[]) => void
   disabled: boolean
 }
@@ -93,14 +84,6 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
               </div>
             )}
 
-            {/*
-              Mặc định file 1 bắt đầu ở CÂU 1 — phần đọc yêu cầu đầu băng bị bỏ, vì nó đã là
-              file riêng phát ở phần mở đầu (`_intro/directions.mp3`). Ô này chỉ dùng khi phép
-              đếm ngược ra sai (ví dụ băng có lời kết sau câu 100).
-
-              Chia section bằng `border-t`, không lồng thêm Card — cùng nguyên tắc "tối đa
-              một tầng Card" áp cho trang sửa đề.
-            */}
             <div className="border-border space-y-2 border-t pt-3">
               <p className="text-sm font-semibold">File đầu bắt đầu từ</p>
               <p className="text-muted-foreground text-sm">
@@ -149,7 +132,6 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
                   <span className="text-muted-foreground w-28 shrink-0 tabular-nums">
                     {formatTimecode(p.cue.startSeconds)} · {p.seconds.toFixed(1)}s
                   </span>
-                  {/* `controls` ở ĐÂY thì được — đây là trang GV, không phải trang thi. */}
                   <audio src={p.previewUrl} controls preload="none" className="h-8 min-w-48 flex-1" />
                 </div>
               ))}

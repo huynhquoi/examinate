@@ -1,15 +1,3 @@
-/**
- * `/practice` — hub luyện tập (phase 02, viết lại): thanh tag + ô tìm + lưới đề +
- * phân trang, TRẠNG THÁI SỐNG TRONG URL (`?tag=&q=&page=`) qua `useSearchParams` —
- * bookmark, back/forward trình duyệt phải khôi phục đúng bộ lọc (Key Insight #4).
- *
- * Bấm vào một thẻ đề → điều hướng sang `/practice/:examId` (route RIÊNG, MỚI —
- * `routes/practice-exam.tsx`). Hub không còn giữ trạng thái "đang xem đề nào" nữa —
- * đó là lý do route đề tách hẳn, tự tải theo `examId` (Key Insight #2).
- *
- * KHÔNG có TanStack Query ở đây (CLAUDE.md §7) — `fetch` thuần qua
- * `use-practice-hub-page.ts`. `verify:student-bundle` canh việc này.
- */
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -17,7 +5,6 @@ import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { PracticeHubView } from '@/features/practice/components/practice-hub-view'
 import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
 
-/** Gõ tìm → chờ 300ms không gõ thêm mới đổi URL (Requirements: "Ô tìm debounce 300ms"). */
 const SEARCH_DEBOUNCE_MS = 300
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -37,12 +24,8 @@ export function Practice() {
   const pageParam = Number(searchParams.get('page'))
   const page = Number.isInteger(pageParam) && pageParam >= 1 ? pageParam : 1
 
-  // Ô tìm gõ tức thì (mượt), URL chỉ đổi sau debounce — tránh bắn một request mỗi
-  // phím gõ (Non-functional: hub ≤ 2 round-trip DB/lời gọi).
   const [queryInput, setQueryInput] = useState(urlQuery)
 
-  // Đồng bộ NGƯỢC: URL đổi từ bên ngoài (back/forward trình duyệt) → ô tìm hiện lại
-  // đúng giá trị đã lưu trong lịch sử.
   useEffect(() => setQueryInput(urlQuery), [urlQuery])
 
   useEffect(() => {
@@ -53,7 +36,7 @@ export function Practice() {
           const next = new URLSearchParams(prev)
           if (queryInput.length > 0) next.set('q', queryInput)
           else next.delete('q')
-          next.set('page', '1') // đổi q → về trang 1 (Key Insight #4)
+          next.set('page', '1')
           return next
         },
         { replace: true },
@@ -65,7 +48,6 @@ export function Practice() {
   const hubPage = usePracticeHubPage({ tagId, q: urlQuery, page })
   const { state, identity } = hubPage
 
-  // Trang vượt `total` (rỗng mà page > 1) → thay URL về page 1 (Requirements).
   useEffect(() => {
     if (state.status === 'ready' && state.exams.length === 0 && page > 1) {
       setSearchParams(

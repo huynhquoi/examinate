@@ -1,20 +1,3 @@
-/**
- * `action=list` — lịch sử MỌI lượt luyện tập của một em, kể cả lượt CHƯA NỘP (bỏ
- * dở) — thông tin thật (em ấy đã mở rồi bỏ), cùng khuôn `practice_history` phía GV
- * (`src/features/teacher/use-practice-stats.ts`).
- *
- * `.limit(200)`: luyện tập làm lại vô hạn, không cap thì một em luyện nhiều năm kéo
- * về một mảng không giới hạn (egress phình, phase 02 Risk Assessment).
- *
- * Rows snake_case khớp Y NGUYÊN `PracticeAttemptRow`
- * (`src/features/teacher/use-practice-stats.ts`) để P4 dùng lại bảng đã có, không
- * cần hàm map riêng.
- *
- * Truy vấn TÁCH RIÊNG cho tên đề (không dùng cú pháp embed-resource
- * `exams(title)` của PostgREST) — cùng khuôn `practice-hub`: hình dạng object/mảng
- * mà embed-resource trả về phụ thuộc quan hệ FK và dễ vỡ nếu sau này thêm FK thứ
- * hai tới `exams`. Gộp trong JS thì luôn tường minh.
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json, UUID_RE } from '../_shared/http.ts'
 
@@ -49,11 +32,8 @@ export async function handleList(
     .select(
       'id, exam_id, scope, parts, started_at, submitted_at, raw_correct, raw_total, total_score, duration_seconds',
     )
+    // Scoped to the token's student; no is_disabled filter so history stays viewable.
     .eq('student_id', studentId)
-    // `started_at` giờ BẤT BIẾN (phase 03 — không còn reset khi resume lượt dở):
-    // lượt mở tuần trước, nộp hôm nay phải lên đầu, nên sắp theo `submitted_at`
-    // TRƯỚC (mốc nộp thật), `started_at` chỉ là tiêu chí phụ cho lượt CHƯA nộp
-    // (không có `submitted_at` để so).
     .order('submitted_at', { ascending: false, nullsFirst: false })
     .order('started_at', { ascending: false })
     .limit(200)

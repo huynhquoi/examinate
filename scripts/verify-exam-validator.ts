@@ -1,12 +1,3 @@
-/**
- * Test validator nhập đề.
- *
- * Pattern: một đề 200 câu HỢP LỆ làm baseline, mỗi case tiêm đúng MỘT lỗi rồi
- * kỳ vọng validator bắt được — kèm kiểm baseline sạch, vì một validator báo lỗi
- * mọi thứ thì vô dụng ngang validator không báo gì.
- *
- * Chạy: npm run verify:exam-validator
- */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -15,26 +6,20 @@ import { validateExam } from './lib/exam-import/validate-exam.ts'
 import type { ParsedWorkbook } from './lib/exam-import/exam-import-types.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
-// ── Thư mục media giả ───────────────────────────────────────────────────────
 const mediaDir = join(tmpdir(), `examinate-validator-test-${process.pid}`)
 rmSync(mediaDir, { recursive: true, force: true })
 mkdirSync(mediaDir, { recursive: true })
 for (const f of buildValidExamFixture().mediaFiles) {
   writeFileSync(join(mediaDir, f), 'x')
 }
-// Đuôi ngoài allow-list, nhưng TỒN TẠI trên đĩa — để case H4 kiểm đúng luật đuôi
-// file chứ không vô tình pass vì luật "file không tồn tại".
 writeFileSync(join(mediaDir, 'part3.wav'), 'x')
-// Ảnh dùng cho các case M9a–M9d (ảnh được phép ở mọi part).
 writeFileSync(join(mediaDir, 'p3-graphic.png'), 'x')
 
 const mediaProbe = { exists: (f: string) => existsSync(join(mediaDir, f)), where: `${mediaDir}/` }
 
 type Case = {
   name: string
-  /** Sửa bản sao của baseline để tiêm lỗi. */
   break?: (wb: ParsedWorkbook) => void
-  /** Chuỗi phải xuất hiện trong ít nhất một message. */
   expect: string | null
 }
 
@@ -136,8 +121,6 @@ const CASES: Case[] = [
     },
     expect: 'không có câu hỏi nào trỏ tới' },
 
-  // Luật ĐẢO CHIỀU so với bản trước: audio là một file mỗi group, nên hai group dùng
-  // chung một file mới là lỗi. Lỗi thực tế: GV copy `p1-q1.mp3` xuống cả 6 dòng Part 1.
   { name: 'hai group Listening dùng CHUNG một file audio',
     break: (wb) => {
       const p3 = wb.groups.filter((g) => g.part === 3)
@@ -147,7 +130,6 @@ const CASES: Case[] = [
 
   { name: 'sai số group một part',
     break: (wb) => {
-      // Gộp 2 group Part 3 làm 1 → còn 12 group thay vì 13.
       const p3 = wb.groups.filter((g) => g.part === 3)
       const [keep, drop] = [p3[0].groupKey, p3[1].groupKey]
       for (const q of wb.questions) if (q.groupKey === drop) q.groupKey = keep
@@ -155,27 +137,14 @@ const CASES: Case[] = [
     },
     expect: 'group, cần 13' },
 
-  // ── Ba luật thêm sau bản review 01–05 ────────────────────────────────────
-  //
-  // H4: đuôi file phải bị bắt Ở ĐÂY, không phải lúc upload. File `.wav` TỒN TẠI
-  // trên đĩa (xem setup) — nếu không thì case này pass vì "không tồn tại" và
-  // chẳng kiểm gì về đuôi.
   { name: 'H4: đuôi file ngoài allow-list (file CÓ tồn tại)',
     break: (wb) => { wb.groups.find((g) => g.part === 3)!.audioFile = 'part3.wav' },
     expect: 'không được phép' },
 
-  // M10: DB có `check (order_index >= 0)`. Không kiểm ở validator thì lỗi rơi
-  // xuống Postgres và mất số dòng Excel.
   { name: 'M10: order âm',
     break: (wb) => { wb.groups.find((g) => g.part === 5)!.order = -1 },
     expect: 'phải >= 0' },
 
-  // ── ẢNH ĐƯỢC PHÉP Ở MỌI PART ──────────────────────────────────────────────
-  //
-  // Từng có luật ngược lại ("part không bắt buộc ảnh thì cấm có ảnh") và nó SAI với
-  // TOEIC thật: Part 3/4 mấy câu cuối có graphic, Part 6/7 layout mang nghĩa thì
-  // crop ảnh. Luật đó từ chối một đề 200 câu HỢP LỆ. Bốn case dưới là đối chứng
-  // chặn ai đó thêm lại nó.
   { name: 'M9a: ảnh ở Part 3 (câu "Look at the graphic") → HỢP LỆ',
     break: (wb) => { wb.groups.find((g) => g.part === 3)!.imageFile = 'p3-graphic.png' },
     expect: null },
@@ -196,7 +165,6 @@ const CASES: Case[] = [
     expect: null },
 ]
 
-// ── Chạy ────────────────────────────────────────────────────────────────────
 const h = makeHarness()
 
 for (const c of CASES) {
@@ -218,10 +186,6 @@ for (const c of CASES) {
   }
 }
 
-// ── Chế độ KHÔNG có đĩa (Edge Function của trang Nhập đề) ──────────────────
-//
-// `media: null` nghĩa là không kiểm được file tồn tại. Phải BỎ RIÊNG phép thử đó, và
-// GIỮ mọi luật còn lại — bỏ luôn cả nhóm là trang web nhận được đề thiếu media.
 console.log('\n══ media: null (không có đĩa) ══')
 {
   const base = buildValidExamFixture()
@@ -233,7 +197,6 @@ console.log('\n══ media: null (không có đĩa) ══')
   h.want(!messages.includes('không tồn tại'), 'KHÔNG báo "file không tồn tại"', messages.slice(0, 90))
 }
 {
-  // Đuôi file là luật về TÊN — kiểm được mà không cần đĩa.
   const base = buildValidExamFixture()
   const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
   wb.groups.find((g) => g.part === 3)!.audioFile = 'part3.wav'
@@ -241,8 +204,6 @@ console.log('\n══ media: null (không có đĩa) ══')
   h.want(messages.includes('không được phép'), 'VẪN bắt đuôi file sai', messages.slice(0, 90))
 }
 {
-  // "Part nào cần media" cũng là luật về khai báo — vẫn phải chạy. Đây chính là thứ
-  // làm trang web từ chối đề có Listening: không có audio_file là lỗi.
   const base = buildValidExamFixture()
   const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
   wb.groups.find((g) => g.part === 1)!.imageFile = null
@@ -250,8 +211,6 @@ console.log('\n══ media: null (không có đĩa) ══')
   h.want(messages.includes('Part 1 bắt buộc có image_file'), 'VẪN bắt part thiếu media')
 }
 {
-  // ĐỐI CHỨNG: đề Reading-only KHÔNG media thì `media: null` phải cho qua sạch — đó là
-  // đúng cái trang web nhập được.
   const readingOnly: ParsedWorkbook = (() => {
     const base = buildValidExamFixture()
     const groups = base.groups
@@ -263,7 +222,6 @@ console.log('\n══ media: null (không có đĩa) ══')
   const messages = validateExam(readingOnly, { media: null })
     .map((i) => i.message)
     .join(' | ')
-  // Vẫn còn lỗi "thiếu câu 1-100" vì đề bị cắt — chỉ kiểm là KHÔNG có lỗi về media.
   h.want(
     !/audio_file|image_file|không tồn tại/.test(messages),
     'ĐỐI CHỨNG: đề Reading-only không có lỗi media nào',

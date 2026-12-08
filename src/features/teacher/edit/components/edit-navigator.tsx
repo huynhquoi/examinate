@@ -1,24 +1,3 @@
-/**
- * Lưới câu bên trái trang sửa. Tô theo TRẠNG THÁI SỬA, không phải đúng/sai.
- *
- * ─── VÌ SAO KHÔNG DÙNG LẠI `review-navigator.tsx` ──────────────────────────
- *
- * Nó phân loại theo `reviewStatus` (đúng / sai / gửi muộn / bỏ trống) — bốn trạng
- * thái của một BÀI LÀM. Ở đây ba trạng thái của một lần SỬA. Cùng hình dạng lưới,
- * khác hẳn ý nghĩa; nhét cả hai vào một component là một prop `mode` rồi hai nhánh
- * màu trong cùng một file.
- *
- * ─── MÀU KHÔNG PHẢI TÍN HIỆU DUY NHẤT ─────────────────────────────────────
- *
- * 8% nam giới mù màu đỏ-lục. Mỗi ô có `title` + `aria-label` nói rõ bằng CHỮ, và chú
- * giải bên dưới cũng bằng chữ — cùng nguyên tắc đã dùng ở trang xem lại.
- *
- * ─── BA TRẠNG THÁI → BA VARIANT SẴN CÓ ─────────────────────────────────────
- *
- * `clean` (chưa sửa) → trung tính (`muted`), `dirty` (chưa lưu) → `destructive` (đây
- * là "cảnh báo" theo bảng ánh xạ badge của `design-usage.md`, không phải "lỗi"),
- * `saved` (vừa lưu) → `success`.
- */
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { EditableGroup } from '../edit-types'
@@ -41,7 +20,6 @@ const LEGEND: EditStatus[] = ['clean', 'dirty', 'saved']
 
 type Props = {
   groups: EditableGroup[]
-  /** groupId → trạng thái. Nhóm không có trong map coi như `clean`. */
   statusByGroup: Map<string, EditStatus>
   currentPart: number | null
   onJump: (questionNo: number) => void

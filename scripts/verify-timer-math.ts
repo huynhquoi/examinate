@@ -1,14 +1,3 @@
-/**
- * Test `timer-math.ts` — định dạng đếm ngược cho phiên luyện tập.
- *
- * Phase 01 đã gỡ đường thi thật: `computeClockSkewMs`/`secondsUntil`/`serverNowMs`
- * (hiệu chỉnh lệch giờ máy so với server) không còn ai gọi — luyện tập đếm ở
- * CLIENT, không có đồng hồ server để hiệu chỉnh (xem đầu `timer-math.ts`). Module
- * chỉ còn `formatCountdown` + `COUNTDOWN_WARNING_SECONDS`, file này chỉ còn kiểm
- * chừng đó.
- *
- * Chạy: npm run verify:timer-math
- */
 import { COUNTDOWN_WARNING_SECONDS, formatCountdown } from '../src/features/exam/timer-math.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 

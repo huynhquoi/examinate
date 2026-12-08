@@ -1,28 +1,5 @@
-/**
- * Đọc file Excel 2 sheet → object, GIỮ NGUYÊN số dòng gốc.
- *
- * Parser này cố ý KHÔNG validate gì — nó chỉ đọc và chuẩn hoá kiểu. Mọi luật
- * nằm ở validate-exam.ts. Tách ra để test được validator mà không cần file
- * Excel thật.
- *
- * Ô rỗng luôn thành `null`, không thành `''`. Phân biệt "không có" với "chuỗi
- * rỗng" là điều kiện để kiểm `option_d` phải NULL ở Part 2.
- */
 import type { GroupRow, ParsedWorkbook, QuestionRow } from './exam-import-types.ts'
 
-/**
- * Chỉ phần API của ExcelJS mà file này dùng. Hẹp CÓ CHỦ ĐÍCH.
- *
- * ─── VÌ SAO KHÔNG `import type ExcelJS from 'exceljs'` ─────────────────────
- *
- * Edge Function (Deno) import file này. Deno resolve CẢ type import khi dựng module
- * graph — `import type` KHÔNG được xoá đủ sớm — nên bare specifier `exceljs` làm worker
- * chết ngay lúc boot: `Failed resolving types. Relative import path "exceljs" not
- * prefixed with /`. Triệu chứng là HTTP 503, không phải lỗi compile.
- *
- * Khai theo CẤU TRÚC thì cả hai bên truyền workbook thật của mình vào mà không ai phải
- * resolve thư viện: CLI dùng `exceljs`, Edge Function dùng `npm:exceljs@4`.
- */
 type Cell = { value: unknown }
 type Row = { getCell: (col: number) => Cell }
 type Worksheet = {
@@ -34,7 +11,6 @@ export type WorkbookLike = {
   worksheets: { name: string }[]
 }
 
-/** Header bắt buộc, đúng thứ tự. Lệch là từ chối ngay — đọc lệch cột thì mọi luật sau đều vô nghĩa. */
 export const GROUPS_HEADER = [
   'group_key', 'part', 'order', 'audio_file', 'image_file',
   'passage_1', 'passage_2', 'passage_3', 'transcript',
@@ -48,13 +24,11 @@ export const QUESTIONS_HEADER = [
 
 export class WorkbookFormatError extends Error {}
 
-/** Ô → string đã trim, hoặc null. ExcelJS trả nhiều kiểu tuỳ nội dung ô. */
 function cellText(cell: Cell | undefined): string | null {
   if (!cell) return null
   const v = cell.value
   if (v === null || v === undefined) return null
   if (typeof v === 'object') {
-    // Rich text, hyperlink, formula result…
     if ('richText' in v && Array.isArray(v.richText)) {
       const s = v.richText.map((r) => r.text).join('').trim()
       return s === '' ? null : s
@@ -75,7 +49,6 @@ function cellTextFromPrimitive(v: unknown): string | null {
   return s === '' ? null : s
 }
 
-/** Ô → số nguyên, hoặc null nếu rỗng/không phải số. */
 function cellInt(cell: Cell | undefined): number | null {
   const s = cellText(cell)
   if (s === null) return null
@@ -102,7 +75,6 @@ function assertHeader(
   }
 }
 
-/** Hàng trống hoàn toàn thì bỏ qua — Excel hay để lại hàng rỗng ở cuối. */
 function isBlankRow(row: Row, colCount: number): boolean {
   for (let c = 1; c <= colCount; c++) {
     if (cellText(row.getCell(c)) !== null) return false
@@ -110,14 +82,6 @@ function isBlankRow(row: Row, colCount: number): boolean {
   return true
 }
 
-/**
- * Đọc một Workbook ĐÃ MỞ. Caller lo việc mở file.
- *
- * Vì sao không nhận đường dẫn: cùng hàm này chạy ở CLI (đọc từ đĩa) và ở Edge
- * Function (đọc từ bytes upload). Nhận Workbook thì hai đường đi dùng ĐÚNG một
- * parser — trang web không thể đọc lệch cột so với CLI, mà đó là loại lệch mọi
- * luật sau đều vô nghĩa.
- */
 export function parseWorkbook(wb: WorkbookLike): ParsedWorkbook {
   const groupsSheet = wb.getWorksheet('Groups')
   const questionsSheet = wb.getWorksheet('Questions')
@@ -141,7 +105,6 @@ export function parseWorkbook(wb: WorkbookLike): ParsedWorkbook {
       order: cellInt(row.getCell(3)),
       audioFile: cellText(row.getCell(4)),
       imageFile: cellText(row.getCell(5)),
-      // passage_1, passage_2, passage_3 — giữ null để validator thấy khoảng trống.
       passageCells: [6, 7, 8].map((col) => cellText(row.getCell(col))),
       transcript: cellText(row.getCell(9)),
     })

@@ -1,19 +1,3 @@
-/**
- * `delete-exam.ts` (CLI) + Edge Function `delete-exam` — dọn được đề, và TỪ CHỐI
- * dọn đề có lượt luyện tập (finding M21, cập nhật phase 01).
- *
- * Vì sao cần test: đường xoá là đường duy nhất trong dự án chủ động phá dữ liệu.
- * Sai theo hướng "xoá quá nhiều" là mất lịch sử luyện tập của học sinh, không hoàn
- * tác được; sai theo hướng "xoá thiếu" là để lại media rác trong bucket private mà
- * không còn gì trỏ tới nó.
- *
- * Phase 01 đã gỡ `exam_attempts`/`exam_links` — rào chặn xoá giờ là
- * `practice_attempts` (`on delete restrict`, lịch sử luyện tập đi theo đề). CLI và
- * Edge Function dùng CHUNG lý lẽ đó (xem comment đầu hai file), nên suite này kiểm
- * cả hai: CLI qua exit code, Edge Function qua HTTP 200/409.
- *
- * Chạy: npm run verify:delete-exam
- */
 import { execFileSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId } from './lib/exam-fixtures.ts'
@@ -52,7 +36,7 @@ async function callDelete(examId: string, token?: string) {
   try {
     json = JSON.parse(text)
   } catch {
-    /* caller kiểm status */
+    // Non-JSON body: caller inspects status/text.
   }
   return { status: res.status, text, json }
 }
@@ -73,7 +57,6 @@ const runDelete = (args: string[]) => {
   }
 }
 
-/** File media giả. `Buffer`, không `Blob`: storage client cần bytes thật. */
 const putCanary = async (objectPath: string): Promise<void> => {
   const { error } = await admin.storage.from(BUCKET).upload(objectPath, Buffer.from('x'), {
     contentType: 'audio/mpeg', upsert: true,
@@ -81,7 +64,6 @@ const putCanary = async (objectPath: string): Promise<void> => {
   if (error) throw new Error(`không upload được canary: ${error.message}`)
 }
 
-/** Bảng `exams` khoá bằng `id`, các bảng con bằng `exam_id`. */
 const rowCount = async (table: string, examId: string): Promise<number> => {
   const column = table === 'exams' ? 'id' : 'exam_id'
   const { count, error } = await admin
@@ -90,7 +72,6 @@ const rowCount = async (table: string, examId: string): Promise<number> => {
   return count ?? 0
 }
 
-/** Một lượt luyện tập tối thiểu (scope=full) — đủ để kích `on delete restrict`. */
 async function mkPracticeAttempt(examId: string): Promise<{ attemptId: string; studentId: string }> {
   const { data: student, error: studentError } = await admin
     .from('students')
@@ -109,9 +90,6 @@ async function mkPracticeAttempt(examId: string): Promise<{ attemptId: string; s
   return { attemptId: attempt.id as string, studentId: student.id as string }
 }
 
-/** Cùng vai trò `mkPracticeAttempt` nhưng cho `dictation_attempts` (phase 04) —
- *  dựng thẳng bằng service_role, không đi qua `dictation-submit` (không cần
- *  đúng thuật toán đục lỗ thật, chỉ cần một hàng tồn tại để kích FK restrict). */
 async function mkDictationAttempt(
   examId: string,
 ): Promise<{ attemptId: string; studentId: string; groupId: string }> {
@@ -149,13 +127,11 @@ async function mkDictationAttempt(
   return { attemptId: attempt.id as string, studentId: student.id as string, groupId: group.id as string }
 }
 
-// ── 1. CLI: đề có LƯỢT LUYỆN TẬP → phải từ chối, không được xoá gì ──────────
 console.log('\n══ CLI: đề có lượt luyện tập ══')
 {
   const exam = await buildExam(admin, teacherId, '[DELETE] De co luot luyen tap', 2)
   const { attemptId, studentId } = await mkPracticeAttempt(exam.examId)
 
-  // Một file media giả để kiểm rằng nó KHÔNG bị xoá khi script từ chối.
   const objectPath = `${exam.examId}/canary.mp3`
   await putCanary(objectPath)
 
@@ -172,21 +148,17 @@ console.log('\n══ CLI: đề có lượt luyện tập ══')
   want((files ?? []).length === 1, 'media KHÔNG bị xoá (script dừng trước cả bước media)',
     String((files ?? []).length))
 
-  // Dọn tay: lượt luyện tập trước, rồi đề — đúng thứ tự mà FK `restrict` bắt buộc.
   await admin.storage.from(BUCKET).remove([objectPath])
   await admin.from('practice_attempts').delete().eq('id', attemptId)
   await admin.from('students').delete().eq('id', studentId)
   await admin.from('exams').delete().eq('id', exam.examId)
 }
 
-// ── 2. CLI: đề KHÔNG có lượt → xoá sạch cả media lẫn DB ─────────────────────
 console.log('\n══ CLI: đề chưa ai luyện tập ══')
 {
   const exam = await buildExam(admin, teacherId, '[DELETE] De sach', 2)
   await putCanary(`${exam.examId}/canary.mp3`)
 
-  // ĐỐI CHỨNG: mọi thứ THẬT SỰ có mặt trước khi xoá. Không có câu này thì "đã sạch"
-  // ở dưới đúng vì lý do sai.
   want((await rowCount('questions', exam.examId)) === 3, 'ĐỐI CHỨNG: 3 câu trước khi xoá',
     String(await rowCount('questions', exam.examId)))
   const { data: filesBefore } = await admin.storage.from(BUCKET).list(exam.examId)
@@ -205,7 +177,6 @@ console.log('\n══ CLI: đề chưa ai luyện tập ══')
     String((filesAfter ?? []).length))
 }
 
-// ── 3. CLI: đầu vào sai ──────────────────────────────────────────────────────
 console.log('\n══ CLI: đầu vào sai ══')
 {
   const ghost = crypto.randomUUID()
@@ -218,7 +189,6 @@ console.log('\n══ CLI: đầu vào sai ══')
   want(/Dùng:/.test(noArgs.err), 'in cách dùng')
 }
 
-// ── 4. Edge Function: đề không lượt → 200; đề có lượt → 409 ─────────────────
 console.log('\n══ Edge Function delete-exam: 200 / 409 ══')
 {
   const token = await signIn('gv@examinate.local', 'examinate-dev')
@@ -245,7 +215,6 @@ console.log('\n══ Edge Function delete-exam: 200 / 409 ══')
   await cleanupExam(admin, blockedExam.examId)
 }
 
-// ── 5. Edge Function: đề có LƯỢT LUYỆN NGHE ĐIỀN TỪ → 409 (phase 04) ────────
 console.log('\n══ Edge Function delete-exam: 409 has_dictation_attempts ══')
 {
   const token = await signIn('gv@examinate.local', 'examinate-dev')

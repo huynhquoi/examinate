@@ -1,15 +1,3 @@
-/**
- * Một dòng đề trong bảng `/teacher/exams`.
- *
- * TÊN ĐỀ là link sang trang sửa (cùng kiểu "tên là link" của `student-row.tsx`) —
- * KHÔNG bắt click cả dòng: dòng có ô tag bấm được và menu 3 chấm, click cả dòng thì
- * mọi thứ bấm được bên trong phải `stopPropagation` (và `DropdownMenuContent`/
- * `PopoverContent` portal ra `document.body` nhưng vẫn bubble theo CÂY REACT, nên rất
- * dễ sót). Sửa, ẩn/hiện và xoá gom vào menu 3 chấm.
- *
- * Xác nhận "Hiện đề"/"Xoá đề" mở thành một dòng phụ trải hết các cột ngay dưới dòng đề —
- * mở cái này thì đóng cái kia, không để hai khung xác nhận chồng nhau.
- */
 import { Fragment, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react'
@@ -29,7 +17,6 @@ import type { TeacherExam } from '@/features/teacher/use-exams'
 import { useSetExamDisabled } from '@/features/teacher/use-exams'
 import { cn } from '@/lib/utils'
 
-/** Số cột của bảng — cho `colSpan` của dòng xác nhận. Đổi cột ở `routes/teacher/exams.tsx` thì đổi cả đây. */
 export const EXAM_TABLE_COLUMNS = 5
 
 function formatDate(iso: string): string {
@@ -45,8 +32,6 @@ type Props = {
 export function ExamRow({ exam }: Props) {
   const navigate = useNavigate()
   const setExamDisabled = useSetExamDisabled()
-  // Chỉ mở khi đề ĐANG ẨN — bấm "Hiện đề" cần xác nhận (xem `exam-visibility-toggle.tsx`).
-  // "Ẩn đề" không nguy hiểm nên đi thẳng, không qua state này.
   const [visibilityConfirming, setVisibilityConfirming] = useState(false)
   const [deleteConfirming, setDeleteConfirming] = useState(false)
 
@@ -73,13 +58,6 @@ export function ExamRow({ exam }: Props) {
         </TableCell>
         <TableCell className="w-0 text-right">
           <DropdownMenu>
-            {/*
-              KHÔNG `asChild` qua `<Button>`: `button.tsx` là file đóng băng và không bọc
-              `React.forwardRef` — ở React 18, Radix gắn `ref` lên component hàm thường
-              thì ref bị rớt, khiến trigger không định vị/mở được popup. Áp thẳng
-              `buttonVariants` lên `DropdownMenuTrigger` (tự forward ref đúng) thay vì
-              sửa file đóng băng.
-            */}
             <DropdownMenuTrigger
               type="button"
               aria-label="Hành động khác"

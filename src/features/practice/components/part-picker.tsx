@@ -1,17 +1,3 @@
-/**
- * Xác nhận part + giờ tự nộp trước khi vào `do` (phase 01: `onStart` giờ chỉ PUSH URL
- * ở `routes/practice-exam-setup.tsx`, KHÔNG tự gọi RPC — nên hết khái niệm "đang chờ"
- * hay lỗi start ở màn này, hai prop `starting`/`error` bản cũ đã xoá — YAGNI).
- *
- * `parts` LUÔN có giá trị (không còn `null`/full test) — full test giờ đi thẳng
- * `index → do`, không qua màn này nữa (`practice-exam-setup.tsx` tự Navigate về
- * trang đề nếu lỡ thiếu `parts`).
- *
- * Ô chọn giờ tự nộp CHỈ hiện với Part 5/6/7 (Đọc) — độ dài băng đã là giới hạn cho
- * part Nghe. Mặc định KHÔNG GIỚI HẠN — luyện theo part là để học chậm, không phải mô
- * phỏng áp lực thi thật. `selfTimerSeconds` KHÔNG cưỡng chế ở server (chỉ CHECK
- * khoảng 60..10800) — hết giờ ở client chỉ tự nộp, không khoá.
- */
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -20,8 +6,6 @@ import { TIMER_PRESET_SECONDS } from '../practice-step-params'
 
 const READING = new Set<number>(READING_PARTS)
 
-/** "Không giới hạn" (`seconds: null`) + một nút cho mỗi mốc trong `TIMER_PRESET_SECONDS`
- *  (DRY — validator `practice-step-params.ts` và UI dùng chung MỘT nguồn giây). */
 const PRESETS: { label: string; seconds: number | null }[] = [
   { label: 'Không giới hạn', seconds: null },
   ...TIMER_PRESET_SECONDS.map((seconds) => ({ label: `${seconds / 60} phút`, seconds })),
@@ -36,8 +20,6 @@ type Props = {
 
 export function PartPicker({ examTitle, parts, onStart, onCancel }: Props) {
   const [selfTimerSeconds, setSelfTimerSeconds] = useState<number | null>(null)
-  // Hiện ô giờ khi lựa chọn có ÍT NHẤT một part Đọc — kể cả khi trộn cùng part
-  // Nghe (mixed). Chỉ-Nghe thì không: băng đã là giới hạn.
   const showTimer = parts.some((p) => READING.has(p))
 
   return (

@@ -1,36 +1,12 @@
-/**
- * Luật validate ở mức TỪNG HÀNG — đáp án, options, media.
- *
- * Luật cấu trúc đề nằm ở validate-exam-structure.ts.
- */
 import { PART_SPEC, partForQuestionNo, validAnswersForPart } from '../../../src/lib/toeic-constants.ts'
 import type { GroupRow, QuestionRow, ValidationIssue } from './exam-import-types.ts'
 import { ALLOWED_MEDIA_EXTS } from './media-extensions.ts'
 
-/**
- * Cách kiểm file media có tồn tại. `null` = KHÔNG kiểm được.
- *
- * CLI truyền một closure đọc đĩa. Edge Function truyền `null` — nó không có đĩa, và
- * file media không đi qua đường web (xem `import-exam/index.ts`). Không kiểm được thì
- * BỎ RIÊNG phép thử tồn tại; các luật khác (part nào cần media, đuôi file) VẪN chạy.
- *
- * Cố ý là tham số chứ không phải cờ boolean: một cờ `skipFileChecks` phải nhớ truyền
- * đúng chiều, còn thứ này thì "không có hàm kiểm" = "không kiểm được", tự hiển nhiên.
- */
 export type MediaProbe = {
   exists: (fileName: string) => boolean
-  /** Chỉ để in vào thông báo lỗi. */
   where: string
 } | null
 
-/**
- * Đáp án: có mặt, hợp lệ với part, và KHỚP cột nhập lần 2.
- *
- * `answer_check` là biện pháp CHÍNH bắt lỗi sai đáp án — thứ mà không luật nào
- * khác bắt được. Một ô ghi B trong khi đúng là C thì mọi luật đếm/format đều
- * thấy hợp lệ, và đề hỏng một cách im lặng. Nhập hai lần độc lập rồi đối chiếu
- * là cách duy nhất phát hiện.
- */
 export function checkAnswers(questions: QuestionRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const q of questions) {
@@ -66,7 +42,6 @@ export function checkAnswers(questions: QuestionRow[]): ValidationIssue[] {
   return issues
 }
 
-/** Options: A/B/C bắt buộc; D bắt buộc ở part 4-options và PHẢI rỗng ở Part 2. */
 export function checkOptions(questions: QuestionRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const q of questions) {
@@ -76,8 +51,6 @@ export function checkOptions(questions: QuestionRow[]): ValidationIssue[] {
     const at = { sheet: 'Questions' as const, row: q.excelRow }
     const spec = PART_SPEC[part]
 
-    // Part 1 và 2 hầu như không có text trên giấy — options nằm trong audio.
-    // Nên KHÔNG bắt buộc opt_a/b/c ở hai part đó (CLAUDE.md §3).
     if (part >= 3) {
       for (const [name, val] of [['opt_a', q.optA], ['opt_b', q.optB], ['opt_c', q.optC]] as const) {
         if (val === null) issues.push({ ...at, message: `${name} rỗng` })
@@ -97,13 +70,6 @@ export function checkOptions(questions: QuestionRow[]): ValidationIssue[] {
   return issues
 }
 
-/**
- * Media: part nào cần audio/ảnh, file có tồn tại trên đĩa, và ĐUÔI có được phép.
- *
- * Kiểm đuôi ở ĐÂY chứ không chỉ lúc upload: `.wav` tồn tại trên đĩa thì đi qua hết
- * validator, in "✓ không lỗi nào", rồi chết giữa lúc upload — sau khi đã có file
- * lên bucket. Ở đây nó thành một lỗi có SỐ DÒNG EXCEL, đúng trước khi chạm mạng.
- */
 export function checkMedia(groups: GroupRow[], probe: MediaProbe): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const g of groups) {
@@ -123,15 +89,6 @@ export function checkMedia(groups: GroupRow[], probe: MediaProbe): ValidationIss
         message: `Part ${g.part} không dùng audio nhưng audio_file = "${g.audioFile}" — nhập lẫn dòng?`,
       })
     }
-    // ẢNH KHÔNG có chiều kiểm ngược — cố ý.
-    //
-    // Từng có luật "part không bắt buộc ảnh thì cấm có ảnh", và nó SAI với TOEIC
-    // thật: Part 3/4 mấy câu cuối có graphic, Part 6/7 mà layout mang nghĩa thì
-    // crop ảnh là cách nhập đúng. Luật đó từ chối một đề 200 câu hợp lệ.
-    //
-    // Đánh đổi đã biết: mất khả năng bắt một `image_file` gõ lạc dòng. Chấp nhận —
-    // ảnh lạc chỉ tốn một file trên bucket, còn từ chối đề đúng thì GV không nhập
-    // được. Audio VẪN giữ hai chiều vì nó quyết định timeline, không chỉ hiển thị.
 
     for (const [col, file] of [['audio_file', g.audioFile], ['image_file', g.imageFile]] as const) {
       if (file === null) continue
@@ -139,7 +96,6 @@ export function checkMedia(groups: GroupRow[], probe: MediaProbe): ValidationIss
         issues.push({ ...at, message: `${col} "${file}" không tồn tại trong ${probe.where}` })
         continue
       }
-      // Đuôi file kiểm ĐƯỢC mà không cần đĩa — đó là luật về TÊN, không về nội dung.
       const ext = (file.match(/\.[^.]*$/)?.[0] ?? '').toLowerCase()
       if (!ALLOWED_MEDIA_EXTS.includes(ext)) {
         issues.push({
@@ -154,19 +110,6 @@ export function checkMedia(groups: GroupRow[], probe: MediaProbe): ValidationIss
   return issues
 }
 
-/**
- * Mỗi group Listening phải có audio RIÊNG — không group nào dùng lại file của group khác.
- *
- * ─── ĐÂY LÀ BẤT BIẾN NGƯỢC VỚI BẢN TRƯỚC ───────────────────────────────────
- *
- * Bản trước (`checkAudioConsistentPerPart`) đòi mọi group cùng part phải trỏ CÙNG một
- * file, vì §6 cắt audio thành 4 file theo part. Cấu trúc đã đổi: một file mỗi group
- * (migration `20260731160000`), nên yêu cầu ngược lại.
- *
- * Vì sao vẫn cần một luật ở đây: lỗi thực tế là GV copy `part1.mp3` xuống cả 6 dòng
- * Part 1. Không luật nào chặn thì đề vào DB với 6 group cùng một file → học sinh nghe
- * lại câu 1 sáu lần, và tổng độ dài băng bị đếm gấp 6 nên deadline sai luôn.
- */
 export function checkAudioUniquePerGroup(groups: GroupRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const rowsByFile = new Map<string, number[]>()
@@ -191,12 +134,6 @@ export function checkAudioUniquePerGroup(groups: GroupRow[]): ValidationIssue[] 
   return issues
 }
 
-/**
- * Passage: không được có khoảng trống giữa các cột.
- *
- * passage_1 rỗng mà passage_2 có nội dung, hoặc passage_2 rỗng mà passage_3 có
- * nội dung → gần như luôn là nhập lệch ô, không phải chủ ý.
- */
 export function checkPassages(groups: GroupRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const g of groups) {
@@ -211,8 +148,6 @@ export function checkPassages(groups: GroupRow[]): ValidationIssue[] {
         })
       }
     }
-    // Part 6 và 7 đều phải có NỘI DUNG ĐỌC — dạng text hoặc dạng ảnh.
-    // Không đòi riêng passage: đoạn văn không lấy được thành text thì crop ảnh.
     if ((g.part === 6 || g.part === 7) && lastFilled === -1 && g.imageFile === null) {
       issues.push({
         sheet: 'Groups',

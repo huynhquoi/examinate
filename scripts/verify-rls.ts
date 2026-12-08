@@ -1,13 +1,3 @@
-/**
- * Verify RLS — CLAUDE.md NEVER #1, #2.
- *
- * Kiểm ĐÚNG bề mặt tấn công thật: PostgREST với anon key. Đó là thứ học sinh mở
- * DevTools sẽ dùng, không phải psql.
- *
- * BẪY PHẢI TRÁNH: anon query trả 0 dòng vì bảng RỖNG cũng "trông như" RLS đang
- * chặn. Nên script này seed dữ liệu thật trước, rồi kiểm cả hai chiều:
- * anon phải bị chặn, VÀ service_role phải đọc được (chứng minh dữ liệu có thật).
- */
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -28,21 +18,9 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
 const h = makeHarness()
 const check = h.want
 
-/**
- * Dọn theo NGĂN XẾP, chạy trong `finally` — finding M12.
- *
- * Bản trước dọn tuần tự ở CUỐI file: setup ném giữa đường (một insert lỗi, mạng
- * chập) là bỏ lại nguyên đống fixture. Tệ nhất là hàng `score_conversion` — bảng
- * đó CỐ Ý để rỗng (NEVER #9), nên một dòng sót lại làm phiên sau test chấm điểm
- * ra số sai mà tin là đúng.
- *
- * Ngăn xếp đảo chiều khi dọn: lượt luyện tập xoá trước đề, vì
- * `practice_attempts.exam_id` là `on delete restrict`.
- */
 const cleanups: Array<() => PromiseLike<unknown>> = []
 
 try {
-  // ── Seed dữ liệu thật ────────────────────────────────────────────────────────
   const email = `gv-verify-${Date.now()}@examinate.local`
   const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
     email,
@@ -87,9 +65,6 @@ try {
     .single()
   if (qErr || !question) throw new Error(`Không insert được question: ${qErr?.message}`)
 
-  // Chuỗi student → practice_attempt → practice_answer, để phép thử
-  // "service_role đọc được" trên practice_answers có ý nghĩa. Bảng rỗng thì phép
-  // thử đó vô giá trị.
   const { data: student } = await admin
     .from('students')
     .insert({ full_name: 'HS verify RLS', created_by: teacherId })
@@ -111,10 +86,6 @@ try {
     .insert({ attempt_id: attempt.id, question_id: question.id, selected: 'B', is_correct: true })
   if (aErr) throw new Error(`Không insert được practice_answer: ${aErr.message}`)
 
-  // Cần MỘT dòng trong `score_conversion` để phép đối chứng "service_role đọc được"
-  // có thứ để đọc. Nhưng bảng có thể ĐANG MANG SỐ THẬT (GV đã nạp) — khi đó insert
-  // đụng PK, và cái `cleanups` vô điều kiện bên dưới sẽ xoá mất một dòng thật.
-  // Chỉ dựng dòng tạm khi bảng CHƯA có nó, và chỉ dọn đúng dòng mình dựng.
   const { data: rowExists } = await admin
     .from('score_conversion')
     .select('section')
@@ -163,7 +134,6 @@ try {
     check(!!error, 'anon insert practice_answers', error ? `lỗi: ${error.code}` : 'GHI ĐƯỢC!')
   }
   {
-    // Sửa đáp án của người khác — thử bằng UPDATE thay vì INSERT.
     const { error } = await anon
       .from('practice_answers')
       .update({ selected: 'A' })
@@ -178,10 +148,6 @@ try {
     check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
   }
 
-  // ── anon với tags/exam_tags: KHÔNG grant nào cả (phase 02, migration 20260925090000) ──
-  // Khác `exams`/`students` (GV đọc được sau đăng nhập) — `anon` phải bị chặn cả
-  // đọc lẫn ghi, không có ngoại lệ nào (metadata không nhạy cảm nhưng vẫn không
-  // grant `anon`, xem Security Considerations phase 02).
   console.log('\n══ anon với tags/exam_tags: PHẢI bị chặn cả đọc lẫn ghi ══')
   for (const table of ['tags', 'exam_tags'] as const) {
     const { data, error } = await anon.from(table).select('*').limit(5)
@@ -201,8 +167,6 @@ try {
 
 } finally {
   for (const undo of cleanups.reverse()) {
-    // KHÔNG throw: dọn thất bại không được che mất lỗi thật của bài test. Nhưng
-    // im lặng thì rác đọng lại — nên nói ra.
     try {
       const result = (await undo()) as { error?: { message: string } | null }
       if (result?.error) console.warn(`  ⚠ dọn thất bại: ${result.error.message}`)

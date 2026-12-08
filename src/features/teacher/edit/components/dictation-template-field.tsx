@@ -1,27 +1,3 @@
-/**
- * "Mẫu đục lỗ" — GV đánh dấu `[từ]` tay cho luyện nghe điền từ (Part 1–4 —
- * `group-passages-panel.tsx` chỉ mount component này khi `isListening`, không tự
- * kiểm lại điều kiện đó ở đây).
- *
- * Mẫu còn TRỐNG (`template === null`) → ô HIỆN SẴN bản tự đục của chính đoạn này —
- * `resolveMarkedText` là CÙNG hàm, CÙNG seed (`groupId`) mà `dictation-start`/
- * `dictation-submit` dùng, nên đó đúng là bản học sinh đang thấy. GV chỉ sửa dấu `[ ]`
- * (yêu cầu GV 2026-09-29: không phải tự điền từ đầu). Không sửa gì → KHÔNG ghi gì
- * (`template` vẫn `null`), gợi ý tự đi theo transcript khi GV sửa transcript. Sửa xong
- * lại y hệt gợi ý → cũng coi như `null`.
- *
- * "Về gợi ý tự động": bỏ mẫu GV đã đánh dấu, quay về `null` (thay nút "Chép từ
- * transcript" cũ — chép nguyên văn không dấu `[ ]`, thừa từ khi ô đã có sẵn gợi ý).
- *
- * Validate cú pháp (`validateTemplate`) + đếm ô (`countMarks`) NGAY TRÊN CLIENT —
- * phản hồi tức thì. Server validate LẠI trước khi ghi (`validateDictationTemplate`
- * ở `edit-exam/validate-group-edit.ts`), cùng nguyên tắc mọi nơi khác trong trang
- * sửa đề — client không phải nguồn sự thật, chỉ là gợi ý sớm.
- *
- * Cảnh báo LỆCH: `stripMarks(template)` (gộp khoảng trắng) khác `transcript` (gộp
- * khoảng trắng) → GV sửa transcript sau khi đã đánh dấu, quên cập nhật mẫu
- * (phase-04.md KI1).
- */
 import { useMemo } from 'react'
 import { countMarks, stripMarks, validateTemplate } from '@/lib/dictation/marked-text'
 import { resolveMarkedText } from '@/lib/dictation/resolve-dictation-cloze'
@@ -48,10 +24,9 @@ export function DictationTemplateField({ groupId, template, transcript, disabled
   const showingSuggestion = template === null && suggestion !== null
   const value = template ?? suggestion ?? ''
   const trimmed = value.trim()
+  // Mirrors the server's validateDictationTemplate so errors show before the teacher saves.
   const syntaxIssues = trimmed === '' || showingSuggestion ? [] : validateTemplate(value)
   const markCount = trimmed === '' ? 0 : countMarks(value)
-  // Luật nghiệp vụ "đã nhập thì phải có ≥1 ô" — server chặn y hệt khi lưu
-  // (`validateDictationTemplate`); báo sớm ở đây để GV không chỉ biết sau khi bấm Lưu.
   const issues =
     syntaxIssues.length === 0 && trimmed !== '' && !showingSuggestion && markCount === 0
       ? ['Chưa đánh dấu từ nào — bọc từ cần đục trong ngoặc vuông, hoặc xoá trắng để hệ thống tự đục.']

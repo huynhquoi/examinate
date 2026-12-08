@@ -1,34 +1,3 @@
-/**
- * `action=read` — trả TOÀN BỘ đề cho trang sửa, kèm đáp án và giải thích.
- *
- * ════════════════════════════════════════════════════════════════════════════
- * ĐÂY LÀ LỐI RA THỨ HAI CỦA `correct_answer` TRONG CẢ HỆ THỐNG
- * ════════════════════════════════════════════════════════════════════════════
- *
- * Lối thứ nhất là `practice-submit`/`practice-history?action=detail` (§8, tự do
- * cho học sinh đã định danh). Lối này gác bằng MỘT điều kiện duy nhất: **đề phải
- * thuộc về GV đang gọi**.
- *
- *   `verify_jwt = true` chỉ nói "có người đăng nhập", KHÔNG nói người đó là ai.
- *   Thiếu `ownsExam` ở đây = mọi tài khoản GV đọc được đáp án của mọi đề.
- *
- * Phép kiểm đó nằm ở `index.ts`, TRƯỚC khi vào file này. Đừng dời nó xuống đây và
- * cũng đừng bỏ nó ở đó.
- *
- * ─── CỐ Ý KHÔNG GỌI `assertNoSecretsInPayload` ─────────────────────────────
- *
- * Payload này PHẢI chứa `correct_answer`, `explanation`, `transcript` — đó là thứ
- * GV vào đây để sửa. Cùng sự bất đối xứng đã có ở `result-payload.ts`: nhánh KHOÁ
- * thì assert, nhánh MỞ thì không. Thêm assert vào đây là làm sập trang, không phải
- * làm nó an toàn hơn.
- *
- * ─── DÙNG LẠI `fetchExamForReview`, KHÔNG VIẾT DANH SÁCH CỘT MỚI ───────────
- *
- * `_shared/exam-payload.ts` cố ý là file DUY NHẤT trong dự án nơi `correct_answer`
- * xuất hiện trên đường đi ra client — để mọi diff chạm tới bí mật hiện ở một chỗ
- * người ta biết mà soi. Viết `select('... correct_answer ...')` ở đây là phá đúng
- * bất biến đó. Trang xem lại và trang sửa cần y hệt nhau, nên dùng chung một hàm.
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { fetchExamForReview } from '../_shared/exam-payload.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
@@ -41,10 +10,8 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
       .select('id, title, is_disabled, duration_listening, duration_reading')
       .eq('id', examId)
       .single(),
+    // Teachers read answers and transcripts here; access was already gated by ownership.
     fetchExamForReview(admin, examId),
-    // `dictation_template` (phase 04) KHÔNG nằm trong `REVIEW_GROUP_COLUMNS` của
-    // `_shared/exam-payload.ts` — file đó dùng CHUNG với `get-result`/`practice-submit`,
-    // không sửa cho một field riêng của MỘT trang. Đọc RIÊNG rồi ghép vào bên dưới.
     admin.from('question_groups').select('id, dictation_template').eq('exam_id', examId),
   ])
 
@@ -58,9 +25,6 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
     (templateRes.data ?? []).map((g) => [g.id as string, g.dictation_template as string | null]),
   )
 
-  // MỘT lời gọi cho mọi media của đề — audio lẫn ảnh. Sinh lại mỗi render là cache
-  // bust (xem `signed-urls.ts`); ở trang GV thì hậu quả nhẹ hơn lúc thi, nhưng vẫn
-  // là tải lại 21 MB không lý do.
   const paths = [
     ...review.groups.map((g) => g.audio_url),
     ...review.groups.map((g) => g.image_url),
@@ -71,7 +35,7 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
   const byGroup = new Map(review.groups.map((g) => [g.id, g]))
   const questionsOf = new Map<string, typeof review.questions>()
   for (const q of review.questions) {
-    if (!byGroup.has(q.group_id)) continue // câu mồ côi — không thể, nhưng không đoán
+    if (!byGroup.has(q.group_id)) continue
     const list = questionsOf.get(q.group_id) ?? []
     list.push(q)
     questionsOf.set(q.group_id, list)
@@ -79,8 +43,6 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
 
   return json({
     exam: examRes.data,
-    // Thứ tự `(part, order_index)` — cùng thứ tự với timeline nghe, nên lưới câu bên
-    // trái trang sửa đọc được theo đúng trình tự học sinh gặp.
     groups: review.groups.map((g) => ({
       ...g,
       audio_path: g.audio_url ? (signed.get(g.audio_url) ?? null) : null,

@@ -1,12 +1,3 @@
-/**
- * Bar chart top câu sai toàn hệ thống (XUYÊN mọi đề) — đặt TRÊN `PracticeTopWrongTable`
- * ở trang `/teacher/practice`.
- *
- * Vẽ theo TỶ LỆ sai (không phải số đếm thô) — cùng lý do `PracticeWeakQuestionsChart`
- * (Key Insights phase-07.md). Nhãn kèm tên đề rút gọn (vd "Đề A · Q101") vì cùng
- * `question_no` có thể thuộc nhiều đề khác nhau (CLAUDE.md §3, comment M2 phase 01).
- * Nhãn kết hợp dài → cột NGANG.
- */
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import {
   ChartContainer,
@@ -85,7 +76,6 @@ export function PracticeTopWrongChart({ rows }: { rows: PracticeTopWrongRow[] })
             <ChartTooltipContent
               renderRows={(items) => {
                 const row = items[0]
-                // An toàn: `payload` là dòng trong `data` ở trên, do chính file này dựng.
                 const d = row.payload as Row
                 return (
                   <>

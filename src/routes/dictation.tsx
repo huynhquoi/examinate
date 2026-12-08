@@ -1,26 +1,3 @@
-/**
- * `/dictation` — hub luyện nghe điền từ: chọn đề (chỉ đề có phần nghe, qua thanh tag
- * + tìm + phân trang DÙNG CHUNG `/practice`) rồi điều hướng sang `/dictation/:examId`
- * (route RIÊNG — `routes/dictation-exam.tsx`, phase 02: route lồng nhau).
- *
- * Phase 02: KHÔNG còn giữ máy trạng thái `groups ↔ doing ↔ result` ở đây nữa (đã
- * chuyển hẳn sang `use-dictation-exam.ts` + 3 route con dưới `/dictation/:examId`,
- * hook trạng thái cũ ĐÃ XOÁ). Component này CHỈ còn lo trang hub, cùng kiến trúc
- * `routes/practice.tsx`.
- *
- * `usePracticeHubPage` phục hồi token chết TẠI CHỖ (hiện `IdentifyForm`) — LỆCH với
- * quy ước của route này (Red Team #12, xem `use-dictation-exam.ts`: 403 → quên token
- * + chuyển hẳn về `/`). Effect bên dưới chặn đúng một nhánh đó: `status ===
- * 'need-identify'` → điều hướng về `/` thay vì để `usePracticeHubPage` tự vẽ form.
- *
- * State tag/q/page KHÔNG qua URL (khác `/practice`) — `/dictation` chưa cần bookmark
- * theo bộ lọc, giữ state cục bộ là đủ. Mất bộ lọc khi bấm Back từ `/dictation/:examId`
- * là hệ quả CHẤP NHẬN ĐƯỢC (plan.md, "Quyết định đã chốt thêm" 2026-09-29) — hai route
- * là hai `Route` khác nhau nên Hub mount lại từ đầu, không cần xử lý gì thêm ở đây.
- *
- * TabBar "Luyện nghe" / "Lịch sử" — "Lịch sử" điều hướng sang `/dictation/history`
- * (route RIÊNG, xem `routes/dictation-history.tsx`).
- */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DictationExamPicker } from '@/features/dictation/components/dictation-exam-picker'
@@ -44,8 +21,6 @@ export function DictationHub() {
 
   const { state: hubState } = usePracticeHubPage({ tagId, q: query, page, listeningOnly: true })
 
-  // Token chết giữa lúc xem hub → chuyển hẳn về `/` (KHÔNG hiện form tại chỗ — xem
-  // doc-comment đầu file, lệch có chủ đích với `/practice`).
   useEffect(() => {
     if (hubState.status === 'need-identify') navigate('/', { replace: true })
   }, [hubState.status, navigate])

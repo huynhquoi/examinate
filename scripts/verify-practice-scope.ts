@@ -1,24 +1,3 @@
-/**
- * Luyện Part N → ĐÚNG `PART_SPEC[N].count` câu, mọi câu thuộc part N — vòng qua
- * CẢ 7 PART, rồi `scope=full` → 200. Phase 06 · CLAUDE.md §8.
- *
- * ─── VÌ SAO TÁCH RIÊNG KHỎI `verify-practice-flow.ts` ──────────────────────────
- *
- * Đây là rủi ro CAO NHẤT của cả kế hoạch "Chế độ luyện tập": luyện một part mà
- * nhận nhầm cả 200 câu (kể cả đáp án) là hỏng nặng nhất có thể xảy ra, và nó chỉ
- * lộ ra ở ĐƯỜNG NỐI giữa `practice_start_attempt`/`grade_practice_attempt` (RPC,
- * lọc theo scope) và `filterToParts` (TS, lọc lại lần hai ở tầng Edge Function).
- * `verify-practice-flow.ts` chỉ kiểm part 5 và part 6 — suite này kiểm ĐỦ 7 part.
- *
- * Phép thử phải ĐẾM số câu, không chỉ grep `correct_answer`: grep sẽ xanh cả khi
- * payload có nguyên 200 câu, vì `correct_answer` là thứ `practice-submit` được
- * PHÉP trả (§8) — đúng bẫy mà một suite grep-only sẽ bỏ lọt.
- *
- * Số câu kỳ vọng lấy từ `PART_SPEC` (`src/lib/toeic-constants.ts`) — KHÔNG gõ tay
- * 6/25/39/30/30/16/54.
- *
- * Chạy: npm run verify:practice-scope
- */
 import { createClient } from '@supabase/supabase-js'
 import { PART_NUMBERS, PART_SPEC, TOTAL_QUESTIONS } from '../src/lib/toeic-constants.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
@@ -60,7 +39,6 @@ async function typedPost<T>(url: string, body: unknown) {
 const start = (body: unknown) => typedPost<StartResponse>(START, body)
 const submit = (body: unknown) => typedPost<SubmitResponse>(SUBMIT, body)
 
-/** Không lối ra bí mật nào lọt vào response của `practice-start`. */
 function checkNoSecrets(text: string, label: string) {
   for (const key of ['correct_answer', 'explanation', 'transcript', 'answer_key']) {
     check(!new RegExp(`"${key}"`).test(text), `${label}: KHÔNG có khoá "${key}"`)
@@ -70,8 +48,6 @@ function checkNoSecrets(text: string, label: string) {
 const teacherId = await getTeacherId(admin)
 let studentId = ''
 
-// `is_disabled` mặc định `false` (hiện ngay khi tạo, phase 01 Key Insight 3) —
-// không cần bật tay.
 const exam = await buildFullExam(admin, teacherId, '[PRACTICE-SCOPE] Đề đủ 200 câu')
 
 const scoresBefore = await snapshotScoreConversion(admin)
@@ -93,7 +69,6 @@ try {
   const identityToken = String((joinRes.json as { identityToken?: string } | null)?.identityToken ?? '')
   check(identityToken !== '', 'practice-join trả identityToken')
 
-  // ── Vòng qua CẢ 7 part ──────────────────────────────────────────────────────
   for (const part of PART_NUMBERS) {
     const spec = PART_SPEC[part]
     console.log(`\n══ Part ${part}: ĐÚNG ${spec.count} câu, không lệch sang part khác ══`)
@@ -128,7 +103,6 @@ try {
     )
     checkNoSecrets(startRes.text, `part ${part} practice-start`)
 
-    // Trả lời ĐÚNG hết mọi câu trong part này.
     const answers: Record<string, string> = {}
     for (let no = spec.from; no <= spec.to; no++) {
       answers[exam.byNo.get(no)!] = exam.answerByNo.get(no)!
@@ -166,7 +140,6 @@ try {
     )
   }
 
-  // ── scope=full → toàn bộ 200 câu ────────────────────────────────────────────
   console.log('\n══ scope=full: đúng 200 câu ══')
   {
     const startRes = await start({ identityToken, examId: exam.examId, scope: 'full' })

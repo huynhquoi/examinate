@@ -1,22 +1,3 @@
-/**
- * Test Edge Function `edit-exam` — trang sửa đề đã nhập.
- *
- * BỐN THỨ FILE NÀY BẢO VỆ:
- *
- *   1. `action=read` là LỐI RA THỨ HAI của `correct_answer` trong cả hệ thống.
- *      Gác duy nhất là quyền sở hữu đề. Thiếu nó = mọi tài khoản GV đọc được đáp án
- *      của mọi đề. Test cả hai chiều: chủ đề PHẢI thấy, người khác PHẢI không.
- *   2. Cả BA action đều kiểm sở hữu — không action nào được quên.
- *   3. Cấu trúc đề khoá cứng: thừa/thiếu/trùng question id đều bị từ chối.
- *   4. Path media phải nằm dưới `examId` của đề này (bằng không: ảnh của GV khác
- *      hiện trong đề mình).
- *
- * Phase 01 đã gỡ action `regrade` cùng cổng "đề đang mở không sửa được"
- * (`EDIT_PUBLISHED`, đọc `is_published`) — đề sửa được bất kỳ lúc nào, không còn
- * gì để chấm lại. `read` không còn trả `attempts` (bảng lượt thi đã drop).
- *
- * Chạy: npm run verify:edit-exam
- */
 import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
@@ -59,7 +40,6 @@ type EditGroup = {
   questions: EditQuestion[]
 }
 
-/** Mọi hình dạng body mà ba action trả về. Khai tường minh thay vì `any`. */
 type ResBody = {
   error?: string
   message?: string
@@ -92,7 +72,7 @@ async function call(action: string, body: unknown, token?: string): Promise<Res>
   try {
     json = JSON.parse(text)
   } catch {
-    /* giữ text để soi */
+    // Non-JSON body: caller inspects status/text.
   }
   return { status: res.status, text, json }
 }
@@ -115,10 +95,6 @@ async function main() {
   const uploadedPaths: string[] = []
 
   try {
-    // ══════════════════════════════════════════════════════════════════════
-    // 1. QUYỀN — cả ba action
-    // ══════════════════════════════════════════════════════════════════════
-
     const noJwt = await call('read', { examId: examA.examId })
     check(noJwt.status === 401, 'read KHÔNG có JWT → 401', `status ${noJwt.status}`)
     check(!noJwt.text.includes('correct_answer'), 'read không JWT → body không có correct_answer')
@@ -143,13 +119,6 @@ async function main() {
 
     const badAction = await call('khong-ton-tai', { examId: examA.examId }, teacherA.token)
     check(badAction.status === 400, 'action lạ → 400', `status ${badAction.status}`)
-
-    // ══════════════════════════════════════════════════════════════════════
-    // 2. ĐỐI CHỨNG — chủ đề PHẢI đọc được đầy đủ
-    //
-    // Không có khối này thì mọi phép grep ở trên vẫn PASS khi function trả rỗng
-    // hoặc 503. Đã sập đúng kiểu đó một lần (HANDOFF §2).
-    // ══════════════════════════════════════════════════════════════════════
 
     const read = await call('read', { examId: examA.examId }, teacherA.token)
     check(read.status === 200, 'ĐỐI CHỨNG: chủ đề read → 200', `status ${read.status}`)
@@ -206,10 +175,6 @@ async function main() {
       questions: g5.questions.map((q) => ({ ...q })),
     })
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 3. KHOÁ CẤU TRÚC
-    // ══════════════════════════════════════════════════════════════════════
-
     const extra = basePayload()
     extra.questions.push({ ...g2.questions[0] })
     const rExtra = await call('save-group', extra, teacherA.token)
@@ -228,10 +193,6 @@ async function main() {
     const empty = { ...basePayload(), questions: [] }
     const rEmpty = await call('save-group', empty, teacherA.token)
     check(rEmpty.status === 400, 'questions rỗng → 400', `status ${rEmpty.status}`)
-
-    // ══════════════════════════════════════════════════════════════════════
-    // 4. VALIDATOR ĐƯỜNG SỬA — thứ DB không bắt
-    // ══════════════════════════════════════════════════════════════════════
 
     const blanked = basePayload()
     blanked.questions[0].option_b = ''
@@ -262,10 +223,6 @@ async function main() {
     }
     const rP2 = await call('save-group', p2Bad, teacherA.token)
     check(rP2.status === 400, 'Part 2 đáp án D → 400', `status ${rP2.status}`)
-
-    // ══════════════════════════════════════════════════════════════════════
-    // 4b. dictation_template (phase 04)
-    // ══════════════════════════════════════════════════════════════════════
 
     const templateOnPart5 = {
       examId: examA.examId,
@@ -311,10 +268,6 @@ async function main() {
       String(g2Reread?.dictation_template),
     )
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 5. PATH MEDIA
-    // ══════════════════════════════════════════════════════════════════════
-
     const foreignPath = basePayload()
     foreignPath.group.image_url = `${examB.examId}/anh.png`
     const rForeignPath = await call('save-group', foreignPath, teacherA.token)
@@ -354,10 +307,6 @@ async function main() {
       uploadedPaths.push(p)
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 6. GHI THẬT + DỌN MEDIA MỒ CÔI
-    // ══════════════════════════════════════════════════════════════════════
-
     const withImage = basePayload()
     withImage.group.image_url = path1
     withImage.questions[0].explanation = 'giai thich moi'
@@ -393,9 +342,6 @@ async function main() {
       'ĐỐI CHỨNG: không đổi media → không file nào bị xoá',
     )
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 7. TỰ KIỂM BỘ ĐO
-    // ══════════════════════════════════════════════════════════════════════
     check(harnessCountsFailures(), 'TỰ KIỂM: harness đếm được FAIL')
   } finally {
     if (uploadedPaths.length > 0) await admin.storage.from(BUCKET).remove(uploadedPaths)

@@ -1,8 +1,3 @@
-/**
- * Render một mảng `Crumb` đã giải ra từ `resolveBreadcrumbs`. Crumb cuối luôn là
- * text (trang hiện tại, `aria-current="page"`); crumb giữa có `to` → Link, không có
- * `to` → text thường (vd "Công cụ" — không có trang liệt kê riêng).
- */
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import type { Crumb } from './resolve-breadcrumbs'

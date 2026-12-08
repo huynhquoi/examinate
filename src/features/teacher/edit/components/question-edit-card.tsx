@@ -1,17 +1,3 @@
-/**
- * Sửa MỘT câu: đề bài, bốn lựa chọn, đáp án đúng, giải thích.
- *
- * ─── PART 2 CHỈ CÓ BA LỰA CHỌN ─────────────────────────────────────────────
- *
- * `option_d` phải NULL và đáp án ∈ A/B/C (§3, CHECK `part2_has_three_options`). Ô D
- * KHÔNG render ở Part 2 — hiện nó rồi khoá lại là mời người ta thử, còn không hiện
- * thì luật tự hiển nhiên.
- *
- * ─── PART 1 VÀ 2 KHÔNG BẮT BUỘC TEXT ───────────────────────────────────────
- *
- * Nội dung nằm trong audio (§3). Ô vẫn cho nhập — GV muốn ghi chú thì cứ ghi — nhưng
- * không có gì đòi phải điền, đúng như importer.
- */
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { PART_SPEC, isPartNumber } from '@/lib/toeic-constants'
@@ -73,7 +59,6 @@ export function QuestionEditCard({ question: q, disabled, onChange, registerRef 
                   aria-label={`Đặt ${letter} là đáp án đúng của câu ${q.question_no}`}
                 />
                 {letter}
-                {/* Nhãn chữ, không chỉ màu — cùng nguyên tắc a11y với lưới câu. */}
                 {isAnswer && <span className="font-normal">đáp án</span>}
               </label>
               <Input

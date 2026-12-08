@@ -1,39 +1,12 @@
-/**
- * Dựng workbook mẫu: header + dữ liệu MẪU + sheet hướng dẫn.
- *
- * ─── VÌ SAO NHẬN `ExcelJS` LÀM THAM SỐ ──────────────────────────────────────
- *
- * Cùng hàm này chạy ở hai nơi: script CLI (`npm run gen:template`, import `'exceljs'`)
- * và Edge Function của trang Nhập đề (Deno, import `'npm:exceljs@4'`). Hai specifier
- * khác nhau cho cùng một thư viện, nên module này KHÔNG tự import — caller đưa vào.
- *
- * Kết quả: một nguồn sự thật cho file mẫu. Header sinh từ cùng hằng số mà
- * `parse-workbook.ts` dùng để kiểm, nên file mẫu KHÔNG THỂ lệch header.
- *
- * ─── VÌ SAO CÓ DỮ LIỆU MẪU, KHÔNG CHỈ HEADER ───────────────────────────────
- *
- * File chỉ có header thì GV phải đoán: `order` đếm từ 0 hay 1? passage viết vào đâu?
- * Part 2 để trống `opt_d` nghĩa là xoá nội dung hay xoá ô? Ba dòng mẫu trả lời hết,
- * và validator sẽ từ chối chúng ngay (chưa đủ 200 câu) nên không ai lỡ import file mẫu.
- */
 import { PART_NUMBERS, PART_SPEC } from '../../../src/lib/toeic-constants.ts'
 import { GROUPS_HEADER, QUESTIONS_HEADER } from './parse-workbook.ts'
 
-/** Chỉ phần API của ExcelJS mà file này dùng. Hẹp để caller không phải khớp cả type. */
 type ExcelJSLike = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   new (): any
 }
 
-/**
- * Dòng mẫu — CỐ Ý không đủ 200 câu.
- *
- * Đủ để chỉ ra mọi thứ khó đoán: group một câu (Part 5) so với group nhiều câu
- * (Part 6), passage viết vào cột nào, Part 2 để trống `opt_d`, `answer_check` nhập
- * lại. Không đủ để import — validator chặn ngay, nên không ai lỡ nhập file mẫu vào DB.
- */
 const SAMPLE_GROUPS: (string | number | null)[][] = [
-  // group_key, part, order, audio_file, image_file, passage_1..3, transcript
   ['G001', 2, 0, 'p2-q7.mp3', null, null, null, null, 'Man: Where did you put the report?'],
   ['G002', 5, 0, null, null, null, null, null, null],
   ['G003', 5, 1, null, null, null, null, null, null],
@@ -46,7 +19,6 @@ const SAMPLE_GROUPS: (string | number | null)[][] = [
 ]
 
 const SAMPLE_QUESTIONS: (string | number | null)[][] = [
-  // group_key, question_no, question_text, opt_a..d, answer, answer_check, explanation
   ['G001', 7, 'Mark your answer on your answer sheet.', null, null, null, null, 'B', 'B', null],
   [
     'G002', 101, 'The report ______ by the committee last Friday.',
@@ -64,7 +36,6 @@ const SAMPLE_QUESTIONS: (string | number | null)[][] = [
   ],
 ]
 
-/** Ghi chú dán vào ô header, để GV hover là thấy — không phải mở file hướng dẫn. */
 const HEADER_NOTES: Record<string, string> = {
   order:
     'Thứ tự group TRONG một part, đếm từ 0. Không trùng trong cùng part.\n\n' +
@@ -105,7 +76,6 @@ export function buildTemplateWorkbook(ExcelJS: ExcelJSLike) {
     sheet.views = [{ state: 'frozen', ySplit: 1 }]
   }
 
-  // ── Sheet Groups ──────────────────────────────────────────────────────────
   const groups = wb.addWorksheet('Groups')
   styleHeader(groups, GROUPS_HEADER)
   for (const col of [6, 7, 8, 9]) groups.getColumn(col).width = 40
@@ -115,12 +85,10 @@ export function buildTemplateWorkbook(ExcelJS: ExcelJSLike) {
     row.alignment = { vertical: 'top', wrapText: true }
   })
 
-  // ── Sheet Questions ───────────────────────────────────────────────────────
   const questions = wb.addWorksheet('Questions')
   styleHeader(questions, QUESTIONS_HEADER)
   questions.getColumn(3).width = 44
   questions.getColumn(10).width = 44
-  // `answer_check` tô đỏ — cột dễ bị bỏ qua nhất mà lại quan trọng nhất.
   questions.getRow(1).getCell(9).fill = {
     type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF991B1B' },
   }
@@ -130,7 +98,6 @@ export function buildTemplateWorkbook(ExcelJS: ExcelJSLike) {
     row.alignment = { vertical: 'top', wrapText: true }
   })
 
-  // ── Sheet Hướng dẫn ───────────────────────────────────────────────────────
   const guide = wb.addWorksheet('Hướng dẫn')
   for (const [col, width] of [[1, 10], [2, 12], [3, 12], [4, 12], [5, 14], [6, 30]]) {
     guide.getColumn(col).width = width
@@ -143,8 +110,6 @@ export function buildTemplateWorkbook(ExcelJS: ExcelJSLike) {
   ]
   for (const part of PART_NUMBERS) {
     const s = PART_SPEC[part]
-    // Ảnh KHÔNG bắt buộc ở đâu ngoài Part 1, nhưng ĐƯỢC PHÉP ở mọi part — nói rõ
-    // cả hai, bằng không GV tưởng Part 3/4 không được đính graphic.
     const media =
       [s.needsAudio ? 'audio' : null, s.needsImage ? 'ảnh' : null].filter(Boolean).join(' + ') ||
       '—'

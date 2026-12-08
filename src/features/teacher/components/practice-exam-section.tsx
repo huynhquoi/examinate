@@ -1,9 +1,3 @@
-/**
- * Nội dung tab "Luyện tập" trong `results.tsx` — thẻ số tổng quan + bảng câu hay sai,
- * gộp MỌI học sinh đã luyện đề này. Phase 03.
- *
- * Tách khỏi `results.tsx` để trang đó không phình quá 200 dòng (dev-rules).
- */
 import { Card, CardContent } from '@/components/ui/card'
 import { PracticeWeakQuestionsChart } from './practice-weak-questions-chart'
 import { PracticeWeakQuestionsTable } from './practice-weak-questions-table'

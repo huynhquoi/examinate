@@ -1,13 +1,3 @@
-/**
- * Thanh action trên bảng `/teacher/exams`: tìm theo tên + lọc NHIỀU tag.
- *
- * Presentational thuần — state lọc sống ở route (tạm, rời trang là mất; không đưa lên
- * query string). Lọc tag là AND: đề phải chứa TẤT CẢ tag đã chọn — áp ở route.
- *
- * Checkbox item `preventDefault` ở `onSelect` để menu KHÔNG đóng sau mỗi lần tích,
- * chọn nhiều tag liền tay được. Trigger áp thẳng `buttonVariants` (không `asChild`) —
- * cùng lý do `exam-row.tsx`.
- */
 import { ListFilter } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -25,7 +15,6 @@ import { cn } from '@/lib/utils'
 type Props = {
   query: string
   onQueryChange: (value: string) => void
-  /** Tag để chọn — chỉ những tag đang gắn trên ít nhất một đề. */
   tags: Tag[]
   selectedTagIds: string[]
   onSelectedTagIdsChange: (ids: string[]) => void

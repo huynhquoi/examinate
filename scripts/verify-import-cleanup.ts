@@ -1,20 +1,3 @@
-/**
- * Nửa STORAGE của lời hứa all-or-nothing — findings H3, H4, H5.
- *
- * `import-exam-atomicity.sql` đã chứng minh nửa DB: lỗi giữa vòng lặp thì rollback
- * trọn. Nửa Storage thì trước đây KHÔNG được kiểm, và tệ hơn: CLI in "✓ đã dọn" vô
- * điều kiện, kể cả khi chưa dọn được gì.
- *
- * Ba lỗ đang chốt lại:
- *   H3 — `uploadMedia` gọi NGOÀI try/catch → file lỗi ở giữa danh sách làm process
- *        chết vì unhandled rejection, và những file đã lên thành rác VĨNH VIỄN (chưa
- *        có hàng `exams` nào để truy vết chúng về đâu). Đề thật ~54 file.
- *   H4 — validator chỉ kiểm file TỒN TẠI, không kiểm ĐUÔI → `.wav` đi qua hết 23
- *        luật rồi chết giữa lúc upload.
- *   H5 — `deleteUploaded` nuốt lỗi.
- *
- * Chạy: npm run verify:import-cleanup
- */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -55,11 +38,10 @@ const listExam = async (examId: string): Promise<string[]> => {
 }
 
 try {
-  // ── 1. `uploadMedia` ném GIỮA danh sách → lỗi phải mang theo file đã lên ────
   console.log('\n══ upload chết giữa danh sách ══')
   const examId = crypto.randomUUID()
   for (const f of ['a.mp3', 'b.mp3', 'c.mp3']) writeFileSync(join(mediaDir, f), 'x')
-  writeFileSync(join(mediaDir, 'd.wav'), 'x') // đuôi ngoài allow-list
+  writeFileSync(join(mediaDir, 'd.wav'), 'x')
 
   let thrown: unknown = null
   try {
@@ -74,12 +56,9 @@ try {
   want(partial.length === 2, 'lỗi MANG THEO 2 file đã lên trước khi chết', JSON.stringify(partial))
   want(!partial.some((p) => p.endsWith('c.mp3')), 'không kể file sau chỗ lỗi (c.mp3 chưa lên)')
 
-  // ĐỐI CHỨNG: 2 file đó THẬT SỰ nằm trong bucket. Không có câu này thì "dọn xong"
-  // ở dưới đúng vì lý do sai — chẳng có gì để dọn.
   const before = await listExam(examId)
   want(before.length === 2, 'ĐỐI CHỨNG: bucket đang có đúng 2 file rác', JSON.stringify(before))
 
-  // ── 2. `deleteUploaded` dọn thật và BÁO THẬT ───────────────────────────────
   console.log('\n══ dọn rác ══')
   const cleanup = await deleteUploaded(admin, partial)
   want(cleanup.removed === 2, 'báo xoá được 2 file', String(cleanup.removed))
@@ -87,27 +66,20 @@ try {
   want(cleanup.message === null, 'không có thông điệp lỗi', String(cleanup.message))
   want((await listExam(examId)).length === 0, 'bucket đã sạch (kiểm bằng list, không tin lời báo)')
 
-  // Đường "báo sai" mà H5 nói tới: path không tồn tại thì PHẢI vào `failedPaths`,
-  // không được im lặng tính là đã xoá.
   const ghost = await deleteUploaded(admin, [`${examId}/khong-ton-tai.mp3`])
   want(ghost.removed === 0, 'path không tồn tại → removed = 0', String(ghost.removed))
   want(ghost.failedPaths.length === 1, 'path không tồn tại vào failedPaths (không nuốt)',
     JSON.stringify(ghost.failedPaths))
   want(ghost.message !== null, 'có thông điệp để CLI in ra', String(ghost.message))
 
-  // ── 3. Validator bắt đuôi file TRƯỚC khi chạm mạng (H4) ────────────────────
   console.log('\n══ validator bắt đuôi file trước khi upload ══')
   const fixture = buildValidExamFixture()
   const xlsxPath = join(work, 'de.xlsx')
-  // Đổi đuôi của MỘT file audio bất kỳ. Tên file suy từ fixture chứ không hardcode:
-  // fixture dùng `p<part>-q<no>.mp3` (một file mỗi group) và tên đó đổi theo phân bố
-  // group — hardcode ở đây là test sẽ âm thầm không tiêm lỗi nào nữa.
   const badSource = fixture.mediaFiles.find((f) => f.startsWith('p3-') && f.endsWith('.mp3'))!
   const badTarget = badSource.replace(/\.mp3$/, '.wav')
   const wbFiles = fixture.mediaFiles.map((f) => (f === badSource ? badTarget : f))
 
   {
-    // Media thật: chỉ cần tồn tại — validator phải chặn ở ĐUÔI, không ở "không tồn tại".
     for (const f of wbFiles) writeFileSync(join(mediaDir, f), 'x')
 
     const wb = new ExcelJS.Workbook()
@@ -160,11 +132,8 @@ try {
       `${rootBefore.size} → ${rootAfter.size}`)
   }
 
-  // ── 4. Upload xong nhưng ghi DB thất bại → dọn sạch (H3 ở tầng CLI) ────────
   console.log('\n══ upload xong, ghi DB thất bại ══')
   {
-    // Đề hợp lệ, nhưng `--teacher` là uuid không có trong auth.users → FK vỡ ở
-    // `insert into exams`, tức là SAU khi upload đã xong. Đúng đường mà H3 nói tới.
     for (const f of fixture.mediaFiles) writeFileSync(join(mediaDir, f), 'x')
     const wb = new ExcelJS.Workbook()
     const gs = wb.addWorksheet('Groups')

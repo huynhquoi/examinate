@@ -1,13 +1,3 @@
-/**
- * Nguồn DUY NHẤT quyết định bộ ô của một group Listening — dùng CHUNG bởi
- * `dictation-start` (sinh `markedText` để trả cho client) và `dictation-submit`
- * (tính LẠI từ DB để chấm, KHÔNG tin `markedText`/`blankCount` client gửi lên) —
- * một bản code cho cả hai phía (DRY, phase-04.md KI2).
- *
- * GV đã đánh dấu tay (`template` có ≥1 cặp `[ ]`) → dùng NGUYÊN VĂN template đó,
- * `blankSource: 'teacher'`. Chưa đánh dấu → tự đục CỐ ĐỊNH theo `groupId`
- * (`seededRng`, KI3), `blankSource: 'auto'`.
- */
 import { buildCloze, DEFAULT_BLANK_RATE } from './blank-transcript.ts'
 import { clozeToMarkedText, countMarks } from './marked-text.ts'
 import { seededRng } from './seeded-rng.ts'

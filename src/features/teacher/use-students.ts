@@ -1,13 +1,3 @@
-/**
- * CRUD `students` bằng TanStack Query — CHỈ trong subtree `/teacher` (CLAUDE.md §7).
- *
- * Ở đây TanStack Query đúng phạm trù: nguồn sự thật LÀ server, cache invalidation
- * là vấn đề thật (thêm HS ở form → bảng phải cập nhật). Ngược lại hoàn toàn với
- * đáp án lúc luyện tập, nơi nguồn sự thật là React state thuần nên nó lệch phạm trù.
- *
- * Dùng `supabase` (publishable key + session GV), KHÔNG dùng service_role: RLS
- * `created_by = auth.uid()` là hàng rào thật, và bypass nó ở client là mở toang.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 import type { ParsedStudent } from './parse-student-lines'
@@ -36,7 +26,6 @@ export function useStudents() {
   })
 }
 
-/** Thêm một HS từ form. */
 export function useAddStudent() {
   const qc = useQueryClient()
   return useMutation({
@@ -53,7 +42,6 @@ export function useAddStudent() {
         full_name: input.fullName,
         student_code: input.studentCode,
         class_label: input.classLabel,
-        // RLS `with check (created_by = auth.uid())` sẽ từ chối nếu thiếu/sai.
         created_by: userId,
       })
       if (error) throw new Error(error.message)
@@ -62,13 +50,6 @@ export function useAddStudent() {
   })
 }
 
-/**
- * Ghi nhiều HS trong MỘT lần insert.
- *
- * Một `insert` với mảng thay vì 30 lần gọi: 30 round-trip trên mạng chậm là chờ
- * thật, và nửa đường lỗi thì GV không biết em nào đã vào em nào chưa. Một câu thì
- * Postgres bảo đảm all-or-nothing.
- */
 export function useBulkAddStudents() {
   const qc = useQueryClient()
   return useMutation({
@@ -93,13 +74,6 @@ export function useBulkAddStudents() {
   })
 }
 
-/**
- * Sửa thông tin một HS TẠI CHỖ (thay vì "xoá rồi thêm lại").
- *
- * Học sinh vào luyện tập bằng cách nhập họ tên khớp CHÍNH XÁC hàng trong bảng này
- * (đổi ra `identityToken` qua `practice-join`), nên một cái tên gõ lệch dấu là em ấy
- * không đăng nhập được — và không có đường nào sửa ngoài sửa tại chỗ.
- */
 export function useUpdateStudent() {
   const qc = useQueryClient()
   return useMutation({
@@ -123,18 +97,11 @@ export function useUpdateStudent() {
   })
 }
 
-/**
- * Xoá một HS.
- *
- * `practice_attempts.student_id … on delete cascade` (§4, §8/§9): xoá HS xoá theo
- * TOÀN BỘ lịch sử luyện tập của em ấy, không còn FK `restrict` nào chặn — cố ý, và
- * caller (`student-row.tsx`) PHẢI xác nhận với GV trước khi gọi, vì thao tác này
- * không hoàn tác được.
- */
 export function useDeleteStudent() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
+      // Cascades to all of the student's attempts; callers must confirm with the teacher first.
       const { error } = await supabase.from('students').delete().eq('id', id)
       if (error) throw new Error(error.message)
     },

@@ -1,14 +1,3 @@
-/**
- * Chip tag đã gán (nút × để bỏ) + Popover combobox để gán tag có sẵn hoặc gõ tên mới
- * để tạo rồi gán luôn.
- *
- * Nhận `assigned` qua props, KHÔNG tự fetch: bảng `/teacher/exams` đã có tag của mọi
- * đề từ `useExams()` — tự gọi `useExamTags(examId)` ở đây thì N dòng là N query. Trang
- * sửa đề đi qua wrapper `ExamTagEditor` (tự fetch một đề).
- *
- * `PopoverTrigger` áp thẳng `buttonVariants` (KHÔNG `<Button asChild>`) — cùng lý do
- * `exam-row.tsx`: `button.tsx` bị đóng băng, không `forwardRef`, Radix `asChild` vỡ.
- */
 import { useMemo, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -21,7 +10,6 @@ import { type Tag, useAddExamTag, useCreateTag, useRemoveExamTag, useTags } from
 type Props = {
   examId: string
   assigned: Tag[]
-  /** Trigger chỉ là icon "+" (dòng bảng) thay vì nút "Thêm tag" đầy đủ. */
   compact?: boolean
 }
 

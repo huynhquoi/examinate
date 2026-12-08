@@ -1,24 +1,3 @@
-/**
- * Test `stripXlsxComments` — file .xlsx CÓ comment vẫn đọc được.
- *
- * ─── BUG THẬT ĐÃ XẢY RA ────────────────────────────────────────────────────
- *
- * File mẫu của dự án ghi chú thích hover lên các header khó đoán. GV soạn đề từ file
- * mẫu, lưu bằng editor khác, và editor đó viết quan hệ comment bằng ĐƯỜNG DẪN TUYỆT
- * ĐỐI (`/xl/comments/comment1.xml`) thay vì tương đối (`../comments1.xml`).
- *
- * ExcelJS tra `options.comments[rel.Target]` → MISS → `TypeError: Cannot read
- * properties of undefined (reading 'comments')`, và importer báo "Phải là .xlsx thật".
- * Một đề 200 câu hoàn chỉnh bị từ chối kèm câu chẩn đoán SAI.
- *
- * Bốn thứ file này bảo vệ:
- *   1. Comment kiểu ExcelJS (`../comments1.xml`) → đọc được
- *   2. Comment kiểu editor khác (`/xl/comments/...`) → đọc được
- *   3. ĐỐI CHỨNG: KHÔNG gỡ comment thì đúng file đó NÉM LỖI — phép thử có sức bắt
- *   4. File không có comment → trả về NGUYÊN bytes, không nén lại
- *
- * Chạy: npm run verify:xlsx-comment-strip
- */
 import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { stripXlsxComments } from './lib/exam-import/strip-xlsx-comments.ts'
@@ -27,7 +6,6 @@ import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 const h = makeHarness()
 const check = h.want
 
-/** Workbook tối thiểu, hai sheet, đủ để ExcelJS mở. */
 async function baseWorkbook(): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook()
   const s1 = wb.addWorksheet('Groups')
@@ -39,12 +17,6 @@ async function baseWorkbook(): Promise<Uint8Array> {
   return new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer)
 }
 
-/**
- * Nhét phần comment vào zip, mô phỏng đúng cách editor khác ghi.
- *
- * `absolute = true` dùng `/xl/comments/comment1.xml` — dạng làm ExcelJS chết.
- * `absolute = false` dùng `../comments1.xml` — dạng chính ExcelJS ghi ra.
- */
 async function withComments(bytes: Uint8Array, absolute: boolean): Promise<Uint8Array> {
   const zip = await new JSZip().loadAsync(bytes)
   const target = absolute ? '/xl/comments/comment1.xml' : '../comments1.xml'
@@ -71,7 +43,6 @@ async function withComments(bytes: Uint8Array, absolute: boolean): Promise<Uint8
   return zip.generateAsync({ type: 'uint8array' })
 }
 
-/** Mở bằng ExcelJS. Trả tên các sheet, hoặc thông điệp lỗi. */
 async function tryOpen(bytes: ArrayBuffer | Uint8Array): Promise<string[] | string> {
   const wb = new ExcelJS.Workbook()
   try {
@@ -88,7 +59,6 @@ console.log('\n══ comment kiểu editor khác (đường dẫn TUYỆT ĐỐ
 {
   const bad = await withComments(base, true)
 
-  // 3. ĐỐI CHỨNG TRƯỚC: chứng minh bytes này THẬT SỰ làm ExcelJS chết.
   const raw = await tryOpen(bad)
   check(
     typeof raw === 'string' && raw.includes('comments'),
@@ -96,7 +66,6 @@ console.log('\n══ comment kiểu editor khác (đường dẫn TUYỆT ĐỐ
     typeof raw === 'string' ? raw.slice(0, 55) : `mở được: ${raw.join(',')}`,
   )
 
-  // 1 + 2. Gỡ rồi thì mở được.
   const opened = await tryOpen(await stripXlsxComments(JSZip, bad))
   check(Array.isArray(opened), 'gỡ comment → mở được', Array.isArray(opened) ? '' : opened)
   check(
@@ -116,7 +85,6 @@ console.log('\n══ comment kiểu ExcelJS (đường dẫn tương đối) �
 console.log('\n══ file KHÔNG có comment ══')
 {
   const out = await stripXlsxComments(JSZip, base)
-  // Trả về chính object đầu vào: đường đi thường không giải nén rồi nén lại.
   check(out === base, 'trả NGUYÊN bytes đầu vào, không nén lại')
   const opened = await tryOpen(out)
   check(Array.isArray(opened), 'và vẫn mở được', Array.isArray(opened) ? '' : opened)

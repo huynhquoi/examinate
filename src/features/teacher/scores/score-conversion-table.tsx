@@ -1,9 +1,3 @@
-/**
- * 101 dòng × 2 cột điểm. Mỗi dòng là "đúng N câu → bao nhiêu điểm".
- *
- * Xếp Listening và Reading cạnh nhau theo cùng một số câu đúng, vì đó là cách GV đối
- * chiếu với sách: dò một con số ở cột trái rồi đọc ngang.
- */
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'

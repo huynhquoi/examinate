@@ -1,19 +1,3 @@
-/**
- * E2E chế độ luyện tập: nhập tên → làm bài → nộp → làm lại vô hạn. ĐƯỜNG NỐI,
- * không phải từng mảnh. Phase 06 · CLAUDE.md §8.
- *
- * ─── VÌ SAO CẦN, KHI ĐÃ CÓ `test:practice` + `verify:practice-fn` ──────────────
- *
- * `test:practice` test 5 RPC (SQL trực tiếp). `verify:practice-fn` test từng Edge
- * Function một cách rời rạc. KHÔNG suite nào chứng minh:
- *
- *   1. Token từ `practice-join` THẬT SỰ đi được trọn đường: hub → start → submit
- *      → có đáp án — qua đúng những HTTP call thật, không phải gọi RPC trực tiếp.
- *   2. `is_disabled` bật GIỮA LÚC học sinh đang làm dở vẫn nộp được (RPC chấm
- *      điểm cố ý không kiểm cờ này — chỉ RPC mở lượt mới kiểm).
- *
- * Chạy: npm run verify:practice-flow
- */
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -39,7 +23,6 @@ const HUB = `${env.apiUrl}/functions/v1/practice-hub`
 const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
 
-/** Chỉ những field script này thật sự đọc — xem `verify-practice-functions.ts`. */
 type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
 type HubResponse = { studentName?: string; exams?: { id: string }[] }
 type StartResponse = { practiceAttemptId?: string; questions?: { id: string; part: number }[]; error?: string }
@@ -68,7 +51,6 @@ const hub = (body: unknown) => typedPost<HubResponse>(HUB, body)
 const start = (body: unknown) => typedPost<StartResponse>(START, body)
 const submit = (body: unknown) => typedPost<SubmitResponse>(SUBMIT, body)
 
-/** Không key nào của lối ra bí mật được lọt vào một response KHÔNG được phép có nó. */
 function checkNoSecrets(text: string, label: string) {
   for (const key of ['correct_answer', 'explanation', 'transcript', 'answer_key']) {
     check(!new RegExp(`"${key}"`).test(text), `${label}: KHÔNG có khoá "${key}"`)
@@ -98,11 +80,8 @@ async function mkStudent(fullName: string): Promise<string> {
   return data!.id as string
 }
 
-// Đề chính: ĐỦ 200 câu, 7 part, có audio Part 1-4 — `is_disabled` mặc định `false`
-// (hiện ngay khi tạo, phase 01 Key Insight 3), không cần bật tay.
 const exam = await buildFullExam(admin, teacherId, '[PRACTICE-FLOW] Đề đủ 200 câu')
 
-// Đề đã ẩn — GV bật `is_disabled` tay, khác mặc định.
 const closedExam = await buildExam(admin, teacherId, '[PRACTICE-FLOW] Đã ẩn', 2)
 await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 
@@ -114,7 +93,6 @@ try {
   const studentAId = await mkStudent('Practice Flow A')
   await mkStudent('Practice Flow B')
 
-  // ── 2. join lặp lại → CÙNG token, bảng vẫn 1 hàng ─────────────────────────
   console.log('\n══ 2) practice-join: gọi lại → CÙNG token ══')
   let tokenA = ''
   {
@@ -132,7 +110,6 @@ try {
   const tokenB = String(joinB.json?.identityToken ?? '')
   check(tokenB !== '' && tokenB !== tokenA, 'em B có token riêng, khác A')
 
-  // ── 3. practice-hub → đề CÓ trong danh sách khi is_disabled = false ───────
   console.log('\n══ 3) practice-hub: đề đang hiện thì có, đề đã ẩn thì không ══')
   {
     const r = await hub({ identityToken: tokenA })
@@ -142,7 +119,6 @@ try {
     check(!ids.includes(closedExam.examId), 'đề is_disabled=true → KHÔNG có trong hub')
   }
 
-  // ── 4-5. practice-start scope=part part=5 → ĐẾM đúng 30 câu, KHÔNG lộ đáp án ─
   console.log('\n══ 4-5) practice-start part=5: đúng 30 câu, không lộ đáp án ══')
   let attemptPart5 = ''
   {
@@ -160,13 +136,10 @@ try {
     checkNoSecrets(r.text, 'practice-start part=5')
   }
 
-  // ── 6. practice-submit kèm đáp án Part 6 cố tình ──────────────────────────
   console.log('\n══ 6) practice-submit part=5: lọc đúng phạm vi, Part 6 KHÔNG lọt ══')
   {
     const answers: Record<string, string> = {}
-    // 20/30 câu Part 5 đúng.
     for (let i = 0; i < 20; i++) answers[exam.byNo.get(101 + i)!] = exam.answerByNo.get(101 + i)!
-    // Câu Part 6 cố tình trộn vào — ngoài scope 'part'=5.
     const strayQuestionId = exam.byNo.get(131)!
     answers[strayQuestionId] = exam.answerByNo.get(131)!
 
@@ -192,7 +165,6 @@ try {
     check((strayRows ?? []).length === 0, 'câu Part 6 cố tình gửi KHÔNG lọt vào practice_answers')
   }
 
-  // ── 7. Nộp lại → idempotent ────────────────────────────────────────────────
   console.log('\n══ 7) practice-submit lại lượt đó → idempotent ══')
   {
     const first = await submit({ identityToken: tokenA, practiceAttemptId: attemptPart5, answers: {} })
@@ -206,7 +178,6 @@ try {
     check(again.json?.submittedAt === submittedAtFirst, 'submittedAt KHÔNG đổi')
   }
 
-  // ── 8. start lại scope=part part=5 → attemptId KHÁC (làm lại vô hạn) ──────
   console.log('\n══ 8) practice-start part=5 lần nữa → attempt MỚI ══')
   {
     const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [5] })
@@ -218,7 +189,6 @@ try {
     )
   }
 
-  // ── 9. scope=full → 200 câu; total tra bảng ───────────────────────────────
   console.log('\n══ 9) practice-start/submit scope=full: 200 câu, total tra bảng ══')
   {
     const r = await start({ identityToken: tokenA, examId: exam.examId, scope: 'full' })
@@ -227,7 +197,6 @@ try {
     const questions = r.json?.questions ?? []
     check(questions.length === 200, 'ĐẾM: scope=full trả đúng 200 câu', String(questions.length))
 
-    // Trả lời ĐÚNG cả 200 câu — raw_l = raw_r = 100 (Part 1-4 = 100 câu, Part 5-7 = 100 câu).
     const answers: Record<string, string> = {}
     for (const [no, id] of exam.byNo) answers[id] = exam.answerByNo.get(no)!
 
@@ -253,7 +222,6 @@ try {
     check((sr.json?.questions ?? []).length === 200, 'ĐẾM: response cũng trả đúng 200 câu')
   }
 
-  // ── 10. Nộp bằng token của HS khác → 403 ──────────────────────────────────
   console.log('\n══ 10) practice-submit bằng identityToken của em KHÁC → 403 ══')
   {
     const r = await submit({ identityToken: tokenB, practiceAttemptId: attemptPart5, answers: {} })
@@ -261,7 +229,6 @@ try {
     check(r.json?.error === 'invalid_identity', 'invalid_identity', String(r.json?.error))
   }
 
-  // ── 11. start trên đề is_disabled=true → practice_closed ──────────────────
   console.log('\n══ 11) practice-start trên đề ĐÃ ẨN → practice_closed ══')
   {
     const r = await start({ identityToken: tokenA, examId: closedExam.examId, scope: 'full' })
@@ -269,7 +236,6 @@ try {
     check(r.json?.error === 'practice_closed', 'practice_closed', String(r.json?.error))
   }
 
-  // ── 12. Bật is_disabled GIỮA LÚC đang làm dở → vẫn nộp được ───────────────
   console.log('\n══ 12) ẩn đề giữa lúc đang làm → vẫn nộp được ══')
   {
     const started = await start({ identityToken: tokenA, examId: exam.examId, scope: 'part', parts: [6] })
@@ -286,7 +252,6 @@ try {
     check(r.json?.score?.rawCorrect === 16, 'rawCorrect = 16 (trả lời đúng hết)', String(r.json?.score?.rawCorrect))
   }
 
-  // ── 13. join với tên không có trong roster ────────────────────────────────
   console.log('\n══ 13) practice-join tên lạ → name_not_in_roster ══')
   {
     const r = await join({ name: 'Practice Flow Khong Ton Tai' })
@@ -296,7 +261,6 @@ try {
     check(!r.text.includes('Practice Flow B'), 'message KHÔNG gợi ý tên gần giống')
   }
 
-  // ── 14. Đếm hàng practice_identity_tokens: KHÔNG phình theo số lần gọi ────
   console.log('\n══ 14) practice_identity_tokens KHÔNG phình theo số lần gọi ══')
   {
     await join({ name: 'Practice Flow A' })

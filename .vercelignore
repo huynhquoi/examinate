@@ -1,9 +1,4 @@
-# Vercel CLI KHÔNG đọc .gitignore — chỉ đọc file này. Deploy chạy từ thư mục làm việc
-# (`vercel --prod`), nên thiếu file này là .env*, templates/ (đề thật), seed/... bị
-# upload làm source của deployment (CLAUDE.md §2 NEVER #1, #4).
-#
-# WHITELIST: loại hết, chỉ mở đúng thứ `npm run build` (`tsc -b && vite build`) cần.
-# Thêm file mới vào build mà thiếu ở đây → build trên Vercel fail (an toàn), không lộ.
+# Whitelist: Vercel CLI ignores .gitignore, so add needed files here and never secrets
 /*
 !/src
 !/public

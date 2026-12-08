@@ -1,7 +1,3 @@
-/**
- * Bảng route → breadcrumb của HS, đúng thứ tự bảng "Breadcrumb" ở phase-03.md.
- * Cùng quy ước `teacher-breadcrumbs.ts`: crumb cha là link, crumb động là text.
- */
 import type { BreadcrumbRoute } from '@/components/app-shell/resolve-breadcrumbs'
 
 export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
@@ -18,9 +14,7 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Chọn part' },
     ],
   },
-  // `crumbs: []` = trang làm bài, KHÔNG có thanh breadcrumb (tường minh — khác việc
-  // "quên cấu hình" mà `resolveBreadcrumbs` trả `null`). `app-shell-header.tsx` chỉ
-  // render dòng breadcrumb khi `crumbs.length > 0`.
+  // Empty crumbs deliberately hides the breadcrumb bar on the attempt page.
   { pattern: '/practice/:examId/do', crumbs: [] },
   {
     pattern: '/practice/:examId/result',
@@ -31,9 +25,7 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
     ],
   },
   { pattern: '/dictation', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
-  // `/dictation/history*` PHẢI đứng TRƯỚC `/dictation/:examId` — `resolveBreadcrumbs`
-  // khớp bằng `.find()` tuần tự (matchPath), nên nếu `/dictation/:examId` đứng
-  // trước, nó sẽ khớp NHẦM `/dictation/history` (coi "history" là examId).
+  // Must stay before /dictation/:examId or the sequential match treats "history" as an examId.
   {
     pattern: '/dictation/history',
     crumbs: [
@@ -56,10 +48,7 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'dynamic' },
     ],
   },
-  // Hai hàng dưới PHẢI đứng SAU `/dictation/history*` ở trên — `resolveBreadcrumbs`
-  // khớp `.find()` tuần tự, `/dictation/:examId/:groupId` (3 segment) sẽ khớp NHẦM
-  // `/dictation/history/a1` (cũng 3 segment) nếu đứng trước.
-  { pattern: '/dictation/:examId/:groupId', crumbs: [] }, // trang làm bài — ẩn breadcrumb
+  { pattern: '/dictation/:examId/:groupId', crumbs: [] },
   {
     pattern: '/dictation/:examId/:groupId/result',
     crumbs: [

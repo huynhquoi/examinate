@@ -1,22 +1,3 @@
-/**
- * Tab "Luyện tập" của trang học viên GV `student-detail.tsx` (phase 05) — lịch sử
- * phân trang 20/trang (RPC `practice_history_page`) + khối "câu hay sai" hiện có
- * (`practice_weak_questions`, GIỮ nguyên — phase 05 không xoá tính năng không ai
- * yêu cầu xoá, phase-05.md Key Insight 4). Thay phần Luyện tập của
- * `student-practice.tsx` cũ.
- *
- * ─── HAI BỘ LỌC ĐỀ RIÊNG, KHÔNG DÙNG CHUNG ──────────────────────────────────
- *
- * Bảng lịch sử cho phép "Tất cả" — nó không gộp gì theo `question_no` nên xem chéo
- * đề là an toàn. Bảng câu-hay-sai thì KHÔNG: `practice_weak_questions` gộp theo
- * `(question_no, part)`, và `question_no` là số CỐ ĐỊNH theo cấu trúc TOEIC (Part 5
- * luôn 101-130 ở MỌI đề, CLAUDE.md §3) — gọi không kèm đề là gộp "câu 101 đề A" và
- * "câu 101 đề B" thành một dòng. Nên bộ lọc của bảng đó KHÔNG có lựa chọn "Tất cả",
- * chỉ có từng đề cụ thể, mặc định đề ĐẦU TIÊN trong danh sách em ấy đã luyện
- * (`practice_student_exams` sắp theo tên đề, không phải theo lần luyện gần nhất —
- * khác thứ tự "gần nhất" của bản `student-practice.tsx` cũ vì nguồn danh sách đề
- * giờ là RPC riêng, không suy từ trang lịch sử).
- */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'

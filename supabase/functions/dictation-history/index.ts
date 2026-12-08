@@ -1,12 +1,3 @@
-/**
- * `dictation-history` — lịch sử luyện nghe điền từ của MỘT học sinh, gác bằng
- * `identityToken`. Hai action, cùng khuôn `practice-history` (phase 04).
- *
- * `studentId` LUÔN lấy từ `resolveIdentity(identityToken)`, KHÔNG BAO GIỜ từ body
- * — điều kiện duy nhất chặn em A xem được lịch sử/lượt của em B.
- *
- * KHÔNG yêu cầu JWT: học sinh không có tài khoản (CLAUDE.md §4).
- */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
@@ -33,6 +24,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
+  // History is not gated by is_disabled; submitted attempts stay viewable.
   const identity = await resolveIdentity(admin, body.identityToken)
   if (!identity.ok) return rejectIdentity()
 

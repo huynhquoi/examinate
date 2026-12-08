@@ -1,8 +1,3 @@
-/**
- * Xem lại sau khi nộp một lượt luyện tập — dùng `PracticeResultView` chung (phase
- * 03), thay hẳn `ScoreLine` + `AnswerReview` cũ. Xem doc-comment đầu
- * `practice-result-view.tsx` cho lý do component đó dùng chung ở nhiều nơi.
- */
 import { Button } from '@/components/ui/button'
 import { PracticeResultView } from '@/features/result/practice-result/practice-result-view'
 import type { PracticeResult } from '../practice-types'

@@ -1,19 +1,8 @@
-/**
- * Trích độ dài audio bằng ffprobe.
- *
- * Vì sao bắt buộc, không phải tuỳ chọn: phase 07 resume audio theo wall-clock
- * server. Muốn biết "reload xong đang ở Part mấy, giây thứ mấy" thì phải có độ
- * dài từng part. Không có nó thì học sinh reload giữa Part 3 sẽ về đầu Part 1.
- *
- * Trích lúc import (một lần) chứ không lúc thi — đọc metadata file 5 MB không
- * phải việc làm trong lúc 30 học sinh đang chờ.
- */
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 
 export class AudioProbeError extends Error {}
 
-/** Độ dài file audio, làm tròn lên giây. */
 export function probeAudioDurationSeconds(filePath: string): number {
   if (!existsSync(filePath)) {
     throw new AudioProbeError(`Không thấy file audio: ${filePath}`)
@@ -40,11 +29,10 @@ export function probeAudioDurationSeconds(filePath: string): number {
     )
   }
 
-  // Làm tròn LÊN: thà deadline dài hơn thực tế 1 giây, còn hơn cắt mất đoạn cuối.
+  // Round UP so the listening timeline never cuts the end of a clip.
   return Math.ceil(seconds)
 }
 
-/** ffprobe có sẵn trên máy không — kiểm sớm để báo lỗi rõ ràng. */
 export function isFfprobeAvailable(): boolean {
   try {
     execFileSync('ffprobe', ['-version'], { stdio: 'ignore' })

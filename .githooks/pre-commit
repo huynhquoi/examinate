@@ -1,15 +1,8 @@
 #!/usr/bin/env bash
-#
-# Pre-commit hook — chặn secret trước khi vào history.
-#
-# Bật hook này sau khi `git init`:
-#     git config core.hooksPath .githooks
-#
-# Lý do tồn tại: lộ vào git history là lộ VĨNH VIỄN. Xoá file ở commit sau
-# không cứu được — history đã có thể bị clone hoặc index (CLAUDE.md NEVER #6).
 
 set -euo pipefail
 
+# Mandatory secret scan: the only barrier keeping service_role keys out of git history
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "✗ pre-commit: chưa cài gitleaks."
   echo "  brew install gitleaks"

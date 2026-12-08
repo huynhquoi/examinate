@@ -1,23 +1,3 @@
-/**
- * Modal xác nhận rời trang làm bài — presentational THUẦN, KHÔNG biết `useBlocker`.
- * `open`/`onStay`/`onLeave` đến từ `dialogProps` của `useLeaveAttemptGuard`. Đặt
- * NGOÀI `src/components/ui/` vì đây là component nghiệp vụ (nội dung + hành vi cố
- * định cho đúng một tình huống), không phải khuôn UI dùng lại tự do như `sheet.tsx`.
- *
- * `AlertDialog` (khác `Dialog`) của `radix-ui`: mặc định KHÔNG đóng khi bấm ra ngoài
- * (`onPointerDownOutside`/`onInteractOutside` bị khoá cứng trong chính thư viện) và
- * tự đưa focus vào `Cancel` ("Ở lại") lúc mở — đúng yêu cầu phase-00 (Requirements:
- * "Ở lại" mặc định, Esc = "Ở lại") mà không cần code thêm.
- *
- * GOTCHA (CLAUDE.md, memory `button.tsx` không `forwardRef`): KHÔNG bọc
- * `asChild + <Button>` — dùng `buttonVariants()` thẳng lên `AlertDialog.Cancel`/
- * `AlertDialog.Action` như `app-shell-header.tsx` làm với `SheetTrigger`.
- *
- * `AlertDialog.Cancel`/`AlertDialog.Action` đều tự gọi `onOpenChange(false)` sau
- * `onClick` (radix `composeEventHandlers`, trừ khi `event.preventDefault()`) — Root
- * đã nối `onOpenChange(false)` → `onStay()` để phủ luôn cả Esc. `Action` ("Thoát")
- * vì vậy phải `preventDefault()` để không gọi `onStay()` thừa ngay sau `onLeave()`.
- */
 import { AlertDialog } from 'radix-ui'
 import { buttonVariants } from '@/components/ui/button'
 import type { LeaveAttemptDialogProps } from '@/hooks/use-leave-attempt-guard'
@@ -44,6 +24,7 @@ export function LeaveAttemptConfirmDialog({ open, onStay, onLeave }: LeaveAttemp
             <AlertDialog.Action
               className={buttonVariants({ variant: 'destructive' })}
               onClick={(event) => {
+                // Prevent the default close so onOpenChange does not also fire onStay after onLeave.
                 event.preventDefault()
                 onLeave()
               }}

@@ -1,11 +1,3 @@
-/**
- * `/teacher/students/:studentId` — trang tổng hợp hoạt động của MỘT học sinh: hai
- * tab Luyện tập / Dictation, mỗi tab phân trang 20/trang, mở chi tiết từng lượt
- * bằng CHÍNH trang kết quả học sinh thấy (phase 05).
- *
- * Thay hẳn `student-practice.tsx` cũ (route `/teacher/students/:studentId/practice`,
- * chỉ có Luyện tập, RPC không phân trang) — phase-05.md Key Insight 3.
- */
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'

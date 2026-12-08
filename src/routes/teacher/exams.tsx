@@ -1,15 +1,3 @@
-/**
- * Danh sách đề đã import.
- *
- * Có nút "Nhập đề" dẫn sang trang đọc file Excel — KHÔNG phải form gõ 200 câu. Excel
- * vẫn là công cụ soạn đề (§5); trang kia làm ba việc Excel không làm được: đối chiếu với
- * hằng số TOEIC, báo lỗi kèm số dòng, và đưa media lên bucket.
- *
- * `npm run import:exam` vẫn dùng được và vẫn là đường đi cho remote.
- *
- * Tìm tên + lọc tag chạy TRÊN MÁY, trên dữ liệu `useExams()` đã tải (một GV, vài chục
- * đề) — không gọi server thêm. State lọc tạm, rời trang là mất (không query string).
- */
 import { useMemo, useState } from 'react'
 import { Inbox, Plus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -26,15 +14,12 @@ export function TeacherExams() {
   const [query, setQuery] = useState('')
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
 
-  // Chỉ tag đang gắn trên ít nhất một đề — chọn tag không đề nào có thì luôn ra rỗng.
   const availableTags = useMemo(() => {
     const byId = new Map<string, Tag>()
     for (const exam of exams.data ?? []) for (const tag of exam.tags) byId.set(tag.id, tag)
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
   }, [exams.data])
 
-  // Tag đã chọn mà vừa bị gỡ khỏi mọi đề thì bỏ khỏi bộ lọc — nếu không, nó biến khỏi
-  // menu nhưng vẫn lọc, GV kẹt ở danh sách rỗng mà không có ô nào để bỏ tích.
   const activeTagIds = selectedTagIds.filter((id) => availableTags.some((t) => t.id === id))
 
   const needle = query.trim().toLowerCase()

@@ -1,22 +1,10 @@
-/**
- * Chọn file media + đối chiếu với thứ đề tham chiếu.
- *
- * Đề đầy đủ cần ~61 file (54 audio + ảnh Part 1/7). GV chọn cả thư mục một lần; panel
- * này nói rõ ba nhóm: đủ, THIẾU (đề cần mà chưa chọn), và THỪA (chọn mà đề không dùng).
- *
- * "Thừa" cũng đáng nói: nó thường nghĩa là tên file trong Excel gõ sai — `p3-q32.mp3`
- * trong thư mục nhưng Excel ghi `p3-q31.mp3`. Không hiện thì GV chỉ thấy "thiếu 1 file"
- * và đi tìm một file vốn đang nằm ngay đó.
- */
 import { Upload } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ALLOWED_MEDIA_EXTS } from '../allowed-media-exts'
 
 type Props = {
-  /** Tên file GV đã chọn. */
   chosen: string[]
-  /** Tên file đề tham chiếu. Rỗng khi chưa đọc Excel. */
   referenced: string[]
   missing: string[]
   durations: Record<string, number>
@@ -83,7 +71,6 @@ export function ImportMediaPanel({
                 </span>
               )}
               </p>
-              {/* Chọn là GỘP, nên phải có đường xoá — bằng không file chọn nhầm không bỏ được. */}
               <button
                 type="button"
                 disabled={disabled}

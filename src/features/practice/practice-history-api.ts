@@ -1,20 +1,3 @@
-/**
- * `practice-history` (phase 04) — Edge Function RIÊNG cho `/history`, hai action
- * `list`/`detail`. Tách khỏi `practice-api.ts` (không nhồi vào file đó) — cùng tiền
- * lệ `dictation-api.ts` tách khỏi `exam-api.ts`: một file/nhóm edge function, giữ
- * mỗi file dưới 200 dòng.
- *
- * `fetch` THUẦN, KHÔNG TanStack Query — `/history` nằm ngoài subtree `/teacher`
- * (CLAUDE.md §7). `FUNCTIONS_BASE` khai lại tại chỗ, đúng tiền lệ `practice-api.ts`.
- *
- * 403 dùng `PracticeRejectedError` (tái dùng từ `practice-api.ts`), KHÔNG
- * `IdentityExpiredError` — ở action `detail`, 403 có thể là "lượt này thuộc về em
- * khác", không phải "token chết": `practice-history/detail-action.ts` dùng CHUNG
- * `rejectIdentity()` cho cả hai lý do, phía server không phân biệt được. Hiểu nhầm
- * thành token chết rồi tự động quên token/đá em đang xem lại bài về form nhập tên
- * là sai cho một lỗi vô hại — trang `/history` cũng không có máy trạng thái nào để
- * mà tự làm việc đó.
- */
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from './practice-api'
 import type { PracticeHistoryList, PracticeResult } from './practice-types'

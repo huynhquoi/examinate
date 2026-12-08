@@ -1,15 +1,3 @@
-/**
- * `/practice/:examId/setup?parts=..` (phase 01) — xác nhận part + chọn giờ tự nộp
- * TRƯỚC KHI vào `do`. KHÔNG tự gọi `practice-start` ở đây (Key Insight #4,
- * phase-01.md) — "Bắt đầu" chỉ push URL sang `do`, nơi `usePracticeStartSession` mới
- * thật sự gọi RPC. Vì vậy không còn khái niệm "đang chờ" hay lỗi start ở màn này
- * (`PartPicker` đã bỏ prop `starting`/`error` — thành chết từ khi RPC dời sang `do`).
- *
- * Query sai (thiếu `parts`, `parts` không hợp lệ/không thuộc đề, hoặc `timer` sai —
- * `parsePracticeStepParams`) → về thẳng trang đề, không có gì để hiện ở đây. Route
- * này KHÔNG có `useLeaveAttemptGuard` (không phải "trang làm bài" — Trục chung #3),
- * nên `<Navigate>` thẳng an toàn, không bị blocker chặn nhầm.
- */
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { PartPicker } from '@/features/practice/components/part-picker'
 import { usePracticeExamOutlet } from '@/features/practice/practice-exam-outlet-context'

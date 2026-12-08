@@ -1,18 +1,3 @@
-/**
- * Tính tổng đúng/sai/bỏ qua + theo part từ payload xem lại luyện tập — HÀM THUẦN,
- * KHÔNG React. Dùng chung bởi `practice-result-view.tsx` và
- * `scripts/verify-practice-result-summary.ts` (phase 03, Key Insight 4).
- *
- * ─── BỎ QUA ≠ SAI ────────────────────────────────────────────────────────────
- *
- * `practice_answers` chỉ có hàng cho câu ĐÃ trả lời, và `is_correct` ở đó
- * `NOT NULL` (CLAUDE.md §4 — luyện tập không có clamp theo deadline như bài thi
- * cũ). Payload xem lại (`ReviewQuestion`) suy `selected: null` cho câu chưa trả
- * lời — nên phân loại chỉ cần ĐÚNG hai nhánh: `selected === null` là bỏ qua,
- * ngược lại đã chọn rồi thì `isCorrect === true` là đúng, còn lại là sai. Trạng
- * thái "gửi muộn" (`isCorrect === null` dù đã chọn) của `reviewStatus` dùng cho
- * bài thi cũ KHÔNG xảy ra ở luyện tập — không cần nhánh thứ tư.
- */
 import type { ReviewQuestion } from '../result-types'
 
 export type PracticeQuestionStatus = 'correct' | 'wrong' | 'skipped'
@@ -22,7 +7,6 @@ export type PartResultSummary = {
   correct: number
   wrong: number
   skipped: number
-  /** Toàn bộ số câu của part này, đã sắp tăng — KHÔNG chia theo trạng thái. */
   questionNos: number[]
 }
 
@@ -31,9 +15,7 @@ export type PracticeResultSummary = {
   wrong: number
   skipped: number
   total: number
-  /** 0-100, làm tròn. `total === 0` → 0 (không chia cho 0). */
   accuracy: number
-  /** Sắp theo part tăng dần — đủ 7 part khi `scope='full'` (mọi part đều có câu). */
   byPart: PartResultSummary[]
 }
 

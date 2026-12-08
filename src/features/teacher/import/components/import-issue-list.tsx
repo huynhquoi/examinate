@@ -1,11 +1,3 @@
-/**
- * Danh sách lỗi validate, nhóm theo sheet, KÈM SỐ DÒNG EXCEL.
- *
- * Số dòng là điểm chính: "Questions dòng 47" thì GV mở Excel bấm Ctrl+G là tới; "record
- * thứ 46" thì không, và id nội bộ thì vô nghĩa với người đang mở file.
- *
- * Có nút copy cả khối: 80 lỗi thì đọc trên web để sửa trong Excel là bất tiện.
- */
 import { AlertCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
@@ -28,11 +20,11 @@ export function ImportIssueList({
 
   const copy = async () => {
     try {
+      // Clipboard needs permission/HTTPS; failure is ignored because the list stays selectable.
       await navigator.clipboard.writeText(issuesText)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Clipboard cần quyền/HTTPS. Danh sách bên dưới vẫn chọn tay được.
       setCopied(false)
     }
   }

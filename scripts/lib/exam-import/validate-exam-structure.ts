@@ -1,11 +1,3 @@
-/**
- * Luật validate ở mức CẤU TRÚC đề — những thứ chỉ thấy được khi xem cả 200 câu.
- *
- * Luật từng câu nằm ở validate-question-rows.ts.
- *
- * Tất cả trả về `ValidationIssue[]`, không throw: GV cần thấy MỌI lỗi trong một
- * lần chạy để sửa một lượt, không phải sửa từng lỗi rồi chạy lại 30 lần.
- */
 import {
   PART_NUMBERS,
   PART_SPEC,
@@ -14,7 +6,6 @@ import {
 } from '../../../src/lib/toeic-constants.ts'
 import type { GroupRow, QuestionRow, ValidationIssue } from './exam-import-types.ts'
 
-/** group_key trùng nhau → không nối được 2 sheet một cách xác định. */
 export function checkGroupKeysUnique(groups: GroupRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const seen = new Map<string, number>()
@@ -37,7 +28,6 @@ export function checkGroupKeysUnique(groups: GroupRow[]): ValidationIssue[] {
   return issues
 }
 
-/** Câu trỏ tới group không tồn tại, và group không có câu nào. */
 export function checkGroupLinkage(groups: GroupRow[], questions: QuestionRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const groupKeys = new Set(groups.map((g) => g.groupKey))
@@ -70,7 +60,6 @@ export function checkGroupLinkage(groups: GroupRow[], questions: QuestionRow[]):
   return issues
 }
 
-/** Số câu phải liên tục 1→200: không thiếu, không trùng. */
 export function checkQuestionNumbering(questions: QuestionRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const byNo = new Map<number, number>()
@@ -112,7 +101,6 @@ export function checkQuestionNumbering(questions: QuestionRow[]): ValidationIssu
   return issues
 }
 
-/** Số câu và số group mỗi part phải khớp bảng §3. */
 export function checkPartCounts(groups: GroupRow[], questions: QuestionRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const groupByKey = new Map(groups.map((g) => [g.groupKey, g]))
@@ -120,7 +108,6 @@ export function checkPartCounts(groups: GroupRow[], questions: QuestionRow[]): V
   for (const part of PART_NUMBERS) {
     const spec = PART_SPEC[part]
 
-    // Đếm theo question_no (xác định), KHÔNG theo cột `part` do người nhập khai.
     const inPart = questions.filter(
       (q) => q.questionNo !== null && partForQuestionNo(q.questionNo) === part,
     )
@@ -158,7 +145,6 @@ export function checkPartCounts(groups: GroupRow[], questions: QuestionRow[]): V
   return issues
 }
 
-/** Cột `part` ở sheet Groups phải khớp part suy ra từ số câu của group đó. */
 export function checkDeclaredPartMatchesQuestions(
   groups: GroupRow[],
   questions: QuestionRow[],
@@ -196,7 +182,6 @@ export function checkDeclaredPartMatchesQuestions(
   return issues
 }
 
-/** `order` phải có, không âm, và không trùng trong cùng một part. */
 export function checkOrderIndex(groups: GroupRow[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const seen = new Map<string, number>()
@@ -205,8 +190,6 @@ export function checkOrderIndex(groups: GroupRow[]): ValidationIssue[] {
       issues.push({ sheet: 'Groups', row: g.excelRow, message: 'order rỗng hoặc không phải số nguyên' })
       continue
     }
-    // DB có `check (order_index >= 0)`. Không kiểm ở đây thì lỗi rơi xuống Postgres
-    // và GV nhận một message không có số dòng Excel — không sửa được.
     if (g.order < 0) {
       issues.push({ sheet: 'Groups', row: g.excelRow, message: `order = ${g.order}, phải >= 0` })
       continue
@@ -226,7 +209,6 @@ export function checkOrderIndex(groups: GroupRow[]): ValidationIssue[] {
   return issues
 }
 
-/** "1, 2, 5–9, 12" — gọn hơn liệt kê 40 số. */
 function summariseRanges(nums: number[]): string {
   const parts: string[] = []
   let start = nums[0]

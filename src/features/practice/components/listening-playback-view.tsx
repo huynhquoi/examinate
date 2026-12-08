@@ -1,16 +1,3 @@
-/**
- * UI thuần cho MỘT lượt phát audio liền mạch: màn chờ (preload + nút Bắt đầu) →
- * nhóm câu đang phát → banner lỗi phát (kèm nút thử lại).
- *
- * Dùng CHUNG giữa `practice-listening.tsx` (nộp ngay sau khi hết băng, nút Nộp nằm ở
- * header của component cha) và `practice-two-phase-session.tsx` (hết băng tự chuyển sang phần
- * Đọc, không có nút nộp ở đây) — phần khác nhau giữa hai nơi nằm ở component cha,
- * không phải ở đây.
- *
- * DEVIATION so với phase-04.md (chỉ liệt kê 2 file `Tạo`) — cùng lý do với
- * `use-listening-playback.ts`: tránh chép lại ~40 dòng JSX giống hệt nhau ở hai nơi
- * dùng, đúng gợi ý "tái dùng thân practice-listening" ở Risk Assessment.
- */
 import { Headphones } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -41,7 +28,6 @@ export function ListeningPlaybackView({
 }: Props) {
   return (
     <>
-      {/* Hai element luân phiên (§6) — KHÔNG `controls`, không tải về. */}
       <audio ref={playback.refs[0]} preload="auto" controlsList="nodownload" hidden />
       <audio ref={playback.refs[1]} preload="auto" controlsList="nodownload" hidden />
 

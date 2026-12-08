@@ -1,14 +1,3 @@
-/**
- * `/dictation/:examId/:groupId/result` — kết quả một lượt VỪA NỘP. `result` đi qua
- * `location.state` (phase 02, plan.md "Trục chung" #2: chỉ kết quả ĐÃ NỘP mới qua
- * state — không phải session đang làm), gắn kèm `groupId` để đối chiếu.
- *
- * Mở thẳng URL này (bookmark, gõ tay, tab mới — không qua `navigate` từ trang làm bài)
- * → không có `location.state` → `<Navigate/>` về index. F5 và Back/Forward thì VẪN hiện
- * lại kết quả: react-router giữ `location.state` trong `history.state` qua reload. Route này KHÔNG phải
- * "trang làm bài" (plan.md "Trục chung" #3 liệt kê rõ: chỉ `/practice/:examId/do` và
- * `/dictation/:examId/:groupId`) nên KHÔNG gắn `useLeaveAttemptGuard` — rời tự do.
- */
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
