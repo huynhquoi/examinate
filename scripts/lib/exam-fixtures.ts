@@ -1,22 +1,7 @@
-/**
- * Fixture dùng chung cho các suite chạm DB thật: dựng đề + attempt, rồi dọn.
- *
- * Tách ra khỏi `verify-sync-answers.ts` vì hai lý do: file đó vượt ngưỡng 200 dòng,
- * và phase 06 (chấm điểm) cần đúng bộ fixture này — muốn test `grade_attempt` thì
- * phải có một đề và một attempt có đáp án.
- *
- * Mọi hàm ở đây dùng `service_role`, nên chỉ chạy được từ script local. KHÔNG
- * import từ `src/`.
- */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-/** Email của GV chính trong `seed.sql`. Fixture phải neo vào đây, không phải vào
- *  "user đầu tiên": local có nhiều tài khoản test, và thứ tự `listUsers` trả về
- *  không phải hợp đồng ta kiểm soát — một suite chấm điểm dựng đề cho GV này rồi
- *  đọc lại bằng GV kia là loại lỗi mất buổi để tìm. */
 const SEED_TEACHER_EMAIL = 'gv@examinate.local'
 
-/** GV chính — `seed.sql` tạo sẵn sau `npm run db:reset`. */
 export async function getTeacherId(admin: SupabaseClient): Promise<string> {
   const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 100 })
   const id = data.users.find((u) => u.email === SEED_TEACHER_EMAIL)?.id ?? data.users[0]?.id
@@ -26,26 +11,12 @@ export async function getTeacherId(admin: SupabaseClient): Promise<string> {
 
 export type BuiltExam = {
   examId: string
-  /** `question_no` → `question_id`. */
   byNo: Map<number, string>
-  /** `question_no` → đáp án đúng, để test chấm điểm tính được raw kỳ vọng. */
   answerByNo: Map<number, string>
 }
 
-/** Đáp án đúng của câu Part 5 thứ `i` (0-based). Xoay vòng cho dễ đoán. */
 const readingAnswer = (i: number) => ['A', 'B', 'C', 'D'][i % 4]
 
-/**
- * Đề tối thiểu: `readingCount` câu Part 5 + 1 câu Part 2.
- *
- * Có Part 2 để test được luật "Part 2 chỉ A/B/C, `opt_d` NULL" (§3) mà không phải
- * dựng đề thứ hai.
- *
- * `readingCount` mặc định 2 (đủ cho suite sync-answers). Suite chấm điểm cần nhiều
- * hơn: với 2 câu thì raw tối đa là 2, mà `raw × 5 = 10` quá gần giá trị tra bảng
- * nên phép thử phủ định NEVER #9 mất sức thuyết phục. Part 5 chiếm dải 101–130 nên
- * tối đa 30.
- */
 export async function buildExam(
   admin: SupabaseClient,
   teacherId: string,
@@ -84,7 +55,6 @@ export async function buildExam(
       ],
       questions: [
         ...readingQuestions,
-        // Part 2: chỉ A/B/C, opt_d NULL (§3).
         {
           group_key: 'G2', question_no: 7, part: 2,
           question_text: 'Mark your answer on your answer sheet.',
@@ -95,8 +65,6 @@ export async function buildExam(
     },
   })
   if (error) throw new Error(`import_exam thất bại: ${error.message}`)
-  // `import_exam` không set `is_disabled` → mặc định `false` (hiện ngay khi tạo,
-  // Key Insight 3 phase 01). Không còn cờ `is_published` riêng để bật tay.
 
   const { data: qs } = await admin
     .from('questions')
@@ -111,20 +79,11 @@ export async function buildExam(
   }
 }
 
-/**
- * Xoá đề.
- *
- * Phase 01 đã gỡ `exam_links`/`exam_attempts` — không còn hàng nào chặn xoá
- * `exams` ngoài `practice_attempts` (`on delete restrict`, để lịch sử luyện tập
- * đi theo đề). Suite nào dựng lượt luyện tập cho đề fixture thì tự dọn lượt đó
- * trước khi gọi hàm này.
- */
 export async function cleanupExam(admin: SupabaseClient, examId: string): Promise<void> {
   const { error } = await admin.from('exams').delete().eq('id', examId)
   if (error) console.warn(`  ⚠ dọn đề ${examId} thất bại: ${error.message}`)
 }
 
-/** POST tới một Edge Function, trả cả text thô để grep bí mật. */
 export async function postFunction(url: string, body: unknown, contentType = 'application/json') {
   const res = await fetch(url, {
     method: 'POST',
@@ -136,7 +95,7 @@ export async function postFunction(url: string, body: unknown, contentType = 'ap
   try {
     json = JSON.parse(text)
   } catch {
-    /* để null — caller kiểm status */
+    // Non-JSON body: caller inspects status/text.
   }
   return { status: res.status, text, json }
 }

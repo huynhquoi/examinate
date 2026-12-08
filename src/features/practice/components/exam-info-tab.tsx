@@ -1,12 +1,3 @@
-/**
- * Tab "Thông tin đề" của trang đề (phase 02, Architecture) — kết quả làm bài của
- * chính học sinh (`ExamPracticeHistory`, tái dùng nguyên vẹn) rồi tới TabBar phụ
- * "Luyện tập"/"Làm full test" để chọn part hoặc vào thẳng full test.
- *
- * PartToggle + chọn nhiều part (trộn Nghe+Đọc tự do) chuyển nguyên từ
- * `practice-exam-detail.tsx` bản cũ — hành vi không đổi, chỉ đổi CHỖ ĐỨNG (giờ nằm
- * dưới sub-tab "Luyện tập" thay vì choán hết trang đề).
- */
 import { useState } from 'react'
 import { BookOpen, Headphones } from 'lucide-react'
 import { TabBar } from '@/components/tab-bar'
@@ -24,7 +15,6 @@ const READING = new Set<number>(READING_PARTS)
 
 type Tone = 'listening' | 'reading'
 
-/** Chip part gắn màu theo ngữ cảnh — Nghe (Part 1-4) xanh, Đọc (Part 5-7) hồng. */
 const TONE_CLASSES: Record<Tone, { selected: string; unselected: string }> = {
   listening: {
     selected: 'border-primary-soft-border bg-primary-soft text-primary-soft-foreground',

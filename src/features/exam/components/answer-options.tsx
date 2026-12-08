@@ -1,10 +1,3 @@
-/**
- * Bốn (hoặc ba) lựa chọn của một câu.
- *
- * Part 2 chỉ có A/B/C — `option_d === null` (§3). Không hardcode 4 nút rồi ẩn cái
- * thứ tư: dựng danh sách từ dữ liệu thật thì Part 2 đúng tự nhiên, và một câu
- * thiếu option do lỗi nhập đề sẽ lộ ra ngay chứ không im lặng render nút rỗng.
- */
 import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 import type { AnswerOption } from '../answer-storage'
@@ -24,38 +17,11 @@ type Props = {
 }
 
 export function AnswerOptions({ question, selected, onSelect }: Props) {
-  /**
-   * Chỉ giữ option có dữ liệu — TRỪ Part 1 và Part 2.
-   *
-   * Part 1 và Part 2 hầu như không có text trên giấy: nội dung nằm trong audio
-   * (§3), và importer CỐ Ý không bắt buộc `opt_a..opt_d` cho part < 3
-   * (`validate-question-rows.ts` → `checkOptions`). Với hai part đó nút chỉ hiện
-   * chữ cái — đúng, giống phiếu trả lời thật.
-   *
-   * `part === 1` ở nhánh D KHÔNG phải phòng thủ thừa: Part 1 có **4** đáp án
-   * (`PART_SPEC[1].options === 4`) nhưng cả bốn đều null trên đề thật, nên nếu chỉ
-   * xét `option_d !== null` thì Part 1 render **3** nút cho một câu 4 đáp án — học
-   * sinh không chọn được D. Hiện chưa lộ vì Reading chỉ có part 5–7 (validator bảo
-   * đảm cả 4 option non-null ở đó); nó sẽ lộ khi phase 07 dùng lại component này.
-   *
-   * Part 2 thì `option_d` PHẢI null và không được render (§3) — validator cưỡng chế.
-   */
   const available = LABELS.filter(({ key, field }) => {
     if (key === 'D') return question.option_d !== null || question.part === 1
     return question[field] !== null || question.part <= 2
   })
 
-  /**
-   * Điều hướng bằng phím mũi tên trong nhóm radio.
-   *
-   * `role="radiogroup"` là một lời hứa với người dùng bàn phím: mũi tên di chuyển
-   * TRONG nhóm, Tab nhảy sang nhóm kế. Không có handler này thì Tab phải bấm qua
-   * từng lựa chọn — 100 câu × 4 nút = 400 lần Tab để tới cuối bài.
-   *
-   * Không làm roving tabindex: giữ cả bốn nút focus được bằng Tab là hành vi hiện
-   * tại và nó KHÔNG hỏng, chỉ chậm. Mũi tên là đường nhanh thêm vào, không phải
-   * thay thế — sửa ít nhất ở chỗ cần sửa.
-   */
   const groupRef = useRef<HTMLDivElement>(null)
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -69,13 +35,10 @@ export function AnswerOptions({ question, selected, onSelect }: Props) {
 
     const list = [...radios]
     const from = list.indexOf(document.activeElement as HTMLButtonElement)
-    // Chưa focus vào nút nào (mũi tên bấm khi focus ở chính group) → vào nút đầu.
     const next = from === -1 ? 0 : (from + step + list.length) % list.length
 
-    e.preventDefault() // không để trang cuộn theo
+    e.preventDefault()
     list[next].focus()
-    // CỐ Ý không tự chọn khi di chuyển: mũi tên để XEM, Space/Enter để CHỌN. Tự
-    // chọn theo focus là cách làm học sinh đổi đáp án mà không biết.
   }
 
   return (
@@ -115,7 +78,6 @@ export function AnswerOptions({ question, selected, onSelect }: Props) {
             >
               {key}
             </span>
-            {/* Part 1/2 không có text — chỉ chữ cái là đủ, không render span rỗng. */}
             {text ? <span className="pt-0.5 text-sm leading-relaxed">{text}</span> : null}
           </button>
         )

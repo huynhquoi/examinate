@@ -1,14 +1,3 @@
-/**
- * Trang kết quả luyện tập — DÙNG CHUNG cho: ngay sau khi nộp
- * (`practice-review.tsx`), `/history/:attemptId` (`practice-attempt-detail-view.tsx`),
- * và (phase 05) trang GV (phase 03, Overview).
- *
- * THUẦN presentational: nhận `result` đã tải sẵn qua props, KHÔNG tự gọi
- * `identityToken`/`practice-api.ts`, KHÔNG import `features/teacher` hay
- * `@tanstack/react-query` — CLAUDE.md §7 (TanStack Query CHỈ trong `/teacher`), và
- * để phase 05 tái dùng được mà không kéo theo bất cứ giả định nào về CÁCH `result`
- * được tải.
- */
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PracticeResult } from '@/features/practice/practice-types'
@@ -21,8 +10,6 @@ import { summarizePracticeResult } from './summarize-practice-result'
 
 type Props = {
   result: PracticeResult
-  /** Nút hành động riêng của nơi gọi (vd "Luyện lại" / "Về danh sách") — đặt NGAY
-   *  dưới thẻ tổng, TRƯỚC bảng phân tích/đáp án. */
   actions?: ReactNode
 }
 

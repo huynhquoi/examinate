@@ -1,11 +1,3 @@
-/**
- * Đăng nhập GV. KHÔNG có nút đăng ký.
- *
- * CLAUDE.md §9: đăng ký tự do đã tắt ở `config.toml` (`[auth] enable_signup = false`).
- * Tài khoản GV được chèn tay. Một nút "Đăng ký" ở đây sẽ luôn thất bại, và tệ hơn
- * là nó ngụ ý hệ thống mở cho người lạ — trong khi cả mô hình bảo mật dựa trên việc
- * nó đóng (§12).
- */
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -24,7 +16,6 @@ export function TeacherLogin() {
   const [error, setError] = useState<string | null>(null)
   const guard = useSubmitGuard()
 
-  // Đã đăng nhập mà vào lại /login → đi tiếp, không bắt đăng nhập hai lần.
   if (session.status === 'signed-in') return <Navigate to="/teacher/exams" replace />
 
   const submit = async (e: React.FormEvent) => {
@@ -33,8 +24,6 @@ export function TeacherLogin() {
     await guard.run(async () => {
       const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
       if (authError) {
-        // Không phân biệt "email không tồn tại" với "sai mật khẩu" — phân biệt là cho
-        // người dò biết email nào có thật.
         setError('Email hoặc mật khẩu không đúng.')
         return
       }

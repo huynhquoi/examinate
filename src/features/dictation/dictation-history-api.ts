@@ -1,13 +1,3 @@
-/**
- * Đường dây tới `dictation-history` (phase 04) — hai action `list`/`detail`.
- * `fetch` THUẦN, KHÔNG TanStack Query — route `/dictation/history` nằm ngoài
- * subtree `/teacher` (CLAUDE.md §7). Cùng khuôn `practice-history-api.ts`.
- *
- * 403 dùng `PracticeRejectedError` — CÙNG câu cho "token chết" VÀ "lượt của em
- * khác" (server không phân biệt được, `rejectIdentity()` dùng chung một câu cho cả
- * hai — xem `dictation-history/detail-action.ts`). KHÔNG đá về form nhập tên, cùng
- * nguyên tắc `practice-history-api.ts`.
- */
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from '@/features/practice/practice-api'
 import type { DictationAttemptDetail, DictationHistoryList } from './dictation-types'

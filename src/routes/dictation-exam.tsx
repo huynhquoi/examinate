@@ -1,14 +1,3 @@
-/**
- * `/dictation/:examId` — layout: tải đề + danh sách đoạn Nghe MỘT LẦN qua
- * `useDictationExam`, rồi phát `Outlet` cho 3 route con (index/`:groupId`/
- * `:groupId/result` — xem `routes/dictation-exam-groups.tsx`,
- * `routes/dictation-group-doing.tsx`, `routes/dictation-group-result.tsx`). Đổi
- * đoạn chỉ đổi route con, KHÔNG tải lại đề (phase 02, Architecture).
- *
- * Màn lỗi CHỈ xuất hiện khi `dictationStart` thất bại SAU KHI `practiceExamDetail`
- * đã thành công — lỗi của chính `detail` (URL gõ sai, GV vừa ẩn đề) rơi thẳng về hub
- * (`useDictationExam` tự `navigate`), không tới được đây (xem doc-comment hook đó).
- */
 import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Button } from '@/components/ui/button'
@@ -54,9 +43,6 @@ export function DictationExamLayout() {
   }
 
   if (identityToken === null) {
-    // Không có nhánh thật nào tới được đây: `useDictationExam` luôn set token TRƯỚC
-    // khi set `state.status = 'ready'`. Giữ nhánh để TypeScript hẹp kiểu mà không
-    // cần ép `!` lên `identityToken` bên dưới.
     return null
   }
 

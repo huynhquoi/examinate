@@ -1,21 +1,3 @@
-/**
- * TanStack Query KHÔNG được vào bundle trang học sinh — CLAUDE.md §7, finding M15.
- *
- * Rào chắn của §7 là CẤU TRÚC: `QueryClientProvider` nằm trong subtree `/teacher`
- * nên route học sinh không chạm được TanStack Query lúc chạy. Nhưng "không chạm
- * được lúc chạy" khác "không tải về" — học sinh luyện tập tại nhà trên mạng yếu
- * không có lý do gì tải code trang giáo viên. Phép đo này từng bắt được một lỗi
- * thật: `manualChunks` (`vite.config.ts`) làm chunk entry import TĨNH TanStack.
- *
- * Hai lớp kiểm, độc lập nhau:
- *   1. NGUỒN  — đi đồ thị import TĨNH từ `src/main.tsx`; không được với tới file
- *               nào import TanStack. Bắt người thêm `useQuery` vào đường đi của
- *               học sinh, không cần build.
- *   2. BUNDLE — đọc `dist/.vite/manifest.json`, tính đóng bao TĨNH của chunk
- *               entry, grep marker thư viện trong từng chunk. Bắt lỗi do bundler.
- *
- * Chạy: npm run verify:student-bundle
- */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -29,17 +11,6 @@ const want = h.want
 
 const BANNED = '@tanstack/react-query'
 
-// ════════════════════════════════════════════════════════════════════════════
-// 1. NGUỒN
-// ════════════════════════════════════════════════════════════════════════════
-
-/**
- * Chỉ khớp import TĨNH. `lazy(() => import('...'))` là import ĐỘNG — đó chính là
- * đường ranh đang được bảo vệ, nên nó KHÔNG được đi qua: `(?!\s*\()`.
- *
- * `[^'"]*?from` cho phép xuống dòng (import nhiều dòng là chuyện thường), và an
- * toàn vì dấu nháy là vách chắn — nó không thể trượt sang câu import kế tiếp.
- */
 const IMPORT_RE = /(?:^|\n)\s*(?:import|export)(?!\s*\()(?:[^'"]*?from)?\s*['"]([^'"]+)['"]/g
 
 function resolveLocal(spec: string, fromFile: string): string | null {
@@ -47,7 +18,7 @@ function resolveLocal(spec: string, fromFile: string): string | null {
     ? join(SRC, spec.slice(2))
     : spec.startsWith('.')
       ? join(dirname(fromFile), spec)
-      : null // bare specifier → thư viện ngoài
+      : null
   if (base === null) return null
 
   for (const c of [`${base}.ts`, `${base}.tsx`, base, join(base, 'index.ts'), join(base, 'index.tsx')]) {
@@ -56,7 +27,6 @@ function resolveLocal(spec: string, fromFile: string): string | null {
   return null
 }
 
-/** Đóng bao import TĨNH: file nội bộ đã thăm + specifier ngoài → ai import nó. */
 function walkStatic(entry: string) {
   const visited = new Set<string>()
   const external = new Map<string, string[]>()
@@ -66,7 +36,7 @@ function walkStatic(entry: string) {
     const file = queue.pop()!
     if (visited.has(file)) continue
     visited.add(file)
-    if (!/\.tsx?$/.test(file)) continue // css/asset: không có import cần theo
+    if (!/\.tsx?$/.test(file)) continue
 
     for (const m of readFileSync(file, 'utf8').matchAll(IMPORT_RE)) {
       const local = resolveLocal(m[1], file)
@@ -90,9 +60,6 @@ want(
   [...visited].filter((f) => f.includes('teacher')).join(', '),
 )
 
-// ĐỐI CHỨNG. Nếu `walkStatic` âm thầm không đọc được gì (đổi cú pháp import, sai
-// đường dẫn) thì nó cũng "không thấy" TanStack — và hai phép thử trên PASS vì lý
-// do sai. Ba mỏ neo dưới đây làm điều đó bất khả.
 want(visited.size > 15, `ĐỐI CHỨNG: đọc được đồ thị (${visited.size} file)`, String(visited.size))
 want(
   [...visited].some((f) => f.endsWith('routes/practice-shell.tsx')),
@@ -100,16 +67,11 @@ want(
 )
 want(external.has('react'), 'ĐỐI CHỨNG: đồ thị thấy được import ngoài (react)')
 
-// Mỏ neo thứ tư, mạnh nhất: đi từ file GV thì PHẢI thấy TanStack. Không có câu này
-// thì `BANNED` gõ sai làm mọi phép thử trên xanh vĩnh viễn.
 want(
   walkStatic(join(SRC, 'routes/teacher/teacher-app.tsx')).external.has(BANNED),
   `ĐỐI CHỨNG: đi từ teacher-app thì TẤT NHIÊN thấy ${BANNED}`,
 )
 
-// ════════════════════════════════════════════════════════════════════════════
-// 2. BUNDLE
-// ════════════════════════════════════════════════════════════════════════════
 type ManifestEntry = { file: string; isEntry?: boolean; imports?: string[] }
 
 const manifestPath = join(DIST, '.vite', 'manifest.json')
@@ -131,7 +93,6 @@ while (chunks.length > 0) {
   for (const key of c.imports ?? []) if (manifest[key]) chunks.push(manifest[key])
 }
 
-// Tên biến bị mangle khi minify, chuỗi thông báo lỗi thì không.
 const MARKERS = ['No QueryClient set', 'Missing queryFn']
 const hasAllMarkers = (path: string) => {
   const code = readFileSync(path, 'utf8')
@@ -149,8 +110,6 @@ want(
   leaking.join(', '),
 )
 
-// ĐỐI CHỨNG: marker phải THẬT SỰ tìm được thư viện ở đâu đó trong build — bằng
-// không thì một marker gõ sai làm phép thử trên xanh mà chẳng kiểm gì.
 const allChunks = readdirSync(join(DIST, 'assets')).filter((f) => f.endsWith('.js'))
 const carriers = allChunks.filter((f) => hasAllMarkers(join(DIST, 'assets', f)))
 want(
@@ -158,17 +117,6 @@ want(
   `ĐỐI CHỨNG: đúng 1 chunk CÓ marker (${carriers.join(', ') || 'KHÔNG CÓ — marker sai?'})`,
   `${carriers.length} / ${allChunks.length} chunk`,
 )
-/**
- * Code CẮT BĂNG cũng không được vào bundle trang học sinh.
- *
- * Phép thử NGUỒN ở trên bắt theo đường dẫn `/features/teacher/`, nhưng thuật toán mốc
- * nằm ở `src/lib/audio-cut/` — thư mục DÙNG CHUNG với CLI, nên nó lọt qua phép thử
- * đường dẫn nếu phía học sinh import nó. Marker chuỗi thì không lọt: cắt băng là việc
- * GV làm một lần trên máy mình, học sinh luyện tập ở nhà không tải hộ phần đó.
- */
-// Chuỗi từ `validateCueSheet` — hàm browser THẬT SỰ gọi. Marker đầu tiên tôi chọn
-// (`parseTimecode`) chỉ CLI dùng nên đã bị tree-shake khỏi bundle, làm phép thử xanh
-// mà không kiểm gì; đối chứng ngay dưới bắt được đúng chuyện đó.
 const CUT_MARKER = 'khúc băng này sẽ mất'
 const cutLeaking = [...closure].filter(
   (f) => f.endsWith('.js') && readFileSync(join(DIST, f), 'utf8').includes(CUT_MARKER),
@@ -185,7 +133,6 @@ want(
   carriers.join(', '),
 )
 
-// Ghi lại để lần sau ai làm chunk trang học sinh phình lên thì thấy ngay trong log.
 const entryFile = entries[0]?.file
 if (entryFile) {
   const kb = (readFileSync(join(DIST, entryFile)).byteLength / 1024).toFixed(1)

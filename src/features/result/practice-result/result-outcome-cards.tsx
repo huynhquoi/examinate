@@ -1,8 +1,3 @@
-/**
- * Ba thẻ Đúng · Sai · Bỏ qua (số câu) — phase 03, Requirements. Bỏ qua tách riêng
- * khỏi Sai (xem `summarize-practice-result.ts`): một câu chưa trả lời không nên
- * trông giống một câu trả lời sai.
- */
 import { cn } from '@/lib/utils'
 import type { PracticeResultSummary } from './summarize-practice-result'
 

@@ -1,14 +1,3 @@
-/**
- * Tab "Đáp án/transcript" của trang đề (phase 02, Architecture) — TẢI LƯỜI: cha
- * (`practice-exam-detail.tsx`) chỉ mount component này khi tab đang mở, nên effect
- * dưới đây chỉ gọi `practice-exam?action=answers` đúng một lần lúc mount, không phải
- * lúc trang đề mở (Requirements: "tab đáp án tải LƯỜI (chỉ khi mở tab)").
- *
- * `mode="answer-key"` (phase 02, Key Insight #7) — tái dùng nguyên `ReviewGroupCard`/
- * `QuestionCard`, KHÔNG viết bộ render thứ hai. Payload không gắn với một lượt làm cụ
- * thể nên KHÔNG dùng `ReviewNavigator` (tô màu đúng/sai — sai ngữ cảnh ở đây, mọi câu
- * sẽ hiện "Bỏ trống" nếu tái dùng nó): chỉ còn nút lọc part, giống `edit-exam.tsx`.
- */
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'

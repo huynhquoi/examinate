@@ -1,17 +1,3 @@
-/**
- * `action=detail` — info một đề: tag, tiêu đề, part, số câu, có Listening hay
- * không. Cho phép trang đề TỰ TẢI được theo `examId` (bookmark), không cần đi
- * qua hub trước (phase 02 Key Insight 2).
- *
- * 404 `exam_unavailable` GỘP "không tồn tại" VÀ "is_disabled = true" thành MỘT lý
- * do — không cho người dò `examId` biết họ đang dò đúng hướng (cùng nguyên tắc
- * `rejectIdentity()`/`PRACTICE_CLOSED`).
- *
- * KHÔNG dùng cú pháp embed-resource của PostgREST (`exam_tags(tags(id,name))`) —
- * cùng lý lẽ đã ghi ở `practice-history/list-action.ts`: hình dạng object/mảng nó
- * trả về phụ thuộc quan hệ FK và dễ vỡ nếu sau này thêm FK thứ hai. Đọc riêng rồi
- * gộp trong JS thì luôn tường minh.
- */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json, UUID_RE } from '../_shared/http.ts'
 

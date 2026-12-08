@@ -1,29 +1,3 @@
-/**
- * `dictation-submit` — chấm MỘT lượt luyện nghe điền từ, LƯU snapshot, trả kết quả.
- * Phase 04 (dictation_attempts).
- *
- * KHÔNG có hàng "đang làm": chỉ INSERT lúc nộp — khác `practice_attempts`, luyện
- * nghe không resume (phase-04.md KI4).
- *
- * ─── SERVER TÍNH LẠI BỘ Ô, KHÔNG TIN CLIENT ─────────────────────────────────
- *
- * Client gửi `blankCount` nó NHÌN THẤY lúc mở màn hình. Server tính lại
- * `markedText` bằng `resolveMarkedText` (CÙNG hàm `dictation-start` dùng) rồi so
- * số ô — GV vừa sửa mẫu/transcript giữa lúc học viên đang làm thì hai số lệch
- * nhau → 409 `dictation_changed`, KHÔNG chấm nhầm theo bộ ô cũ.
- *
- * ─── ĐIỀU KIỆN, THIẾU MỘT LÀ HỎNG ────────────────────────────────────────────
- *
- *   1. identityToken hợp lệ                     → không: 403 rejectIdentity
- *   2. examId tồn tại + `is_disabled = false`    → không: 404 exam_unavailable
- *   3. group thuộc examId, Part 1-4, có transcript → không: 404 exam_unavailable
- *   4. bộ ô server tính khớp `blankCount` client gửi → không: 409 dictation_changed
- *
- * `studentId` LUÔN từ `resolveIdentity(identityToken)`, KHÔNG BAO GIỜ từ body
- * (CLAUDE.md §2 NEVER #7).
- *
- * KHÔNG yêu cầu JWT: học sinh không có tài khoản.
- */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { normalizeAnswer } from '../../../src/lib/dictation/blank-transcript.ts'
 import { parseMarkedText } from '../../../src/lib/dictation/marked-text.ts'
@@ -33,8 +7,6 @@ import { DICTATION_PARTS } from '../_shared/dictation-payload.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
 
-/** Kẹp kích thước request — endpoint ghi mở cho bất kỳ ai cầm token định danh
- *  (Security Considerations phase-04.md). */
 const MAX_ANSWERS = 300
 const MAX_ANSWER_LEN = 100
 const MAX_DURATION_SECONDS = 10800
@@ -63,7 +35,6 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  // Định danh TRƯỚC khi đọc/ghi bất cứ gì — cùng thứ tự bắt buộc mọi function khác.
   const identity = await resolveIdentity(admin, body.identityToken)
   if (!identity.ok) return rejectIdentity()
 
@@ -93,9 +64,9 @@ Deno.serve(async (req) => {
   if (typeof durationSeconds !== 'number' || !Number.isFinite(durationSeconds)) {
     return json({ error: 'bad_request', message: 'Thiếu durationSeconds.' }, 400)
   }
+  // Client-reported duration is display-only; clamp it to reject garbage.
   const clampedDuration = Math.max(0, Math.min(Math.round(durationSeconds), MAX_DURATION_SECONDS))
 
-  // ── Điều kiện 2: đề tồn tại + đang hiện ─────────────────────────────────────
   const { data: examRow, error: examError } = await admin
     .from('exams')
     .select('id')
@@ -113,7 +84,6 @@ Deno.serve(async (req) => {
     )
   }
 
-  // ── Điều kiện 3: group thuộc đúng đề, Part 1-4, có transcript ───────────────
   const { data: groupRow, error: groupError } = await admin
     .from('question_groups')
     .select('id, part, transcript, dictation_template')
@@ -131,7 +101,6 @@ Deno.serve(async (req) => {
     )
   }
 
-  // ── Điều kiện 4: bộ ô server tính KHỚP với cái client nhìn thấy lúc mở màn ──
   const { markedText, blankSource } = resolveMarkedText({
     transcript: groupRow.transcript,
     template: groupRow.dictation_template,
@@ -141,6 +110,7 @@ Deno.serve(async (req) => {
     (t): t is Extract<typeof t, { kind: 'blank' }> => t.kind === 'blank',
   )
 
+  // Teacher edited the template since the client loaded it; refuse to grade against a different blank set.
   if (blanks.length !== blankCount) {
     return json(
       {
@@ -164,6 +134,7 @@ Deno.serve(async (req) => {
       exam_id: examId,
       group_id: groupId,
       blank_source: blankSource,
+      // Snapshot the marked text so later template edits do not rewrite history.
       marked_text: markedText,
       answers: cleanAnswers,
       blanks_total: blanks.length,

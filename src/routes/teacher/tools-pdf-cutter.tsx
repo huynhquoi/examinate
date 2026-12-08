@@ -1,6 +1,3 @@
-/**
- * Công cụ cắt trang PDF — trang mỏng, mọi logic nằm ở `PdfCutterPanel`.
- */
 import { PdfCutterPanel } from '@/features/teacher/tools/pdf-cutter/pdf-cutter-panel'
 
 export function TeacherToolsPdfCutter() {

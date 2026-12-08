@@ -3,14 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Lớp phòng thủ phụ, không phải chính (CLAUDE.md §9) -->
+
+    <!-- Keep noindex: the app has no public routes and exam content must not be indexed -->
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-    <!--
-      Theme init — phase 02 dark/light mode. File classic (KHÔNG type="module", KHÔNG
-      defer/async), PHẢI đứng TRƯỚC script module bên dưới: trình duyệt chặn render
-      tới khi chạy xong nên không nháy sáng→tối. Chi tiết: public/theme-init.js,
-      src/lib/theme/theme-preference-store.ts.
-    -->
+
+    <!-- Runs before React to apply the saved theme and avoid a flash -->
     <script src="/theme-init.js"></script>
     <title>Examinate</title>
   </head>

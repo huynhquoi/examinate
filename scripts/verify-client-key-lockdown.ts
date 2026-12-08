@@ -1,19 +1,3 @@
-/**
- * Kiểm anon key bị khoá đúng mức — CHẠY ĐƯỢC TRÊN MỌI MÔI TRƯỜNG.
- *
- * Chỉ cần URL + anon key, không cần service_role. Nghĩa là dùng được cho project
- * remote mà không phải đưa secret cho ai.
- *
- *   npm run verify:lockdown            # đọc .env         (local stack)
- *   npm run verify:lockdown:remote     # đọc .env.remote  (project thật)
- *
- * ĐIỂM CỐT LÕI: assert MÃ LỖI cụ thể, không assert "không có dữ liệu".
- *
- * Một bảng rỗng cũng làm anon query trả `[]` — trông y như đang bị chặn. Đó là
- * false negative, và nó nguy hiểm vì project remote mới toanh thì bảng nào cũng
- * rỗng. `42501` (insufficient_privilege) là bằng chứng DƯƠNG: quyền thật sự bị
- * từ chối, độc lập với việc có dữ liệu hay không.
- */
 import { readFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -22,7 +6,6 @@ const DENIED = ['questions', 'question_groups', 'practice_answers', 'score_conve
 const TEACHER_ONLY = ['exams', 'students'] as const
 const PERMISSION_DENIED = '42501'
 
-// ── Đọc env ─────────────────────────────────────────────────────────────────
 const envFile = process.argv[2] ?? '.env'
 if (!existsSync(envFile)) {
   console.error(`Không thấy ${envFile}. Sao chép từ ${envFile}.example rồi điền.`)
@@ -49,14 +32,12 @@ const anon = createClient(url, key, { auth: { persistSession: false } })
 const h = makeHarness()
 const check = h.want
 
-// ── 1. Bảng cấm: phải TỪ CHỐI QUYỀN, không phải "rỗng" ──────────────────────
 console.log('══ anon trên 4 bảng cấm: phải 42501, KHÔNG được là mảng rỗng ══')
 for (const table of DENIED) {
   const { data, error } = await anon.from(table).select('*').limit(1)
   if (error?.code === PERMISSION_DENIED) {
     check(true, `${table.padEnd(17)} SELECT`, '42501 permission denied')
   } else if (!error && (data?.length ?? 0) === 0) {
-    // Không fail cứng, nhưng phải nói rõ đây là bằng chứng YẾU.
     check(false, `${table.padEnd(17)} SELECT`, 'trả [] — bảng rỗng hay bị chặn? KHÔNG kết luận được. Cần 42501')
   } else {
     check(false, `${table.padEnd(17)} SELECT`, error ? `lỗi khác: ${error.code}` : `ĐỌC ĐƯỢC ${data?.length} dòng!`)
@@ -74,7 +55,6 @@ console.log('\n══ anon GHI vào bảng cấm: phải bị từ chối ══
   check(error?.code === PERMISSION_DENIED, 'practice_answers INSERT', error ? error.code : 'GHI ĐƯỢC!')
 }
 
-// ── 2. Bảng của GV: anon chưa đăng nhập cũng không có quyền ─────────────────
 console.log('\n══ anon trên 2 bảng GV: cũng phải 42501 (anon có 0 quyền) ══')
 for (const table of TEACHER_ONLY) {
   const { data, error } = await anon.from(table).select('*').limit(1)
@@ -85,12 +65,6 @@ for (const table of TEACHER_ONLY) {
   )
 }
 
-// ── 2b. tags/exam_tags (phase 02): anon KHÔNG grant gì cả, đọc lẫn ghi ──────
-// Khác `exams`/`students` (GV đọc được sau đăng nhập) — hai bảng này KHÔNG có
-// vai trò nào cho `anon`, kể cả sau này (metadata không nhạy cảm nhưng vẫn
-// không grant `anon` — Security Considerations phase 02, migration
-// 20260925090000). Học sinh đọc tag qua `practice-hub`/`practice-exam`
-// (service_role), không bao giờ qua PostgREST thẳng.
 console.log('\n══ anon trên tags/exam_tags: cũng phải 42501 ══')
 for (const table of ['tags', 'exam_tags'] as const) {
   const { data, error } = await anon.from(table).select('*').limit(1)
@@ -111,18 +85,6 @@ for (const table of ['tags', 'exam_tags'] as const) {
   check(error?.code === PERMISSION_DENIED, 'exam_tags          INSERT', error ? error.code : 'GHI ĐƯỢC!')
 }
 
-// ── 3. Cấu hình Auth ────────────────────────────────────────────────────────
-//
-// ĐỌC cấu hình, KHÔNG thử tạo tài khoản.
-//
-// Vì sao không probe bằng POST /auth/v1/signup: Supabase remote validate email
-// TRƯỚC khi kiểm signup, và nó chặn cả `.invalid` lẫn `example.com` — phép thử
-// trả `email_address_invalid`, không phân biệt được "signup đã tắt" với "email
-// bị từ chối". Muốn qua validation thì phải dùng domain thật, mà nếu signup CHƯA
-// tắt thì ta vừa tạo một user thật trên project của người khác.
-//
-// `/auth/v1/settings` không cần auth và trả thẳng `disable_signup`. Xác định,
-// không phá gì.
 console.log('\n══ cấu hình Auth ══')
 {
   const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
@@ -156,12 +118,6 @@ console.log('\n══ cấu hình Auth ══')
   }
 }
 
-// ── 4. Storage ──────────────────────────────────────────────────────────────
-//
-// GIỚI HẠN THẬT: với anon key, KHÔNG thể phân biệt "bucket private" với "bucket
-// không tồn tại" — cả hai đều trả `[]` và 400. Nên phần này chỉ được phép khẳng
-// định "anon không đọc được", KHÔNG được khẳng định "bucket đã private".
-// Sự tồn tại của bucket phải kiểm bằng service_role hoặc Dashboard.
 console.log('\n══ Storage: anon không đọc được (KHÔNG kết luận bucket đã tồn tại) ══')
 {
   const res = await fetch(`${url}/storage/v1/bucket`, {

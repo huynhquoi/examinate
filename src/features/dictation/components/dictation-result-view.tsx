@@ -1,12 +1,3 @@
-/**
- * Kết quả MỘT lượt luyện nghe điền từ — dùng CHUNG sau khi nộp
- * (`routes/dictation-group-result.tsx`, phase 02), lịch sử (`routes/dictation-attempt.tsx`),
- * và phase 05 (trang học viên của GV).
- *
- * Nhận nguyên khối `DictationResult` (khớp response `dictation-submit` +
- * `dictation-history?action=detail`) — không tách tham số lẻ, để ba nơi gọi không
- * phải tự map field.
- */
 import { formatCountdown } from '@/features/exam/timer-math'
 import type { DictationResult } from '../dictation-types'
 import { ClozeTranscript } from './cloze-transcript'

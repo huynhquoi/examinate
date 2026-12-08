@@ -1,25 +1,3 @@
-/**
- * `delete-exam` — xoá hẳn một đề: media trong bucket + mọi hàng DB liên quan.
- *
- * Bản teacher-UI của `scripts/delete-exam.ts` (dùng service_role, chỉ chạy local).
- * Cùng thứ tự, cùng lý do — xem chú thích đầy đủ ở script đó. Tóm tắt:
- *
- *   1. `practice_attempts` HOẶC `dictation_attempts` có hàng nào cho đề này →
- *      CHẶN, trả 409. Cả hai đều `on delete restrict` có chủ đích (§4: lịch sử
- *      luyện tập/luyện nghe của học sinh đi theo đề) — kiểm trước để trả lỗi
- *      tiếng Việt, không để Postgres trả 23503. Muốn ẩn đề mà không mất lịch sử:
- *      bật `is_disabled` thay vì xoá.
- *   2. Media trước, DB sau: hàng `exams` mất thì không còn gì trỏ tới thư mục media.
- *      Bucket rỗng hoặc thư mục không tồn tại KHÔNG PHẢI lỗi — nghĩa là media đã bị
- *      xoá từ trước (hoặc đề chưa có media), cứ tiếp tục xoá đề, không trả not-found.
- *   3. Xoá `exams` — `question_groups` + `questions` cascade theo.
- *
- * Phase 01 đã gỡ chế độ thi thử: không còn bảng lượt thi/link lớp cũ để đếm hay
- * xoá tường minh trước `exams`.
- *
- * `verify_jwt = true` (mặc định, không có entry trong config.toml) — function của
- * GIÁO VIÊN, giống `edit-exam`/`import-exam`. `ownsExam` chạy TRƯỚC MỌI THAO TÁC.
- */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { ownsExam } from '../_shared/owns-exam.ts'
@@ -60,7 +38,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  // KHÔNG phân biệt "đề không tồn tại" với "đề của người khác" (giống edit-exam).
+  // Ownership gate before any destructive step.
   if (!(await ownsExam(admin, examId, teacherId))) {
     return json(
       { error: 'forbidden', message: 'Đề không tồn tại hoặc không thuộc tài khoản này.' },
@@ -82,6 +60,7 @@ Deno.serve(async (req) => {
     countFor('questions'),
   ])
 
+  // Exams with attempts cannot be deleted (FK restrict); teachers hide them with is_disabled instead.
   if (practiceAttempts > 0) {
     return json(
       {
@@ -105,13 +84,8 @@ Deno.serve(async (req) => {
     )
   }
 
-  // ── Media trước, DB sau ────────────────────────────────────────────────────
-  //
-  // Thư mục rỗng / không tồn tại = không có gì để xoá, KHÔNG PHẢI lỗi — tiếp tục.
   const { data: files, error: listError } = await admin.storage.from(BUCKET).list(examId)
   if (listError) {
-    // Lỗi đọc bucket (khác "không có gì") — log để truy vết, nhưng không chặn xoá đề:
-    // đề mồ côi không có media trỏ tới thì vô hại hơn đề không xoá được.
     console.error(`delete-exam: list media thất bại cho ${examId} — ${listError.message}`)
   } else if (files && files.length > 0) {
     const paths = files.map((f) => `${examId}/${f.name}`)

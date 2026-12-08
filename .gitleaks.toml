@@ -1,63 +1,24 @@
-# Cấu hình gitleaks cho examinate.
-# Kế thừa toàn bộ luật mặc định, thêm luật riêng cho mô hình bảo mật của dự án.
-#
-# Bối cảnh: CLAUDE.md NEVER #7 — `service_role` key bypass toàn bộ RLS. Rò một
-# lần là NEVER #1 và #2 sụp cùng lúc. Luật mặc định của gitleaks không chắc bắt
-# được key đó vì nó trông như một JWT generic.
-#
-# HAI CÁI BẪY ĐÃ VẤP PHẢI KHI VIẾT FILE NÀY — đừng lặp lại:
-#
-# 1. Rule regex có CAPTURE GROUP thì gitleaks lấy group đầu làm "secret", không
-#    lấy cả match. `sb_(publishable|secret)_...` → secret là "publishable", nên
-#    allowlist khớp cả chuỗi sẽ không bao giờ trúng. Dùng non-capturing `(?:...)`.
-#
-# 2. Allowlist toàn cục theo `paths` miễn trừ file khỏi MỌI luật. Trước đây
-#    `.env.example` nằm trong đó, khiến luật `real-key-in-example-file` bị vô
-#    hiệu hoá ở đúng cái file dễ dán key nhất. Đã bỏ.
-#
-# Mọi luật ở đây đều đã test bằng secret giả — xem phase-01 và phase-02.
-
 [extend]
 useDefault = true
 
-# --- Supabase secret key, định dạng mới ---
 [[rules]]
 id = "supabase-secret-key"
 description = "Supabase secret key (sb_secret_*) — bypass toàn bộ RLS"
 regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
 tags = ["supabase", "critical"]
 
-# --- Personal Access Token của Supabase ---
-#
-# Đây là credential QUYỀN CAO NHẤT trong dự án: nó quản được MỌI project và MỌI
-# org của chủ tài khoản, không giới hạn ở `examinate`. Lớn hơn cả service_role
-# (một project) và mật khẩu DB (một database).
-#
-# Chỉ dùng lúc `supabase functions deploy`, và phải thu hồi ngay sau đó.
-# Config trước phiên bản này KHÔNG bắt được định dạng `sbp_` — đã bổ sung.
 [[rules]]
 id = "supabase-personal-access-token"
 description = "Supabase PAT (sbp_*) — quản được MỌI project của chủ tài khoản"
 regex = '''sbp_[a-f0-9]{40,}'''
 tags = ["supabase", "critical"]
 
-# --- Bất kỳ JWT nào ---
-# Dự án này KHÔNG BAO GIỜ commit JWT một cách hợp lệ. anon key nằm trong .env
-# (đã gitignore), service_role key chỉ nằm trong Edge Function secrets.
-# Nên: mọi JWT xuất hiện trong repo đều đáng chặn, không cần đoán role.
 [[rules]]
 id = "any-jwt-token"
 description = "JWT trong repo — anon/service key phải ở .env hoặc Edge Function secrets, không ở đây"
 regex = '''eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}'''
 tags = ["supabase", "jwt"]
 
-# --- Giá trị THẬT nằm trong file .example ---
-#
-# File *.example ĐƯỢC commit (`.gitignore` có `!.env*.example`) — chúng tồn tại
-# để chứa TÊN biến, không phải giá trị. Đã xảy ra thật: publishable key thật bị
-# điền vào .env.remote.example. Rủi ro thấp (publishable key vốn nằm trong bundle
-# frontend), nhưng lộ vào history là vĩnh viễn — để hook chặn thay vì trông vào
-# mắt người.
 [[rules]]
 id = "real-key-in-example-file"
 description = "Key thật trong file .example — file đó được commit, chỉ để tên biến"
@@ -66,38 +27,22 @@ path = '''\.example$'''
 tags = ["hygiene", "supabase"]
 
 [[rules.allowlists]]
-# Placeholder toàn chữ x thì bỏ qua. `regexTarget = "line"` cho chắc, kể cả khi
-# regex của rule về sau có thay đổi cách gitleaks trích secret.
 regexTarget = "line"
 regexes = ['''sb_(?:publishable|secret)_x{8,}''']
 
-# --- Postgres connection string có mật khẩu ---
 [[rules]]
 id = "postgres-url-with-password"
 description = "Postgres connection string kèm mật khẩu"
 regex = '''postgres(?:ql)?://[^:@\s]+:[^@\s]{6,}@'''
 tags = ["database"]
 
-# Connection string mặc định của Supabase local dev — không phải secret.
-# `regexTarget = "line"` BẮT BUỘC ở đây: match của rule kết thúc ở "@" nên không
-# chứa host; muốn phân biệt local với remote thì phải soi cả dòng.
 [[rules.allowlists]]
 regexTarget = "line"
 regexes = ['''postgres(?:ql)?://postgres:postgres@(?:127\.0\.0\.1|localhost)''']
 
-# --- Allowlist toàn cục ---
-#
-# CỐ Ý GIỮ CỰC HẸP. Không allowlist CLAUDE.md / plans/ / docs/ — những file đó
-# được commit, nên secret dán vào đó là lộ thật. Chúng chỉ chứa CHỮ
-# "service_role", không chứa PATTERN secret, nên không sinh false positive.
-#
-# Không allowlist file .example nào ở đây — đó là việc của luật
-# `real-key-in-example-file` phía trên, và nó cần được phép chạy.
 [allowlist]
 description = "File không mang secret thật"
 paths = [
-  # Chứa chính các regex ở trên.
   '''(^|/)\.gitleaks\.toml$''',
-  # Integrity hash base64 dễ bị luật mặc định nhận lầm.
   '''(^|/)package-lock\.json$''',
 ]

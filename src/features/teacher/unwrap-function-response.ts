@@ -1,11 +1,3 @@
-/**
- * Bóc lỗi của Edge Function thành một Error đọc được.
- *
- * `supabase.functions.invoke` trả `FunctionsHttpError` với `error.message` chỉ nói
- * "non-2xx status code" — thông điệp THẬT nằm trong body của response, giữ ở
- * `error.context`. Không bóc thì mọi lỗi server đều hiện ra một câu vô nghĩa như nhau,
- * và GV không biết mình sai gì.
- */
 export class EdgeFunctionError extends Error {}
 
 export async function unwrapFunctionResponse<T>(
@@ -17,7 +9,7 @@ export async function unwrapFunctionResponse<T>(
     if (ctx && typeof ctx.json === 'function') {
       const body = await ctx.json().catch(() => null)
       if (body?.message) throw new EdgeFunctionError(String(body.message))
-      // `save` trả `{ ok:false, issues:[...] }` kèm 400 — không có `message`.
+      // The import save action returns { ok: false, issues } with a 400 and no message.
       if (Array.isArray(body?.issues) && body.issues.length > 0) {
         throw new EdgeFunctionError(String(body.issues[0]))
       }

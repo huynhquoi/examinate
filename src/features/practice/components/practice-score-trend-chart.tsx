@@ -1,21 +1,3 @@
-/**
- * Line chart % câu đúng qua các lượt ĐÃ NỘP của đúng đề đang xem — đặt TRÊN bảng
- * lịch sử trong tab "Lịch sử" (`exam-practice-history.tsx`).
- *
- * Dùng `raw_correct/raw_total` (%), TUYỆT ĐỐI KHÔNG `total_score` — `total_score`
- * là NULL với `scope='part'` (CHECK ở `practice_attempts`), một em luyện xen kẽ
- * full-test và theo-part sẽ có điểm NULL nếu chart dùng `total_score` (Key Insights
- * phase-07.md, CLAUDE.md §4).
- *
- * KHÔNG tự ẩn khi < 2 điểm dữ liệu — component cha (`ExamPracticeHistory`) quyết
- * định có render component này hay không qua điều kiện `length` (phase-07.md,
- * Implementation Steps #8: "component cha quyết định, không phải chart tự ẩn bên
- * trong").
- *
- * Import CHỈ `chart.tsx` (trung lập) + type thuần — KHÔNG import gì từ
- * `src/features/teacher/` hay `@tanstack/react-query` (`scripts/verify-student-bundle.ts`,
- * CLAUDE.md §7).
- */
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 import {
   ChartContainer,
@@ -71,7 +53,6 @@ export function PracticeScoreTrendChart({ attempts }: { attempts: PracticeAttemp
             <ChartTooltipContent
               renderRows={(items, label) => {
                 const row = items[0]
-                // An toàn: `payload` là dòng trong `data` ở trên, do chính file này dựng.
                 const d = row.payload as Row
                 return (
                   <>
@@ -103,9 +84,4 @@ export function PracticeScoreTrendChart({ attempts }: { attempts: PracticeAttemp
   )
 }
 
-/**
- * `React.lazy()` chỉ nhận default export. Giữ nguyên named export ở trên (phase-07.md)
- * để không vỡ nơi import bằng tên nếu có — dòng dưới đây CHỈ phục vụ `lazy()` ở
- * `exam-practice-history.tsx` (phase-08.md).
- */
 export default PracticeScoreTrendChart

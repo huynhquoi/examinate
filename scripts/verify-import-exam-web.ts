@@ -1,19 +1,3 @@
-/**
- * Test Edge Function `import-exam` — đường nhập đề qua trang web.
- *
- * Sáu thứ file này bảo vệ:
- *   1. KHÔNG có JWT → không đọc, không ghi (function DUY NHẤT của dự án cần auth)
- *   2. `created_by` lấy từ JWT, KHÔNG từ body — GV không nhập đề hộ người khác
- *   3. `read` và `import` chạy CÙNG validator: read sạch thì import được, và ngược lại
- *   4. Lỗi kèm SỐ DÒNG EXCEL — thứ duy nhất làm GV sửa được
- *   5. `mediaPaths` PHẢI nằm dưới `examId` của lần nhập này (bằng không: audio của GV
- *      khác phát trong đề mình)
- *   6. Đề nhập qua web ghi đúng audio: 54 group Listening, MỖI group MỘT file
- *      riêng (không group nào dùng lại file của group khác), path nằm dưới
- *      `examId`, và mọi group có `audio_duration_seconds > 0`
- *
- * Chạy: npm run verify:import-exam-web
- */
 import ExcelJS from 'exceljs'
 import { createClient } from '@supabase/supabase-js'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
@@ -40,7 +24,6 @@ async function signIn(email: string, password: string): Promise<string> {
 type Rows = ReturnType<typeof buildValidExamFixture>
 type Fixture = Pick<Rows, 'groups' | 'questions'>
 
-/** Fixture → bytes .xlsx thật, đi qua đúng đường mà browser gửi. */
 async function toXlsx(fx: Fixture, groupsHeader: readonly string[] = GROUPS_HEADER) {
   const wb = new ExcelJS.Workbook()
   const gs = wb.addWorksheet('Groups')
@@ -74,7 +57,7 @@ async function post(url: string, init: RequestInit, token?: string): Promise<Res
   try {
     json = JSON.parse(text)
   } catch {
-    /* giữ text để soi */
+    // Non-JSON body: caller inspects status/text.
   }
   return { status: res.status, text, json }
 }
@@ -102,7 +85,6 @@ const fixture = (): Fixture => {
   return { groups: base.groups, questions: base.questions }
 }
 
-/** Độ dài giả cho mọi file audio — server chỉ đòi số nguyên 1..3600. */
 const fakeDurations = (names: string[]) =>
   Object.fromEntries(names.filter((n) => n.endsWith('.mp3')).map((n, i) => [n, 5 + (i % 7)]))
 
@@ -120,7 +102,6 @@ try {
   const media = buildValidExamFixture().mediaFiles
   const bytes = await toXlsx(fx)
 
-  // ── 1. Không có JWT ───────────────────────────────────────────────────────
   console.log('\n══ không có JWT ══')
   {
     const r = await readCall(bytes, media)
@@ -137,7 +118,6 @@ try {
     check(bad.status === 401, 'token rác → 401', String(bad.status))
   }
 
-  // ── 2. read: đủ media → sạch ──────────────────────────────────────────────
   console.log('\n══ read: file hợp lệ + đủ media ══')
   {
     const r = await readCall(bytes, media, token)
@@ -155,18 +135,15 @@ try {
       'trả rows để client điền vào UI')
   }
 
-  // ── 3. read: CHƯA chọn media → nói thiếu, nhưng vẫn validate phần khác ────
   console.log('\n══ read: chưa chọn media ══')
   {
     const r = await readCall(bytes, [], token)
     check(r.json?.ok === false, 'ok = false vì thiếu media')
     check((r.json?.missingMedia as string[]).length === media.length,
       'liệt kê ĐỦ file còn thiếu', String((r.json?.missingMedia as string[]).length))
-    // Cấu trúc đề vẫn hợp lệ → không được báo lỗi giả về số câu.
     check(r.json?.issueCount === 0, 'KHÔNG báo lỗi cấu trúc giả', String(r.json?.issueCount))
   }
 
-  // ── 4. Lỗi kèm SỐ DÒNG ────────────────────────────────────────────────────
   console.log('\n══ lỗi kèm số dòng Excel ══')
   {
     const broken = fixture()
@@ -183,7 +160,6 @@ try {
     check(mismatch?.sheet === 'Questions', 'kèm tên sheet', String(mismatch?.sheet))
   }
 
-  // ── 5. Sai header / file rác ──────────────────────────────────────────────
   console.log('\n══ file không dùng được ══')
   {
     const junk = await readCall('day khong phai xlsx', [], token)
@@ -198,7 +174,6 @@ try {
       String(r.json?.message).split('\n')[0])
   }
 
-  // ── 6. upload: examId do SERVER sinh ──────────────────────────────────────
   console.log('\n══ upload URL ══')
   let plan: { examId: string; uploads: { name: string; path: string; token: string }[] }
   {
@@ -213,12 +188,10 @@ try {
     check(plan.uploads.every((u) => typeof u.token === 'string' && u.token.length > 0),
       'mỗi file một token')
 
-    // Tên file thoát thư mục phải bị chặn.
     const evil = await jsonCall('upload', { fileNames: ['../khac/a.mp3'] }, token)
     check(evil.status === 400, 'tên file có ".." → 400', String(evil.status))
   }
 
-  // ── 7. import: path media PHẢI thuộc đề này ───────────────────────────────
   console.log('\n══ path media không thuộc đề ══')
   {
     const stolen = Object.fromEntries(media.map((n) => [n, `${crypto.randomUUID()}/${n}`]))
@@ -235,7 +208,6 @@ try {
       String(r.json?.message).slice(0, 80))
   }
 
-  // ── 8. import thành công, created_by TỪ JWT ───────────────────────────────
   console.log('\n══ import thành công ══')
   const mediaPaths = Object.fromEntries(media.map((n) => [n, `${plan.examId}/${n}`]))
   {
@@ -260,7 +232,6 @@ try {
       .from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', plan.examId)
     check(qCount === 200, 'ghi đủ 200 câu', String(qCount))
 
-    // Audio phải nằm trên GROUP, đúng 54 file, mỗi group một file riêng.
     const { data: audio } = await admin
       .from('question_groups').select('part, audio_url, audio_duration_seconds')
       .eq('exam_id', plan.examId).not('audio_url', 'is', null)
@@ -273,7 +244,6 @@ try {
       'mọi group audio có duration')
   }
 
-  // ── 9. GV KHÁC nhập → đề thuộc GV KHÁC ────────────────────────────────────
   console.log('\n══ cách ly giữa hai GV ══')
   {
     const p2 = (await jsonCall('upload', { fileNames: media }, otherToken)).json as typeof plan
@@ -291,7 +261,6 @@ try {
     check(exam?.created_by === otherId, 'đề thuộc GV thứ hai', String(exam?.created_by))
   }
 
-  // ── 10. Duration không hợp lệ → chặn ──────────────────────────────────────
   console.log('\n══ duration không hợp lệ ══')
   {
     const p3 = (await jsonCall('upload', { fileNames: media }, token)).json as typeof plan
@@ -301,7 +270,6 @@ try {
       groups: fx.groups,
       questions: fx.questions,
       mediaPaths: Object.fromEntries(media.map((n) => [n, `${p3.examId}/${n}`])),
-      // 0 giây: trình duyệt không đọc được metadata. Ghi vào là deadline Listening = 0.
       durations: Object.fromEntries(media.filter((n) => n.endsWith('.mp3')).map((n) => [n, 0])),
     }, token)
     check(r.status === 400, 'duration = 0 → 400', String(r.status))
@@ -322,7 +290,6 @@ try {
     }
     await admin.from('exams').delete().eq('id', id)
   }
-  // Rác từ lần chạy trước nếu suite chết giữa đường — nhập đề là thao tác ghi thật.
   await admin.from('exams').delete().like('title', '[WEB]%')
 }
 

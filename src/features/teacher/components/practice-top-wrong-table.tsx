@@ -1,11 +1,3 @@
-/**
- * Top câu sai nhiều nhất XUYÊN mọi đề của GV — trang `/teacher/practice`. Phase 03.
- *
- * Component RIÊNG với `PracticeWeakQuestionsTable`, không cố nhồi thêm cột: bảng này
- * có cột "Đề" (gộp `exam_id, question_no, part` — CLAUDE.md §3, `question_no` cố định
- * theo cấu trúc TOEIC nên câu 101 đề A khác câu 101 đề B), bảng kia không cần cột đó
- * vì đã ở ngữ cảnh một đề.
- */
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'

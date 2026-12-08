@@ -1,28 +1,3 @@
-/**
- * Cưỡng chế dark/light mode (phase 02) đồng bộ đúng giữa CSS, `theme-init.js` và
- * store TS. Phase 01 đã gỡ hẳn màn thi thật `/t/:token` — cô lập theme riêng cho
- * route đó (`.theme-exam-neutral`, luật route `/t/` + `/j/`) không còn nghĩa và đã
- * bị xoá khỏi `src/index.css`/`public/theme-init.js`/`theme-preference-store.ts`.
- * Không route học sinh nào còn cần "luôn sáng" nữa.
- *
- * Ba phép kiểm còn lại, mỗi phép có ĐỐI CHỨNG (regex tự thử trên một chuỗi sai mẫu):
- *
- *   b. Tập tên custom property của `.dark` ⊇ tập tên của `:root`, trừ hai token hình
- *      học `--radius`/`--border-width-card` (không đổi theo theme).
- *   c. `public/theme-init.js` (classic, không qua bundler) và
- *      `src/lib/theme/theme-preference-store.ts` cùng chứa key localStorage
- *      `examinate:theme`. Hai file này không share code được (theme-init.js không
- *      import TS), nên DRY ở đây là DRY BẰNG GUARD, không phải bằng import.
- *   d. `index.html` nạp `/theme-init.js` KHÔNG `type="module"`/`defer`/`async`, và
- *      đứng TRƯỚC `/src/main.tsx` — classic script chặn render tới khi chạy xong nên
- *      không nháy màu; module/defer/async sẽ chạy SAU first paint, vô hiệu hoá lý do
- *      file này tồn tại.
- *
- * Giữ tên `verify-dark-mode-isolation.ts` (không đổi thành `verify-dark-mode-tokens.ts`)
- * — đổi tên chỉ là churn, xem Key Insight 5 phase 01.
- *
- * Chạy: npm run verify:dark-mode-isolation
- */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -43,7 +18,6 @@ const html = readFileSync(HTML_PATH, 'utf8')
 const themeInit = readFileSync(THEME_INIT_PATH, 'utf8')
 const store = readFileSync(STORE_PATH, 'utf8')
 
-/** Trả về THÂN (không kèm `{`/`}`) của khối CSS đầu tiên khớp `selector`, hoặc `null`. */
 function cssBlockBody(text: string, selector: string): string | null {
   const openerIdx = text.indexOf(`${selector} {`)
   if (openerIdx === -1) return null
@@ -59,7 +33,6 @@ function cssBlockBody(text: string, selector: string): string | null {
   return null
 }
 
-/** Bóc `--tên: giá-trị;` ra map, bỏ comment trước khi bóc. */
 function customProps(block: string): Map<string, string> {
   const noComments = block.replace(/\/\*[\s\S]*?\*\//g, '')
   const map = new Map<string, string>()
@@ -69,9 +42,6 @@ function customProps(block: string): Map<string, string> {
   return map
 }
 
-// ════════════════════════════════════════════════════════════════════════════════
-// b. .dark khai đủ token của :root, trừ 2 token hình học
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ b. .dark ⊇ :root (trừ --radius, --border-width-card) ══')
 
 const rootBlock = cssBlockBody(css, ':root')
@@ -98,9 +68,6 @@ want(
   String(rootProps.size - requiredNames.length),
 )
 
-// ════════════════════════════════════════════════════════════════════════════════
-// c. theme-init.js và store TS khớp key localStorage
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ c. theme-init.js và theme-preference-store.ts khớp key ══')
 
 want(themeInit.includes('examinate:theme'), 'public/theme-init.js chứa key `examinate:theme`')
@@ -110,9 +77,6 @@ want(
   'ĐỐI CHỨNG: chuỗi không liên quan không chứa key `examinate:theme`',
 )
 
-// ════════════════════════════════════════════════════════════════════════════════
-// d. index.html nạp theme-init.js classic, đứng trước /src/main.tsx
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ d. index.html nạp theme-init.js classic + đứng trước main.tsx ══')
 
 const themeScriptMatch = html.match(/<script[^>]*src="\/theme-init\.js"[^>]*>\s*<\/script>/)

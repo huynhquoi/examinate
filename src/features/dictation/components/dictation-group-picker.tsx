@@ -1,13 +1,3 @@
-/**
- * Danh sách thẻ đoạn Listening (Part 1-4) của một đề. `groups` đã tới đây theo
- * thứ tự `(part, order_index)` từ server (phase 02) — đánh số hiển thị LẠI TỪ 1
- * trong MỖI part (không phải `order_index` toàn cục), nên duyệt tuần tự và đếm
- * riêng theo `part` là đủ, không cần sort lại.
- *
- * Không có badge "đã luyện" — dữ liệu đó không tồn tại trong `DictationGroup`
- * (không có bảng nào theo dõi tiến độ luyện dictation per-group). Thêm cờ đó sẽ
- * là logic mới ngoài phạm vi restyle của phase này.
- */
 import { Headphones, Inbox } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'

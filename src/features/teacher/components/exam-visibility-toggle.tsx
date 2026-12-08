@@ -1,16 +1,3 @@
-/**
- * Nút Ẩn / Hiện một đề. Thay hai công tắc tách rời của đường thi cũ (gộp lại vì giờ
- * chỉ còn MỘT cờ `is_disabled` duy nhất trên `exams`).
- *
- * ─── XÁC NHẬN Ở CHIỀU HIỆN, KHÔNG PHẢI CHIỀU ẨN ────────────────────────────
- *
- * ẨN đề (`is_disabled = true`) không hại ai: đề biến khỏi hub/dictation cho lượt luyện
- * MỚI, còn lượt đang làm dở vẫn nộp được và lượt đã nộp vẫn xem lại được vĩnh viễn
- * (§8/§9). HIỆN đề thì ngược lại — mọi học viên ĐÃ ĐỊNH DANH (token sống vĩnh viễn,
- * dùng chung mọi đề) xem được đáp án, giải thích, và nếu đề có phần nghe Part 3/4,
- * cả transcript qua Luyện nghe điền từ — ngay lập tức, không cần GV mở gì thêm. Hộp
- * xác nhận PHẢI ở chiều HIỆN.
- */
 import { useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -20,14 +7,8 @@ import { useSetExamDisabled } from '../use-exams'
 type Props = {
   examId: string
   disabled: boolean
-  /**
-   * State xác nhận do CHA điều khiển — dùng khi trigger nằm ở nơi khác component này
-   * không vẽ ra (menu 3 chấm trong danh sách đề, xem `exam-row.tsx`). Không truyền thì
-   * tự quản lý state như cũ (trang sửa đề vẫn dùng y nguyên).
-   */
   confirming?: boolean
   onConfirmingChange?: (value: boolean) => void
-  /** true: không tự vẽ nút trigger — cha đặt trigger ở nơi khác (menu item). */
   hideTrigger?: boolean
 }
 
@@ -44,7 +25,6 @@ export function ExamVisibilityToggle({
   const setConfirming = onConfirmingChange ?? setConfirmingState
   const error = setDisabled.error instanceof Error ? setDisabled.error.message : null
 
-  // Đề đang ẨN → nút Hiện đề, có xác nhận.
   if (disabled) {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +74,6 @@ export function ExamVisibilityToggle({
     )
   }
 
-  // Đề đang HIỆN → nút Ẩn đề, không cần xác nhận.
   if (hideTrigger) return null
   return (
     <div className="flex flex-wrap items-center gap-2">

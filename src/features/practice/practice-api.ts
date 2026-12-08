@@ -1,15 +1,3 @@
-/**
- * Đường dây tới 4 Edge Function luyện tập (phase 02). `fetch` THUẦN — route
- * `/practice` nằm ngoài subtree `/teacher` nên không có `QueryClientProvider` nào để
- * dùng (CLAUDE.md §7).
- *
- * `FUNCTIONS_BASE` khai lại tại chỗ — mỗi module `fetch` thuần khai riêng, không dùng
- * chung một hằng số (xem cùng khuôn ở `dictation-api.ts`/`practice-history-api.ts`).
- *
- * `practice-history` (phase 04, `/history`) là Edge Function RIÊNG, cố tình KHÔNG
- * sống chung file — xem `practice-history-api.ts` (cùng tiền lệ `dictation-api.ts`
- * tách khỏi `exam-api.ts`: một file/nhóm edge function, giữ dưới 200 dòng).
- */
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import type { PracticeHub, PracticeResult, PracticeSession } from './practice-types'
 import { withFunctionRegion } from '@/lib/edge-function-region'
@@ -22,21 +10,8 @@ if (!SUPABASE_URL) {
 
 const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
 
-/**
- * Server từ chối (4xx), và message của nó hiện NGUYÊN VĂN cho học sinh — server là
- * nơi duy nhất biết nên nói gì (cùng lý do `JoinRejectedError`).
- */
 export class PracticeRejectedError extends Error {}
 
-/**
- * 403 RIÊNG của `practiceHub`: token định danh không còn dùng được (rác, hoặc GV đã
- * xoá em này khỏi roster — `practice_identity_tokens` cascade theo). Route xử lý
- * bằng cách QUÊN token rồi hiện lại form nhập tên, TRONG CÙNG một bước.
- *
- * KHÔNG dùng cho 403 của `practiceStart`/`practiceSubmit` — ở hai hàm đó 403 còn có
- * thể là `practice_closed` (đề chưa bật luyện tập) hay lượt thuộc em khác, và những
- * lý do đó không nên bị hiểu nhầm thành "token chết".
- */
 export class IdentityExpiredError extends Error {}
 
 const readJson = (res: Response) =>
@@ -70,19 +45,11 @@ export async function practiceJoin(
 
 export type PracticeHubInput = {
   page?: number
-  /** `null`/bỏ qua = "Tất cả" (không lọc theo tag). */
   tagId?: string | null
-  /** Tìm theo tiêu đề, không phân biệt hoa/thường. Rỗng/bỏ qua = không lọc. */
   q?: string
-  /** `true` = chỉ đề có phần Nghe (dùng bởi `/dictation`, phase 02 Key Insight #5). */
   listeningOnly?: boolean
 }
 
-/**
- * `signal`: huỷ request cũ khi tham số hub đổi trước khi request trước kịp về
- * (gõ tìm nhanh, đổi tag/trang liên tiếp) — nơi gọi (`use-practice-hub-page.ts`)
- * truyền `AbortController.signal` của request hiện hành.
- */
 export async function practiceHub(
   identityToken: string,
   input?: PracticeHubInput,
@@ -121,7 +88,6 @@ export async function practiceHub(
 export type PracticeStartInput = {
   examId: string
   scope: 'full' | 'part'
-  /** 1 hoặc nhiều part, trộn Nghe+Đọc tự do. Bỏ qua khi `scope: 'full'`. */
   parts?: number[]
   selfTimerSeconds?: number
 }
@@ -157,9 +123,6 @@ export async function practiceStart(
     typeof body?.practiceAttemptId !== 'string' ||
     !Array.isArray(body?.groups) ||
     !Array.isArray(body?.questions) ||
-    // Thiếu/không phải số (vd. `practice-start` bản cũ chưa deploy) → `7200 - undefined`
-    // = NaN ở đồng hồ full test, và NaN lọt qua guard `remaining > 0` → tự nộp bài
-    // TRỐNG ngay khi mount. Báo lỗi thay vì nộp hộ.
     !Number.isFinite(body?.elapsedSeconds)
   ) {
     throw new MalformedPayloadError('Máy chủ không trả đúng đề luyện tập.')
@@ -171,8 +134,6 @@ export async function practiceSubmit(
   identityToken: string,
   practiceAttemptId: string,
   answers: Record<string, string>,
-  /** Từ lúc màn `doing` mount tới lúc bấm nộp/tự nộp (phase 03) — mọi scope đều
-   *  gửi, server tự kẹp theo `started_at` + trần, KHÔNG quyết định điểm. */
   durationSeconds: number,
 ): Promise<PracticeResult> {
   const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-submit')}`, {

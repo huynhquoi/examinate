@@ -1,7 +1,3 @@
-/**
- * Tab "Dictation" của trang học viên GV `student-detail.tsx` (phase 05) — lịch sử
- * luyện nghe điền từ, phân trang 20/trang (RPC `dictation_history_page`).
- */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NumericPagination } from '@/components/numeric-pagination'
@@ -29,8 +25,6 @@ export function StudentDictationTab({ studentId }: Props) {
 
       {history.data && (
         <>
-          {/* `DictationHistoryTable` tự hiện trạng thái rỗng ("chưa luyện lần nào")
-           *  khi `attempts` rỗng — không lặp lại phép kiểm đó ở đây. */}
           <DictationHistoryTable
             attempts={history.data.attempts}
             onSelect={(attemptId) => navigate(`/teacher/students/${studentId}/dictation/${attemptId}`)}

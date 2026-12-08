@@ -1,26 +1,6 @@
-/**
- * Dò khoảng lặng trực tiếp trên mẫu PCM đã giải mã. HÀM THUẦN — test được mà không
- * cần browser.
- *
- * ─── VÌ SAO KHÔNG DÙNG LẠI BẢN FFMPEG ─────────────────────────────────────
- *
- * Browser không có ffmpeg. Nhưng đổi lại nó có thứ tốt hơn: mẫu PCM thô. Bản CLI phải
- * bóc chuỗi từ log `silencedetect`; ở đây tính thẳng biên độ, không có gì để phân tích
- * cú pháp và không có gì để hiểu sai.
- *
- * Cả hai trả về cùng kiểu `Silence`, nên cùng một `proposeCues` xử lý được — thuật
- * toán tìm biên chỉ có MỘT bản.
- *
- * ─── RMS THEO CỬA SỔ, KHÔNG PHẢI TỪNG MẪU ────────────────────────────────
- *
- * Xét từng mẫu thì một mẫu 0 giữa lúc đang nói cũng thành "im lặng". RMS trên cửa sổ
- * 20ms cho ra đường bao năng lượng — đúng thứ tai người nghe là to hay nhỏ.
- */
 import type { Silence } from '@/lib/audio-cut/cue-sheet'
 
-/** −50 dB so với biên độ đầy. Cùng ngưỡng bản CLI dùng, để hai bên ra cùng kết quả. */
 export const DEFAULT_NOISE_DB = -50
-/** Xem `detect-silences.ts` (bản CLI) về lý do 3 giây. */
 export const DEFAULT_MIN_SILENCE_SECONDS = 3
 const WINDOW_SECONDS = 0.02
 
@@ -58,13 +38,7 @@ export function detectSilencesInPcm(
       closeIfLongEnough(i)
     }
   }
-  /**
-   * Khoảng lặng chạy tới hết file VẪN được tính.
-   *
-   * Bản ffmpeg thì KHÔNG in `silence_end` cho trường hợp này, nên băng kết thúc bằng
-   * khoảng lặng sẽ đếm ra 99 thay vì 100 — và phép suy ra biên từ cấu trúc sụp theo.
-   * Ở đây đóng nó lại, nên băng không có câu kết vẫn đếm đúng.
-   */
+  // Close a trailing silence at end of file so a tape ending in silence still counts every cue.
   closeIfLongEnough(samples.length)
 
   return out

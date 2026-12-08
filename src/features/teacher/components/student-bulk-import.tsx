@@ -1,10 +1,3 @@
-/**
- * Dán danh sách học sinh. CÓ PREVIEW TRƯỚC KHI GHI.
- *
- * Preview không phải để đẹp: dán 30 dòng rồi ghi thẳng vào DB, gõ sai một cột là
- * 30 hàng rác phải xoá tay (mà xoá thì vướng FK nếu đã sinh token). Cho GV nhìn
- * thấy máy hiểu gì trước khi bấm là rẻ hơn nhiều.
- */
 import { useMemo, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,7 +23,6 @@ export function StudentBulkImport() {
   const [done, setDone] = useState<number | null>(null)
   const bulkAdd = useBulkAddStudents()
 
-  // Parse lại mỗi lần gõ — hàm thuần, 500 dòng vẫn không đáng kể.
   const parsed = useMemo(() => parseStudentLines(text), [text])
   const canWrite = parsed.students.length > 0 && !bulkAdd.isPending
 
@@ -68,7 +60,6 @@ export function StudentBulkImport() {
           </ul>
         )}
 
-        {/* PREVIEW: máy hiểu gì, trước khi ghi. */}
         {parsed.students.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-xs text-muted-foreground">

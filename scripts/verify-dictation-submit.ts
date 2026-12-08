@@ -1,18 +1,3 @@
-/**
- * Test `dictation-submit` + `dictation-history` (phase 04) — endpoint GHI thứ hai
- * cho người cầm token định danh, và trang lịch sử luyện nghe điền từ.
- *
- * Bốn việc phải soi kỹ:
- *
- *   1. Chấm đúng bất kể hoa/thường/dấu câu (`normalizeAnswer` mới, C2).
- *   2. 409 `dictation_changed` khi bộ ô server tính KHÁC với `blankCount` client
- *      gửi (GV vừa sửa mẫu/transcript giữa lúc học viên đang làm).
- *   3. 403 gộp khi lượt/đề không thuộc về em đang gọi — KHÔNG phân biệt lý do.
- *   4. Lịch sử: `list` đúng thứ tự + phân trang; `detail` dựng ĐÚNG từ snapshot,
- *      không đổi theo `question_groups` hiện tại (GV sửa mẫu sau khi đã nộp).
- *
- * Chạy: npm run verify:dictation-submit (cần Supabase local đang chạy)
- */
 import { createClient } from '@supabase/supabase-js'
 import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-text.ts'
 import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
@@ -94,7 +79,6 @@ async function mkStudent(fullName: string): Promise<string> {
 const TRANSCRIPT =
   'The manager confirmed the meeting was moved to Friday afternoon at the downtown office.'
 
-// Đề chính + một group Part 2 CÓ transcript (đủ để tự đục ≥1 ô).
 const exam = await buildExam(admin, teacherId, '[DICT-SUBMIT-TEST] Đề', 2)
 async function mkListeningGroup(examId: string, transcript: string, orderIndex: number): Promise<string> {
   const { data, error } = await admin
@@ -107,10 +91,8 @@ async function mkListeningGroup(examId: string, transcript: string, orderIndex: 
 }
 const groupId = await mkListeningGroup(exam.examId, TRANSCRIPT, 900)
 
-// Đề Part 5-7 only — không luyện nghe được, dùng để test 404.
 const readingOnlyExam = await buildExam(admin, teacherId, '[DICT-SUBMIT-TEST] Chỉ Đọc', 2)
 
-// Đề đã ẩn.
 const closedExam = await buildExam(admin, teacherId, '[DICT-SUBMIT-TEST] Đã ẩn', 2)
 await admin.from('exams').update({ is_disabled: true }).eq('id', closedExam.examId)
 const closedGroupId = await mkListeningGroup(closedExam.examId, TRANSCRIPT, 900)
@@ -138,8 +120,6 @@ try {
     check(otherToken.length > 0, 'có identityToken (em khác)')
   }
 
-  // dictation-start trả markedText ĐÃ CHE (`[]`) — đáp án đúng dựng từ CHÍNH hàm
-  // server dùng (`resolveMarkedText`), rồi đối chiếu bản che với payload thật.
   const markedText = resolveMarkedText({ transcript: TRANSCRIPT, template: null, groupId }).markedText
   const trueBlanks = parseMarkedText(markedText).filter((t) => t.kind === 'blank')
   const blankCount = trueBlanks.length
@@ -161,7 +141,6 @@ try {
   console.log('\n══ dictation-submit: đáp án ĐÚNG HẾT (kể cả khác hoa/thường/dấu câu) ══')
   let firstAttemptId = ''
   {
-    // Trộn hoa/thường + thêm dấu câu rác — normalizeAnswer (C2) phải vẫn tính đúng.
     const noisyAnswers = correctAnswers.map((w, i) =>
       i % 2 === 0 ? w.toUpperCase() + '.' : w.toLowerCase(),
     )
@@ -336,7 +315,6 @@ try {
 
   console.log('\n══ dictation-history?action=detail: dựng ĐÚNG từ snapshot ══')
   {
-    // GV sửa transcript SAU khi học viên đã nộp — detail KHÔNG được đổi theo.
     await admin.from('question_groups').update({ transcript: 'Transcript da bi GV sua sau khi nop' }).eq('id', groupId)
 
     const r = await history({ identityToken: token, action: 'detail', attemptId: firstAttemptId })
@@ -365,7 +343,6 @@ try {
 
   console.log('\n══ dictation-history: is_disabled KHÔNG chặn xem lại lịch sử ══')
   {
-    // Lượt đã nộp trên đề exam.examId — bật ẩn đề rồi vẫn phải xem được (§8).
     await admin.from('exams').update({ is_disabled: true }).eq('id', exam.examId)
     const r = await history({ identityToken: token, action: 'detail', attemptId: firstAttemptId })
     check(r.status === 200, 'đề is_disabled=true VẪN xem lại được lượt đã nộp', String(r.status))

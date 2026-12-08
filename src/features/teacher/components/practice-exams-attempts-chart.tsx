@@ -1,13 +1,3 @@
-/**
- * Bar chart số lượt luyện tập/đề — đặt TRÊN `PracticeOverviewTable` ở trang
- * `/teacher/practice`.
- *
- * CHỈ vẽ số lượt (KHÔNG dual-axis với điểm TB — hai đại lượng khác thang, dataviz
- * skill cấm dual-axis dứt khoát; điểm TB giữ dạng cột số trong bảng đã có, Key
- * Insights phase-07.md).
- *
- * Tên đề có thể dài → cột NGANG (nhãn trục Y, không chồng chữ như cột dọc rotate).
- */
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import {
   ChartContainer,
@@ -37,7 +27,6 @@ export function PracticeExamsAttemptsChart({ rows }: { rows: PracticeOverviewRow
     .sort((a, b) => b.total_attempts - a.total_attempts)
     .map((r) => ({ key: r.exam_id, title: r.exam_title, attempts: r.total_attempts }))
 
-  // < 2 đề có lượt luyện thì không phải chuyện so sánh — bảng bên dưới đã đủ.
   if (data.length < 2) return null
 
   return (
@@ -70,7 +59,6 @@ export function PracticeExamsAttemptsChart({ rows }: { rows: PracticeOverviewRow
             <ChartTooltipContent
               renderRows={(items) => {
                 const row = items[0]
-                // An toàn: `payload` là dòng trong `data` ở trên, do chính file này dựng.
                 const d = row.payload as Row
                 return (
                   <>

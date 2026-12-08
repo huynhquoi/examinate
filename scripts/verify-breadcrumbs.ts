@@ -1,23 +1,3 @@
-/**
- * Cưỡng chế bảng route → breadcrumb (phase 03, `khung-trang-chung-gv-hs.md`) khớp
- * ĐÚNG với `resolve-breadcrumbs.ts` + hai bảng cấu hình thật (`teacher-breadcrumbs.ts`,
- * `student-breadcrumbs.ts`) — không phải chép tay lại một bảng thứ hai rồi để nó trôi
- * khỏi bảng gốc trong phase file.
- *
- * Bốn nhóm phép kiểm:
- *   1. Mỗi route GV/HS khớp đúng chuỗi nhãn kỳ vọng, cả khi nhãn động CHƯA có
- *      (→ "…") lẫn khi ĐÃ có (→ giá trị thật).
- *   2. Crumb cuối cùng của mọi route không mang `to` (luôn là trang hiện tại, không
- *      tự link tới chính nó).
- *   3. Crumb ĐỘNG không bao giờ mang `to` (không link) — đúng quy ước "crumb cha là
- *      link; crumb động là text, không link".
- *   4. Path không khớp route nào → `resolveBreadcrumbs` trả `null`.
- *
- * Mỗi nhóm có ĐỐI CHỨNG riêng để tự thử regex/logic trên một mẫu SAI trước khi tin
- * mẫu ĐÚNG (cùng phong cách `verify-exam-theme-isolation.ts`).
- *
- * Chạy: npm run verify:breadcrumbs
- */
 import { resolveBreadcrumbs, type Crumb } from '../src/components/app-shell/resolve-breadcrumbs.ts'
 import { TEACHER_BREADCRUMBS } from '../src/routes/teacher/teacher-breadcrumbs.ts'
 import { STUDENT_BREADCRUMBS } from '../src/routes/student-breadcrumbs.ts'
@@ -32,9 +12,6 @@ function labelsOf(crumbs: Crumb[] | null): string[] {
   return crumbs?.map((c) => c.label) ?? []
 }
 
-// ════════════════════════════════════════════════════════════════════════════════
-// 1. Bảng route → nhãn, đúng thứ tự bảng ở phase-03.md
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ 1. route → nhãn (nhãn động: chưa có → "…", đã có → giá trị thật) ══')
 
 const CASES: {
@@ -137,8 +114,6 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Luyện tập thi', 'TOEIC Test 1', 'Chọn part'],
   },
-  // Trang làm bài — `crumbs: []`, KHÔNG phải thiếu cấu hình (khác path lạ → `null`,
-  // xem nhóm 4 bên dưới).
   { path: '/practice/e1/do', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: [] },
   {
     path: '/practice/e1/result',
@@ -158,7 +133,6 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Luyện nghe điền từ', 'TOEIC Test 1'],
   },
-  // Trang làm bài của một đoạn — `crumbs: []`, cùng lý do `/practice/e1/do` ở trên.
   { path: '/dictation/e1/g1', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: [] },
   {
     path: '/dictation/e1/g1/result',
@@ -217,18 +191,12 @@ want(
   String(CASES.length),
 )
 
-// ════════════════════════════════════════════════════════════════════════════════
-// 2. Crumb CUỐI không bao giờ mang `to`
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ 2. crumb cuối không mang `to` (trang hiện tại, không tự link) ══')
 
 let anyRouteEmpty = false
 for (const route of ALL_ROUTES) {
-  // Trang làm bài (`crumbs: []`) không có crumb cuối để kiểm — bỏ qua CÓ CHỦ Ý, khác
-  // "không khớp được" (nhánh dưới, vẫn tính là FAIL).
   if (route.crumbs.length === 0) continue
 
-  // Path giả để khớp pattern — thay mọi `:param` bằng một segment cụ thể.
   const probePath = route.pattern.replace(/:[a-zA-Z]+/g, 'x')
   const resolved = resolveBreadcrumbs(probePath, [route], 'X')
   if (!resolved || resolved.length === 0) {
@@ -241,9 +209,6 @@ for (const route of ALL_ROUTES) {
 }
 want(!anyRouteEmpty, 'ĐỐI CHỨNG: mọi pattern (trừ trang làm bài `crumbs: []`) tự khớp được probe path của chính nó')
 
-// ════════════════════════════════════════════════════════════════════════════════
-// 3. Crumb ĐỘNG không bao giờ mang `to`
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ 3. crumb động không bao giờ mang `to` ══')
 
 let dynamicCrumbCount = 0
@@ -263,9 +228,6 @@ for (const route of ALL_ROUTES) {
 }
 want(dynamicCrumbCount > 0, `ĐỐI CHỨNG: có ít nhất 1 crumb động để kiểm (đếm được ${dynamicCrumbCount})`, String(dynamicCrumbCount))
 
-// ════════════════════════════════════════════════════════════════════════════════
-// 4. Path không khớp route nào → null
-// ════════════════════════════════════════════════════════════════════════════════
 console.log('\n══ 4. path lạ → null ══')
 
 want(
@@ -276,15 +238,11 @@ want(
   resolveBreadcrumbs('/teacher/exams/extra/segment/qua-dai', ALL_ROUTES, null) === null,
   'path THỪA segment so với mọi pattern (exact match) → null',
 )
-// ĐỐI CHỨNG: một path THẬT phải khớp — bằng không `resolveBreadcrumbs` luôn trả null
-// (bug) và cả hai phép thử trên "PASS" vô nghĩa.
 want(
   resolveBreadcrumbs('/teacher/exams', ALL_ROUTES, null) !== null,
   'ĐỐI CHỨNG: path thật (/teacher/exams) PHẢI khớp được, không phải null luôn luôn',
 )
 
-// Trang làm bài: `crumbs: []` (mảng RỖNG, route CÓ khớp) — khác path lạ (`null`, route
-// KHÔNG khớp) — hai giá trị "falsy-ish" này không được lẫn vào nhau.
 const doResolved = resolveBreadcrumbs('/practice/e1/do', STUDENT_BREADCRUMBS, null)
 want(
   doResolved !== null && doResolved.length === 0,

@@ -1,17 +1,3 @@
-/**
- * Test `group-dirty-state.ts` — luật "thế nào là đã sửa". Offline, không cần DB.
- *
- * HAI THỨ FILE NÀY BẢO VỆ:
- *
- *   1. `''` và `null` là CÙNG MỘT THỨ. `<textarea>` rỗng trả `''`, DB lưu `null`.
- *      Lệch nhau thì GV bấm vào ô transcript rồi bấm ra là nhóm "bẩn", nút Lưu sáng,
- *      và cảnh báo "chưa lưu" chặn đường ra khỏi trang — trong khi không có gì đổi.
- *
- *   2. Hàm này quyết định cả HAI đầu: so sánh dirty VÀ chuẩn hoá payload gửi đi
- *      (`saveGroup` gọi `normalizeGroup`). Lệch một bên là lệch cả hai.
- *
- * Chạy: npm run verify:edit-dirty-state
- */
 import { readFileSync } from 'node:fs'
 import {
   answerChanged,
@@ -62,12 +48,8 @@ function group(overrides: Partial<EditableGroup> = {}): EditableGroup {
   }
 }
 
-/** Sao chép sâu — bản nháp phải là object KHÁC, đúng như React state thật. */
 const clone = (g: EditableGroup): EditableGroup => structuredClone(g)
 
-// ── ĐỐI CHỨNG: hai object giống hệt phải SẠCH ───────────────────────────────
-//
-// Thiếu case này thì một hàm `return true` luôn cũng pass hết những case dưới.
 check(!isGroupDirty(group(), clone(group())), 'ĐỐI CHỨNG: hai bản giống hệt → KHÔNG bẩn')
 check(
   changedQuestionIds(group(), clone(group())).length === 0,
@@ -75,7 +57,6 @@ check(
 )
 check(!answerChanged(group(), clone(group())), 'ĐỐI CHỨNG: hai bản giống hệt → đáp án không đổi')
 
-// ── `''` ↔ `null` ───────────────────────────────────────────────────────────
 check(normalizeText('') === null, "normalizeText('') → null")
 check(normalizeText(null) === null, 'normalizeText(null) → null')
 check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng có nghĩa trong passage)')
@@ -97,7 +78,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(!isGroupDirty(group(), draft), "explanation '' vs null → KHÔNG bẩn")
 }
 
-// ── Sửa rồi hoàn tác ────────────────────────────────────────────────────────
 {
   const draft = clone(group())
   draft.questions[0].option_b = 'b-moi'
@@ -111,7 +91,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(!isGroupDirty(group(), draft), 'hoàn tác về đúng giá trị cũ → hết bẩn')
 }
 
-// ── Đáp án ──────────────────────────────────────────────────────────────────
 {
   const draft = clone(group())
   draft.questions[1].correct_answer = 'C'
@@ -125,7 +104,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(isGroupDirty(group(), draft), 'ĐỐI CHỨNG: chỉ đổi explanation VẪN bẩn')
 }
 
-// ── Passages ────────────────────────────────────────────────────────────────
 {
   const draft = clone(group())
   draft.passages = ['', '', '']
@@ -143,7 +121,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   )
 }
 {
-  // Ô rỗng Ở GIỮA phải GIỮ NGUYÊN — cắt nó là dồn đoạn 3 lên vị trí đoạn 2.
   const draft = clone(group({ passages: ['mot', '', 'ba'] }))
   check(
     normalizeGroup(draft).passages.length === 3,
@@ -152,7 +129,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   )
 }
 
-// ── Media ───────────────────────────────────────────────────────────────────
 {
   const original = group({ part: 2, audio_url: 'e/cu.mp3', audio_duration_seconds: 10 })
   const draft = clone(original)
@@ -166,8 +142,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(isGroupDirty(original, removed), 'xoá audio → bẩn')
 }
 {
-  // Signed URL để XEM đổi mỗi lần server ký lại. Nó KHÔNG phải nội dung đề, nên
-  // không được tính là "đã sửa" — bằng không mở lại trang là mọi nhóm đều bẩn.
   const draft = clone(group())
   draft.image_path = '/storage/v1/xyz?token=khac'
   draft.audio_path = '/storage/v1/abc?token=khac'
@@ -179,7 +153,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(isGroupDirty(group(), draft), 'ĐỐI CHỨNG: đổi image_url (path thật) → bẩn')
 }
 
-// ── dictation_template (phase 04) ───────────────────────────────────────────
 {
   const draft = clone(group())
   draft.dictation_template = ''
@@ -197,7 +170,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   check(isGroupDirty(group(), draft), 'thêm dictation_template mới → bẩn')
 }
 
-// ── Chuẩn hoá là hàm dùng CHUNG cho so sánh và cho payload gửi đi ───────────
 {
   const draft = clone(group())
   draft.questions[0].question_text = ''
@@ -208,7 +180,6 @@ check(normalizeText(' ') === ' ', 'normalizeText KHÔNG trim (khoảng trắng c
   )
 }
 
-// ── Số ô đoạn văn hiện trên màn hình ────────────────────────────────────────
 check(visiblePassageSlots([]) === 0, 'không đoạn nào → 0 ô (chỉ còn nút +)')
 check(visiblePassageSlots(['a']) === 1, 'một đoạn → 1 ô')
 check(visiblePassageSlots(['', '', '']) === 0, 'ba ô rỗng → 0 ô')
@@ -220,23 +191,6 @@ check(
 check(visiblePassageSlots([], 2) === 2, 'GV bấm + hai lần → 2 ô dù chưa gõ gì')
 check(visiblePassageSlots(['a', 'b'], 1) === 2, 'đã có 2 đoạn thì không co lại vì opened nhỏ hơn')
 check(visiblePassageSlots(['a', 'b', 'c'], 9) === 3, 'không vượt trần 3 ô')
-
-// ════════════════════════════════════════════════════════════════════════════
-// GUARD ĐỌC SOURCE — chặn tái phát lỗi MẤT BẢN GÕ THÊM
-//
-// Bản đầu của `use-exam-editor.ts` để `onSuccess` gọi `drafts.get(groupId)`. GV gõ
-// tiếp trong lúc request lưu đang bay thì `drafts` đã là bản MỚI, và `onSuccess` ghi
-// bản mới đó vào cache như "bản gốc đã lưu" rồi xoá nháp → nhóm hiện SẠCH, nút Lưu
-// tắt, lưới báo "không có thay đổi chưa lưu" — trong khi phần gõ thêm CHƯA TỪNG lên
-// server. F5 là mất, không dấu hiệu nào.
-//
-// Dựng lại được bằng browser thật (hoãn request lưu 3s rồi gõ tiếp). Không có suite
-// nào chạy React nên đây là guard ĐỌC SOURCE — cùng cách `verify:sync-answers-guards`
-// chặn `sendBeacon` gửi sai Content-Type.
-//
-// BỎ COMMENT TRƯỚC KHI GREP: chính khối comment giải thích ở file kia có chứa chuỗi
-// `drafts.get(` và sẽ làm guard báo FAIL oan.
-// ════════════════════════════════════════════════════════════════════════════
 
 const stripComments = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
@@ -260,24 +214,12 @@ const stripComments = (src: string): string =>
     onSuccess.includes('!== sent'),
     'GUARD: chỉ xoá nháp khi nháp VẪN là bản vừa gửi (gõ tiếp thì giữ lại)',
   )
-  // Đối chứng: bộ tách khối phải thật sự cắt được, bằng không mọi phép trên là vô nghĩa.
   check(
     onSuccess.includes('setQueryData'),
     'ĐỐI CHỨNG: khối cắt ra đúng là onSuccess (có setQueryData)',
   )
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// GUARD ĐỌC SOURCE — `_path` PHẢI QUA `mediaUrl()` TRƯỚC KHI VÀO `src`
-//
-// `signMediaPaths` cố ý trả đường dẫn TƯƠNG ĐỐI kèm token (`/storage/v1/...`), vì
-// `SUPABASE_URL` mà Edge Function nhận ở local là hostname nội bộ Docker. Nhét thẳng
-// vào `<img src>` / `<audio src>` thì trình duyệt ghép với origin của TRANG
-// (`localhost:5173`) → 404: ảnh vỡ, audio đứng ở 0:00.
-//
-// Bản đầu của trang sửa mắc đúng lỗi này, và KHÔNG suite nào bắt được vì fixture của
-// bản kiểm browser không có media — đường render đó chưa từng chạy.
-// ════════════════════════════════════════════════════════════════════════════
 {
   const src = stripComments(
     readFileSync(

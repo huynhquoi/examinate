@@ -1,16 +1,3 @@
-/**
- * Test `summarize-practice-result.ts` — HÀM THUẦN, không chạm DB/Edge Function.
- * Phase 03 (`plans/260923-1557-chuyen-app-sang-luyen-tap/phase-03-...md`, Key
- * Insight 4 + Implementation Steps #3).
- *
- * Bốn điều phải đúng:
- *   1. Bỏ qua (`selected === null`) KHÔNG được tính là Sai.
- *   2. `accuracy` = đúng/tổng câu TRONG PHẠM VI, làm tròn, `total=0` → 0 (không NaN).
- *   3. `byPart` sắp part tăng dần, đủ part khi input phủ cả 7 part (full test).
- *   4. `questionNos` mỗi part đã sắp tăng dần, bất kể thứ tự input.
- *
- * Chạy: npm run verify:practice-result-summary
- */
 import type { ReviewQuestion } from '../src/features/result/result-types.ts'
 import {
   classifyPracticeQuestion,
@@ -51,8 +38,6 @@ console.log('\n══ classifyPracticeQuestion: bỏ qua ≠ sai ══')
   want(classifyPracticeQuestion(correct) === 'correct', 'đã chọn + isCorrect=true → correct')
   want(classifyPracticeQuestion(wrong) === 'wrong', 'đã chọn + isCorrect=false → wrong')
 
-  // Phòng thủ: đã chọn nhưng isCorrect=null (không nên xảy ra ở luyện tập — DB
-  // is_correct NOT NULL, CLAUDE.md §4) vẫn phải phân loại được, không throw.
   const weird = mkQ({ part: 5, selected: 'C', isCorrect: null })
   want(classifyPracticeQuestion(weird) === 'wrong', 'đã chọn + isCorrect=null (lẽ ra không xảy ra) → wrong, không throw')
 }
@@ -90,8 +75,6 @@ console.log('\n══ summarizePracticeResult: rỗng → total=0, accuracy=0 (k
 
 console.log('\n══ summarizePracticeResult: full test — đủ 7 part, sắp tăng dần ══')
 {
-  // Input CỐ Ý không theo thứ tự part, và trong mỗi part câu cũng không theo thứ
-  // tự question_no — summarize phải tự sắp cả hai.
   const questions: ReviewQuestion[] = [
     mkQ({ part: 7, question_no: 150, selected: 'A', isCorrect: true }),
     mkQ({ part: 1, question_no: 3, selected: 'A', isCorrect: true }),

@@ -1,10 +1,3 @@
-/**
- * Một nhóm câu: media → đoạn văn/transcript → từng câu → nút Lưu.
- *
- * ĐƠN VỊ LƯU LÀ NHÓM. Group là đơn vị tự nhiên của dữ liệu — audio, ảnh, passage,
- * transcript nằm ở group; 1–4 câu nằm dưới nó. Lưu cả đề thì một lần F5 giữa chừng
- * là mất sạch; lưu từng ô thì gõ nhầm một ký tự đã ghi vào DB.
- */
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -55,15 +48,6 @@ export function GroupEditCard({
         {dirty && <span className="text-destructive text-sm font-medium">chưa lưu</span>}
       </div>
 
-      {/*
-        HAI CỘT, cùng cách trang thi bày: bên trái là NGỮ CẢNH (băng, ảnh, đoạn văn) —
-        thứ đọc một lần rồi để đó; bên phải là CÂU và ĐÁP ÁN — thứ mắt chạy qua chạy
-        lại. Xếp dọc thì soát một nhóm Part 7 phải cuộn qua cả bài đọc mới tới câu, rồi
-        cuộn ngược lên để đối chiếu.
-
-        Cột trái DÍNH khi cuộn: nhóm Part 3/4 có 3 câu, Part 7 có tới 5 — đoạn văn phải
-        còn trên màn hình trong lúc đọc câu cuối.
-      */}
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-2 xl:sticky xl:top-24 xl:self-start">
           <GroupMediaPanel

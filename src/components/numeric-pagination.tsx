@@ -1,17 +1,7 @@
-/**
- * Phân trang bằng SỐ TRANG + ‹ › — presentational thuần, KHÔNG import `features/*`
- * (phase 02, Architecture) để bên GV (phase 05) dùng lại được mà không kéo theo bất
- * kỳ luồng luyện tập nào.
- *
- * Chỉ hiện nút số trang lân cận trang hiện tại + đầu/cuối (kiểu "1 … 4 5 6 … 20") để
- * không tràn ngang khi `totalPages` lớn. `totalPages <= 1` → không render gì (không
- * có gì để phân trang).
- */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-/** Số nút số trang lân cận trang hiện tại, MỖI BÊN (không tính đầu/cuối/dấu …). */
 const SIBLING_COUNT = 1
 
 type Props = {
@@ -21,7 +11,6 @@ type Props = {
   onPageChange: (page: number) => void
 }
 
-/** Trả danh sách token để render — số trang thật hoặc `'ellipsis'`. */
 function buildPageTokens(page: number, totalPages: number): (number | 'ellipsis')[] {
   const first = 1
   const last = totalPages

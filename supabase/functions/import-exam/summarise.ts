@@ -1,9 +1,3 @@
-/**
- * Validate + số liệu tổng hợp cho một workbook đã parse.
- *
- * Dùng cho CẢ `read` và `import` — hai bước phải nói CÙNG một điều, bằng không GV thấy
- * "sạch" rồi bấm nhập lại nhận lỗi. Một hàm, hai đường vào.
- */
 import { collectMediaFileNames } from '../../../scripts/lib/exam-import/build-import-payload.ts'
 import type { ParsedWorkbook } from '../../../scripts/lib/exam-import/exam-import-types.ts'
 import { formatIssues, validateExam } from '../../../scripts/lib/exam-import/validate-exam.ts'
@@ -11,8 +5,6 @@ import { partForQuestionNo } from '../../../src/lib/toeic-constants.ts'
 
 export function validateAndSummarise(wb: ParsedWorkbook, mediaNames: Set<string>) {
   const issues = validateExam(wb, {
-    // Không có đĩa, nhưng CÓ danh sách file GV đã chọn — đủ để kiểm "file được tham
-    // chiếu có tồn tại". Rỗng thì bỏ riêng phép thử đó (xem `MediaProbe`).
     media:
       mediaNames.size > 0
         ? { exists: (f) => mediaNames.has(f), where: 'các file bạn đã chọn' }
@@ -33,7 +25,6 @@ export function validateAndSummarise(wb: ParsedWorkbook, mediaNames: Set<string>
   }
 }
 
-/** Số liệu để GV đối chiếu với sách TRƯỚC khi bấm nhập. */
 function summarise(wb: ParsedWorkbook) {
   const byPart = new Map<number, { groups: number; questions: number; audioFiles: number }>()
   const bump = (part: number, key: 'groups' | 'questions' | 'audioFiles') => {
@@ -47,8 +38,6 @@ function summarise(wb: ParsedWorkbook) {
     if (g.audioFile !== null) bump(g.part, 'audioFiles')
   }
   for (const q of wb.questions) {
-    // Dùng đúng hàm validator dùng — khai lại dải câu ở đây là bản thứ hai của bảng
-    // hằng số §3, và bản trôi đi sẽ là bản không ai test.
     const part = q.questionNo === null ? null : partForQuestionNo(q.questionNo)
     if (part !== null) bump(part, 'questions')
   }

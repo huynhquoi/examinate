@@ -1,19 +1,3 @@
-/**
- * Nạp bảng quy đổi raw → scaled từ CSV.
- *
- *   npx tsx scripts/import-score-conversion.ts <duong-dan.csv> [--remote]
- *
- * CLAUDE.md NEVER #9: TOEIC phi tuyến, KHÔNG tính bằng số_câu_đúng × 5.
- * Mỗi form đề có bảng riêng, không suy ra bằng công thức — phải lấy từ sách nguồn.
- *
- * Định dạng: xem templates/score-conversion-template.csv
- *
- * Toàn bộ luật validate nằm ở `lib/validate-score-conversion.ts` (hàm thuần, có
- * test riêng: `npm run verify:score-conversion`). Vì sao tách: bảng sai là loại lỗi
- * IM LẶNG — sai một ô là sai điểm mọi học sinh có đúng số câu đó, không exception,
- * không log, điểm vẫn trong dải hợp lệ. Loại lỗi đó phải bắt bằng test, không bắt
- * bằng đọc mắt.
- */
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { parseScoreConversionCsv } from '../src/lib/validate-score-conversion.ts'

@@ -1,16 +1,7 @@
-/**
- * Kiểm file mốc cắt TRƯỚC khi cắt. HÀM THUẦN.
- *
- * Cắt là việc tốn thời gian và ghi ra 54 file; sai một mốc thì phải làm lại từ đầu.
- * Quan trọng hơn: một mốc lệch ở Part 3 làm mọi câu sau đó lệch theo, âm thầm, cho
- * tới khi học sinh thi thật (§6). Bắt ở đây, kèm số dòng.
- */
 import { EXPECTED_SEGMENTS, formatTimecode, type CueRow } from './cue-sheet.ts'
 
-/** Sai lệch cho phép khi so hai mốc liền nhau — làm tròn 0.1s ở file TSV. */
 const JOIN_TOLERANCE_SECONDS = 0.15
 
-/** Đoạn ngắn hơn/dài hơn mức này gần như chắc chắn là mốc nhập sai. */
 const MIN_SEGMENT_SECONDS = 2
 const MAX_SEGMENT_SECONDS = 600
 
@@ -22,7 +13,7 @@ export function validateCueSheet(
   sourceSeconds: number,
 ): CueIssue[] {
   const issues: CueIssue[] = []
-  const at = (i: number) => i + 2 // +1 header, +1 người đếm từ 1
+  const at = (i: number) => i + 2
 
   if (cues.length !== EXPECTED_SEGMENTS) {
     issues.push({
@@ -31,8 +22,6 @@ export function validateCueSheet(
     })
   }
 
-  // Tên file phải khớp ĐÚNG cột audio_file trong Excel, đúng thứ tự phát. Lệch tên
-  // nghĩa là import sẽ báo "file không tồn tại" — bắt ở đây rẻ hơn nhiều.
   const seen = new Set<string>()
   cues.forEach((c, i) => {
     if (seen.has(c.file)) issues.push({ row: at(i), message: `tên file trùng: "${c.file}"` })
@@ -66,13 +55,6 @@ export function validateCueSheet(
     }
   })
 
-  /**
-   * Hai đoạn liền nhau phải KHÍT: `end` của đoạn trước = `start` của đoạn sau.
-   *
-   * Hở ra nghĩa là một khúc băng không nằm trong file nào — mất luôn phần đó khi thi.
-   * Trùng lên nhau nghĩa là học sinh nghe lại một đoạn hai lần. Cả hai đều là lỗi
-   * nhập, không phải lựa chọn.
-   */
   for (let i = 1; i < cues.length; i++) {
     const gap = cues[i].startSeconds - cues[i - 1].endSeconds
     if (Math.abs(gap) <= JOIN_TOLERANCE_SECONDS) continue

@@ -1,19 +1,3 @@
-/**
- * `/practice/:examId/do?parts=..&timer=..` (phase 01) — trang làm bài luyện tập.
- * KHÔNG breadcrumb (phase 03 ẩn), KHÔNG nút back trong trang kể cả màn lỗi (user
- * chốt — plan.md "Quyết định đã chốt thêm": bỏ nút "Về trang đề" ở màn lỗi `do`) —
- * khi đã vào bài (`ready`), lối ra hợp lệ DUY NHẤT ngoài modal xác nhận là nộp bài/tự
- * nộp hết giờ.
- *
- * Guard (`useLeaveAttemptGuard`, phase 00) CHỈ bật khi `status === 'ready'` — lúc đó mới
- * có bài để mất. `starting`/`error`/`invalid` rời tự do, không modal, không
- * `beforeunload`: màn lỗi không-thử-lại-được (token chết, GV vừa ẩn đề — `practiceStart`
- * gộp mọi 4xx thành `PracticeRejectedError`) không còn là ngõ cụt chỉ thoát được qua modal
- * "Bài làm sẽ không được lưu" dù chưa có bài nào.
- *
- * Query sai (`usePracticeStartSession` trả `status: 'invalid'`) → `<Navigate>` thẳng về
- * trang đề: guard đang tắt ở trạng thái đó nên blocker không chặn nhầm.
- */
 import { useCallback } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'

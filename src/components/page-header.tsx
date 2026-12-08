@@ -1,8 +1,3 @@
-/**
- * Hàng tiêu đề trang dùng chung cho khung trang GV/HS: tiêu đề (+ dòng meta) bên TRÁI,
- * nút quay lại (+ hành động) bên PHẢI, cùng một hàng — không xếp trên/dưới (chủ dự án
- * chốt 2026-09-23). Presentational thuần: chỉ `react-router-dom`, an toàn cho bundle HS.
- */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 

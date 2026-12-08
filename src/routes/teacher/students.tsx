@@ -1,10 +1,3 @@
-/**
- * Quản lý học sinh: bảng + thêm một em + dán danh sách + sửa tại chỗ.
- *
- * Học sinh KHÔNG có tài khoản Auth (§4). Hàng ở đây là định danh của một em — và từ
- * khi có link lớp, `full_name` ở đây LÀ thứ em ấy gõ để vào bài. Nên một cái tên gõ
- * lệch dấu không còn là chuyện thẩm mỹ: nó chặn em ấy khỏi buổi thi.
- */
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -57,7 +50,6 @@ export function TeacherStudents() {
 
       <StudentBulkImport />
 
-      {/* Thêm một em — vẫn cần, cho trường hợp có em vào lớp muộn. */}
       <form
         onSubmit={submit}
         className="flex flex-wrap items-end gap-2 rounded-xl border-[1.5px] border-border bg-card p-4"

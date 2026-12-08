@@ -1,27 +1,12 @@
-/**
- * Store thuần cho lựa chọn dark/light.
- *
- * KHÔNG có key trong localStorage → theo `prefers-color-scheme` của OS, và tự đổi
- * khi OS đổi (nghe `matchMedia('change')`). Có key → key thắng, không quan tâm OS.
- *
- * Không còn màn nào cần "luôn sáng" cưỡng chế theo route (đường thi cũ đã gỡ) — mọi
- * route theo CÙNG một preference.
- *
- * KHÔNG import bất kỳ gì từ `src/features/exam/*` — giữ store này tách khỏi vùng đó
- * thay vì tái dùng `safeLocalStorage` ở `use-answer-store.ts`, chọn hướng ít khớp
- * nối hơn.
- */
 import { useSyncExternalStore } from 'react'
 
 export const THEME_STORAGE_KEY = 'examinate:theme'
 
+// Dark mode is paused (toggle hidden, cream theme is light-only); keep in sync with public/theme-init.js.
+export const DARK_MODE_ENABLED = false
+
 export type ThemeMode = 'light' | 'dark'
 
-/**
- * Lấy `localStorage` mà không nổ. `null` = không dùng được (chế độ riêng tư, quota
- * đầy, cookie bị chặn bằng policy — chính accessor `window.localStorage` có thể ném
- * `SecurityError`, không chỉ `getItem`/`setItem`).
- */
 function safeLocalStorage(): Storage | null {
   if (typeof window === 'undefined') return null
   try {
@@ -48,7 +33,7 @@ function writeStoredPreference(mode: ThemeMode): void {
   try {
     storage.setItem(THEME_STORAGE_KEY, mode)
   } catch {
-    // Quota đầy / private mode — bỏ qua, mode vẫn đổi trong RAM qua notify().
+    // Quota full or private mode: theme still applies in memory.
   }
 }
 
@@ -58,7 +43,7 @@ function clearStoredPreference(): void {
   try {
     storage.removeItem(THEME_STORAGE_KEY)
   } catch {
-    // ignore
+    // Ignore: nothing else to clean up.
   }
 }
 
@@ -71,15 +56,15 @@ function prefersDarkOS(): boolean {
   }
 }
 
-/** Preference tường minh thắng OS; không có preference thì theo OS. */
 export function resolveThemeMode(storedPreference: ThemeMode | null, prefersDark: boolean): ThemeMode {
   return storedPreference ?? (prefersDark ? 'dark' : 'light')
 }
 
 const listeners = new Set<() => void>()
-let cachedSnapshot: ThemeMode = resolveThemeMode(readStoredPreference(), prefersDarkOS())
+let cachedSnapshot: ThemeMode = computeSnapshot()
 
 function computeSnapshot(): ThemeMode {
+  if (!DARK_MODE_ENABLED) return 'light'
   return resolveThemeMode(readStoredPreference(), prefersDarkOS())
 }
 
@@ -98,9 +83,6 @@ function subscribe(onStoreChange: () => void): () => void {
   const onMediaChange = () => notify()
   media?.addEventListener('change', onMediaChange)
 
-  // `storage` chỉ bắn ở TAB KHÁC. Tab hiện tại tự gọi notify() trong
-  // setThemePreference()/clearThemePreference() — useSyncExternalStore cần cả hai
-  // đường để đồng bộ cross-tab lẫn same-tab.
   const onStorage = (event: StorageEvent) => {
     if (event.key === THEME_STORAGE_KEY || event.key === null) notify()
   }
@@ -117,7 +99,6 @@ function getSnapshot(): ThemeMode {
   return cachedSnapshot
 }
 
-/** SSR không tồn tại trong app này, nhưng `useSyncExternalStore` đòi tham số này. */
 function getServerSnapshot(): ThemeMode {
   return 'light'
 }
@@ -132,7 +113,6 @@ export function clearThemePreference(): void {
   notify()
 }
 
-/** Mode đã resolve (OS hoặc preference đã lưu) — CHƯA áp luật `isExamRoute`. */
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }

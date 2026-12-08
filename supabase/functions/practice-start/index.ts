@@ -1,20 +1,3 @@
-/**
- * `practice-start` — mở/resume một lượt luyện tập, trả đề CHO PHẠM VI ĐÃ CHỌN,
- * KHÔNG đáp án.
- *
- * Đi qua ĐÚNG cổng `fetchExamForClient` như `start-attempt` — NEVER #1 không có bề
- * mặt mới ở đường luyện tập.
- *
- * KHÔNG tự kiểm `is_disabled` — cờ đó nằm trong RPC `practice_start_attempt`.
- * Kiểm ở đây nữa là hai nơi kiểm, và hai nơi sẽ lệch (cùng nguyên tắc `join-exam`
- * với `max_uses`, trước khi cả hai bị gỡ ở phase 01).
- *
- * KHÔNG có `intro`/`timing`/`savedAnswers`/`stallCreditSeconds` — luyện tập không
- * có deadline server, ba thứ đó thuộc bộ máy đồng hồ thi thật (§6/§7). Thêm vào
- * đây là mở đường nối luyện tập vào `attempt_deadlines`.
- *
- * KHÔNG yêu cầu JWT: học sinh không có tài khoản.
- */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { assertNoSecretsInPayload } from '../_shared/assert-no-secrets.ts'
 import { fetchExamForClient } from '../_shared/exam-payload.ts'
@@ -47,12 +30,6 @@ Deno.serve(async (req) => {
 
   const { identityToken, examId, scope, parts, selfTimerSeconds } = body
 
-  // ── Kiểm dạng dữ liệu TRƯỚC khi tới RPC ────────────────────────────────────
-  // Không kiểm nghiệp vụ: "scope phải là full/part", "part có nằm 1..7", "parts có
-  // rỗng/trùng/chưa sắp không" đều là việc của `practice_start_attempt` — nó đã
-  // trả BAD_SCOPE/PART_EMPTY đúng khuôn `TOKEN: mo ta`, và tự chuẩn hoá (sắp +
-  // bỏ trùng). Ở đây CHỈ chặn những dạng dữ liệu mà Postgres sẽ ném lỗi cast THÔ
-  // (không theo khuôn đó) nếu lọt xuống RPC — vd `parts` không phải mảng số.
   if (typeof examId !== 'string' || !UUID_RE.test(examId)) {
     return badRequest('Thiếu hoặc sai định dạng examId.')
   }
@@ -67,9 +44,6 @@ Deno.serve(async (req) => {
     return badRequest('parts phải là mảng số nguyên.')
   }
   if (
-    // Full test: KHÔNG validate selfTimerSeconds — RPC (phase 03) bỏ qua hẳn giá
-    // trị này với scope='full' (self_timer_seconds luôn ghi cứng 7200), nên dạng
-    // dữ liệu của nó không còn ảnh hưởng gì tới INSERT.
     scope !== 'full' &&
     selfTimerSeconds !== undefined &&
     selfTimerSeconds !== null &&
@@ -78,9 +52,6 @@ Deno.serve(async (req) => {
       selfTimerSeconds < 60 ||
       selfTimerSeconds > 10800)
   ) {
-    // Khoảng 60..10800 khớp CHECK của `practice_attempts.self_timer_seconds` — vi
-    // phạm CHECK ở INSERT sẽ ra lỗi Postgres thô (23514), không theo khuôn
-    // `TOKEN: mo ta`, nên chặn ở đây trước khi tới DB.
     return badRequest('selfTimerSeconds phải trong khoảng 60..10800 giây.')
   }
 
@@ -115,11 +86,6 @@ Deno.serve(async (req) => {
     return json({ error: 'server_error' }, 500)
   }
 
-  // Đọc lại `started_at`/`self_timer_seconds` THẬT từ DB thay vì tin đồng hồ/tham
-  // số EF vừa gửi: `started_at` là mốc bất biến (phase 03) HS mở lần đầu, không
-  // lệch vài trăm ms với đồng hồ JS; `self_timer_seconds` với scope='full' bị RPC
-  // GHI ĐÈ thành 7200 (bỏ qua `selfTimerSeconds` client gửi) — đọc lại DB là nguồn
-  // sự thật DUY NHẤT cho cả hai scope, không phải suy từ input.
   const { data: attemptRow, error: readError } = await admin
     .from('practice_attempts')
     .select('started_at, self_timer_seconds')
@@ -132,14 +98,9 @@ Deno.serve(async (req) => {
 
   try {
     const examData = await fetchExamForClient(admin, examId)
-    // Tên khác `parts` (đã dùng cho input thô từ body) để khỏi che khuất — đây là
-    // danh sách RÚT GỌN dùng để lọc payload trả về, không phải input gốc.
     const filterParts = scope === 'full' ? ALL_PARTS : (rpcParts as number[])
     const visible = filterToParts(examData, filterParts)
 
-    // audioSegments chỉ chứa group ĐÃ LỌC — khác `session-payload.ts` (nó gửi cả
-    // timeline ở mọi phase để preload trước khi đồng hồ chạy). Luyện tập không có
-    // đồng hồ server nên không có lý do gửi audio của part không luyện.
     const listeningGroups = visible.groups
       .filter((g) => g.audio_url !== null && g.audio_duration_seconds !== null)
       .sort((a, b) => a.part - b.part || a.order_index - b.order_index)
@@ -148,6 +109,7 @@ Deno.serve(async (req) => {
       ...visible.groups.map((g) => g.image_url),
       ...listeningGroups.map((g) => g.audio_url),
     ].filter((u): u is string => u !== null)
+    // Sign the whole scope's media in a single call (3h TTL).
     const signed = await signMediaPaths(admin, mediaPaths)
 
     const groups = visible.groups.map(({ image_url, audio_url: _audio, ...rest }) => ({
@@ -169,17 +131,13 @@ Deno.serve(async (req) => {
       groups,
       questions: visible.questions,
       audioSegments,
-      // `timeLimitSeconds` (phase 03) thay hẳn `selfTimerSeconds` cũ — đọc THẲNG từ
-      // DB nên đúng cho cả hai scope: 7200 khi full (RPC ghi cứng), giá trị HS chọn
-      // (hoặc null = không giới hạn) khi part.
       timeLimitSeconds: attemptRow.self_timer_seconds ?? null,
       startedAt: attemptRow.started_at,
-      // Đồng hồ SERVER — client neo đồng hồ full test vào số này, không vào giờ máy
-      // HS (CLAUDE.md §6: F5 giữa bài không được thêm 120 phút mới).
+      // Server clock elapsed time, so a refresh cannot grant a fresh full-test timer.
       elapsedSeconds: Math.max(0, Math.floor((Date.now() - Date.parse(attemptRow.started_at)) / 1000)),
     }
 
-    // Lưới an toàn cuối. Ném ra ngoài để caller trả 500 — thà lỗi còn hơn lộ đáp án.
+    // Safety net: the exam payload must never carry answers, explanations or transcripts.
     assertNoSecretsInPayload(payload)
     return json(payload)
   } catch (err) {

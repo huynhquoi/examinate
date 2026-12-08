@@ -1,13 +1,3 @@
-/**
- * Thay một file media của group: đo → xin URL → tải lên → trả path MỚI.
- *
- * Tách khỏi panel vì đây là một chuỗi bốn bước có thể hỏng ở từng bước, còn panel
- * chỉ nên lo phần hiển thị. Và tách ra thì `audio` với `image` dùng chung một đường,
- * khác nhau đúng chỗ có đo độ dài hay không.
- *
- * KHÔNG ghi DB — chỉ trả `{ path, durationSeconds }` để caller đưa vào bản nháp. Ghi
- * xảy ra lúc GV bấm Lưu, và server mới là nơi xoá file cũ (xem `edit-api.ts`).
- */
 import { useCallback, useState } from 'react'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { measureAudioSeconds } from '../import/measure-audio'
@@ -25,8 +15,7 @@ export function useMediaReplace(examId: string) {
       setError(null)
       await guard.run(async () => {
         try {
-          // Đo TRƯỚC khi tải lên: file audio hỏng metadata thì dừng ngay, không để lại
-          // một file mồ côi trong bucket.
+          // Measure before uploading so a bad audio file never leaves an orphan in the bucket.
           const durationSeconds = kind === 'audio' ? await measureAudioSeconds(file) : null
 
           const [up] = await requestMediaUpload(examId, [file.name])

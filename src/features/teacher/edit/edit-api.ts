@@ -1,21 +1,3 @@
-/**
- * Đường dây tới Edge Function `edit-exam`. Ba action.
- *
- * Dùng `supabase.functions.invoke` chứ không `fetch` thuần: nó tự gắn `Authorization`
- * từ session GV. Gắn tay thì một lần refresh token là gửi token cũ.
- *
- * ─── THỨ TỰ THAY MEDIA LÀ BẤT BIẾN, KHÔNG PHẢI CHI TIẾT ────────────────────
- *
- *   requestMediaUpload → uploadMediaFile → (path mới vào draft) → saveGroup
- *
- * Server xoá file CŨ sau khi DB commit. Client KHÔNG BAO GIỜ gọi xoá — nó không có
- * quyền, và không nên có: một API "xoá path này" là một API xoá được media của đề
- * khác.
- *
- * Hệ quả chấp nhận được: upload xong mà GV không bấm Lưu thì file mới thành mồ côi
- * trong bucket. Vài trăm KB. Cách duy nhất tránh được là dời upload vào lúc bấm Lưu,
- * và như vậy nút Lưu treo vài giây mỗi lần đổi ảnh — đắt hơn nhiều.
- */
 import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
 import { BUCKET } from '../import/media-bucket'
@@ -29,7 +11,6 @@ export function fetchExamForEdit(examId: string): Promise<ExamEditPayload> {
   )
 }
 
-/** Xin signed upload URL. Server sinh path MỚI — không đè file đang dùng. */
 export function requestMediaUpload(examId: string, fileNames: string[]): Promise<MediaUpload[]> {
   return unwrap<{ uploads: MediaUpload[] }>(
     supabase.functions.invoke(withFunctionRegion('edit-exam?action=upload-media'), {
@@ -38,12 +19,6 @@ export function requestMediaUpload(examId: string, fileNames: string[]): Promise
   ).then((r) => r.uploads)
 }
 
-/**
- * Đưa file lên Storage bằng signed URL — KHÔNG qua Edge Function.
- *
- * `authenticated` vẫn không có policy nào trên bucket; quyền nằm trong token, dùng
- * một lần, một path. Cùng cách `import-api.ts` làm.
- */
 export async function uploadMediaFile(up: MediaUpload, file: File): Promise<void> {
   const { error } = await supabase.storage
     .from(BUCKET)
@@ -51,15 +26,6 @@ export async function uploadMediaFile(up: MediaUpload, file: File): Promise<void
   if (error) throw new Error(`Tải "${up.name}" lên thất bại: ${error.message}`)
 }
 
-/**
- * Ghi một nhóm. Server validate LẠI và ghi all-or-nothing.
- *
- * Gửi bản ĐÃ CHUẨN HOÁ — cùng hàm mà `isGroupDirty` dùng để so sánh. Gửi bản thô thì
- * `''` đi vào DB, lần tải sau đọc ra `''` ≠ `null`, và nhóm "bẩn" ngay khi vừa mở.
- *
- * `audio_path` / `image_path` KHÔNG gửi lên: chúng là signed URL để xem, không
- * phải đường dẫn trong bucket.
- */
 export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGroupResult> {
   const g = normalizeGroup(draft)
   return unwrap<SaveGroupResult>(
@@ -74,8 +40,7 @@ export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGro
           passages: g.passages,
           transcript: g.transcript,
           dictation_template: g.dictation_template,
-          // `part` KHÔNG BAO GIỜ đổi ở trang này (§5 cấu trúc khoá cứng) — gửi kèm
-          // CHỈ để server validate `dictation_template` (Part 1-4), KHÔNG phải để ghi.
+          // Sent only so the server can validate dictation_template (Part 1-4); part is never written.
           part: g.part,
         },
         questions: g.questions.map((q) => ({

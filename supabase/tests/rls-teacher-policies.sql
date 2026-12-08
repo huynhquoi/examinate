@@ -1,41 +1,14 @@
--- Test policy RLS của GV.
---
--- Vì sao cần riêng file này: `verify-rls.ts` chỉ kiểm `anon` và `service_role`.
--- Nhưng policy `created_by = auth.uid()` trên exams/students là BỘ POLICY DUY
--- NHẤT trong cả hệ thống — và nó chưa từng được test. Nếu nó sai, GV này đọc được
--- dữ liệu của GV khác, hoặc tệ hơn: không đọc được dữ liệu của chính mình.
---
--- Cách giả lập user đã đăng nhập mà không cần mật khẩu: đặt `request.jwt.claims`
--- rồi `set local role authenticated`. Đó là đúng cách Supabase đọc auth.uid().
---
--- Chạy: npm run test:rls-teacher  /  npm run test:rls-teacher:remote
--- Toàn bộ trong một transaction, rollback ở cuối.
-
 \set ON_ERROR_STOP on
 begin;
 set client_min_messages to notice;
 
 create temp table _r (label text, passed boolean);
 
--- Cần grant: sau `set local role authenticated`, role đó không ghi được vào temp
--- table thuộc postgres.
---
--- CỐ Ý KHÔNG dùng SECURITY DEFINER cho các helper dưới đây — nếu làm vậy thì SQL
--- bên trong want_error/want_ok sẽ chạy bằng quyền postgres và phá đúng mục đích
--- test: ta cần nó chạy bằng quyền `authenticated` để RLS có hiệu lực.
 grant all on _r to authenticated;
 
 create or replace function pg_temp.want(cond boolean, label text) returns void as $f$
 begin insert into _r values (label, coalesce(cond, false)); end $f$ language plpgsql;
 
--- Kỳ vọng lỗi — VÀ PHẢI LỖI VÌ ĐÚNG LÝ DO. `expected_sqlstate`: mã đầy đủ hoặc
--- tiền tố class. Ở file này luôn là `42501` insufficient_privilege (RLS WITH CHECK
--- từ chối, hoặc bảng không có GRANT cho `authenticated`).
---
--- Bản trước bắt `when others` nên ghi PASS cho MỌI exception: một assertion viết
--- sai tên bảng (42P01) hay vi phạm NOT NULL không liên quan (23502) đều "PASS",
--- trong khi policy RLS thật sự KHÔNG được kiểm. Xem ghi chú dài trong
--- `schema-invariants.sql`.
 create or replace function pg_temp.want_error(sql text, label text, expected_sqlstate text)
   returns void as $f$
 declare
@@ -64,7 +37,6 @@ begin
   exception when others then insert into _r values (label || ' [' || sqlerrm || ']', false); end;
 end $f$ language plpgsql;
 
--- ── Bối cảnh: HAI giáo viên ─────────────────────────────────────────────────
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
                         email_confirmed_at, created_at, updated_at,
                         confirmation_token, recovery_token, email_change,
@@ -92,10 +64,8 @@ insert into questions (group_id, exam_id, part, question_no,
 values ('a3000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a',
         5, 101, 'a', 'b', 'c', 'd', 'B', 'BÍ MẬT');
 
--- Ẩn output của các câu `select pg_temp.want(...)`.
 \o /dev/null
 
--- ── Đóng vai GV A ───────────────────────────────────────────────────────────
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"aaaaaaaa-0000-4000-8000-00000000000a","role":"authenticated"}';
 
@@ -108,11 +78,8 @@ select pg_temp.want(
   (select count(*) from students where id = 'b1000000-0000-4000-8000-00000000000b') = 0,
   'A KHÔNG thấy học sinh của B');
 
--- Thử chiếm đề của B. Kết quả KIỂM SAU khi reset role — vì A vốn không thấy dòng
--- của B, nên kiểm ngay ở đây sẽ pass kể cả khi update THÀNH CÔNG.
 update exams set title = 'BỊ CHIẾM' where id = 'b0000000-0000-4000-8000-00000000000b';
 
--- WITH CHECK: không được tạo đề rồi gán cho người khác.
 select pg_temp.want_error($$
   insert into exams (title, created_by)
   values ('Mượn tên B', 'bbbbbbbb-0000-4000-8000-00000000000b')
@@ -125,7 +92,6 @@ select pg_temp.want_ok($$
 $$, 'A tạo được đề cho chính mình');
 select pg_temp.want((select count(*) from exams) = 2, 'A thấy 2 đề sau khi tự tạo thêm');
 
--- ĐIỂM QUAN TRỌNG NHẤT: GV đã đăng nhập vẫn không chạm được đề/đáp án.
 select pg_temp.want_error($$ select count(*) from questions $$,
   'A KHÔNG đọc được questions — NEVER #2 đứng cả với session hợp lệ', '42501');
 select pg_temp.want_error($$ select count(*) from question_groups $$,
@@ -133,15 +99,12 @@ select pg_temp.want_error($$ select count(*) from question_groups $$,
 select pg_temp.want_error($$ select count(*) from score_conversion $$,
   'A KHÔNG đọc được score_conversion', '42501');
 
--- ── Đóng vai GV B: đối xứng ─────────────────────────────────────────────────
 set local "request.jwt.claims" = '{"sub":"bbbbbbbb-0000-4000-8000-00000000000b","role":"authenticated"}';
 select pg_temp.want((select count(*) from exams) = 1, 'B thấy ĐÚNG 1 đề (không thấy 2 đề của A)');
 
--- ── Không có JWT ────────────────────────────────────────────────────────────
 set local "request.jwt.claims" = '';
 select pg_temp.want((select count(*) from exams) = 0, 'không có JWT → thấy 0 đề');
 
--- ── Về quyền cao nhất để kiểm những gì GV không thấy được ───────────────────
 reset role;
 select pg_temp.want(
   (select title from exams where id = 'b0000000-0000-4000-8000-00000000000b') = 'Đề của B',
@@ -152,7 +115,6 @@ select pg_temp.want(
 
 \o
 
--- ── Báo cáo ─────────────────────────────────────────────────────────────────
 do $$
 declare r record; n int;
 begin

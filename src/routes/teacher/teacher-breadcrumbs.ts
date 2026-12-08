@@ -1,8 +1,3 @@
-/**
- * Bảng route → breadcrumb của GV, đúng thứ tự bảng "Breadcrumb" ở phase-03.md.
- * Crumb cha là link (`to`), crumb động là text (không `to`), crumb CUỐI của mỗi
- * route luôn là text hiện tại (không `to`) dù khai `to` hay không.
- */
 import type { BreadcrumbRoute } from '@/components/app-shell/resolve-breadcrumbs'
 
 export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
@@ -51,8 +46,6 @@ export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
   {
     pattern: '/teacher/tools/pdf-cutter',
     crumbs: [
-      // "Công cụ" không có trang liệt kê riêng → KHÔNG `to` (không phải mọi crumb cha
-      // đều là link, chỉ crumb có route thật mới link — tránh link chết).
       { kind: 'static', label: 'Công cụ' },
       { kind: 'static', label: 'Cắt trang PDF' },
     ],

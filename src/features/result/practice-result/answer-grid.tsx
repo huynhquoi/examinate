@@ -1,9 +1,3 @@
-/**
- * "Đáp án": lưới theo part, mỗi ô số câu · bạn chọn → đáp án + [Chi tiết] (phase
- * 03, Requirements). [Chi tiết] KHÔNG tự mở Sheet ở đây — chỉ báo `onOpenDetail`
- * lên `practice-result-view.tsx`, nơi giữ MỘT Sheet dùng chung cho mọi ô (mở N
- * Sheet, một cho mỗi câu, là lãng phí không cần thiết).
- */
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { ReviewQuestion } from '../result-types'

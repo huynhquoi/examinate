@@ -1,29 +1,3 @@
-/**
- * Xoá một đề: media trong bucket + mọi hàng trong DB — finding M21.
- *
- *   npx tsx scripts/delete-exam.ts <exam_id> [--remote] [--yes]
- *   npx tsx scripts/delete-exam.ts --list [--remote]
- *
- * ─── VÌ SAO CẦN ─────────────────────────────────────────────────────────────
- *
- * `import-exam.ts` sinh `exam_id` mới mỗi lần chạy. Import lại một đề vừa sửa
- * KHÔNG ghi đè bản cũ — nó tạo bản thứ hai. Đề sai cũ + media của nó nằm lại mãi,
- * và trang GV thì hiện cả hai với cùng cái tên. Không có đường dọn nào ngoài mở
- * Studio bấm tay, mà bấm tay thì không ai dọn bucket.
- *
- * ─── ĐỀ CÓ LƯỢT LUYỆN TẬP/LUYỆN NGHE THÌ KHÔNG XOÁ ĐƯỢC ─────────────────────
- *
- * `practice_attempts.exam_id` VÀ `dictation_attempts.exam_id` đều `on delete
- * restrict` (§4: lịch sử luyện tập/luyện nghe của học sinh đi theo đề, xoá đề mà
- * mất lịch sử là không chấp nhận được). Script này KHÔNG lách ràng buộc đó — nó
- * kiểm trước để nói cho GV biết lý do bằng tiếng Việt, thay vì để Postgres trả 23503.
- *
- * Phase 01 đã gỡ chế độ thi thử: không còn `exam_attempts`/`exam_links` để đếm
- * hay xoá tường minh trước `exams`. Bản Edge Function tương ứng:
- * `supabase/functions/delete-exam/index.ts` — cùng thứ tự, cùng thông điệp.
- *
- * Chạy bằng service_role → CHỈ chạy local trên máy GV.
- */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BUCKET, deleteUploaded } from './lib/exam-import/upload-media.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
@@ -69,7 +43,6 @@ if (!examId) {
   process.exit(1)
 }
 
-// ── Đề tồn tại và có bao nhiêu thứ dính vào ─────────────────────────────────
 const { data: exam, error: examError } = await supabase
   .from('exams').select('id, title').eq('id', examId).maybeSingle()
 if (examError) {
@@ -98,11 +71,6 @@ console.log(
     `${dictationAttempts} lượt luyện nghe điền từ`,
 )
 
-// `practice_attempts.exam_id` VÀ `dictation_attempts.exam_id` là `on delete
-// restrict` — cùng lý do như đường thi thật cũ: xoá đề mà mất lịch sử luyện
-// tập/luyện nghe là không chấp nhận được, và FK sẽ chặn ở câu delete cuối nếu bỏ
-// qua kiểm tra này (sau khi media đã bị xoá, tức là dừng ở đúng chỗ không hoàn
-// tác được).
 if (practiceAttempts > 0 || dictationAttempts > 0) {
   console.error(
     `\n✗ Đề này có ${practiceAttempts} lượt luyện tập và ${dictationAttempts} lượt luyện nghe ` +
@@ -113,7 +81,6 @@ if (practiceAttempts > 0 || dictationAttempts > 0) {
   process.exit(1)
 }
 
-// ── Xác nhận ───────────────────────────────────────────────────────────────
 if (!skipPrompt) {
   process.stdout.write(`\nXoá hẳn đề này? Gõ "xoa" để xác nhận: `)
   const answer = await new Promise<string>((resolve) => {
@@ -125,11 +92,6 @@ if (!skipPrompt) {
   }
 }
 
-// ── Media trước, DB sau ────────────────────────────────────────────────────
-//
-// Thứ tự có chủ đích: mất hàng `exams` thì không còn gì trỏ tới thư mục media, và
-// file rác trong bucket private không có ai truy vết được. Ngược lại, xoá media
-// xong mà DB lỗi thì đề còn đó và chạy `import:exam` lại là ghi đè được media.
 console.log('\n→ Xoá media')
 const { data: files } = await supabase.storage.from(BUCKET).list(examId)
 const paths = (files ?? []).map((f) => `${examId}/${f.name}`)
@@ -147,7 +109,6 @@ if (paths.length === 0) {
   }
 }
 
-// `question_groups` (kèm audio) và `questions` đi theo cascade của `exams`.
 console.log('→ Xoá DB')
 const { error: deleteError } = await supabase.from('exams').delete().eq('id', examId)
 if (deleteError) {

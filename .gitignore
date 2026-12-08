@@ -1,4 +1,3 @@
-# === Dependencies & build ===
 node_modules/
 dist/
 dist-ssr/
@@ -6,47 +5,37 @@ dist-ssr/
 .vite/
 .vercel
 
-# === Secrets — NEVER commit ===
-# Chặn mọi .env, chỉ chừa các file *.example (chỉ có tên biến, không có giá trị).
-# Dùng `!.env*.example` chứ không phải `!.env.example` — bằng không
-# `.env.remote.example` vẫn bị chặn.
+# Env files stay local; only *.example templates are tracked
 .env
 .env.*
 !.env*.example
 
-# === Nội dung đề — NEVER commit (CLAUDE.md NEVER #6) ===
-# Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.
+# Exam content is copyrighted: never commit spreadsheets, PDFs, sources or media
 *.xlsx
 *.xls
 *.xlsm
-# Sách scan — nguồn để cắt trang
 *.pdf
 /exam-source/
 /seed/
 /media/
 
-# Media đề
 *.mp3
 *.wav
 *.m4a
 *.aac
 *.flac
 
-# === Supabase ===
 supabase/.branches/
 supabase/.temp/
 supabase/.env
 
-# === Editor / OS ===
 .DS_Store
 .idea/
 *.swp
 *.swo
 
-# Trạng thái nội bộ của công cụ AI assistant, không phải mã nguồn dự án.
 .claude/
 
-# === Logs ===
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

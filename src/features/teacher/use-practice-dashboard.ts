@@ -1,18 +1,3 @@
-/**
- * 4 hook thống kê luyện tập GỘP THEO ĐỀ và THEO GV — song song `use-practice-stats.ts`
- * (gộp theo HỌC SINH). Bốn RPC `security definer` mới ở Phase 01, cùng khuôn dịch lỗi
- * 42501 (`translateOwnershipError`, export từ `use-practice-stats.ts`).
- *
- * Hai hook theo-đề (`usePracticeExamSummary`, `usePracticeExamWeakQuestions`): RPC gate
- * ownership bằng RAISE 42501 khi đề không phải của GV gọi.
- * Hai hook toàn-hệ-thống (`usePracticeDashboardOverview`, `usePracticeTopWrongQuestions`):
- * không nhận `examId` nên không có gì để raise — RPC tự lọc theo `auth.uid()`, GV khác
- * nhận 0 hàng, không phải lỗi (xem migration `20260820230000_practice_dashboard_stats.sql`).
- *
- * `enabled` của 2 hook theo-đề chỉ cần `examId !== null` — KHÔNG thêm điều kiện "đã có
- * lượt luyện" như `useQuestionStats`: `practice_exam_summary` trả số 0 có nghĩa thật
- * ("chưa ai luyện đề này"), không phải một bảng toàn 0 trông như hệ thống hỏng.
- */
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 import { translateOwnershipError, type PracticeWeakQuestion } from './use-practice-stats'
@@ -24,9 +9,7 @@ export type PracticeExamSummary = {
   submitted_attempts: number
   distinct_students: number
   full_attempts: number
-  /** Chỉ lượt `scope='full'` đã nộp. `null` nếu chưa có lượt full nào. */
   avg_total_score: number | null
-  /** `sum(raw_correct)/sum(raw_total)` CÓ TRỌNG SỐ, mọi lượt đã nộp. `null` nếu chưa ai nộp. */
   avg_raw_percent: number | null
 }
 
@@ -49,7 +32,6 @@ export type PracticeTopWrongRow = {
   times_wrong: number
 }
 
-/** Thống kê tổng của MỘT đề. `examId` null → không gọi. */
 export function usePracticeExamSummary(examId: string | null) {
   return useQuery({
     queryKey: ['teacher', 'practice-exam-summary', examId ?? ''],
@@ -64,7 +46,6 @@ export function usePracticeExamSummary(examId: string | null) {
   })
 }
 
-/** Câu hay sai nhất của MỘT đề, gộp mọi học sinh. Cùng hình dạng `PracticeWeakQuestion`. */
 export function usePracticeExamWeakQuestions(examId: string | null) {
   return useQuery({
     queryKey: ['teacher', 'practice-exam-weak-questions', examId ?? ''],
@@ -79,7 +60,6 @@ export function usePracticeExamWeakQuestions(examId: string | null) {
   })
 }
 
-/** Mọi đề của GV kèm thống kê luyện tập. Đề chưa ai luyện vẫn hiện, số 0. */
 export function usePracticeDashboardOverview() {
   return useQuery({
     queryKey: ['teacher', 'practice-dashboard-overview'],
@@ -91,7 +71,6 @@ export function usePracticeDashboardOverview() {
   })
 }
 
-/** Câu hay sai nhất XUYÊN mọi đề của GV, mặc định 10 dòng. */
 export function usePracticeTopWrongQuestions(limit = 10) {
   return useQuery({
     queryKey: ['teacher', 'practice-top-wrong-questions', String(limit)],

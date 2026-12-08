@@ -1,8 +1,3 @@
-/**
- * Ô tìm đề theo tiêu đề (phase 02) — debounce 300ms Ở NƠI GỌI (`routes/practice.tsx`),
- * KHÔNG debounce ở đây: component này chỉ hiện giá trị và báo mỗi lần gõ, nơi gọi mới
- * biết khi nào cần đổi `page` về 1 hay không (đổi tag/q → page 1, phase 02 Key Insight #4).
- */
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 

@@ -1,9 +1,3 @@
-/**
- * Lịch sử luyện nghe điền từ của MỘT học sinh — cho trang GV (phase 05). Cùng
- * khuôn `PracticeHistoryTable` (props `attempts`/`onSelect`) nhưng KHÔNG có khái
- * niệm "bỏ dở": `dictation_attempts` chỉ INSERT lúc nộp (CLAUDE.md §4), nên mọi
- * hàng đều bấm được.
- */
 import type { KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'

@@ -1,20 +1,11 @@
-/**
- * Số liệu đọc được từ file, ĐỐI CHIẾU với hằng số TOEIC (§3).
- *
- * Đây là thứ GV cần thấy trước khi bấm nhập: không phải "đã đọc 200 dòng" mà là "Part 3
- * có 13 group, cần 13 — khớp". Validator cũng kiểm, nhưng một bảng khớp/lệch nói cho GV
- * biết SAI Ở ĐÂU nhanh hơn một danh sách lỗi.
- */
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PART_NUMBERS, PART_SPEC } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { ImportSummary } from '../import-types'
 
-/** Số group kỳ vọng. Part 7 thay đổi theo đề nên không đối chiếu được. */
 const expectedGroups = (part: number): number | null =>
   PART_SPEC[part as keyof typeof PART_SPEC].groups ?? null
 
-/** Số file audio kỳ vọng = số group, vì một file mỗi group Listening (§6). */
 const expectedAudio = (part: number): number | null =>
   PART_SPEC[part as keyof typeof PART_SPEC].needsAudio ? expectedGroups(part) : 0
 

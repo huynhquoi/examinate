@@ -1,9 +1,3 @@
-/**
- * `/teacher/students/:studentId/practice/:attemptId` — chi tiết một lượt luyện
- * tập của học sinh, cho GV. Dùng CHÍNH `PracticeResultView` mà học sinh thấy
- * (phase 03) — payload tới từ Edge Function `teacher-attempt-detail` (gate: sở
- * hữu HỌC SINH, CLAUDE.md §8 mục 3), không phải payload riêng cho GV.
- */
 import { Loader2 } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
@@ -15,8 +9,6 @@ import { useStudents } from '@/features/teacher/use-students'
 export function TeacherPracticeAttemptPage() {
   const { studentId, attemptId } = useParams<{ studentId: string; attemptId: string }>()
   const detail = useTeacherPracticeAttemptDetail(attemptId)
-  // Crumb giữa (`{ kind: 'dynamic' }` ở `teacher-breadcrumbs.ts`) là TÊN học sinh —
-  // cùng nguồn `useStudents()` với `student-detail.tsx`, không thêm payload.
   const student = useStudents().data?.find((s) => s.id === studentId)
   useBreadcrumbLabel(student?.full_name)
 

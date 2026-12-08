@@ -1,8 +1,3 @@
-/**
- * `/dictation/:examId` (index) — chọn đoạn Listening (Part 1-4) của đề đang xem.
- * Dữ liệu tới từ `Outlet` context của layout `dictation-exam.tsx`, KHÔNG tự tải
- * (phase 02, route lồng nhau — layout tải một lần cho cả ba route con).
- */
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { useDictationExamOutlet } from '@/features/dictation/dictation-exam-outlet-context'

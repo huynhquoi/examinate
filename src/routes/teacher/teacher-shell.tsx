@@ -1,9 +1,3 @@
-/**
- * Cấu hình mỏng cho khung trang chung GV — layout thật nằm ở `src/components/app-shell/`
- * (dùng CHUNG với `practice-shell.tsx`, phase 03). File này chỉ khai NAV + bảng
- * breadcrumb GV + khối tài khoản; không tự vẽ header/sidebar nữa (bản cũ: thanh ngang
- * sticky, xem git history nếu cần đối chiếu).
- */
 import { BarChart3, FileText, Table2, Users, Wrench } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
 import { AppShellLayout } from '@/components/app-shell/app-shell-layout'

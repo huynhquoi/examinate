@@ -1,32 +1,8 @@
--- Test 4 RPC thống kê luyện tập theo ĐỀ và theo GV:
---   `practice_exam_summary`, `practice_exam_weak_questions` (theo-đề, gate raise
---   42501), `practice_dashboard_overview`, `practice_top_wrong_questions` (toàn
---   hệ thống, gate là mệnh đề WHERE — 0 hàng, không lỗi, cho GV khác).
---
--- BỐN THỨ FILE NÀY BẢO VỆ:
---
---   1. GV chỉ đọc được thống kê luyện tập của ĐỀ MÌNH / GV MÌNH — không đọc được
---      của GV khác (2 hàm theo-đề raise 42501; 2 hàm toàn hệ thống trả 0 hàng).
---   2. `avg_raw_percent` là trung bình CÓ TRỌNG SỐ (sum/sum), KHÔNG PHẢI avg() của
---      tỷ lệ từng lượt — trộn 1 lượt full 40% với 1 lượt part 90% phải ra một con
---      số khác hẳn trung bình-của-tỷ-lệ (0.65).
---   3. `avg_total_score` CHỈ tính trên lượt `scope='full'` đã nộp — lượt `part`
---      không có `total_score` (CHECK `practice_scaled_only_for_full`).
---   4. Lượt CHƯA NỘP (`submitted_at is null`) không được tính vào bất kỳ con số nào.
---   5. `practice_top_wrong_questions` gộp theo `(exam_id, question_no, part)` —
---      hai đề cùng có câu 101 KHÔNG được trộn thành một hàng.
---   6. `practice_dashboard_overview` dùng LEFT JOIN — đề chưa ai luyện vẫn hiện
---      với số 0, không bị lọc mất.
---   7. Output 4 hàm KHÔNG chứa question_text/correct_answer/explanation/transcript.
---
--- Chạy: bash scripts/run-sql-tests.sh local supabase/tests/practice-dashboard-stats.sql
-
 \set ON_ERROR_STOP on
 begin;
 set client_min_messages to notice;
 
 create temp table _r (label text, passed boolean);
--- Section anon/authenticated cần ghi vào bảng tạm này khi đang đóng vai role đó.
 grant all on _r to anon, authenticated;
 
 create or replace function pg_temp.want(cond boolean, label text, detail text default null)
@@ -56,9 +32,6 @@ begin
   end;
 end $f$ language plpgsql;
 
--- ── Bối cảnh ─────────────────────────────────────────────────────────────────
--- GV A sở hữu 3 đề (A1: 3 lượt trộn full+part, có lượt chưa nộp; A2: 1 lượt full;
--- A3: 0 lượt — kiểm left join). GV B không sở hữu đề nào.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
                         email_confirmed_at, created_at, updated_at,
                         confirmation_token, recovery_token, email_change,
@@ -74,15 +47,12 @@ from (values
 insert into exams (id, title, created_by, is_disabled) values
   ('d1000000-0000-4000-8000-00000000a001', 'Đề A1', 'aaaaaaaa-0000-4000-8000-0000000000d1', false),
   ('d1000000-0000-4000-8000-00000000a002', 'Đề A2', 'aaaaaaaa-0000-4000-8000-0000000000d1', false),
-  -- A3: đang HIỆN nhưng CHƯA AI luyện — kiểm left join trong overview.
   ('d1000000-0000-4000-8000-00000000a003', 'Đề A3', 'aaaaaaaa-0000-4000-8000-0000000000d1', false);
 
 insert into question_groups (id, exam_id, part, order_index) values
   ('d3000000-0000-4000-8000-0000000a1000', 'd1000000-0000-4000-8000-00000000a001', 5, 0),
   ('d3000000-0000-4000-8000-0000000a2000', 'd1000000-0000-4000-8000-00000000a002', 5, 0);
 
--- A1 có 2 câu (101, 102); A2 có 1 câu CÙNG question_no 101 — câu số cố định theo
--- cấu trúc TOEIC nên trùng question_no giữa 2 đề khác nhau là chuyện bình thường.
 insert into questions (id, group_id, exam_id, part, question_no,
                        option_a, option_b, option_c, option_d, correct_answer, explanation) values
   ('d4000000-0000-4000-8000-0000000a1101', 'd3000000-0000-4000-8000-0000000a1000',
@@ -96,10 +66,6 @@ insert into students (id, full_name, created_by) values
   ('d2000000-0000-4000-8000-000000000001', 'HS Mot', 'aaaaaaaa-0000-4000-8000-0000000000d1'),
   ('d2000000-0000-4000-8000-000000000002', 'HS Hai', 'aaaaaaaa-0000-4000-8000-0000000000d1');
 
--- attempt1: A1, HS1, scope=full, ĐÃ NỘP, 80/200, total_score=550
--- attempt2: A1, HS2, scope=part [5], ĐÃ NỘP, 27/30, không có total_score
--- attempt3: A1, HS1, scope=part [5], CHƯA NỘP — không được tính vào bất kỳ số nào
--- attempt4: A2, HS1, scope=full, ĐÃ NỘP, 100/200, total_score=400
 insert into practice_attempts (id, exam_id, student_id, scope, parts,
                                started_at, submitted_at, raw_correct, raw_total, total_score) values
   ('d5000000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-00000000a001',
@@ -112,26 +78,18 @@ insert into practice_attempts (id, exam_id, student_id, scope, parts,
    'd2000000-0000-4000-8000-000000000001', 'full', null, now(), now(), 100, 200, 400);
 
 insert into practice_answers (attempt_id, question_id, selected, is_correct) values
-  -- attempt1 (đã nộp): câu 101 ĐÚNG, câu 102 SAI
   ('d5000000-0000-4000-8000-000000000001', 'd4000000-0000-4000-8000-0000000a1101', 'B', true),
   ('d5000000-0000-4000-8000-000000000001', 'd4000000-0000-4000-8000-0000000a1102', 'A', false),
-  -- attempt2 (đã nộp): câu 101 SAI, câu 102 SAI
   ('d5000000-0000-4000-8000-000000000002', 'd4000000-0000-4000-8000-0000000a1101', 'A', false),
   ('d5000000-0000-4000-8000-000000000002', 'd4000000-0000-4000-8000-0000000a1102', 'A', false),
-  -- attempt3 (CHƯA NỘP): trả lời đúng câu 101, nhưng KHÔNG được tính
   ('d5000000-0000-4000-8000-000000000003', 'd4000000-0000-4000-8000-0000000a1101', 'B', true),
-  -- attempt4 (A2, đã nộp): câu 101 SAI
   ('d5000000-0000-4000-8000-000000000004', 'd4000000-0000-4000-8000-0000000a2101', 'B', false);
 
 \o /dev/null
 
--- ════════════════════════════════════════════════════════════════════════════
--- GV A đọc thống kê đề của mình
--- ════════════════════════════════════════════════════════════════════════════
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"aaaaaaaa-0000-4000-8000-0000000000d1","role":"authenticated"}';
 
--- ── practice_exam_summary ───────────────────────────────────────────────────
 create temp table _sum_a1 as
 select * from public.practice_exam_summary('d1000000-0000-4000-8000-00000000a001');
 
@@ -168,7 +126,6 @@ select pg_temp.want(
   'A3: 0 lượt — mọi con số 0/NULL, không lỗi chia-cho-0',
   (select format('%s/%s/%s', total_attempts, avg_total_score, avg_raw_percent) from _sum_a3));
 
--- ── practice_exam_weak_questions ────────────────────────────────────────────
 create temp table _weak_a1 as
 select * from public.practice_exam_weak_questions('d1000000-0000-4000-8000-00000000a001');
 
@@ -188,9 +145,6 @@ select pg_temp.want(
   (select question_no from _weak_a1 order by times_wrong desc, question_no limit 1) = 102,
   'A1 weak: câu sai nhiều nhất (102) xếp đầu');
 
--- ════════════════════════════════════════════════════════════════════════════
--- practice_dashboard_overview() — toàn hệ thống, gọi bởi GV A
--- ════════════════════════════════════════════════════════════════════════════
 create temp table _overview_a as
 select * from public.practice_dashboard_overview();
 
@@ -213,9 +167,6 @@ select pg_temp.want(
   (select is_disabled from _overview_a where exam_id = 'd1000000-0000-4000-8000-00000000a003') = false,
   'overview A3: is_disabled đúng giá trị thật (false)');
 
--- ════════════════════════════════════════════════════════════════════════════
--- practice_top_wrong_questions(p_limit) — toàn hệ thống, gọi bởi GV A
--- ════════════════════════════════════════════════════════════════════════════
 create temp table _top_a as
 select * from public.practice_top_wrong_questions(10);
 
@@ -233,22 +184,18 @@ select pg_temp.want(
      where exam_id = 'd1000000-0000-4000-8000-00000000a002' and question_no = 101) = 1,
   'top_wrong: câu 101 của A1 và A2 có times_wrong riêng biệt, không cộng dồn');
 
--- Thứ tự: sai nhiều nhất trước — (A1,102,wrong=2) rồi tới 2 hàng wrong=1.
 select pg_temp.want(
   (select row(exam_id, question_no) from _top_a order by times_wrong desc, exam_title, question_no limit 1)
     = row('d1000000-0000-4000-8000-00000000a001'::uuid, 102::smallint),
   'top_wrong: hàng đầu là (A1, câu 102) — sai nhiều nhất');
 
--- p_limit clamp: 0 -> least(greatest(0,1),100) = 1 -> đúng 1 hàng.
 select pg_temp.want(
   (select count(*) from public.practice_top_wrong_questions(0)) = 1,
   'top_wrong: p_limit=0 bị clamp lên 1, trả đúng 1 hàng');
--- p_limit rất lớn: clamp xuống 100, không lỗi, không vượt số hàng có sẵn (3).
 select pg_temp.want(
   (select count(*) from public.practice_top_wrong_questions(999999)) = 3,
   'top_wrong: p_limit khổng lồ bị clamp, không lỗi, trả hết 3 hàng có sẵn');
 
--- ── Output KHÔNG mang đáp án hay nội dung câu hỏi ───────────────────────────
 reset role;
 select pg_temp.want(
   pg_get_function_result('public.practice_exam_summary(uuid)'::regprocedure) not like '%correct_answer%'
@@ -274,14 +221,10 @@ select pg_temp.want(
   and pg_get_function_result('public.practice_top_wrong_questions(integer)'::regprocedure) not like '%explanation%'
   and pg_get_function_result('public.practice_top_wrong_questions(integer)'::regprocedure) not like '%transcript%',
   'practice_top_wrong_questions: kiểu trả về KHÔNG có cột bí mật');
--- ĐỐI CHỨNG: phép kiểm trên đọc được kiểu thật, không phải chuỗi rỗng.
 select pg_temp.want(
   pg_get_function_result('public.practice_exam_summary(uuid)'::regprocedure) like '%total_attempts%',
   'ĐỐI CHỨNG: đọc được kiểu trả về thật (có total_attempts)');
 
--- ════════════════════════════════════════════════════════════════════════════
--- GV B (không sở hữu đề nào) gọi vào dữ liệu của GV A
--- ════════════════════════════════════════════════════════════════════════════
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"bbbbbbbb-0000-4000-8000-0000000000d2","role":"authenticated"}';
 
@@ -293,7 +236,6 @@ select pg_temp.want_error($$
   select * from public.practice_exam_weak_questions('d1000000-0000-4000-8000-00000000a001')
 $$, 'GV B gọi practice_exam_weak_questions trên đề của A → 42501', '42501');
 
--- Hai hàm toàn hệ thống: GV B không sở hữu đề nào → 0 hàng, KHÔNG lỗi.
 select pg_temp.want(
   (select count(*) from public.practice_dashboard_overview()) = 0,
   'GV B gọi practice_dashboard_overview → 0 hàng, không lỗi (không sở hữu đề nào)');
@@ -301,7 +243,6 @@ select pg_temp.want(
   (select count(*) from public.practice_top_wrong_questions(10)) = 0,
   'GV B gọi practice_top_wrong_questions → 0 hàng, không lỗi (không sở hữu đề nào)');
 
--- ── Không có JWT (auth.uid() null) ──────────────────────────────────────────
 set local "request.jwt.claims" = '';
 
 select pg_temp.want_error($$
@@ -318,9 +259,6 @@ $$, 'không có JWT → practice_top_wrong_questions (assert auth.uid()) → 425
 
 reset role;
 
--- ════════════════════════════════════════════════════════════════════════════
--- anon KHÔNG có EXECUTE trên bất kỳ hàm nào trong 4 hàm
--- ════════════════════════════════════════════════════════════════════════════
 set local role anon;
 
 select pg_temp.want_error($$
@@ -338,7 +276,6 @@ $$, 'anon KHÔNG gọi được practice_top_wrong_questions', '42501');
 
 reset role;
 
--- ── Tự kiểm bộ đo ────────────────────────────────────────────────────────────
 select pg_temp.want(false, 'PROBE-want');
 select pg_temp.want((select not passed from _r where label = 'PROBE-want'),
   'TỰ KIỂM: want ĐẾM FAIL khi điều kiện sai');

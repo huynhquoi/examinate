@@ -1,13 +1,4 @@
-/**
- * Một thẻ đề trong lưới hub — DÙNG CHUNG bởi `/practice` (`practice-hub-view.tsx`)
- * VÀ `/dictation` (`dictation-exam-picker.tsx`, phase 02 Key Insight #5): cả hai giờ
- * đọc CÙNG MỘT `practice-hub`, khác nhau ở `listeningOnly` truyền lên server, nên
- * hình dạng thẻ (tiêu đề, tag, chip part Nghe/Đọc, số câu) là một, không hai bản.
- *
- * Bỏ "Đã luyện N lượt" (bản cũ) — hub không còn trả `practiceCount` (chỉ trang đề
- * mới có, qua `ExamPracticeHistory`); Requirements phase 02 chỉ còn: tiêu đề, tag,
- * chip part, số câu.
- */
+import type { ReactNode } from 'react'
 import { FileText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -21,14 +12,24 @@ type Props = {
   onOpen: (examId: string) => void
 }
 
+export function ExamCardGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container w-full">
+      <div className="grid grid-cols-2 gap-4 @lg:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5 @6xl:grid-cols-6">
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export function ExamCard({ exam, onOpen }: Props) {
   const hasReading = exam.parts.some((p) => READING.has(p))
 
   return (
-    <button type="button" onClick={() => onOpen(exam.id)} className="block w-full text-left">
-      <Card className="hover:border-primary-soft-border hover:bg-accent aspect-square items-center justify-center gap-2 p-5 text-center transition-colors">
-        <FileText className="text-muted-foreground size-6" />
-        <span className="line-clamp-3 text-base font-semibold">{exam.title}</span>
+    <button type="button" onClick={() => onOpen(exam.id)} className="flex h-full w-full text-left">
+      <Card className="hover:border-primary-soft-border hover:bg-accent aspect-square w-full items-center justify-center gap-2 p-4 text-center transition-colors">
+        <FileText className="text-muted-foreground size-6 shrink-0" />
+        <span className="line-clamp-3 shrink-0 text-base font-semibold wrap-break-word">{exam.title}</span>
 
         {exam.tags.length > 0 && (
           <div className="flex flex-wrap justify-center gap-1">

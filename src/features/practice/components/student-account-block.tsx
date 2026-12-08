@@ -1,14 +1,3 @@
-/**
- * Khối tài khoản HS trong sidebar/drawer — avatar + tên + `ThemeToggle`. Chuyển ra
- * khỏi `practice-shell.tsx` (phase 03, Related Code Files) cùng `avatarInitial`/
- * `avatarColor`/`hashString`/`useShellStudentName` — `app-shell/` phải presentational
- * thuần, không tự gọi API.
- *
- * KHÔNG lưu tên vào localStorage (tên là credential, `practice-identity-store.ts`)
- * — chỉ giữ trong state React, mất khi F5, tự tải lại từ server. Lỗi ở đây (token
- * chết, mất mạng) bỏ qua lặng lẽ: đây chỉ là hiển thị trang trí, `/practice`/
- * `/dictation` tự lo định danh lại qua đường riêng nếu token thật sự chết.
- */
 import { useEffect, useState } from 'react'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { practiceHub } from '@/features/practice/practice-api'
@@ -23,17 +12,12 @@ function hashString(value: string): number {
   return Math.abs(hash)
 }
 
-/**
- * Chữ cái đầu của TỪ CUỐI trong tên (tên gọi hằng ngày, "Nguyễn Văn An" → "A") —
- * phân biệt tốt hơn lấy họ, vì một lớp thường trùng khá nhiều họ "Nguyễn".
- */
 function avatarInitial(name: string): string {
   const words = name.trim().split(/\s+/)
   const last = words[words.length - 1] ?? ''
   return last.charAt(0).toUpperCase() || '?'
 }
 
-/** Màu suy từ tên, kiểu avatar chữ cái của Google — cùng tên luôn ra cùng màu. */
 function avatarColor(name: string): string {
   const hue = hashString(name) % 360
   return `hsl(${hue} 55% 45%)`
@@ -51,7 +35,6 @@ function useShellStudentName(): string | null {
         if (!cancelled) setName(hub.studentName)
       })
       .catch(() => {
-        // Trang trí thuần tuý — im lặng bỏ qua, không tự ý xử lý token chết ở đây.
       })
     return () => {
       cancelled = true

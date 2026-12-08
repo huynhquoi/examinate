@@ -1,17 +1,4 @@
 #!/usr/bin/env bash
-#
-# Chạy một file test SQL trên local HOẶC remote.
-#
-#   bash scripts/run-sql-tests.sh <local|remote> <duong-dan.sql>
-#
-# Xem các script test:* trong package.json để biết các suite hiện có.
-#
-# Vì sao dùng psql trên host thay vì `docker exec`: một đường code cho cả hai môi
-# trường. Thêm nữa Direct connection của Supabase là IPv6-only, mà container
-# docker không có route IPv6 — chỉ host mới tới được.
-#
-# Toàn bộ test nằm trong một transaction và rollback ở cuối, nên chạy trên remote
-# cũng không để lại dấu vết.
 
 set -euo pipefail
 
@@ -24,7 +11,7 @@ if [ -z "$SQL_FILE" ] || [ ! -f "$SQL_FILE" ]; then
   exit 1
 fi
 
-# libpq của brew là keg-only nên không nằm sẵn trong PATH.
+# Host psql comes from Homebrew libpq, which is keg-only and not on PATH by default
 if command -v brew >/dev/null 2>&1; then
   LIBPQ_BIN="$(brew --prefix libpq 2>/dev/null)/bin"
   [ -d "$LIBPQ_BIN" ] && PATH="$LIBPQ_BIN:$PATH"
@@ -66,7 +53,5 @@ echo ""
 echo "$(basename "$SQL_FILE" .sql) · $LABEL"
 echo ""
 
-# ON_ERROR_STOP để exit code phản ánh kết quả — suite này phải chặn được CI,
-# không chỉ để đọc cho vui.
 PGCONNECT_TIMEOUT=30 psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f "$SQL_FILE" 2>&1 \
   | sed -E 's/^psql:[^:]+:[0-9]+: (NOTICE|ERROR):  ?//'

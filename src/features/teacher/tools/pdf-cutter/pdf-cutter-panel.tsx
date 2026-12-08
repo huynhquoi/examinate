@@ -1,14 +1,3 @@
-/**
- * Chọn một file PDF, nhập khoảng trang, tải xuống file PDF chỉ chứa đúng khoảng đó.
- * Toàn bộ xử lý trong RAM tab — không request nào rời máy (xem `use-pdf-cutter.ts`).
- *
- * Input file LUÔN hiện và LUÔN dùng được, kể cả khi đang có lỗi — chọn file khác
- * phải là đường thoát sẵn có, không bị lỗi khoá lại.
- *
- * KHÔNG thêm ảnh, font ngoài, hay bất kỳ tài nguyên nào tải từ CDN ở file này — tiêu
- * chí kiểm là DevTools Network gần như trống (CLAUDE.md §10 bước 11). Icon lucide-react
- * không phát request (SVG inline trong bundle) nên vẫn dùng được.
- */
 import { Scissors } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -28,8 +17,6 @@ export function PdfCutterPanel() {
 
   const start = Number(startText)
   const end = Number(endText)
-  // Kiểm ở đây CHỈ để làm mờ nút và báo sớm — `cutPdfPages` vẫn tự kiểm lại toàn bộ
-  // range, lib thuần không tin caller.
   const rangeValid =
     pageCount !== null &&
     Number.isInteger(start) &&

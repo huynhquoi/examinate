@@ -1,10 +1,3 @@
-/**
- * Test `practice-step-params.ts` — đọc/kiểm `?parts=&timer=` của `setup`/`do`
- * (`/practice/:examId/...`). Query sai → route đá về trang đề, nên mọi nhánh `ok: false`
- * ở đây là một URL bookmark/gõ tay không được mở lượt luyện tập nào.
- *
- * Chạy: npm run verify:practice-step-params
- */
 import {
   buildPracticeDoSearch,
   parsePracticeStepParams,

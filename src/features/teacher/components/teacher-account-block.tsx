@@ -1,13 +1,3 @@
-/**
- * Khối tài khoản GV trong sidebar/drawer — email (bấm mở menu tài khoản) + `ThemeToggle`.
- * Tách khỏi `teacher-shell.tsx` (phase 03) vì `app-shell/` phải presentational thuần và
- * KHÔNG được biết tới `useTeacherSession` (Supabase Auth) — bundle học sinh không
- * được kéo theo nó (`verify:student-bundle`).
- *
- * Đăng xuất nằm TRONG menu, không phải nút rời: sidebar 220px không đủ chỗ cho email +
- * nút có chữ (email bị cắt còn vài ký tự). Menu cũng là chỗ để thêm mục tài khoản sau
- * này (đổi mật khẩu…).
- */
 import { ChevronsUpDown, LogOut } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -29,7 +19,6 @@ export function TeacherAccountBlock() {
   return (
     <div className="flex items-center gap-1">
       <DropdownMenu>
-        {/* `buttonVariants` thẳng lên trigger — `Button` không forwardRef, `asChild` gãy. */}
         <DropdownMenuTrigger
           className={cn(
             buttonVariants({ variant: 'ghost', size: 'sm' }),
@@ -42,7 +31,7 @@ export function TeacherAccountBlock() {
           </span>
           <ChevronsUpDown />
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-56">
+        <DropdownMenuContent side="bottom" align="end" className="w-56">
           {email !== null && (
             <>
               <DropdownMenuLabel className="truncate font-normal text-muted-foreground">

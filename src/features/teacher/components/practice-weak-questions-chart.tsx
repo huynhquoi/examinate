@@ -1,15 +1,3 @@
-/**
- * Bar chart tỷ lệ sai theo câu (top 15, giảm dần) — đặt TRÊN `PracticeWeakQuestionsTable`
- * đã có trong tab "Luyện tập" (`practice-exam-section.tsx`). BỔ SUNG, không thay bảng:
- * bảng còn nhiều dòng hơn số bar hiển thị được ở đây (phase-07.md, Requirements #1).
- *
- * Vẽ theo TỶ LỆ sai (`times_wrong/times_answered`), KHÔNG phải số đếm thô — nhất
- * quán với lý do Phase 1 chọn `avg_raw_percent` có trọng số thay vì đếm thô (Key
- * Insights phase-07.md).
- *
- * Nhãn "Q101" ngắn → cột DỌC (không cần nhãn trục ngang để tránh chồng chữ, khác
- * `PracticeTopWrongChart` — nhãn dài hơn nên nằm ngang).
- */
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import {
   ChartContainer,
@@ -50,8 +38,6 @@ export function PracticeWeakQuestionsChart({ stats }: { stats: PracticeWeakQuest
     .sort((a, b) => b.wrongRate - a.wrongRate)
     .slice(0, TOP_N)
 
-  // < 2 cột không phải chuyện so sánh — bảng bên dưới đã đủ (dataviz skill,
-  // anti-patterns.md: "a one-bar bar chart" nên là stat tile, không phải chart).
   if (data.length < 2) return null
 
   return (
@@ -78,7 +64,6 @@ export function PracticeWeakQuestionsChart({ stats }: { stats: PracticeWeakQuest
             <ChartTooltipContent
               renderRows={(items, label) => {
                 const row = items[0]
-                // An toàn: `payload` là dòng trong `data` ở trên, do chính file này dựng.
                 const d = row.payload as Row
                 return (
                   <>

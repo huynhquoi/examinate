@@ -1,8 +1,3 @@
-/**
- * `/teacher/students/:studentId/dictation/:attemptId` — chi tiết một lượt luyện
- * nghe điền từ của học sinh, cho GV. Cùng nguyên tắc `teacher-practice-attempt.tsx`:
- * `DictationResultView` mà học sinh thấy, payload tới từ `teacher-attempt-detail`.
- */
 import { Loader2 } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
@@ -15,8 +10,6 @@ import { useStudents } from '@/features/teacher/use-students'
 export function TeacherDictationAttemptPage() {
   const { studentId, attemptId } = useParams<{ studentId: string; attemptId: string }>()
   const detail = useTeacherDictationAttemptDetail(attemptId)
-  // Crumb giữa (`{ kind: 'dynamic' }` ở `teacher-breadcrumbs.ts`) là TÊN học sinh —
-  // cùng nguồn `useStudents()` với `student-detail.tsx`, không thêm payload.
   const student = useStudents().data?.find((s) => s.id === studentId)
   useBreadcrumbLabel(student?.full_name)
 

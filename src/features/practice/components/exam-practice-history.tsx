@@ -1,28 +1,11 @@
-/**
- * Nội dung tab "Lịch sử" trong `practice-exam-detail.tsx` — cùng bảng với
- * `/history`, lọc theo `examId` của đề đang xem. Số dòng đã nộp phải khớp
- * `exam.practiceCount` hiện ở đầu trang (cùng nguồn `practice_attempts`).
- *
- * Điều hướng vào chi tiết mang theo `state.fromExamId` — KHÁC `/history` toàn cục
- * (không mang state gì). Thiếu nó thì nút "← " ở trang chi tiết không biết quay về
- * đúng đề nào, luôn thoát ra `/history` (phase-04.md — fix từ red-team review).
- */
 import { lazy, Suspense } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { usePracticeHistoryList } from '../use-practice-history'
 
-/** 1 điểm dữ liệu không phải xu hướng — ngưỡng tối thiểu để vẽ line chart (phase-07.md,
- * Requirements #3). Component cha (đây) quyết định render hay không, KHÔNG phải chart
- * tự ẩn bên trong (Implementation Steps #8). */
 const MIN_ATTEMPTS_FOR_TREND = 2
 
-/**
- * Lazy — CHỈ điểm nhập này (`recharts` + `chart.tsx`) mới cần tách chunk riêng
- * (phase-08.md). `/practice`, `/dictation` không có lý do tải kèm `recharts`
- * (CLAUDE.md §6). Cùng pattern `TeacherApp` ở `src/app.tsx`.
- */
 const PracticeScoreTrendChart = lazy(() => import('./practice-score-trend-chart'))
 
 export function ExamPracticeHistory({ examId }: { examId: string }) {

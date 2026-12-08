@@ -1,9 +1,3 @@
-/**
- * Thẻ tổng của trang kết quả: "Kết quả x/y" · "Độ chính xác p%" · "Thời gian
- * hh:mm:ss" (phase 03, Requirements). Full test thêm dòng điểm quy đổi L/R/tổng
- * nếu có (đề Reading-only vẫn không có điểm tổng — NEVER #9, một part lẻ hay đề
- * thiếu Nghe đều không có bảng quy đổi để cộng).
- */
 import { formatCountdown } from '@/features/exam/timer-math'
 import type { PracticeScore } from '@/features/practice/practice-types'
 import type { PracticeResultSummary } from './summarize-practice-result'

@@ -1,11 +1,3 @@
-/**
- * Bảng quy đổi điểm — xem và sửa.
- *
- * Đúng bao nhiêu câu thì được bấy nhiêu điểm — tra thẳng bảng này, không có công
- * thức nào. Bảng phục vụ quy đổi raw → scaled lúc CHẤM một lượt luyện tập
- * (`practice-submit`); sửa bảng KHÔNG chấm lại các lượt đã nộp trước đó — đường thi
- * cũ có bước chấm lại, chế độ luyện tập thì không (§4).
- */
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'

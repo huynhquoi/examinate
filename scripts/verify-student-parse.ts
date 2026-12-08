@@ -1,13 +1,3 @@
-/**
- * Test `parse-student-lines.ts` — cửa dữ liệu NGƯỜI gõ đi vào hệ thống.
- *
- * Vì sao đáng test: một hàng sai ở đây là một học sinh không vào được roster, nên
- * không định danh được ở `/practice`/`/dictation`/`/history` (tên là credential —
- * xem CLAUDE.md §4). Và dữ liệu vào đây bẩn theo mặc định — dán từ Excel ra là tab,
- * dán từ Zalo ra có khoảng trắng lạ, danh sách lớp luôn có dòng trống ở cuối.
- *
- * Chạy: npm run verify:student-parse
- */
 import { parseStudentLines } from '../src/features/teacher/parse-student-lines.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -28,14 +18,12 @@ console.log('\n══ dạng cơ bản ══')
   want(r.students[0].classLabel === 'TOEIC-01', 'đọc lớp', String(r.students[0].classLabel))
 }
 {
-  // Dán trực tiếp từ Excel ra là TAB, không phải phẩy.
   const r = parseStudentLines('Nguyễn Văn A\tHS001\tTOEIC-01')
   want(r.students.length === 1 && r.students[0].studentCode === 'HS001', 'TAB cũng là dấu phân cách (dán từ Excel)', JSON.stringify(r.students[0]))
 }
 
 console.log('\n══ rác thường gặp khi dán ══')
 {
-  // Dòng trống ở đầu/giữa/cuối — dán từ Excel luôn có.
   const r = parseStudentLines('\n\nNguyễn Văn A\n\n   \nTrần Thị B\n\n')
   want(r.students.length === 2, 'bỏ dòng trống', String(r.students.length))
   want(r.issues.length === 0, 'dòng trống KHÔNG bị báo lỗi (chỉ gây nhiễu)', JSON.stringify(r.issues))
@@ -46,7 +34,6 @@ console.log('\n══ rác thường gặp khi dán ══')
   want(r.students[0].studentCode === 'HS001', 'trim mã', `"${r.students[0].studentCode}"`)
 }
 {
-  // Ô mã trống nhưng vẫn có dấu phẩy.
   const r = parseStudentLines('Nguyễn Văn A, , TOEIC-01')
   want(r.students[0].studentCode === null, 'ô trống giữa hai phẩy → null', String(r.students[0].studentCode))
   want(r.students[0].classLabel === 'TOEIC-01', 'vẫn đọc đúng cột lớp', String(r.students[0].classLabel))
@@ -59,7 +46,6 @@ console.log('\n══ dòng sai → báo đúng số dòng ══')
   want(r.issues.length === 1, 'một cảnh báo', String(r.issues.length))
   want(r.issues[0].line === 2, 'chỉ đúng dòng 2', String(r.issues[0].line))
   want(/[Tt]hiếu họ tên/.test(r.issues[0].message), 'nói rõ thiếu họ tên', r.issues[0].message)
-  // ĐỐI CHỨNG: dòng sai KHÔNG được kéo cả lần dán xuống.
   want(r.students[1].fullName === 'Trần Thị B', 'ĐỐI CHỨNG: dòng sau dòng lỗi vẫn được đọc', r.students[1].fullName)
 }
 {
@@ -71,7 +57,6 @@ console.log('\n══ dòng sai → báo đúng số dòng ══')
 console.log('\n══ trùng tên: cảnh báo, KHÔNG chặn ══')
 {
   const r = parseStudentLines('Nguyễn Văn A\nTrần Thị B\nnguyễn văn a')
-  // Lớp CÓ THỂ có hai em cùng tên thật — GV là người biết, không phải hàm này.
   want(r.students.length === 3, 'vẫn nhận cả 3 (không tự ý bỏ)', String(r.students.length))
   want(r.issues.length === 1, 'nhưng có cảnh báo', String(r.issues.length))
   want(r.issues[0].line === 3, 'cảnh báo ở dòng 3', String(r.issues[0].line))
@@ -86,7 +71,6 @@ console.log('\n══ dán nhầm cả file ══')
   want(/dán nhầm cả file/.test(r.issues[0].message), 'gợi ý đúng nguyên nhân', r.issues[0].message)
 }
 {
-  // ĐỐI CHỨNG: đúng 500 dòng vẫn nhận — trần không được chặn oan lớp lớn.
   const r = parseStudentLines(Array.from({ length: 500 }, (_, i) => `HS ${i}`).join('\n'))
   want(r.students.length === 500, 'ĐỐI CHỨNG: đúng 500 dòng vẫn nhận đủ', String(r.students.length))
 }

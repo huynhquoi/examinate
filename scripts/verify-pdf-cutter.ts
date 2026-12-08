@@ -1,17 +1,3 @@
-/**
- * Test lõi cắt PDF (`src/lib/pdf-cutter/**`) — thuần Node, không DOM, không file thật.
- *
- * Bốn thứ file này bảo vệ:
- *   1. Fixture PDF 20 trang tự dựng trong RAM bằng chính pdf-lib — không file mẫu nào
- *      được đọc từ đĩa (NEVER #6: PDF sách thật không được lọt vào repo)
- *   2. Cắt ĐÚNG đoạn, không chỉ đúng SỐ TRANG — mỗi trang fixture rộng khác nhau
- *      (200 + i pt), nên so chiều rộng theo thứ tự chứng minh được đoạn cắt ra đúng vị trí
- *   3. Biên 1-indexed/0-based: [1,1] và [20,20] neo đúng hai đầu
- *   4. Mọi đường lỗi (range sai, file hỏng, mật khẩu) đều ra `PdfCutError`, không phải
- *      lỗi thô của pdf-lib
- *
- * Chạy: npm run verify:pdf-cutter
- */
 import { PDFDocument } from 'pdf-lib'
 import { cutPdfPages, PdfCutError, readPdfPageCount, buildCutFileName } from '../src/lib/pdf-cutter/cut-pdf-pages.ts'
 import { MAX_PDF_BYTES, validatePdfFile } from '../src/lib/pdf-cutter/validate-pdf-file.ts'
@@ -20,7 +6,6 @@ import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 const h = makeHarness()
 const check = h.want
 
-/** Trang thứ `i` (1-indexed) rộng `200 + i` pt — danh tính trang nằm trong KÍCH THƯỚC. */
 async function buildFixturePdf(pages = 20): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
   for (let i = 1; i <= pages; i++) {

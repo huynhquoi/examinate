@@ -1,8 +1,3 @@
-/**
- * Tải MỘT đề theo `examId` cho `/practice/:examId` (phase 02, Key Insight #2) — qua
- * `practice-exam?action=detail`, KHÔNG dò trong danh sách hub (hub giờ chỉ có trang
- * hiện tại — bookmark một đề ở trang 3 sẽ không có gì để dò).
- */
 import { useEffect, useState } from 'react'
 import { IdentityExpiredError, PracticeRejectedError } from './practice-api'
 import { ExamUnavailableError, practiceExamDetail } from './practice-exam-api'
@@ -13,7 +8,6 @@ export type ExamPageState =
   | { status: 'loading' }
   | { status: 'need-identify' }
   | { status: 'ready'; exam: PracticeExamCard }
-  /** 404 `exam_unavailable` — đề không tồn tại hoặc GV đã ẩn (CLAUDE.md §9, gộp một lỗi). */
   | { status: 'unavailable' }
   | { status: 'error'; message: string }
 

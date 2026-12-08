@@ -1,17 +1,3 @@
-/**
- * `/teacher/exams/:examId/edit` — xem lại toàn bộ đề và sửa tại chỗ.
- *
- * Bố cục hai cột giống trang xem lại của học sinh: lưới câu bên trái (dính khi cuộn),
- * nội dung bên phải. Lọc theo part để không phải cuộn qua 200 câu.
- *
- * Trang này HIỆN `correct_answer` trên màn hình. Hợp lệ vì NEVER #1 nói về học sinh
- * đang luyện tập; đây là GV chủ đề. Nó nằm trong `RequireAuth` + subtree `/teacher`
- * lazy, nên chunk này không đi vào bundle của trang luyện tập (`verify:student-bundle`).
- *
- * Sửa được MỌI LÚC — không còn khoá theo trạng thái đề (đã gỡ cùng đường thi).
- *
- * KHÔNG `console.log` payload ở đây — đó là in đáp án ra DevTools.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
@@ -38,10 +24,6 @@ export function TeacherEditExam() {
   )
   const activePart = part ?? parts[0] ?? null
 
-  // ── Nhảy tới một câu ──────────────────────────────────────────────────────
-  //
-  // Cần một bước chờ vì lọc theo part: câu ở part khác KHÔNG có trong DOM, nên phải
-  // đổi part trước rồi cuộn Ở LẦN RENDER SAU. Cùng cách trang xem lại làm.
   const refs = useRef(new Map<number, HTMLElement>())
   const registerRef = useCallback((questionNo: number, el: HTMLElement | null) => {
     if (el) refs.current.set(questionNo, el)
@@ -61,6 +43,7 @@ export function TeacherEditExam() {
     [activePart, payload],
   )
 
+  // Scroll after the render that switches part, since questions in other parts are not in the DOM.
   useEffect(() => {
     if (pending === null) return
     const el = refs.current.get(pending)

@@ -1,28 +1,9 @@
-/**
- * `practice-hub` — thẻ đề đang mở luyện tập: PHÂN TRANG + LỌC TAG + TÌM (phase 02).
- *
- * Viết lại contract cũ (danh sách phẳng, không phân trang, phase 01) — RPC
- * `practice_hub_page` (migration 20260925090000) GỘP lọc `is_disabled`/tag/tên đề,
- * gộp parts + has_listening + question_count, VÀ đếm tổng trong MỘT round-trip
- * (`count(*) over ()`), thay hẳn `practice_hub_exam_parts` (đã drop cùng
- * migration). KHÔNG còn `.from('questions')`/`.from('practice_attempts')…
- * in('exam_id')` nào cắt ngang nhiều đề ở đây — mọi phép gộp nằm trong RPC (Key
- * Insight 1, `verify:row-cap`).
- *
- * `practiceCount` (số lượt đã luyện của CHÍNH học sinh này) đã RỜI khỏi hub —
- * trang đề (`practice-exam`, phase 02) không cần số đó. `exam-practice-history.tsx`
- * vẫn hiển thị lịch sử qua `practice-history?action=list`, tách hẳn khỏi hub.
- *
- * `tags` của thanh lọc: `select id, name from tags order by name` — vài chục
- * hàng, không phân trang (Architecture, phase 02).
- *
- * KHÔNG yêu cầu JWT: học sinh không có tài khoản.
- */
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
 
 const PAGE_SIZE = 20
+// Page cap keeps the offset bounded.
 const MAX_PAGE = 1000
 const MAX_QUERY_LEN = 100
 
@@ -64,8 +45,6 @@ Deno.serve(async (req) => {
   const identity = await resolveIdentity(admin, body.identityToken)
   if (!identity.ok) return rejectIdentity()
 
-  // ── Validate tham số lọc TRƯỚC khi gọi RPC — dạng sai phải là 400, không phải
-  // lọt tới Postgres rồi thành 500 khó hiểu. ──────────────────────────────────
   let page = 1
   if (body.page !== undefined) {
     if (
@@ -138,8 +117,6 @@ Deno.serve(async (req) => {
     })),
     page,
     pageSize: PAGE_SIZE,
-    // 0 hàng trả về (đề không khớp lọc) không mang theo `total_count` nào —
-    // không phải lỗi, số trang lúc đó đúng là 0.
     total: rows[0]?.total_count ?? 0,
   })
 })

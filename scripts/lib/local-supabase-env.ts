@@ -1,10 +1,3 @@
-/**
- * Đọc thông số local Supabase stack từ `supabase status -o env`.
- *
- * Không hardcode key: chuỗi hình-dạng-secret trong source bị hook gitleaks chặn,
- * và cách thoát đúng là đọc động chứ không phải allowlist. Thêm nữa, đọc động
- * thì script chạy được trên máy bất kỳ, port bất kỳ.
- */
 import { execFileSync } from 'node:child_process'
 
 export type LocalEnv = {
@@ -15,7 +8,6 @@ export type LocalEnv = {
   dbUrl: string
 }
 
-/** Parse output dạng `KEY="value"` từng dòng. */
 function parseEnvOutput(raw: string): Record<string, string> {
   const out: Record<string, string> = {}
   for (const line of raw.split('\n')) {
