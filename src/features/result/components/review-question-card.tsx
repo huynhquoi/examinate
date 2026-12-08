@@ -54,7 +54,7 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
             >
               <span className="w-5 shrink-0 font-semibold">{key}</span>
               <span className="flex-1">{q[field]}</span>
-              {isRight && <span className="shrink-0 text-sm font-medium text-emerald-600">đúng</span>}
+              {isRight && <span className="shrink-0 text-sm font-medium text-emerald-700 dark:text-emerald-400">đúng</span>}
               {isMine && !isRight && (
                 <span className="text-destructive shrink-0 text-sm font-medium">bạn chọn</span>
               )}

@@ -1,25 +1,21 @@
-import { MediaImage } from '@/components/media-scroll-panel'
+import type { ReactNode } from 'react'
+import { MediaImage, MediaScrollPanel } from '@/components/media-scroll-panel'
 import { mediaUrl } from '@/features/exam/exam-api'
-import type { DictationGroup } from '../dictation-types'
 
-type Props = {
-  group: DictationGroup
-  onAudioError: () => void
+const CARD = 'border-border bg-card rounded-xl border-[1.5px] p-4'
+
+type PlayerProps = {
+  audioPath: string | null
+  onAudioError?: () => void
 }
 
-export function DictationPlayer({ group, onAudioError }: Props) {
+export function DictationPlayer({ audioPath, onAudioError }: PlayerProps) {
   return (
-    <div className="border-border bg-card rounded-xl border-[1.5px] p-4">
-      {group.audioPath === null ? (
+    <div className={CARD}>
+      {audioPath === null ? (
         <p className="text-muted-foreground text-sm">Đoạn này chưa có file nghe.</p>
       ) : (
-        <audio
-          controls
-          preload="metadata"
-          src={mediaUrl(group.audioPath)}
-          onError={onAudioError}
-          className="w-full"
-        >
+        <audio controls preload="metadata" src={mediaUrl(audioPath)} onError={onAudioError} className="w-full">
           Trình duyệt của bạn không hỗ trợ phát audio.
         </audio>
       )}
@@ -27,8 +23,25 @@ export function DictationPlayer({ group, onAudioError }: Props) {
   )
 }
 
-export function DictationImage({ imagePath, onError }: { imagePath: string; onError: () => void }) {
+type MediaCardProps = {
+  imagePath: string | null
+  onImageError?: () => void
+  children: ReactNode
+}
+
+export function DictationMediaCard({ imagePath, onImageError, children }: MediaCardProps) {
   return (
-    <MediaImage src={mediaUrl(imagePath)} onError={onError} />
+    <div className={CARD}>
+      {imagePath === null ? (
+        children
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 md:items-start">
+          <MediaScrollPanel className="md:sticky md:top-4">
+            <MediaImage src={mediaUrl(imagePath)} onError={onImageError} />
+          </MediaScrollPanel>
+          <div className="min-w-0">{children}</div>
+        </div>
+      )}
+    </div>
   )
 }

@@ -2,19 +2,15 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { PageHeader } from '@/components/page-header'
+import { TabBar } from '@/components/tab-bar'
 import { StudentDictationTab } from '@/features/teacher/components/student-dictation-tab'
 import { StudentPracticeTab } from '@/features/teacher/components/student-practice-tab'
 import { useStudents } from '@/features/teacher/use-students'
-import { cn } from '@/lib/utils'
 
 const TABS = ['practice', 'dictation'] as const
 type Tab = (typeof TABS)[number]
 
-const TAB_LABEL: Record<Tab, string> = { practice: 'Luyện tập', dictation: 'Dictation' }
-
-const TAB_BASE = 'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors'
-const TAB_ACTIVE = 'border-primary-soft-border bg-primary-soft text-primary-soft-foreground'
-const TAB_INACTIVE = 'border-border text-muted-foreground hover:bg-accent'
+const TAB_LABELS = ['Luyện tập', 'Nghe điền từ']
 
 export function TeacherStudentDetail() {
   const { studentId } = useParams<{ studentId: string }>()
@@ -35,23 +31,14 @@ export function TeacherStudentDetail() {
             </>
           )
         }
-        back={{ label: 'Học sinh', to: '/teacher/students' }}
       />
 
-      <div role="tablist" aria-label="Hoạt động của học sinh" className="flex gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={cn(TAB_BASE, tab === t ? TAB_ACTIVE : TAB_INACTIVE)}
-          >
-            {TAB_LABEL[t]}
-          </button>
-        ))}
-      </div>
+      <TabBar
+        label="Hoạt động của học sinh"
+        tabs={TAB_LABELS}
+        active={TABS.indexOf(tab)}
+        onChange={(i) => setTab(TABS[i])}
+      />
 
       {studentId && tab === 'practice' && <StudentPracticeTab studentId={studentId} />}
       {studentId && tab === 'dictation' && <StudentDictationTab studentId={studentId} />}

@@ -35,6 +35,7 @@ export function TapeCutterPanel({ groups, onAccept, disabled }: Props) {
         <Input
           type="file"
           accept="audio/mpeg,.mp3"
+          aria-label="Chọn file mp3 cả bài nghe"
           disabled={disabled || busy || groups === undefined}
           onChange={(e) => {
             const f = e.target.files?.[0]

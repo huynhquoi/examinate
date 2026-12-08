@@ -30,9 +30,9 @@ export function IdentifyForm({ onSubmit, submitting, rejected, failed, onRetry }
           <h1 className="text-xl font-bold">Nhập họ và tên của bạn</h1>
         </div>
 
-        <div className="bg-primary-soft border-primary-soft-border flex items-start gap-2 rounded-lg border p-4 text-sm">
-          <Info className="text-primary-soft-foreground mt-0.5 size-4 shrink-0" />
-          <p className="text-primary-soft-foreground">
+        <div className="bg-accent border-border flex items-start gap-2 rounded-lg border p-4 text-sm">
+          <Info className="text-accent-foreground mt-0.5 size-4 shrink-0" />
+          <p className="text-accent-foreground">
             Gõ <strong>đúng họ và tên như giáo viên đã nhập</strong> — đầy đủ,{' '}
             <strong>có dấu</strong>, không viết tắt.
           </p>

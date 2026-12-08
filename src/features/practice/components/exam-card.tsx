@@ -3,12 +3,22 @@ import { FileText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { READING_PARTS } from '@/lib/toeic-constants'
+import { cn } from '@/lib/utils'
+import { describeExamProgress, type ExamProgress } from '../exam-progress'
 import type { PracticeExamCard as PracticeExamCardData } from '../practice-types'
 
 const READING = new Set<number>(READING_PARTS)
 
+const TONE_CLASS = {
+  done: 'bg-success-soft text-success-soft-foreground',
+  doing: 'bg-accent-pink-soft text-accent-pink-soft-foreground',
+  none: 'text-muted-foreground',
+} as const
+
 type Props = {
   exam: PracticeExamCardData
+  progress?: ExamProgress
+  showProgress?: boolean
   onOpen: (examId: string) => void
 }
 
@@ -22,8 +32,9 @@ export function ExamCardGrid({ children }: { children: ReactNode }) {
   )
 }
 
-export function ExamCard({ exam, onOpen }: Props) {
+export function ExamCard({ exam, progress, showProgress, onOpen }: Props) {
   const hasReading = exam.parts.some((p) => READING.has(p))
+  const status = describeExamProgress(progress)
 
   return (
     <button type="button" onClick={() => onOpen(exam.id)} className="flex h-full w-full text-left">
@@ -47,6 +58,12 @@ export function ExamCard({ exam, onOpen }: Props) {
         </div>
 
         <span className="text-muted-foreground text-xs">{exam.questionCount} câu</span>
+
+        {showProgress && (
+          <span className={cn('rounded-md px-2.5 py-0.5 text-xs font-medium', TONE_CLASS[status.tone])}>
+            {status.text}
+          </span>
+        )}
       </Card>
     </button>
   )

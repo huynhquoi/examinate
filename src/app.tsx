@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
+import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { RequireIdentity } from './features/practice/require-identity'
 import { ThemeClassSync } from './lib/theme/theme-class-sync'
@@ -10,12 +10,14 @@ import { DictationExamGroups } from './routes/dictation-exam-groups'
 import { DictationGroupDoing } from './routes/dictation-group-doing'
 import { DictationGroupResult } from './routes/dictation-group-result'
 import { DictationHistoryPage } from './routes/dictation-history'
+import { DictationSectionLayout } from './routes/dictation-section-layout'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
 import { Practice } from './routes/practice'
 import { PracticeExamPage } from './routes/practice-exam'
 import { PracticeExamDo } from './routes/practice-exam-do'
 import { PracticeExamIndex } from './routes/practice-exam-index'
+import { StudentHome } from './routes/student-home'
 import { PracticeExamResult } from './routes/practice-exam-result'
 import { PracticeExamSetup } from './routes/practice-exam-setup'
 import { PracticeShell } from './routes/practice-shell'
@@ -40,7 +42,7 @@ function AppRoot() {
       <ErrorBoundary>
         <Routes>
           <Route element={<RequireIdentity><PracticeShell /></RequireIdentity>}>
-            <Route path="/" element={<Navigate to="/practice" replace />} />
+            <Route path="/" element={<StudentHome />} />
 
             <Route path="/practice" element={<Practice />} />
             <Route path="/practice/:examId" element={<PracticeExamPage />}>
@@ -50,8 +52,10 @@ function AppRoot() {
               <Route path="result" element={<PracticeExamResult />} />
             </Route>
 
-            <Route path="/dictation" element={<DictationHub />} />
-            <Route path="/dictation/history" element={<DictationHistoryPage />} />
+            <Route element={<DictationSectionLayout />}>
+              <Route path="/dictation" element={<DictationHub />} />
+              <Route path="/dictation/history" element={<DictationHistoryPage />} />
+            </Route>
             <Route path="/dictation/history/:attemptId" element={<DictationAttemptPage />} />
             <Route path="/dictation/:examId" element={<DictationExamLayout />}>
               <Route index element={<DictationExamGroups />} />

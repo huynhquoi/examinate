@@ -10,7 +10,7 @@ type Props = {
   actions?: ReactNode
 }
 
-const BACK_CLASS = 'text-muted-foreground text-sm whitespace-nowrap hover:underline'
+const BACK_CLASS = 'text-muted-foreground inline-flex items-center text-sm whitespace-nowrap hover:underline pointer-coarse:min-h-11'
 
 export function PageHeader({ title, meta, back, actions }: Props) {
   return (

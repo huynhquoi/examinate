@@ -41,7 +41,7 @@ export function ExamRow({ exam }: Props) {
     <Fragment>
       <TableRow>
         <TableCell className="max-w-72">
-          <Link to={editPath} className="block truncate font-medium hover:underline">
+          <Link to={editPath} className="-my-1.5 block truncate py-1.5 font-medium hover:underline">
             {exam.title}
           </Link>
         </TableCell>
@@ -49,7 +49,7 @@ export function ExamRow({ exam }: Props) {
           {exam.is_disabled ? (
             <Badge variant="muted">Đã ẩn</Badge>
           ) : (
-            <Badge variant="listening">Đang hiện</Badge>
+            <Badge variant="success">Đang hiện</Badge>
           )}
         </TableCell>
         <TableCell className="text-muted-foreground tabular-nums">{formatDate(exam.created_at)}</TableCell>
@@ -82,6 +82,7 @@ export function ExamRow({ exam }: Props) {
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem
+                  variant="destructive"
                   disabled={setExamDisabled.isPending}
                   onClick={() => setExamDisabled.mutate({ examId: exam.id, disabled: true })}
                 >

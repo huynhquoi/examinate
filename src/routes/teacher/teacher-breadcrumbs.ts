@@ -38,7 +38,7 @@ export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
     crumbs: [
       { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
       { kind: 'dynamic' },
-      { kind: 'static', label: 'Lượt dictation' },
+      { kind: 'static', label: 'Lượt nghe điền từ' },
     ],
   },
   { pattern: '/teacher/practice', crumbs: [{ kind: 'static', label: 'Luyện tập' }] },

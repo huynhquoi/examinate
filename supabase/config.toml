@@ -199,6 +199,9 @@ verify_jwt = false
 [functions.practice-exam]
 verify_jwt = false
 
+[functions.student-home]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

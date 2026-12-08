@@ -11,7 +11,7 @@ import type { PracticeTopWrongRow } from '../use-practice-dashboard'
 
 const ROW_HEIGHT_PX = 36
 const MIN_HEIGHT_PX = 160
-const EXAM_LABEL_MAX = 14
+const EXAM_LABEL_MAX = 16
 
 const chartConfig: ChartConfig = {
   wrongRate: { label: 'Tỉ lệ sai', color: 'var(--chart-1)' },
@@ -37,7 +37,7 @@ export function PracticeTopWrongChart({ rows }: { rows: PracticeTopWrongRow[] })
       examTitle: r.exam_title,
       questionNo: r.question_no,
       part: r.part,
-      label: `${truncate(r.exam_title, EXAM_LABEL_MAX)} · Q${r.question_no}`,
+      label: `Câu ${r.question_no} · ${truncate(r.exam_title, EXAM_LABEL_MAX)}`,
       timesAnswered: r.times_answered,
       timesWrong: r.times_wrong,
       wrongRate: r.times_answered > 0 ? Math.round((r.times_wrong / r.times_answered) * 100) : 0,
@@ -45,6 +45,7 @@ export function PracticeTopWrongChart({ rows }: { rows: PracticeTopWrongRow[] })
     .sort((a, b) => b.wrongRate - a.wrongRate)
 
   if (data.length < 2) return null
+  const labelByKey = new Map(data.map((d) => [d.key, d.label]))
 
   return (
     <ChartContainer
@@ -60,15 +61,16 @@ export function PracticeTopWrongChart({ rows }: { rows: PracticeTopWrongRow[] })
           tickFormatter={(v: number) => `${v}%`}
           tickLine={false}
           axisLine={{ stroke: 'var(--color-border)' }}
-          tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }}
+          tick={{ fill: 'var(--color-muted-foreground)', fontSize: 12 }}
         />
         <YAxis
           type="category"
-          dataKey="label"
+          dataKey="key"
+          tickFormatter={(key: string) => labelByKey.get(key) ?? ''}
           tickLine={false}
           axisLine={false}
-          width={140}
-          tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }}
+          width={170}
+          tick={{ fill: 'var(--color-muted-foreground)', fontSize: 12 }}
         />
         <ChartTooltip
           cursor={{ fill: 'var(--color-muted)' }}

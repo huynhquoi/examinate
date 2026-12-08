@@ -11,7 +11,13 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let body: { identityToken?: unknown; action?: unknown; page?: unknown; attemptId?: unknown }
+  let body: {
+    identityToken?: unknown
+    action?: unknown
+    page?: unknown
+    examId?: unknown
+    attemptId?: unknown
+  }
   try {
     body = (await req.json()) ?? {}
   } catch {
@@ -33,6 +39,6 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: `action không hợp lệ: ${String(body.action)}` }, 400)
   }
 
-  if (action === 'list') return handleList(admin, identity.studentId, body.page)
+  if (action === 'list') return handleList(admin, identity.studentId, body.page, body.examId)
   return handleDetail(admin, identity.studentId, body.attemptId)
 })

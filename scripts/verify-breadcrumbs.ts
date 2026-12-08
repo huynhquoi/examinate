@@ -68,13 +68,13 @@ const CASES: {
     path: '/teacher/students/s1/dictation/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Học sinh', '…', 'Lượt dictation'],
+    expected: ['Học sinh', '…', 'Lượt nghe điền từ'],
   },
   {
     path: '/teacher/students/s1/dictation/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
-    expected: ['Học sinh', 'Nguyễn Văn An', 'Lượt dictation'],
+    expected: ['Học sinh', 'Nguyễn Văn An', 'Lượt nghe điền từ'],
   },
   { path: '/teacher/practice', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Luyện tập'] },
   {
@@ -144,7 +144,7 @@ const CASES: {
     path: '/dictation/history',
     routes: STUDENT_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Luyện nghe điền từ', 'Lịch sử'],
+    expected: ['Luyện nghe điền từ'],
   },
   {
     path: '/dictation/history/a1',

@@ -1,7 +1,9 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { json } from '../_shared/http.ts'
+import { json, UUID_RE } from '../_shared/http.ts'
 
 const PAGE_SIZE = 20
+// One exam has 54 listening groups; enough rows for per-group progress without paging.
+const EXAM_PAGE_SIZE = 500
 
 type AttemptRow = {
   id: string
@@ -17,20 +19,27 @@ export async function handleList(
   admin: SupabaseClient,
   studentId: string,
   page: unknown,
+  examId: unknown,
 ): Promise<Response> {
+  if (examId !== undefined && examId !== null && (typeof examId !== 'string' || !UUID_RE.test(examId))) {
+    return json({ error: 'bad_request', message: 'examId không hợp lệ.' }, 400)
+  }
+  const byExam = typeof examId === 'string'
+  const pageSize = byExam ? EXAM_PAGE_SIZE : PAGE_SIZE
   const pageNum = typeof page === 'number' && Number.isInteger(page) && page > 0 ? page : 1
-  const from = (pageNum - 1) * PAGE_SIZE
-  const to = from + PAGE_SIZE - 1
+  const from = (pageNum - 1) * pageSize
+  const to = from + pageSize - 1
 
-  const { data, error, count } = await admin
+  let query = admin
     .from('dictation_attempts')
     .select(
       'id, exam_id, group_id, correct_count, blanks_total, duration_seconds, submitted_at',
       { count: 'exact' },
     )
     .eq('student_id', studentId)
-    .order('submitted_at', { ascending: false })
-    .range(from, to)
+  if (byExam) query = query.eq('exam_id', examId)
+
+  const { data, error, count } = await query.order('submitted_at', { ascending: false }).range(from, to)
 
   if (error) {
     console.error(`dictation-history/list: doc dictation_attempts loi ${error.code ?? '?'}`)
@@ -73,7 +82,7 @@ export async function handleList(
       }
     }),
     page: pageNum,
-    pageSize: PAGE_SIZE,
+    pageSize,
     total: count ?? 0,
   })
 }

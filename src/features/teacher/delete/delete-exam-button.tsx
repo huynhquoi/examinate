@@ -30,9 +30,8 @@ export function DeleteExamButton({
     return (
       <Button
         type="button"
-        variant="outline"
+        variant="destructive"
         size="sm"
-        className="text-destructive hover:bg-destructive/10"
         onClick={() => setConfirming(true)}
       >
         <Trash2 />

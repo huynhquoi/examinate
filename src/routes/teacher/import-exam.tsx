@@ -33,7 +33,7 @@ export function TeacherImportExam() {
 
   return (
     <div className="w-full space-y-4">
-      <PageHeader title="Nhập đề mới" back={{ label: 'Đề thi', to: '/teacher/exams' }} />
+      <PageHeader title="Nhập đề mới" />
 
       <Card className="py-4">
         <CardContent className="space-y-3 px-4">
@@ -50,7 +50,7 @@ export function TeacherImportExam() {
             <a
               href={TEMPLATE_URL}
               download
-              className="border-border hover:bg-accent rounded-lg border px-3 py-1.5 text-sm font-medium"
+              className="border-border hover:bg-accent inline-flex items-center rounded-lg border px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11"
             >
               Tải file mẫu
             </a>
@@ -59,6 +59,7 @@ export function TeacherImportExam() {
           <Input
             type="file"
             accept=".xlsx"
+            aria-label="Chọn file Excel đề"
             disabled={working}
             onChange={(e) => pickXlsx(e.target.files?.[0] ?? null)}
           />

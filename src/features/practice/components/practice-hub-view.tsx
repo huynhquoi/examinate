@@ -1,7 +1,9 @@
 import { Inbox } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { NumericPagination } from '@/components/numeric-pagination'
+import { summarizeExamProgress } from '../exam-progress'
 import type { PracticeExamCard, PracticeTag } from '../practice-types'
+import { usePracticeHistoryList } from '../use-practice-history'
 import { ExamCard, ExamCardGrid } from './exam-card'
 import { ExamSearchInput } from './exam-search-input'
 import { TagFilterBar } from './tag-filter-bar'
@@ -35,8 +37,12 @@ export function PracticeHubView({
   onPageChange,
   onOpenExam,
 }: Props) {
+  const history = usePracticeHistoryList(null)
+  const progress = history.status === 'ready' ? summarizeExamProgress(history.attempts) : null
+
   return (
     <div className="w-full space-y-4">
+      <h1 className="text-xl font-bold">Luyện tập thi</h1>
       <p className="text-muted-foreground text-sm">
         Xin chào, <strong className="text-foreground">{studentName}</strong>. Chọn đề để luyện tập.
       </p>
@@ -57,7 +63,13 @@ export function PracticeHubView({
 
       <ExamCardGrid>
         {exams.map((exam) => (
-          <ExamCard key={exam.id} exam={exam} onOpen={onOpenExam} />
+          <ExamCard
+            key={exam.id}
+            exam={exam}
+            progress={progress?.get(exam.id)}
+            showProgress={progress !== null}
+            onOpen={onOpenExam}
+          />
         ))}
       </ExamCardGrid>
 

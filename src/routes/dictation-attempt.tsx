@@ -1,7 +1,8 @@
 import { Loader2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
-import { mediaUrl } from '@/features/exam/exam-api'
+import { PageHeader } from '@/components/page-header'
+import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
 import { useDictationAttemptDetail } from '@/features/dictation/use-dictation-history'
 
@@ -41,13 +42,11 @@ export function DictationAttemptPage() {
 
   return (
     <div className="w-full space-y-4">
-      <h1 className="text-xl font-bold">{detail.examTitle}</h1>
-      {detail.audioPath !== null && (
-        <audio controls preload="metadata" src={mediaUrl(detail.audioPath)} className="w-full">
-          Trình duyệt của bạn không hỗ trợ phát audio.
-        </audio>
-      )}
-      <DictationResultView result={detail} />
+      <PageHeader title={detail.examTitle} />
+      <DictationPlayer audioPath={detail.audioPath} />
+      <DictationMediaCard imagePath={detail.imagePath ?? null}>
+        <DictationResultView result={detail} />
+      </DictationMediaCard>
     </div>
   )
 }

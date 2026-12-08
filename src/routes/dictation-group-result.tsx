@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
+import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
 import { useDictationExamOutlet } from '@/features/dictation/dictation-exam-outlet-context'
 import type { DictationResult } from '@/features/dictation/dictation-types'
@@ -20,7 +21,7 @@ function isLocationState(value: unknown): value is LocationState {
 
 export function DictationGroupResult() {
   const { groupId = '' } = useParams()
-  const { examId, examTitle } = useDictationExamOutlet()
+  const { examId, examTitle, groups, refreshAudioUrls } = useDictationExamOutlet()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -28,11 +29,16 @@ export function DictationGroupResult() {
     return <Navigate to={`/dictation/${examId}`} replace />
   }
   const { result } = location.state
+  const group = groups.find((g) => g.id === groupId)
+  const onMediaError = () => refreshAudioUrls(examId)
 
   return (
     <div className="w-full space-y-4">
       <PageHeader title={examTitle} />
-      <DictationResultView result={result} />
+      <DictationPlayer audioPath={group?.audioPath ?? null} onAudioError={onMediaError} />
+      <DictationMediaCard imagePath={group?.imagePath ?? null} onImageError={onMediaError}>
+        <DictationResultView result={result} />
+      </DictationMediaCard>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => navigate(`/dictation/${examId}/${groupId}`)}>
           Làm lại

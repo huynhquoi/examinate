@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { EditableGroup } from '../edit-types'
@@ -28,18 +30,31 @@ type Props = {
 export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Props) {
   const parts = [...new Set(groups.map((g) => g.part))].sort((a, b) => a - b)
   const dirtyCount = [...statusByGroup.values()].filter((s) => s === 'dirty').length
+  const [open, setOpen] = useState(false)
 
   return (
     <Card className="py-4">
       <CardContent className="space-y-3 px-4">
-      <div>
-        <p className="text-sm font-semibold">Danh sách câu</p>
-        <p className="text-muted-foreground text-xs">
-          {dirtyCount > 0 ? `${dirtyCount} nhóm chưa lưu` : 'Không có thay đổi chưa lưu'} · bấm để
-          tới câu đó
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold">Danh sách câu</p>
+          <p className="text-muted-foreground text-xs">
+            {dirtyCount > 0 ? `${dirtyCount} nhóm chưa lưu` : 'Không có thay đổi chưa lưu'} · bấm để
+            tới câu đó
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={open ? 'Ẩn danh sách câu' : 'Hiện danh sách câu'}
+          className="text-muted-foreground hover:bg-accent -mt-1 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-md pointer-coarse:size-11 lg:hidden"
+        >
+          <ChevronDown aria-hidden className={cn('size-5 transition-transform', open && 'rotate-180')} />
+        </button>
       </div>
 
+      <div className={cn('space-y-3', !open && 'hidden lg:block')}>
       {parts.map((part) => (
         <div key={part} className="space-y-1.5">
           <p
@@ -65,7 +80,7 @@ export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Pr
                   title={`Câu ${q.question_no} — ${STATUS_TEXT[status]}`}
                   aria-label={`Câu ${q.question_no}, ${STATUS_TEXT[status]}`}
                   className={cn(
-                    'h-8 w-8 rounded border text-sm font-medium tabular-nums',
+                    'h-8 w-8 rounded border text-sm font-medium tabular-nums pointer-coarse:size-10',
                     'hover:ring-ring transition-shadow hover:ring-2',
                     SQUARE[status],
                   )}
@@ -84,6 +99,7 @@ export function EditNavigator({ groups, statusByGroup, currentPart, onJump }: Pr
             {STATUS_TEXT[status]}
           </span>
         ))}
+      </div>
       </div>
       </CardContent>
     </Card>

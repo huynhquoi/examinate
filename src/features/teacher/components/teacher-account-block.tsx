@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LogOut } from 'lucide-react'
+import { ChevronsUpDown, LogOut, UserRound } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -26,7 +26,8 @@ export function TeacherAccountBlock() {
           )}
           aria-label="Menu tài khoản"
         >
-          <span className="truncate" title={email ?? undefined}>
+          <UserRound aria-hidden className="sm:hidden" />
+          <span className="hidden truncate sm:inline" title={email ?? undefined}>
             {email ?? 'Tài khoản'}
           </span>
           <ChevronsUpDown />

@@ -12,7 +12,6 @@ export function PracticeExamIndex() {
       identityToken={identityToken}
       onPracticeParts={(parts) => navigate(`/practice/${exam.id}/setup?parts=${parts.join(',')}`)}
       onPracticeFullTest={() => navigate(`/practice/${exam.id}/do`)}
-      onBack={() => navigate('/practice')}
     />
   )
 }

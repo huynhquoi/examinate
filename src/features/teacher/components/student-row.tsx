@@ -59,7 +59,7 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
         <TableCell>
           <Link
             to={`/teacher/students/${student.id}`}
-            className="text-sm font-medium text-primary hover:underline"
+            className="-my-1.5 inline-block py-1.5 text-sm font-medium text-primary hover:underline"
           >
             {student.full_name}
           </Link>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { FilterChip } from '@/components/filter-chip'
 import { ReviewGroupCard } from '@/features/result/components/review-group-card'
 import { PracticeRejectedError } from '../practice-api'
 import { ExamUnavailableError, practiceExamAnswers, type PracticeExamAnswers } from '../practice-exam-api'
@@ -77,17 +77,11 @@ export function ExamAnswersTab({ identityToken, examId }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Chọn part" className="flex flex-wrap gap-2">
         {parts.map((p) => (
-          <Button
-            key={p}
-            type="button"
-            size="sm"
-            variant={p === part ? 'default' : 'outline'}
-            onClick={() => setPart(p)}
-          >
+          <FilterChip key={p} active={p === part} onClick={() => setPart(p)}>
             Part {p}
-          </Button>
+          </FilterChip>
         ))}
       </div>
 
