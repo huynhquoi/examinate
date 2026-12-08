@@ -60,7 +60,7 @@ export function GroupPassagesPanel({ group, disabled, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpened(slots + 1)}
-          className="border-foreground/60 text-muted-foreground hover:border-foreground hover:text-foreground w-full rounded-lg border-2 border-dashed bg-transparent px-3 py-2 text-sm font-medium transition-colors"
+          className="border-foreground/60 text-muted-foreground hover:border-foreground hover:text-foreground w-full rounded-lg border-2 border-dashed bg-transparent px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11"
         >
           + Thêm đoạn văn{slots > 0 && ` ${slots + 1}`}
         </button>

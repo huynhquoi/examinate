@@ -77,7 +77,7 @@ export function ExamTagChips({ examId, assigned, compact = false }: Props) {
           aria-label={compact ? 'Thêm tag' : undefined}
           className={cn(
             compact
-              ? buttonVariants({ variant: 'ghost', size: 'icon-xs' })
+              ? cn(buttonVariants({ variant: 'ghost', size: 'icon-xs' }), 'pointer-coarse:size-11')
               : buttonVariants({ variant: 'outline', size: 'sm' }),
           )}
         >

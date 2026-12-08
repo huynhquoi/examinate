@@ -48,6 +48,7 @@ export function ImportMediaPanel({
         <Input
           type="file"
           multiple
+          aria-label="Chọn file media"
           disabled={disabled}
           accept={ALLOWED_MEDIA_EXTS.join(',')}
           onChange={(e) => onPick([...(e.target.files ?? [])])}

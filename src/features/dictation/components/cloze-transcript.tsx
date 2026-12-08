@@ -26,7 +26,7 @@ export function ClozeTranscript({ markedText, answers, onAnswerChange, correctBy
     <div className="space-y-4">
       {!isResult && <p className="text-muted-foreground text-xs">Đã đục {blankCount} từ.</p>}
 
-      <p className="leading-8 whitespace-pre-wrap">
+      <p className="leading-8 whitespace-pre-wrap pointer-coarse:leading-[3rem]">
         {tokens.map((token, i) => {
           if (token.kind === 'text') return <span key={i}>{token.text}</span>
 
@@ -40,8 +40,13 @@ export function ClozeTranscript({ markedText, answers, onAnswerChange, correctBy
                 value={value}
                 readOnly={isResult}
                 onChange={(e) => onAnswerChange?.(token.index, e.target.value)}
+                aria-label={`Ô trống ${token.index + 1}`}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 className={cn(
-                  'w-28 rounded border px-1 py-0.5 text-sm',
+                  'w-28 rounded border bg-card px-1 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:h-11 pointer-coarse:text-base',
                   !isResult && 'border-border',
                   isResult && isCorrect && 'border-success-soft-border bg-success-soft text-success-soft-foreground',
                   isResult && !isCorrect && 'border-destructive/40 bg-destructive/10 text-destructive',

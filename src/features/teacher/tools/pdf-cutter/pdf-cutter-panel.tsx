@@ -31,6 +31,7 @@ export function PdfCutterPanel() {
         <Input
           type="file"
           accept=".pdf,application/pdf"
+          aria-label="Chọn file PDF"
           disabled={busy}
           onChange={(e) => {
             const file = e.target.files?.[0]

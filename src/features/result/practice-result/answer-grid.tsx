@@ -43,7 +43,9 @@ export function AnswerGrid({ questions, onOpenDetail }: Props) {
                     <span>
                       <strong className="tabular-nums">Câu {q.question_no}</strong>
                       <span className="text-muted-foreground mx-1">·</span>
-                      {q.selected ?? '—'} → {q.correct_answer}
+                      Bạn chọn <strong>{q.selected ?? '—'}</strong>
+                      <span className="text-muted-foreground mx-1">·</span>
+                      Đáp án <strong>{q.correct_answer}</strong>
                     </span>
                     <Button
                       type="button"
