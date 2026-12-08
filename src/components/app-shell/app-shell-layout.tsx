@@ -69,9 +69,7 @@ export function AppShellLayout({
             </SheetContent>
 
             <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start self-stretch overflow-y-auto px-6">
-              <div className="min-h-7 w-full shrink-0 pb-1">
-                <AppShellBreadcrumb routes={breadcrumbRoutes} />
-              </div>
+              <AppShellBreadcrumb routes={breadcrumbRoutes} />
               <div className="flex w-full flex-1 flex-col items-start gap-10">
                 {children}
               </div>
