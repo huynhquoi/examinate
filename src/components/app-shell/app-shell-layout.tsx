@@ -3,6 +3,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
 import { AppShellHeader } from "./app-shell-header";
 import { AppShellNav, type AppShellNavItem } from "./app-shell-nav";
 import { BreadcrumbLabelProvider } from "./breadcrumb-label-context";
@@ -31,9 +32,9 @@ export function AppShellLayout({
     <BreadcrumbLabelProvider>
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <div className="flex h-dvh flex-col overflow-hidden">
-          <AppShellHeader breadcrumbRoutes={breadcrumbRoutes} account={account} />
+          <AppShellHeader account={account} />
 
-          <div className="flex min-h-0 flex-1">
+          <div className="flex min-h-0 flex-1 pt-3">
             <div className="relative hidden shrink-0 sm:flex">
               <aside
                 className={cn(
@@ -67,8 +68,13 @@ export function AppShellLayout({
               />
             </SheetContent>
 
-            <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start gap-10 self-stretch overflow-y-auto px-6">
-              {children}
+            <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start self-stretch overflow-y-auto px-6">
+              <div className="min-h-7 w-full shrink-0 pb-1">
+                <AppShellBreadcrumb routes={breadcrumbRoutes} />
+              </div>
+              <div className="flex w-full flex-1 flex-col items-start gap-10">
+                {children}
+              </div>
             </main>
           </div>
         </div>

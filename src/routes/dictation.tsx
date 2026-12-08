@@ -36,6 +36,7 @@ export function DictationHub() {
 
   return (
     <div className="w-full space-y-4">
+      <h1 className="text-xl font-bold">Luyện nghe điền từ</h1>
       <DictationTabBar onOpenHistory={() => navigate('/dictation/history')} />
 
       {hubState.status === 'loading' || hubState.status === 'need-identify' ? (

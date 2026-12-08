@@ -1,8 +1,15 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
-import type { Crumb } from './resolve-breadcrumbs'
+import { useBreadcrumbLabelValue } from './breadcrumb-label-context'
+import { resolveBreadcrumbs, type BreadcrumbRoute } from './resolve-breadcrumbs'
 
-export function AppShellBreadcrumb({ crumbs }: { crumbs: readonly Crumb[] }) {
+export function AppShellBreadcrumb({ routes }: { routes: readonly BreadcrumbRoute[] }) {
+  const location = useLocation()
+  const dynamicLabel = useBreadcrumbLabelValue()
+  const crumbs = resolveBreadcrumbs(location.pathname, routes, dynamicLabel)
+  // A single crumb only repeats the active sidebar item and the page title.
+  if (!crumbs || crumbs.length < 2) return null
+
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
@@ -12,7 +19,7 @@ export function AppShellBreadcrumb({ crumbs }: { crumbs: readonly Crumb[] }) {
             <li key={`${crumb.label}-${index}`} className="flex min-w-0 items-center gap-1.5">
               {index > 0 && <span aria-hidden="true">›</span>}
               {crumb.to && !isLast ? (
-                <Link to={crumb.to} className="truncate hover:underline">
+                <Link to={crumb.to} className="-my-3 truncate py-3 hover:underline">
                   {crumb.label}
                 </Link>
               ) : (

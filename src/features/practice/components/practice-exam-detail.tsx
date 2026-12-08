@@ -14,10 +14,9 @@ type Props = {
   identityToken: string
   onPracticeParts: (parts: number[]) => void
   onPracticeFullTest: () => void
-  onBack: () => void
 }
 
-export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPracticeFullTest, onBack }: Props) {
+export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPracticeFullTest }: Props) {
   const [tab, setTab] = useState(0)
 
   useEffect(() => setTab(0), [exam.id])
@@ -29,7 +28,6 @@ export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPra
       <PageHeader
         title={exam.title}
         meta={meta}
-        back={{ label: 'Danh sách đề', onClick: onBack }}
         actions={
           exam.tags.length > 0 ? (
             <div className="flex flex-wrap gap-1">

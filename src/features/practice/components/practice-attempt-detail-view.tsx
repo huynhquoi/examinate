@@ -12,10 +12,9 @@ export function PracticeAttemptDetailView({ result }: { result: PracticeResult }
     <div className="w-full space-y-4">
       <PageHeader
         title="Xem lại lượt luyện tập"
-        back={{
-          label: fromExamId ? 'Luyện tập' : 'Lịch sử',
-          onClick: () => navigate(fromExamId ? `/practice/${fromExamId}` : '/history'),
-        }}
+        back={
+          fromExamId ? { label: 'Về trang đề', onClick: () => navigate(`/practice/${fromExamId}`) } : undefined
+        }
       />
 
       <PracticeResultView result={result} />
