@@ -59,7 +59,7 @@ export function AppShellLayout({
               </button>
             </div>
 
-            <SheetContent className="bg-header">
+            <SheetContent className="rounded-e-2xl border-r-0 bg-header shadow-sm">
               <SheetTitle>Menu điều hướng</SheetTitle>
               <AppShellNav
                 items={nav}
