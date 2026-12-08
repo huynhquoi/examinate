@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DictationExamPicker } from '@/features/dictation/components/dictation-exam-picker'
-import { DictationTabBar } from '@/features/dictation/components/dictation-tab-bar'
 import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -36,8 +35,6 @@ export function DictationHub() {
 
   return (
     <div className="w-full space-y-4">
-      <h1 className="text-xl font-bold">Luyện nghe điền từ</h1>
-      <DictationTabBar onOpenHistory={() => navigate('/dictation/history')} />
 
       {hubState.status === 'loading' || hubState.status === 'need-identify' ? (
         <div className="flex min-h-[50vh] w-full items-center justify-center p-6">

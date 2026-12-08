@@ -25,8 +25,6 @@ export function DictationHistoryPage() {
 
   return (
     <div className="w-full space-y-4">
-      <h1 className="text-xl font-bold">Lịch sử luyện nghe điền từ</h1>
-
       {state.status === 'loading' && (
         <div className="flex justify-center p-6">
           <Loader2 className="text-muted-foreground size-6 animate-spin" />

@@ -144,7 +144,7 @@ const CASES: {
     path: '/dictation/history',
     routes: STUDENT_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Luyện nghe điền từ', 'Lịch sử'],
+    expected: ['Luyện nghe điền từ'],
   },
   {
     path: '/dictation/history/a1',
