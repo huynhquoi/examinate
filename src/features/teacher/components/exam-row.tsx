@@ -82,6 +82,7 @@ export function ExamRow({ exam }: Props) {
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem
+                  variant="destructive"
                   disabled={setExamDisabled.isPending}
                   onClick={() => setExamDisabled.mutate({ examId: exam.id, disabled: true })}
                 >

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TriangleAlert } from 'lucide-react'
+import { EyeOff, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useSetExamDisabled } from '../use-exams'
@@ -79,11 +79,12 @@ export function ExamVisibilityToggle({
     <div className="flex flex-wrap items-center gap-2">
       <Button
         type="button"
-        variant="outline"
+        variant="destructive"
         size="sm"
         disabled={setDisabled.isPending}
         onClick={() => setDisabled.mutate({ examId, disabled: true })}
       >
+        <EyeOff />
         {setDisabled.isPending ? 'Đang ẩn…' : 'Ẩn đề'}
       </Button>
       {error !== null && <span className="text-sm text-destructive">{error}</span>}
