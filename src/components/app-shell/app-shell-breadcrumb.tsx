@@ -11,7 +11,7 @@ export function AppShellBreadcrumb({ routes }: { routes: readonly BreadcrumbRout
   if (!crumbs || crumbs.length < 2) return null
 
   return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
+    <nav aria-label="Breadcrumb" className="min-h-7 w-full min-w-0 shrink-0 pb-1">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1
