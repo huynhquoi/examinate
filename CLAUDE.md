@@ -402,7 +402,8 @@ Ba cổng đọc `correct_answer`/`explanation`/`transcript`:
 
 1. **Tab "Đáp án/transcript" trên trang đề** (`/practice/:examId`) — Edge Function `practice-exam?action=answers`.
    Gate: `identityToken` hợp lệ + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
-   đáp án CHỦ ĐÍCH, gọi hàm đó vào sẽ tự làm sập chính response cần trả (comment đầu file giải thích lý do).
+   đáp án CHỦ ĐÍCH, gọi hàm đó vào sẽ tự làm sập chính response cần trả (comment một dòng ngay chỗ đó trong
+   `supabase/functions/practice-exam/answers-action.ts` nhắc lại điều này).
 2. **`edit-exam?action=read`** (GV sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
    của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
    (`exams.created_by = auth.uid()`), kiểm trước mọi action.
@@ -417,8 +418,8 @@ của hệ thống, chỉ là một lưới an toàn cục bộ giữ payload l�
 — `correct_answer`/`explanation` không có bề mặt nào tồn tại trong function đó để mà lộ. Nó trả `markedText`
 ĐÃ CHE từ đục (`[từ]` → `[]`, `maskMarkedText`): từ đáp án của ô chỉ về cùng response `dictation-submit`
 (snapshot `marked_text`), không nằm sẵn trong payload lúc đang làm. Cố ý KHÔNG gọi
-`assertNoSecretsInPayload` vì hàm đó chặn cứng key `transcript` — gọi vào sẽ crash 500 toàn bộ response. Đọc
-comment đầu `supabase/functions/_shared/dictation-payload.ts` trước khi động vào file đó.
+`assertNoSecretsInPayload` vì hàm đó chặn cứng key `transcript` — gọi vào sẽ crash 500 toàn bộ response
+(comment một dòng ngay chỗ đó trong `supabase/functions/dictation-start/index.ts` nhắc lại điều này).
 
 **Lịch sử đã nộp (`/history/:attemptId`, `/dictation/history/:attemptId`) xem lại VĨNH VIỄN, bất kể `is_disabled`.**
 `is_disabled` chỉ chặn LUYỆN MỚI (hub, tab đáp án, `dictation-start`) — không xoá quyền xem lại lượt đã hoàn
@@ -484,6 +485,9 @@ học viên thấy ngay; `is_disabled` → biến khỏi hub/trang đề/dictati
 - **Sửa đúng chỗ cần sửa.** Không refactor code kề bên, không đổi format, không "cải thiện" thứ không hỏng
 - **Nêu giả định trước khi code.** Nhiều cách hiểu → trình bày cả hai, đừng tự chọn im lặng
 - Match style code hiện có, kể cả khi bạn thích cách khác
+- **Comment: tiếng Anh, MỘT dòng, CHỈ cho logic quan trọng** (bất biến bảo mật, gotcha, lỗi cố ý bỏ qua, số
+  ma thuật). Không comment đầu file, không khối JSDoc/nhiều dòng, không nhắc lịch sử/phase. Trong JSX children
+  `//` là chữ hiển thị — đặt comment phía trên `return (`. Giữ nguyên directive (`/// <reference>`, `eslint-disable-*`)
 
 ### Commit
 
