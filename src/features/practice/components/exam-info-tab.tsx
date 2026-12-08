@@ -1,14 +1,11 @@
 import { useState } from 'react'
-import { BookOpen, Headphones } from 'lucide-react'
-import { TabBar } from '@/components/tab-bar'
+import { BookOpen, Check, Headphones } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
 import type { PracticeExamCard } from '../practice-types'
 import { ExamPracticeHistory } from './exam-practice-history'
-
-const SUB_TABS = ['Luyện tập', 'Làm full test']
 
 const LISTENING = new Set<number>(LISTENING_PARTS)
 const READING = new Set<number>(READING_PARTS)
@@ -45,10 +42,11 @@ function PartToggle({
       aria-checked={selected}
       onClick={onToggle}
       className={cn(
-        'rounded-lg border px-4 py-2 text-sm font-medium transition-colors',
+        'inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
         selected ? TONE_CLASSES[tone].selected : TONE_CLASSES[tone].unselected,
       )}
     >
+      {selected && <Check aria-hidden className="size-4" />}
       Part {part}
     </button>
   )
@@ -62,7 +60,6 @@ type Props = {
 
 export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  const [subTab, setSubTab] = useState(0)
 
   const readingParts = exam.parts.filter((p) => READING.has(p))
   const listeningParts = exam.hasListening ? exam.parts.filter((p) => LISTENING.has(p)) : []
@@ -77,17 +74,11 @@ export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props
     })
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="mb-2 text-sm font-semibold">Kết quả làm bài của bạn</h2>
-        <ExamPracticeHistory examId={exam.id} />
-      </div>
-
-      <TabBar tabs={SUB_TABS} active={subTab} onChange={setSubTab} />
-
-      {subTab === 0 && (
+    <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <CardContent className="space-y-4">
+            <h2 className="text-base font-semibold">Luyện theo part</h2>
             {listeningParts.length > 0 && (
               <div>
                 <p className="mb-2 flex items-center gap-2 text-sm font-medium">
@@ -130,6 +121,7 @@ export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props
 
             <Button
               type="button"
+              variant={selected.size === 0 ? 'outline' : 'default'}
               disabled={selected.size === 0}
               onClick={() => onPracticeParts([...selected].sort((a, b) => a - b))}
               className="w-full"
@@ -138,17 +130,16 @@ export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props
             </Button>
           </CardContent>
         </Card>
-      )}
 
-      {subTab === 1 && (
         <Card>
-          <CardContent className="space-y-3 text-center">
+          <CardContent className="flex h-full flex-col gap-3">
+            <h2 className="text-base font-semibold">Làm full test</h2>
             {showFullTest ? (
               <>
-                <p className="text-muted-foreground text-sm">
+                <p className="text-muted-foreground flex-1 text-sm">
                   Làm trọn 200 câu, đếm ngược cố định 120 phút — không chọn được giờ.
                 </p>
-                <Button type="button" onClick={onPracticeFullTest}>
+                <Button type="button" onClick={onPracticeFullTest} className="w-full">
                   Bắt đầu full test
                 </Button>
               </>
@@ -159,7 +150,12 @@ export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props
             )}
           </CardContent>
         </Card>
-      )}
+      </div>
+
+      <div>
+        <h2 className="mb-2 text-sm font-semibold">Kết quả làm bài của bạn</h2>
+        <ExamPracticeHistory examId={exam.id} />
+      </div>
     </div>
   )
 }

@@ -45,8 +45,9 @@ async function callHistory(
 export async function dictationHistoryList(
   identityToken: string,
   page: number,
+  examId?: string,
 ): Promise<DictationHistoryList> {
-  const body = await callHistory(identityToken, 'list', { page })
+  const body = await callHistory(identityToken, 'list', examId ? { page, examId } : { page })
   if (!Array.isArray(body.attempts)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng danh sách lịch sử.')
   }
