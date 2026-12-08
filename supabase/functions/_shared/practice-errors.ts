@@ -13,6 +13,11 @@ export const PRACTICE_ERRORS: Record<string, PracticeErrorEntry> = {
     error: 'name_ambiguous',
     message: 'Có hai bạn cùng tên. Báo giáo viên.',
   },
+  JOIN_THROTTLED: {
+    status: 429,
+    error: 'join_throttled',
+    message: 'Có quá nhiều lần nhập sai tên. Thử lại sau ít phút hoặc báo giáo viên.',
+  },
   // Code name kept after the is_disabled rename; clients match on it.
   PRACTICE_CLOSED: {
     status: 403,

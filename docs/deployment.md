@@ -1,9 +1,12 @@
 # Deployment
 
+> Repo này PUBLIC. Không ghi URL production, project ref, tên tài khoản hay email vào file tracked — giá trị
+> thật nằm ở `.env` (gitignore), `.vercel/project.json` (gitignore) và dashboard Vercel/Supabase.
+
 ## Frontend
 
-- **Platform:** Vercel (project `huynh-quois-projects/examinate`, account `huynhquoi`)
-- **URL:** https://examinate.vercel.app
+- **Platform:** Vercel — project/account đã link nằm ở `.vercel/project.json` (gitignore)
+- **URL production:** xem Vercel Dashboard
 - **Deploy command:** `vercel --prod --token "$VERCEL_ACCESS_TOKEN"` (token đọc từ `.env`, KHÔNG commit)
 - **Build:** `npm run build` (Vite mặc định, mode production) — env vars lấy từ Vercel Dashboard, KHÔNG dùng `--mode remote` khi build trên Vercel
 - **Config:** `vercel.json` ở repo root — SPA rewrite (`/(.*) → /index.html`) vì app dùng `react-router` chế độ browser history (`createBrowserRouter` + `RouterProvider`, xem `src/app.tsx`)
@@ -11,15 +14,15 @@
 - **Environment Variables (Production only):**
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-- **Git integration:** CHƯA kết nối GitHub (`quoihv-3696/examinate` là private repo, account Vercel khác không tự thấy). Deploy hiện tại đi qua Vercel CLI trực tiếp, không qua git push.
-- **Git author requirement (Hobby team):** commit đang deploy phải author bằng email của account Vercel (`hvquoi.cv@gmail.com`), nếu không sẽ bị `BLOCKED` (`TEAM_ACCESS_REQUIRED`). Repo này đã set `git config user.email hvquoi.cv@gmail.com` CỤC BỘ (không phải `--global`) để không ảnh hưởng các repo công ty khác.
+- **Git integration:** CHƯA kết nối GitHub — cố ý, để không có preview deploy tự động. Deploy đi qua Vercel CLI trực tiếp, không qua git push.
+- **Git author requirement (Hobby team):** commit đang deploy phải author bằng email của account Vercel, nếu không sẽ bị `BLOCKED` (`TEAM_ACCESS_REQUIRED`). Repo này set `git config user.email` = email account Vercel CỤC BỘ (không phải `--global`) để không ảnh hưởng các repo công ty khác.
 - **Preview Deployments:** chưa có cách tắt hẳn qua CLI/API xác nhận được. Vì git chưa kết nối, không có preview tự động từ PR. Nếu sau này kết nối GitHub, cần vào Vercel Dashboard → Project Settings → Git để giới hạn deploy chỉ nhánh `main` trước khi bật.
 - **Rollback:** `vercel rollback [deployment-url] --token "$VERCEL_ACCESS_TOKEN"`, hoặc `vercel promote <deployment-id>` trỏ alias về bản cũ.
 
 ## Backend (Supabase remote)
 
-- **Project:** `examinate` (ref `qufximgmstophbdysilg`, region ap-southeast-2)
-- **Link:** `supabase link --project-ref qufximgmstophbdysilg` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
+- **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
+- **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
 - **Edge Functions:** `supabase functions deploy` — 15 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được (không ảnh hưởng vì app không dùng vector/S3 protocol).
@@ -43,8 +46,8 @@ lúc practice-* có thể đọc phải cột/bảng đã drop):
 supabase db push                                   # migration 20260924090000
 supabase functions deploy practice-hub practice-start dictation-start edit-exam delete-exam score-conversion
 for f in join-exam start-attempt start-listening sync-answers submit-attempt report-stall get-result dev-skip-listening; do
-  supabase functions delete "$f" --project-ref qufximgmstophbdysilg; done
-supabase functions list --project-ref qufximgmstophbdysilg   # còn đúng 10 function
+  supabase functions delete "$f" --project-ref "$SUPABASE_PROJECT_REF"; done
+supabase functions list --project-ref "$SUPABASE_PROJECT_REF"   # còn đúng 10 function
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote
 ```
@@ -99,8 +102,22 @@ supabase functions deploy practice-start practice-submit dictation-start
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 ```
 
-Sau phase 05, `supabase functions list --project-ref qufximgmstophbdysilg` phải khớp đủ 14 function ở mục
+Sau phase 05, `supabase functions list --project-ref "$SUPABASE_PROJECT_REF"` phải khớp đủ 14 function ở mục
 Backend phía trên.
+
+### Chặn dò tên ở `practice-join` (migration `20261208090000_practice_join_throttle.sql`)
+
+Bảng `practice_join_failures` đếm lần nhập tên không khớp roster: quá 8 lần/client/giờ hoặc 20 lần toàn
+cục/giờ → 429. Học viên đã có token không bị ảnh hưởng — khoá chỉ chặn định danh mới.
+
+**`db push` TRƯỚC khi deploy function:** function mới ghi vào bảng này trước mọi lần định danh và fail-closed
+(500) nếu bảng chưa có — deploy ngược thứ tự là chặn MỌI học viên định danh.
+
+```bash
+supabase db push                                          # 20261208090000
+supabase functions deploy practice-join
+npm run test:schema:remote
+```
 
 ## Ghi chú
 

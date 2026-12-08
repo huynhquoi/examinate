@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
+import { clearJoinFailures } from './lib/join-throttle-fixtures.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import {
   addAudioPart,
@@ -16,6 +17,7 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
 })
 
 const h = makeHarness()
+await clearJoinFailures(admin)
 const check = h.want
 
 const JOIN = `${env.apiUrl}/functions/v1/practice-join`
