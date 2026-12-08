@@ -1,15 +1,3 @@
-/**
- * Khuôn shadcn Sheet trên `Dialog` của gói `radix-ui` — drawer mobile dùng CHUNG cho
- * `TeacherShell`/`PracticeShell` (phase 03, `app-shell-layout.tsx`).
- *
- * `SheetTitle` LUÔN ẩn trực quan (`sr-only`) — drawer chỉ có nav + khối tài khoản,
- * không cần tiêu đề hiện trên màn hình, nhưng Radix Dialog đòi một tên truy cập được
- * cho `role="dialog"` (cảnh báo console nếu thiếu).
- *
- * GOTCHA (CLAUDE.md/plan phase 03): `components/ui/button.tsx` KHÔNG `forwardRef` —
- * tuyệt đối không bọc `<SheetTrigger asChild><Button/></SheetTrigger>`. Dùng
- * `buttonVariants()` thẳng lên `SheetTrigger` (xem `app-shell-header.tsx`).
- */
 import * as React from 'react'
 import { Dialog } from 'radix-ui'
 import { cn } from '@/lib/utils'
@@ -20,6 +8,10 @@ function Sheet(props: React.ComponentProps<typeof Dialog.Root>) {
 
 function SheetTrigger(props: React.ComponentProps<typeof Dialog.Trigger>) {
   return <Dialog.Trigger data-slot="sheet-trigger" {...props} />
+}
+
+function SheetClose(props: React.ComponentProps<typeof Dialog.Close>) {
+  return <Dialog.Close data-slot="sheet-close" {...props} />
 }
 
 function SheetTitle({ className, ...props }: React.ComponentProps<typeof Dialog.Title>) {
@@ -39,8 +31,7 @@ function SheetContent({
       />
       <Dialog.Content
         data-slot="sheet-content"
-        // `aria-describedby={undefined}` cưỡng chế tắt cảnh báo "Missing Description"
-        // của Radix — drawer này không cần mô tả, chỉ nav + tài khoản.
+        // Explicit undefined silences the Radix missing-description warning.
         aria-describedby={undefined}
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex h-full w-[260px] flex-col border-r border-border bg-background p-2 outline-none',
@@ -55,4 +46,4 @@ function SheetContent({
   )
 }
 
-export { Sheet, SheetTrigger, SheetContent, SheetTitle }
+export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetTitle }

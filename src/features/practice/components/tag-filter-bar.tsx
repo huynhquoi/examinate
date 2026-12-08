@@ -1,14 +1,8 @@
-/**
- * Thanh lọc tag trên hub (phase 02) — CHỌN MỘT tag hoặc "Tất cả", không multi-select
- * (Requirements: "hub lọc đúng một tag hoặc 'Tất cả'"). Presentational thuần: nhận
- * `tags` đã tải sẵn từ hub, không tự fetch.
- */
 import { cn } from '@/lib/utils'
 import type { PracticeTag } from '../practice-types'
 
 type Props = {
   tags: PracticeTag[]
-  /** `null` = "Tất cả". */
   activeTagId: string | null
   onChange: (tagId: string | null) => void
 }
@@ -16,7 +10,7 @@ type Props = {
 const CHIP_BASE =
   'rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors'
 const CHIP_ACTIVE = 'border-primary-soft-border bg-primary-soft text-primary-soft-foreground'
-const CHIP_INACTIVE = 'border-border text-muted-foreground hover:bg-accent'
+const CHIP_INACTIVE = 'border-border bg-card text-muted-foreground hover:bg-accent'
 
 export function TagFilterBar({ tags, activeTagId, onChange }: Props) {
   return (

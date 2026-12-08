@@ -13,6 +13,7 @@
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-header: var(--header);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -40,16 +41,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /*
-   * Phase 07 (biểu đồ): alias vào 3 token pastel ĐÃ CÓ ở trên, không phát minh hex
-   * mới. Đặt TRỰC TIẾP `--chart-N` (không qua `--color-chart-N`) vì `chart.tsx`
-   * (khuôn shadcn/ui) tham chiếu thẳng `var(--chart-1)` trong `ChartConfig` — không
-   * cần utility class `bg-chart-1`/`text-chart-1` nào. Chỉ `--chart-1` thực sự dùng
-   * ở phase này (mọi chart hiện tại đều đơn chuỗi — Key Insights phase-07.md);
-   * `--chart-2/3` đặt tên sẵn theo đúng quy ước shadcn chart (`--chart-1`..`--chart-5`)
-   * dự phòng cho sau. Đã qua `validate_palette.js` (contrast/lightness/chroma) cho
-   * `--chart-1` (#DD4E00) — PASS ở cả `--mode light` lẫn `--mode dark`.
-   */
   --chart-1: var(--primary);
   --chart-2: var(--accent-pink);
   --chart-3: var(--success-soft);
@@ -57,25 +48,25 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.625rem; /* 10px → button `rounded-md` = 8px; Card dùng `rounded-md` = 8px */
-  /* Bề rộng viền Card — nướng vào 1 biến để chỉnh tăng/giảm một chỗ (yêu cầu chủ dự án).
-     Chỉ Card dùng; button/input cố ý mảnh hơn (mặc định `border` 1px của Tailwind). */
+  --radius: 0.625rem; 
+
   --border-width-card: 1.5px;
-  --background: oklch(1 0 0);
+  --background: oklch(0.965 0.018 255);
+  --header: var(--card);
   --foreground: oklch(0.208 0.042 265.755);
-  --card: oklch(1 0 0);
+  --card: oklch(0.99 0.012 85);
   --card-foreground: oklch(0.208 0.042 265.755);
-  --popover: oklch(1 0 0);
+  --popover: oklch(0.99 0.012 85);
   --popover-foreground: oklch(0.208 0.042 265.755);
-  /* Bảng màu cam/vàng ấm (thay xanh dương pastel — bản trước bị chê "chói mắt").
-     Nguồn: #DD4E00 / #F78500 / #F9C134 / #F0F4C1 do chủ dự án cung cấp, quy đổi oklch. */
-  --primary: oklch(0.613 0.191 40.408); /* #DD4E00 — CTA chính, đủ tương phản chữ trắng (~4:1) */
+
+  --primary: oklch(0.613 0.191 40.408); 
   --primary-foreground: oklch(0.985 0 0);
-  --primary-soft: oklch(0.95 0.045 42); /* tint nhạt cùng họ, chroma thấp — không chói */
+  --primary-soft: oklch(0.95 0.045 42); 
   --primary-soft-border: oklch(0.87 0.1 40);
   --primary-soft-foreground: oklch(0.42 0.15 35);
-  --accent-pink: oklch(0.58 0.17 60); /* dự phòng, hiện chưa nơi nào dùng dạng đặc */
-  --accent-pink-soft: oklch(0.96 0.05 90); /* họ vàng/hổ phách — tách bạch với primary cam-đỏ */
+  /* Amber hue despite the name; kept distinct from the orange-red primary */
+  --accent-pink: oklch(0.58 0.17 60); 
+  --accent-pink-soft: oklch(0.96 0.05 90); 
   --accent-pink-soft-border: oklch(0.85 0.1 85);
   --accent-pink-soft-foreground: oklch(0.45 0.13 70);
   --success-soft: oklch(0.962 0.044 156.743);
@@ -85,7 +76,7 @@
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.984 0.003 247.858);
   --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
+  --accent: oklch(0.93 0.025 255);
   --accent-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.884 0.021 255.5);
@@ -93,29 +84,16 @@
   --ring: oklch(0.613 0.191 40.408);
 }
 
-/**
- * Bản dark thương hiệu — thay bản xám shadcn gốc. Khai ĐỦ mọi token `--*` mà `:root` khai, trừ
- * `--radius`/`--border-width-card` (hai token hình học, không đổi theo theme — guard
- * verify-dark-mode-isolation.ts phép kiểm b cưỡng chế điều này).
- *
- * Mọi cặp nền/chữ dưới đây đã đo bằng công thức tương phản WCAG (oklch → linear sRGB
- * → relative luminance, script tạm dùng lúc implement) và đạt ≥ 4.5:1, TRỪ
- * `--destructive` (giữ nguyên giá trị shadcn gốc — không nằm trong 10 token còn thiếu
- * mà Key Insight #2 nêu, không đổi ở phase này; `button.tsx` dùng nó ở
- * `dark:bg-destructive/60`, tức đã pha loãng 60% chứ không phải nền đặc).
- *
- * `color-scheme: dark` để form control/scrollbar mặc định trình duyệt cũng theo tối.
- */
 .dark {
   color-scheme: dark;
   --background: oklch(0.17 0.015 260);
+  --header: oklch(0.17 0.015 260);
   --foreground: oklch(0.95 0.01 260);
   --card: oklch(0.21 0.015 260);
   --card-foreground: oklch(0.95 0.01 260);
   --popover: oklch(0.21 0.015 260);
   --popover-foreground: oklch(0.95 0.01 260);
-  /* Họ cam thương hiệu (#DD4E00) giữ nguyên hue ở dark — chỉ nâng lightness cho đủ
-     tương phản trên nền tối, KHÔNG tụt về xám gần trắng như bản shadcn gốc. */
+
   --primary: oklch(0.7 0.17 45);
   --primary-foreground: oklch(0.18 0.02 40);
   --primary-soft: oklch(0.3 0.07 40);
@@ -147,8 +125,7 @@
   body {
     @apply bg-background text-foreground font-sans text-sm;
   }
-  /* Nhất quán độ dày nét icon toàn app bằng MỘT dòng, không rải prop `strokeWidth`
-     ra từng lần dùng. `lucide-react` tự gắn class `lucide` cho mọi icon nó render. */
+
   svg.lucide {
     stroke-width: 1.75;
   }

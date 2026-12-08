@@ -1,25 +1,20 @@
-/**
- * Menu dọc dùng CHUNG cho sidebar (desktop) và drawer (mobile) — cùng danh sách item,
- * chỉ khác `onNavigate` (drawer truyền vào để tự đóng khi chọn mục, xem
- * `app-shell-layout.tsx`).
- */
-import type { ComponentType } from 'react'
-import { NavLink } from 'react-router-dom'
-import { cn } from '@/lib/utils'
+import type { ComponentType } from "react";
+import { NavLink } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
 export type AppShellNavItem = {
-  to: string
-  label: string
-  icon: ComponentType<{ className?: string }>
-}
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+};
 
 type Props = {
-  items: readonly AppShellNavItem[]
-  /** Có mặt trong drawer mobile — đóng drawer khi chọn một mục. */
-  onNavigate?: () => void
-}
+  items: readonly AppShellNavItem[];
+  onNavigate?: () => void;
+  collapsed?: boolean;
+};
 
-export function AppShellNav({ items, onNavigate }: Props) {
+export function AppShellNav({ items, onNavigate, collapsed = false }: Props) {
   return (
     <nav className="flex flex-col gap-1">
       {items.map((item) => (
@@ -27,19 +22,20 @@ export function AppShellNav({ items, onNavigate }: Props) {
           key={item.to}
           to={item.to}
           onClick={onNavigate}
+          title={collapsed ? item.label : undefined}
           className={({ isActive }) =>
             cn(
-              'flex w-full items-center gap-2 border-l-[3px] px-4 py-5 text-base font-bold transition-colors',
+              "flex w-full items-center gap-2 border-l-[3px] p-4 text-sm font-bold whitespace-nowrap transition-colors",
               isActive
-                ? 'border-primary bg-primary-soft text-primary-soft-foreground'
-                : 'border-transparent text-muted-foreground hover:bg-accent',
+                ? "border-primary bg-primary-soft text-primary-soft-foreground"
+                : "border-transparent text-muted-foreground hover:bg-accent",
             )
           }
         >
-          <item.icon className="size-5 shrink-0" />
-          {item.label}
+          <item.icon className="size-6 shrink-0" />
+          <span className={cn(collapsed && "sr-only")}>{item.label}</span>
         </NavLink>
       ))}
     </nav>
-  )
+  );
 }
