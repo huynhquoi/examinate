@@ -10,7 +10,7 @@
 
 ## Key Insights
 - Node không resolve được `npm:` specifier, nên **không** import được `_shared/media-storage.ts`. Phía Node có wrapper riêng `scripts/lib/media-storage.ts` dùng `aws4fetch` từ `package.json`, cùng API với bản Deno, cộng `putObject` và `headObject`. Đây là trùng lặp có chủ ý, khoảng 70 dòng. Riêng bảng MIME thì dùng chung qua `_shared/media-mime.ts`.
-- Script chạy trên host, nên ở local `ENDPOINT` = `127.0.0.1:54321`. Không cần `INTERNAL`.
+- Script chạy trên host, nên ở local `ENDPOINT` = `127.0.0.1:55321`. Không cần `INTERNAL`.
 - Đổi chữ ký hàm: `uploadMedia(supabase, …)` / `deleteUploaded(supabase, …)` → nhận `MediaStorage` thay vì `SupabaseClient`.
 
 ## Requirements

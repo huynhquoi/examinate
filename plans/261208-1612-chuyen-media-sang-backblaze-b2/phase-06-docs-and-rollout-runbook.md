@@ -41,7 +41,7 @@
 3. `npm run media:cors -- --remote`
 4. `npm run media:migrate -- --remote`, đọc dry-run, rồi chạy lại với `--apply`. Phải ra 0 key thiếu.
 5. `supabase secrets set --env-file <file MEDIA_S3_*>` (5 biến, không có INTERNAL).
-6. `npm run verify:media-private:remote`
+6. `npm run verify:media-private:remote`. Thêm `VITE_MEDIA_ORIGIN` vào Vercel → Environment Variables (Production) **trước** lần build ở bước 7.
 7. **Cửa sổ deploy (tối muộn):** `supabase functions deploy` cho toàn bộ 15 functions (gồm cả 3 functions đang chờ), rồi ngay lập tức `vercel --prod --token "$VERCEL_ACCESS_TOKEN"`.
 8. Smoke:
    - học viên mở Part 1 → audio phát, tua được, ảnh hiện;

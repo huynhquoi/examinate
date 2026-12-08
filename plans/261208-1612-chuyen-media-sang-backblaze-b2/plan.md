@@ -44,11 +44,14 @@ Khoảng 70 đề sắp nhập. Đề thật duy nhất ở local đo được 4
 
 | Biến | Remote (B2) | Local (Supabase S3) |
 |---|---|---|
-| `MEDIA_S3_ENDPOINT` | `https://s3.<region>.backblazeb2.com` | `http://127.0.0.1:54321/storage/v1/s3` |
+| `MEDIA_S3_ENDPOINT` | `https://s3.<region>.backblazeb2.com` | `http://127.0.0.1:55321/storage/v1/s3` |
 | `MEDIA_S3_INTERNAL_ENDPOINT` | (bỏ trống, mặc định = ENDPOINT) | endpoint mà container edge runtime gọi được (spike chốt) |
 | `MEDIA_S3_REGION` | `us-west-004` (hoặc region thật) | `local` |
 | `MEDIA_S3_BUCKET` | tên bucket B2 | `exam-media` |
 | `MEDIA_S3_ACCESS_KEY_ID` / `MEDIA_S3_SECRET_ACCESS_KEY` | keyID / applicationKey | lấy từ `supabase status -o env` |
+| `VITE_MEDIA_ORIGIN` (**frontend, công khai**) | `https://s3.<region>.backblazeb2.com` (Vercel env) | bỏ trống (cùng origin với Supabase local) |
+
+**CSP:** `vite.config.ts` (`cspPlugin`, chỉ chạy lúc build) chỉ cho `img-src`/`media-src`/`connect-src` tới origin Supabase. Vì vậy **link B2 sẽ bị chặn trên production** dù lúc dev vẫn chạy bình thường. `VITE_MEDIA_ORIGIN` được thêm vào cả 3 directive (phase 03).
 
 `ENDPOINT` dùng để ký URL mà **trình duyệt** sẽ gọi. `INTERNAL_ENDPOINT` dùng cho các lệnh xoá/liệt kê mà **Edge Function tự gọi** từ trong Docker, nơi `127.0.0.1` trỏ vào chính container chứ không phải máy host. Lý do tách hai biến: SigV4 ký cả header Host.
 

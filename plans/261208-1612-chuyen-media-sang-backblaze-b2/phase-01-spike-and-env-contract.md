@@ -12,7 +12,7 @@
 
 ## Key Insights
 - Có báo cáo cộng đồng rằng S3 trên Supabase local hay lỗi chữ ký do Host header khi đi qua Kong. Vì vậy phải thử trước, không giả định.
-- SigV4 ký cả Host. URL đưa cho trình duyệt ký theo `127.0.0.1:54321`. Lệnh mà Edge Function tự gọi (từ trong Docker) phải ký theo host mà container nhìn thấy, ví dụ `host.docker.internal:54321` (OrbStack hỗ trợ) hoặc `kong:8000`. Spike chọn cái chạy được.
+- SigV4 ký cả Host. URL đưa cho trình duyệt ký theo `127.0.0.1:55321`. Lệnh mà Edge Function tự gọi (từ trong Docker) phải ký theo host mà container nhìn thấy, ví dụ `host.docker.internal:55321` (OrbStack hỗ trợ) hoặc `kong:8000`. Spike chọn cái chạy được.
 - `aws4fetch` phải dùng `service: 's3'` để không bị encode path 2 lần. Encode từng đoạn key bằng `encodeURIComponent`, dùng URL dạng path-style `${endpoint}/${bucket}/${key}`.
 - **Gotcha:** bật `[storage.s3_protocol]` trong `config.toml` thì `supabase config push` sẽ bật luôn S3 protocol trên remote. Remote không có S3 access key nào và RLS storage là deny-all, nên vô hại, nhưng phải ghi lại ở docs (phase 06).
 
@@ -35,7 +35,7 @@ Script spike tạm đặt trong scratchpad, **không commit**: `spike-s3.ts` (No
 1. Bật `s3_protocol` trong `config.toml`. Restart stack bằng `npm run db:stop && npm run db:start` **mà không reset DB** (memory: không `db:reset` khi chưa hỏi). Chạy `npx supabase status -o env`, ghi lại tên biến S3.
 2. `npm i -D aws4fetch`.
 3. Spike local: presign PUT một file mp3 nhỏ (ký Content-Type `audio/mpeg`) → `curl -T` với đúng header (200) và với header sai (403). Presign GET + `Range: bytes=0-99` → 206. LIST prefix → thấy key. DELETE → 204.
-4. Spike local từ trong container edge runtime: chạy một function tạm (không commit) gọi LIST qua `host.docker.internal:54321/storage/v1/s3`, rồi thử `kong:8000`. Chốt giá trị `MEDIA_S3_INTERNAL_ENDPOINT`.
+4. Spike local từ trong container edge runtime: chạy một function tạm (không commit) gọi LIST qua `host.docker.internal:55321/storage/v1/s3`, rồi thử `kong:8000`. Chốt giá trị `MEDIA_S3_INTERNAL_ENDPOINT`.
 5. Spike B2 (`--target remote`): chạy lại các bước như bước 3, cộng `curl` URL không ký → 401/403, cộng PutBucketCors thử bằng key bucket.
 6. Spike CORS: mở `localhost:5173`, gọi `fetch(PUT presigned)` từ console, xác nhận local không bị chặn preflight.
 7. Nếu local S3 thất bại không gỡ được trong khoảng 30 phút → **dùng phương án dự phòng: MinIO** (`docker run` cổng 9000, bucket `exam-media`). Code vẫn y hệt, chỉ đổi env. Phải copy media local hiện có sang MinIO bằng script ở phase 05 chạy ở chế độ local.

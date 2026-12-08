@@ -17,9 +17,10 @@
 - `mediaUrl(p)`: `/^https?:\/\//.test(p) ? p : `${SUPABASE_URL}${p}``, kèm comment một dòng tiếng Anh giải thích lý do.
 - `uploadMedia` (`import-api.ts`) và `uploadMediaFile` (`edit-api.ts`): `fetch(up.url, { method: 'PUT', body: file, headers: { 'Content-Type': up.contentType } })`. `!res.ok` → lỗi kèm status, giữ đúng câu thông báo tiếng Việt hiện có.
 - Type `UploadPlan.uploads[]` / `MediaUpload`: `token` → `url` + `contentType`.
+- **CSP** (`vite.config.ts`, `cspPlugin`): thêm origin lấy từ `VITE_MEDIA_ORIGIN` vào `img-src`, `media-src`, `connect-src`. Parse bằng `new URL(...).origin` giống cách đang làm với `VITE_SUPABASE_URL`. Bỏ trống thì không thêm gì. Khai báo trong `src/vite-env.d.ts`.
 
 ## Related Code Files
-- Sửa: `src/features/exam/exam-api.ts`, `src/features/teacher/import/import-api.ts`, `src/features/teacher/edit/edit-api.ts`, cùng file type tương ứng (grep `token` trong `features/teacher`).
+- Sửa: `vite.config.ts` (CSP), `src/vite-env.d.ts`, `.env.remote.example`, `src/features/exam/exam-api.ts`, `src/features/teacher/import/import-api.ts`, `src/features/teacher/edit/edit-api.ts`, cùng file type tương ứng (grep `token` trong `features/teacher`).
 - Xoá: `src/features/teacher/import/media-bucket.ts`, nếu sau khi sửa không còn ai import (grep `media-bucket`).
 - Không đụng TanStack Query của route học sinh (§7).
 
@@ -47,6 +48,7 @@
 |---|---|
 | `file.type` của trình duyệt khác MIME đã ký (ví dụ `.m4a`) | Gửi `up.contentType` do server trả, **không** dùng `file.type` |
 | PUT bị chặn CORS trên prod | Phase 05 set CORS trước khi deploy, smoke ngay sau deploy |
+| CSP chặn audio/ảnh B2. Chỉ lộ ra trên bản build, `npm run dev` không có CSP | Smoke bằng `npm run build:remote && npm run preview` với `VITE_MEDIA_ORIGIN` đã set, trước khi deploy |
 
 ## Security Considerations
 - Client không bao giờ thấy secret, chỉ thấy URL đã ký có hạn dùng.
