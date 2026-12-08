@@ -66,11 +66,17 @@ biết cơ chế thay thế.**
    và MỌI route trong bốn nhóm này (một token trong `localStorage`, gate ở `/` chia sẻ cho cả ba route con).
    GV đi qua `/teacher/*` — Supabase Auth, cơ chế khác hẳn.
 
-   Ba thứ giữ nhóm route học sinh ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt kê, gợi ý hay
+   Bốn thứ giữ nhóm route học sinh ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt kê, gợi ý hay
    autocomplete tên nào trong roster; (2) `noindex`; (3) `is_disabled = false` mới lộ diện đề đó ở `/practice`
    VÀ `/dictation` — hai route dùng CHUNG một cờ, danh sách đề của `/dictation` luôn là tập con của
    `/practice`. **`/history` và `/dictation/history` KHÔNG đi qua cờ `is_disabled`** — chúng liệt kê các lượt
-   ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem §8/§9).
+   ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem §8/§9); (4) `practice-join`
+   chặn dò tên: tên không khớp roster được đếm vào `practice_join_failures` (HMAC của IP, giữ 24h) — quá 8
+   lần/client/giờ HOẶC 20 lần toàn cục/giờ → 429 cho MỌI tên, kể cả tên đúng (nếu tên đúng lọt qua, 200 vs
+   429 lại lộ lượt đoán trúng). Mỗi lượt GHI hàng TRƯỚC rồi mới đếm (đếm cả hàng của chính nó) — đếm-rồi-ghi
+   thì 100 request song song cùng lọt. Ngưỡng theo client dựa trên `x-forwarded-for` nên giả mạo được;
+   **ngưỡng TOÀN CỤC mới là chặn cứng** — đừng bỏ nó vì "kẻ tấn công khoá được cả lớp": học viên đã có
+   `identityToken` không đi qua `practice-join`, khoá chỉ chặn định danh MỚI, và đó là cái giá có chủ ý.
 
 6. **NEVER liệt kê, gợi ý, hay autocomplete tên nào từ roster** ở form định danh, và **NEVER khớp tên bằng
    `unaccent`.** Khớp tên là CHÍNH XÁC: hạ chữ thường + gộp khoảng trắng, GIỮ NGUYÊN dấu tiếng Việt. `unaccent`
@@ -182,6 +188,11 @@ practice_identity_tokens                   -- đổi họ tên khớp roster l�
   token UUID UNIQUE
   student_id UNIQUE                        -- cái phanh: bảng không phình quá cỡ roster
   created_at, last_seen_at
+
+practice_join_failures                     -- lần nhập tên KHÔNG khớp roster, để practice-join chặn dò tên (§2 #5)
+  id, client_key                           -- client_key = HMAC-SHA-256 của IP (khoá = service_role key) —
+                                            --   KHÔNG lưu IP thô, cũng không SHA-256 thuần (dò ngược được 2^32 IPv4)
+  created_at                               -- function tự xoá hàng quá 24h mỗi lần ghi; deny-all, chỉ service_role
 
 practice_attempts
   id, exam_id (restrict), student_id (cascade)
@@ -506,9 +517,9 @@ hoá** việc số hoá và phân phối lại. Rủi ro thực tế thấp *vì
 
 Từ khi đáp án, giải thích và transcript xem tự do cho mọi học viên đã định danh (§8, A3), lớp phòng thủ DUY
 NHẤT còn lại chống lộ đề ra ngoài roster là: (1) tên trong roster là credential không liệt kê/gợi ý được (§2
-NEVER #6), (2) `noindex` (§9), (3) `is_disabled` ẩn hẳn đề khỏi luyện MỚI khi GV cần. Không còn lớp "ẩn đáp án
-tới khi nộp bài / tới khi GV mở review" như chế độ thi cũ để đệm thêm. Nghĩa là các cấu hình ở mục 9 **không
-phải tuỳ chọn**: bucket public hay repo public thì đây không còn là "roster đóng" nữa mà thành phát tán ra
-internet, dù không cố ý.
+NEVER #6), (2) `noindex` (§9), (3) `is_disabled` ẩn hẳn đề khỏi luyện MỚI khi GV cần, (4) `practice-join` chặn
+dò tên (§2 NEVER #5). Không còn lớp "ẩn đáp án tới khi nộp bài / tới khi GV mở review" như chế độ thi cũ để
+đệm thêm. Nghĩa là các cấu hình ở mục 9 **không phải tuỳ chọn**: bucket public hay repo public thì đây không
+còn là "roster đóng" nữa mà thành phát tán ra internet, dù không cố ý.
 
 Dài hạn: dần xây ngân hàng câu hỏi tự soạn, random hoá đề. Lộ 1 câu trong 1000 câu không sao; lộ nguyên đề 200 câu là hỏng.

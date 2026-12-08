@@ -102,6 +102,20 @@ vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 Sau phase 05, `supabase functions list --project-ref qufximgmstophbdysilg` phải khớp đủ 14 function ở mục
 Backend phía trên.
 
+### Chặn dò tên ở `practice-join` (migration `20261208090000_practice_join_throttle.sql`)
+
+Bảng `practice_join_failures` đếm lần nhập tên không khớp roster: quá 8 lần/client/giờ hoặc 20 lần toàn
+cục/giờ → 429. Học viên đã có token không bị ảnh hưởng — khoá chỉ chặn định danh mới.
+
+**`db push` TRƯỚC khi deploy function:** function mới ghi vào bảng này trước mọi lần định danh và fail-closed
+(500) nếu bảng chưa có — deploy ngược thứ tự là chặn MỌI học viên định danh.
+
+```bash
+supabase db push                                          # 20261208090000
+supabase functions deploy practice-join
+npm run test:schema:remote
+```
+
 ## Ghi chú
 
 - `.env`, `.env.remote`, `.env.db-remote` đều gitignore — không commit access token/service_role key.

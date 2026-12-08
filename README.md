@@ -42,6 +42,13 @@ Deno Edge Functions) · TanStack Query · Recharts · Vercel
   The identification form never lists, suggests or autocompletes roster names.
 - A successful match returns a reusable identity token. `studentId` is always derived from that token on
   the server, never read from a request body. Accessing another student's attempt returns a generic 403.
+- **Name guessing is throttled.** Failed identifications are counted per client (keyed HMAC of the IP,
+  kept 24 h) and globally. Past either cap every attempt gets HTTP 429, a correct name included.
+  - Each attempt is recorded *before* it is counted, so a burst of parallel requests cannot slip under
+    the cap together.
+  - The per-client cap relies on `x-forwarded-for`, which a client can spoof, so the **global cap is the
+    hard bound**.
+  - Students who already hold a token never pass through this gate again.
 - Question tables are **deny-all under Row Level Security**. Every read goes through an Edge Function
   gate (identity token + exam visibility flag). The `service_role` key exists only in Edge Function
   secrets.
@@ -89,7 +96,7 @@ Deno Edge Functions) · TanStack Query · Recharts · Vercel
 ### Guardrails enforced by code, not by convention
 - TanStack Query is mounted only inside the teacher subtree. A bundle check (`verify:student-bundle`) fails
   if it ever reaches the student routes, where attempt state is plain session state by design.
-- 35 TypeScript verification scripts and SQL invariant tests cover:
+- 36 TypeScript verification scripts and SQL invariant tests cover:
   - schema invariants and RLS policies;
   - the PostgREST 1000-row cap;
   - timer maths and score conversion;
