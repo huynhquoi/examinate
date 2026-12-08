@@ -42,4 +42,5 @@ export type DictationHistoryList = {
 export type DictationAttemptDetail = DictationResult & {
   examTitle: string
   audioPath: string | null
+  imagePath?: string | null
 }

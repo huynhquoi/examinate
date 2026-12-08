@@ -1,11 +1,10 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { MediaScrollPanel } from '@/components/media-scroll-panel'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
 import { useLeaveAttemptGuard } from '@/hooks/use-leave-attempt-guard'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
-import { DictationImage, DictationPlayer } from '@/features/dictation/components/dictation-player'
+import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { useDictationExamOutlet } from '@/features/dictation/dictation-exam-outlet-context'
 import type { DictationGroup, DictationResult } from '@/features/dictation/dictation-types'
 import { useDictationGroupAttempt } from '@/features/dictation/use-dictation-group-attempt'
@@ -30,26 +29,13 @@ function DictationGroupAttempt({ examId, examTitle, identityToken, group, onAudi
     })
   })
 
-  const cloze = (
-    <ClozeTranscript markedText={group.markedText} answers={attempt.answers} onAnswerChange={attempt.setAnswer} />
-  )
-
   return (
     <div className="w-full space-y-4">
       <PageHeader title={examTitle} />
-      <DictationPlayer group={group} onAudioError={onAudioError} />
-      <div className="border-border bg-card rounded-xl border-[1.5px] p-4">
-        {group.imagePath === null ? (
-          cloze
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 md:items-start">
-            <MediaScrollPanel className="md:sticky md:top-4">
-              <DictationImage imagePath={group.imagePath} onError={onAudioError} />
-            </MediaScrollPanel>
-            <div className="min-w-0">{cloze}</div>
-          </div>
-        )}
-      </div>
+      <DictationPlayer audioPath={group.audioPath} onAudioError={onAudioError} />
+      <DictationMediaCard imagePath={group.imagePath} onImageError={onAudioError}>
+        <ClozeTranscript markedText={group.markedText} answers={attempt.answers} onAnswerChange={attempt.setAnswer} />
+      </DictationMediaCard>
       {attempt.submitError !== null && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{attempt.submitError}</p>
       )}

@@ -30,7 +30,7 @@ export async function handleDetail(
 
   const [examRes, groupRes] = await Promise.all([
     admin.from('exams').select('title').eq('id', row.exam_id).maybeSingle(),
-    admin.from('question_groups').select('audio_url').eq('id', row.group_id).maybeSingle(),
+    admin.from('question_groups').select('audio_url, image_url').eq('id', row.group_id).maybeSingle(),
   ])
   if (examRes.error || groupRes.error) {
     console.error('dictation-history/detail: doc exams/question_groups loi')
@@ -38,11 +38,13 @@ export async function handleDetail(
   }
 
   const audioUrl = groupRes.data?.audio_url ?? null
-  const signed = audioUrl !== null ? await signMediaPaths(admin, [audioUrl]) : new Map<string, string>()
+  const imageUrl = groupRes.data?.image_url ?? null
+  const signed = await signMediaPaths(admin, [audioUrl, imageUrl].filter((p): p is string => p !== null))
 
   return json({
     ...buildDictationReviewPayload(row),
     examTitle: examRes.data?.title ?? '',
     audioPath: audioUrl !== null ? (signed.get(audioUrl) ?? null) : null,
+    imagePath: imageUrl !== null ? (signed.get(imageUrl) ?? null) : null,
   })
 }
