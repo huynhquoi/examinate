@@ -11,7 +11,6 @@
 - **Environment Variables (Production only):**
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-  - (Không set `VITE_DEV_SHORTCUTS` — giữ tắt ở production)
 - **Git integration:** CHƯA kết nối GitHub (`quoihv-3696/examinate` là private repo, account Vercel khác không tự thấy). Deploy hiện tại đi qua Vercel CLI trực tiếp, không qua git push.
 - **Git author requirement (Hobby team):** commit đang deploy phải author bằng email của account Vercel (`hvquoi.cv@gmail.com`), nếu không sẽ bị `BLOCKED` (`TEAM_ACCESS_REQUIRED`). Repo này đã set `git config user.email hvquoi.cv@gmail.com` CỤC BỘ (không phải `--global`) để không ảnh hưởng các repo công ty khác.
 - **Preview Deployments:** chưa có cách tắt hẳn qua CLI/API xác nhận được. Vì git chưa kết nối, không có preview tự động từ PR. Nếu sau này kết nối GitHub, cần vào Vercel Dashboard → Project Settings → Git để giới hạn deploy chỉ nhánh `main` trước khi bật.
