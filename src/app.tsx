@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
+import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
 import { RequireIdentity } from './features/practice/require-identity'
 import { ThemeClassSync } from './lib/theme/theme-class-sync'
@@ -17,6 +17,7 @@ import { Practice } from './routes/practice'
 import { PracticeExamPage } from './routes/practice-exam'
 import { PracticeExamDo } from './routes/practice-exam-do'
 import { PracticeExamIndex } from './routes/practice-exam-index'
+import { StudentHome } from './routes/student-home'
 import { PracticeExamResult } from './routes/practice-exam-result'
 import { PracticeExamSetup } from './routes/practice-exam-setup'
 import { PracticeShell } from './routes/practice-shell'
@@ -41,7 +42,7 @@ function AppRoot() {
       <ErrorBoundary>
         <Routes>
           <Route element={<RequireIdentity><PracticeShell /></RequireIdentity>}>
-            <Route path="/" element={<Navigate to="/practice" replace />} />
+            <Route path="/" element={<StudentHome />} />
 
             <Route path="/practice" element={<Practice />} />
             <Route path="/practice/:examId" element={<PracticeExamPage />}>

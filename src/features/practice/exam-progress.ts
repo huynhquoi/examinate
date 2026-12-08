@@ -14,15 +14,14 @@ export function summarizeExamProgress(attempts: PracticeAttemptRow[]): Map<strin
   return map
 }
 
+export function attemptScoreText({ scope, total_score, raw_correct, raw_total }: PracticeAttemptRow): string {
+  return scope === 'full' && total_score !== null
+    ? `${total_score} điểm`
+    : `${raw_correct ?? 0}/${raw_total ?? 0} đúng`
+}
+
 export function describeExamProgress(p: ExamProgress | undefined): { text: string; tone: 'done' | 'doing' | 'none' } {
-  if (p?.last) {
-    const { scope, total_score, raw_correct, raw_total } = p.last
-    const text =
-      scope === 'full' && total_score !== null
-        ? `Gần nhất: ${total_score} điểm`
-        : `Gần nhất: ${raw_correct ?? 0}/${raw_total ?? 0} đúng`
-    return { text, tone: 'done' }
-  }
+  if (p?.last) return { text: `Gần nhất: ${attemptScoreText(p.last)}`, tone: 'done' }
   if (p?.inProgress) return { text: 'Đang làm dở', tone: 'doing' }
   return { text: 'Chưa làm', tone: 'none' }
 }

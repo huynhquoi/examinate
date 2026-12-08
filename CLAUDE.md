@@ -60,7 +60,8 @@ biết cơ chế thay thế.**
 
 5. **NEVER tạo route public.**
    Không landing page, không trang liệt kê đề công khai. Học sinh có **bốn** nhóm route không yêu cầu tài
-   khoản — `/`, `/practice*`, `/dictation*`, `/history*` — và KHÔNG route nào trong đó là public thật:
+   khoản — `/` (trang chủ học viên, sau form nhập tên), `/practice*`, `/dictation*`, `/history*` — và KHÔNG
+   route nào trong đó là public thật:
    credential duy nhất là họ tên khớp roster, đổi ra `identityToken` qua `practice-join`, TÁI DÙNG cho MỌI đề
    và MỌI route trong bốn nhóm này (một token trong `localStorage`, gate ở `/` chia sẻ cho cả ba route con).
    GV đi qua `/teacher/*` — Supabase Auth, cơ chế khác hẳn.
@@ -82,7 +83,7 @@ biết cơ chế thay thế.**
    (`rejectIdentity()`), KHÔNG xoá token, KHÔNG đá về form nhập tên — chỉ thông báo tại chỗ.
 
 8. **NEVER phục vụ đề `is_disabled = true` cho một lượt luyện tập MỚI hoặc tab Đáp án/transcript.**
-   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `practice-exam`, `dictation-start`, `dictation-submit`,
+   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `student-home`, `practice-exam`, `dictation-start`, `dictation-submit`,
    `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
    chặn luôn xem lại, đó là hai thứ khác nhau.
 
