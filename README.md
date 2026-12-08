@@ -180,7 +180,7 @@ Each file covers a different trust boundary. Copy the `.example` next to it; the
 
 | File | Read by | Variables |
 |---|---|---|
-| `.env` | Vite dev server, deploy CLIs | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `VERCEL_ACCESS_TOKEN` |
+| `.env` | Vite dev server, deploy CLIs | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, `VERCEL_ACCESS_TOKEN` |
 | `.env.remote` | `dev:remote` / `build:remote` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_MEDIA_ORIGIN` |
 | `.env.db-remote` | CLI scripts targeting the remote project | `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MEDIA_S3_*` |
 

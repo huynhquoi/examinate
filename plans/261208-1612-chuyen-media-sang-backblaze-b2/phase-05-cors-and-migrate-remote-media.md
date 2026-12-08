@@ -3,7 +3,7 @@
 ## Context Links
 - [phase-04](phase-04-node-scripts-and-verify.md) (`scripts/lib/media-storage.ts`, `media-env.ts`)
 - [B2 S3 Put Bucket CORS](https://backblaze.com/apidocs/s3-put-bucket-cors) · [B2 CORS rules](https://www.backblaze.com/docs/cloud-storage-cross-origin-resource-sharing-rules)
-- Origin production: `https://examinate.vercel.app` (`docs/deployment.md`)
+- Origin production: xem Vercel Dashboard — repo PUBLIC nên KHÔNG ghi URL thật vào file tracked; dưới đây viết `<origin production>`
 
 ## Overview
 - Priority: P1. Status: pending. Phụ thuộc: 04.
@@ -19,7 +19,7 @@
 
 ## Requirements
 - `npm run media:cors -- --remote`:
-  - PutBucketCors với origin `https://examinate.vercel.app`, methods `GET HEAD PUT`, header `content-type`, `MaxAgeSeconds 3600`, có `Content-MD5`;
+  - PutBucketCors với origin `<origin production>`, methods `GET HEAD PUT`, header `content-type`, `MaxAgeSeconds 3600`, có `Content-MD5`;
   - xong thì GetBucketCors và in quy tắc ra.
   - Không thêm `localhost`: local đi qua S3 của Supabase local.
 - `npm run media:migrate -- --remote [--apply]`:
@@ -58,7 +58,7 @@
 ## Risk Assessment
 | Rủi ro | Giảm thiểu |
 |---|---|
-| Key giới hạn bucket không có quyền PutBucketCors (spike 01 trả lời) | Dự phòng: user cài B2 CLI, chạy **một lần** bằng master key trong terminal (không lưu file): `b2 bucket update --cors-rules '[{"corsRuleName":"app-upload","allowedOrigins":["https://examinate.vercel.app"],"allowedOperations":["s3_get","s3_head","s3_put"],"allowedHeaders":["content-type"],"maxAgeSeconds":3600}]' <bucket> allPrivate` |
+| Key giới hạn bucket không có quyền PutBucketCors (spike 01 trả lời) | Dự phòng: user cài B2 CLI, chạy **một lần** bằng master key trong terminal (không lưu file): `b2 bucket update --cors-rules '[{"corsRuleName":"app-upload","allowedOrigins":["<origin production>"],"allowedOperations":["s3_get","s3_head","s3_put"],"allowedHeaders":["content-type"],"maxAgeSeconds":3600}]' <bucket> allPrivate` |
 | Copy dở dang (mất mạng) | Chạy lại được: bỏ qua object cùng dung lượng |
 | Quên đối chiếu, đề cũ mất audio sau khi deploy | Đối chiếu là bước bắt buộc trong script, `exit 1` nếu thiếu |
 

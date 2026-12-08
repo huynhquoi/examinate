@@ -442,7 +442,10 @@ BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity(
 
 ## 9. Cấu hình bắt buộc
 
-- [ ] **Repo GitHub: PRIVATE ngay từ commit đầu.** Private repo miễn phí. Đổi public → private KHÔNG xoá được history đã bị clone/index
+- [x] **Repo GitHub `huynhquoi/examinate`: PUBLIC — quyết định có chủ ý (2026-12-08, dùng cho CV; thực tế
+      public từ 2026-07-28).** Chấp nhận được CHỈ VÌ repo không bao giờ chứa đề/media/secret (NEVER #1, #4 —
+      gitleaks pre-commit + CI quét toàn history). Hệ quả: MỌI commit là công khai — không commit tên học viên
+      thật, URL production, project ref, tên tài khoản hay email (giá trị thật để ở `.env`/dashboard)
 - [ ] `.gitignore` chặn `*.xlsx`, `*.pdf`, `/exam-source/`, `/seed/`, media, `.env*` — **từ commit #1**
 - [ ] `gitleaks` pre-commit hook
 - [ ] Supabase Auth: **tắt đăng ký tự do**. Chỉ có tài khoản GV. Học sinh không có tài khoản
@@ -519,7 +522,8 @@ Từ khi đáp án, giải thích và transcript xem tự do cho mọi học vi�
 NHẤT còn lại chống lộ đề ra ngoài roster là: (1) tên trong roster là credential không liệt kê/gợi ý được (§2
 NEVER #6), (2) `noindex` (§9), (3) `is_disabled` ẩn hẳn đề khỏi luyện MỚI khi GV cần, (4) `practice-join` chặn
 dò tên (§2 NEVER #5). Không còn lớp "ẩn đáp án tới khi nộp bài / tới khi GV mở review" như chế độ thi cũ để
-đệm thêm. Nghĩa là các cấu hình ở mục 9 **không phải tuỳ chọn**: bucket public hay repo public thì đây không
-còn là "roster đóng" nữa mà thành phát tán ra internet, dù không cố ý.
+đệm thêm. Nghĩa là các cấu hình ở mục 9 **không phải tuỳ chọn**: bucket public, hay đề/media lọt vào repo
+(repo đang PUBLIC, §9), thì đây không còn là "roster đóng" nữa mà thành phát tán ra internet, dù không cố ý.
+Repo public cũng nghĩa là mô hình bảo mật ở trên ai cũng đọc được — nó phải đứng vững khi bị biết trước.
 
 Dài hạn: dần xây ngân hàng câu hỏi tự soạn, random hoá đề. Lộ 1 câu trong 1000 câu không sao; lộ nguyên đề 200 câu là hỏng.
