@@ -12,6 +12,7 @@ const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message
 export function TeacherPracticeDashboard() {
   const overview = usePracticeDashboardOverview()
   const topWrong = usePracticeTopWrongQuestions(10)
+  const wrongRows = topWrong.data?.filter((r) => r.times_wrong > 0)
 
   return (
     <div className="w-full space-y-6">
@@ -41,10 +42,10 @@ export function TeacherPracticeDashboard() {
             {errMsg(topWrong.error, 'Không tải được thống kê câu hay sai.')}
           </p>
         )}
-        {topWrong.data && (
+        {wrongRows && (
           <>
-            <PracticeTopWrongChart rows={topWrong.data} />
-            <PracticeTopWrongTable rows={topWrong.data} />
+            <PracticeTopWrongChart rows={wrongRows} />
+            <PracticeTopWrongTable rows={wrongRows} />
           </>
         )}
       </section>

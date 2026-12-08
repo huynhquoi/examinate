@@ -30,7 +30,7 @@ export function PracticeOverviewTable({ rows }: { rows: PracticeOverviewRow[] })
           {rows.map((r) => (
             <TableRow key={r.exam_id}>
               <TableCell className="whitespace-normal font-medium">
-                <Link to={`/teacher/exams/${r.exam_id}/edit`} className="hover:underline">
+                <Link to={`/teacher/exams/${r.exam_id}/edit`} className="-my-1.5 inline-block py-1.5 hover:underline">
                   {r.exam_title}
                 </Link>
               </TableCell>
@@ -38,7 +38,7 @@ export function PracticeOverviewTable({ rows }: { rows: PracticeOverviewRow[] })
                 {r.is_disabled ? (
                   <Badge variant="muted">Đã ẩn</Badge>
                 ) : (
-                  <Badge variant="reading">Đang hiện</Badge>
+                  <Badge variant="success">Đang hiện</Badge>
                 )}
               </TableCell>
               <TableCell className="text-right tabular-nums">{r.total_attempts}</TableCell>

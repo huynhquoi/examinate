@@ -7,6 +7,7 @@ import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from './practice-weak-questions-table'
 import { usePracticeHistoryPage, usePracticeStudentExams } from '@/features/teacher/use-student-activity'
 import { usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
+import { usePracticeDashboardOverview } from '@/features/teacher/use-practice-dashboard'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 const SELECT_FIELD = 'border-border h-9 rounded-lg border bg-transparent px-2 py-1 text-sm'
@@ -21,6 +22,8 @@ export function StudentPracticeTab({ studentId }: Props) {
   const [weakExamId, setWeakExamId] = useState<string | null>(null)
 
   const practicedExams = usePracticeStudentExams(studentId)
+  const overview = usePracticeDashboardOverview()
+  const noVisibleExam = overview.data !== undefined && overview.data.every((r) => r.is_disabled)
   const history = usePracticeHistoryPage(
     studentId,
     historyFilter === 'all' ? null : historyFilter,
@@ -43,12 +46,14 @@ export function StudentPracticeTab({ studentId }: Props) {
         <Card className="py-6">
           <CardContent className="space-y-2 px-6 text-center">
             <p className="text-sm font-medium">Em này chưa luyện tập lần nào.</p>
-            <p className="text-muted-foreground text-sm">
-              Đề phải được <strong>hiện</strong> thì em ấy mới luyện được.{' '}
-              <Link to="/teacher/exams" className="font-medium underline">
-                Hiện một đề
-              </Link>
-            </p>
+            {noVisibleExam && (
+              <p className="text-muted-foreground text-sm">
+                Chưa có đề nào đang hiện nên em ấy chưa luyện được.{' '}
+                <Link to="/teacher/exams" className="font-medium underline">
+                  Hiện một đề
+                </Link>
+              </p>
+            )}
           </CardContent>
         </Card>
       )}

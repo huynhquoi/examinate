@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
-import { Button } from '@/components/ui/button'
+import { FilterChip } from '@/components/filter-chip'
 import { EditNavigator, type EditStatus } from '@/features/teacher/edit/components/edit-navigator'
 import { GroupEditCard } from '@/features/teacher/edit/components/group-edit-card'
 import { ExamTagEditor } from '@/features/teacher/components/exam-tag-editor'
@@ -86,14 +86,12 @@ export function TeacherEditExam() {
 
   return (
     <div className="w-full space-y-4">
-      <PageHeader
-        title={payload.exam.title}
-        back={{ label: 'Danh sách đề', to: '/teacher/exams' }}
-      />
+      <PageHeader title={payload.exam.title} />
 
-      <ExamVisibilityToggle examId={examId} disabled={payload.exam.is_disabled} />
-
-      <ExamTagEditor examId={examId} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ExamVisibilityToggle examId={examId} disabled={payload.exam.is_disabled} />
+        <ExamTagEditor examId={examId} />
+      </div>
 
       {save.isError && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
@@ -101,17 +99,11 @@ export function TeacherEditExam() {
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Chọn part" className="flex flex-wrap gap-2">
         {parts.map((p) => (
-          <Button
-            key={p}
-            type="button"
-            size="sm"
-            variant={p === activePart ? 'default' : 'outline'}
-            onClick={() => setPart(p)}
-          >
+          <FilterChip key={p} active={p === activePart} onClick={() => setPart(p)}>
             Part {p}
-          </Button>
+          </FilterChip>
         ))}
       </div>
 
