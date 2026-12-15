@@ -43,5 +43,3 @@ export type ExamEditPayload = {
 export type SaveGroupResult = {
   ok: true
 }
-
-export type MediaUpload = { name: string; path: string; token: string }

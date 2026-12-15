@@ -1,8 +1,8 @@
 import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
-import { BUCKET } from '../import/media-bucket'
+import { putSignedUpload, type SignedUpload } from '../import/signed-upload'
 import { normalizeGroup } from './group-dirty-state'
-import type { EditableGroup, ExamEditPayload, MediaUpload, SaveGroupResult } from './edit-types'
+import type { EditableGroup, ExamEditPayload, SaveGroupResult } from './edit-types'
 import { withFunctionRegion } from '@/lib/edge-function-region'
 
 export function fetchExamForEdit(examId: string): Promise<ExamEditPayload> {
@@ -11,19 +11,20 @@ export function fetchExamForEdit(examId: string): Promise<ExamEditPayload> {
   )
 }
 
-export function requestMediaUpload(examId: string, fileNames: string[]): Promise<MediaUpload[]> {
-  return unwrap<{ uploads: MediaUpload[] }>(
+export function requestMediaUpload(examId: string, fileNames: string[]): Promise<SignedUpload[]> {
+  return unwrap<{ uploads: SignedUpload[] }>(
     supabase.functions.invoke(withFunctionRegion('edit-exam?action=upload-media'), {
       body: { examId, fileNames },
     }),
   ).then((r) => r.uploads)
 }
 
-export async function uploadMediaFile(up: MediaUpload, file: File): Promise<void> {
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .uploadToSignedUrl(up.path, up.token, file, { contentType: file.type || undefined })
-  if (error) throw new Error(`Tải "${up.name}" lên thất bại: ${error.message}`)
+export async function uploadMediaFile(up: SignedUpload, file: File): Promise<void> {
+  try {
+    await putSignedUpload(up, file)
+  } catch (e) {
+    throw new Error(`Tải "${up.name}" lên thất bại: ${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 export function saveGroup(examId: string, draft: EditableGroup): Promise<SaveGroupResult> {

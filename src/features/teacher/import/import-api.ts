@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase-client'
 import { unwrapFunctionResponse as unwrap } from '../unwrap-function-response'
-import { BUCKET } from './media-bucket'
+import { putSignedUpload, type SignedUpload } from './signed-upload'
 import type { ImportReadResult, ParsedGroup, ParsedQuestion } from './import-types'
 import { withFunctionRegion } from '@/lib/edge-function-region'
 
@@ -15,7 +15,7 @@ export function readWorkbook(file: File, mediaNames: string[]): Promise<ImportRe
 
 export type UploadPlan = {
   examId: string
-  uploads: { name: string; path: string; token: string }[]
+  uploads: SignedUpload[]
 }
 
 export function requestUploadUrls(fileNames: string[]): Promise<UploadPlan> {
@@ -38,12 +38,12 @@ export async function uploadMedia(
       errors.push(`Thiếu file "${up.name}" trong danh sách đã chọn.`)
       continue
     }
-    const { error } = await supabase.storage
-      .from(BUCKET)
-      .uploadToSignedUrl(up.path, up.token, file, { contentType: file.type || undefined })
-
-    if (error) errors.push(`Upload "${up.name}" thất bại: ${error.message}`)
-    else mediaPaths[up.name] = up.path
+    try {
+      await putSignedUpload(up, file)
+      mediaPaths[up.name] = up.path
+    } catch (e) {
+      errors.push(`Upload "${up.name}" thất bại: ${e instanceof Error ? e.message : String(e)}`)
+    }
 
     onProgress(i + 1, plan.uploads.length, up.name)
   }
