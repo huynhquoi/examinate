@@ -17,6 +17,8 @@ export type MediaStorage = {
   headObject(key: string): Promise<{ size: number; contentType: string | null } | null>
   deleteObjects(keys: string[]): Promise<{ failed: DeleteFailure[] }>
   listKeys(prefix: string): Promise<string[]>
+  // Signed request to a bucket subresource such as "cors".
+  fetchBucket(subresource: string, init?: RequestInit): Promise<Response>
 }
 
 export function createMediaStorage(env: MediaEnv): MediaStorage {
@@ -47,6 +49,7 @@ export function createMediaStorage(env: MediaEnv): MediaStorage {
     },
     deleteObjects: (keys) => deleteKeys(t, keys),
     listKeys: (prefix) => listKeys(t, prefix),
+    fetchBucket: (subresource, init) => client.fetch(`${env.endpoint}/${env.bucket}?${subresource}`, init),
   }
 }
 
