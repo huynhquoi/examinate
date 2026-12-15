@@ -36,19 +36,24 @@
 - Sửa dòng `config push` hiện có ("app không dùng … S3 protocol").
 
 ## Runbook remote (dán vào `docs/deployment.md`)
-1. Merge PR `feat/media-backblaze-b2` vào `main`. CI phải xanh.
-2. `.env.db-remote` có đủ `MEDIA_S3_*` và `SUPABASE_SERVICE_ROLE_KEY` (user tự điền).
-3. `npm run media:cors -- --remote`
-4. `npm run media:migrate -- --remote`, đọc dry-run, rồi chạy lại với `--apply`. Phải ra 0 key thiếu.
-5. `supabase secrets set --env-file <file MEDIA_S3_*>` (5 biến, không có INTERNAL).
-6. `npm run verify:media-private:remote`. Thêm `VITE_MEDIA_ORIGIN` vào Vercel → Environment Variables (Production) **trước** lần build ở bước 7.
-7. **Cửa sổ deploy (tối muộn):** `supabase functions deploy` cho toàn bộ 15 functions (gồm cả 3 functions đang chờ), rồi ngay lập tức `vercel --prod --token "$VERCEL_ACCESS_TOKEN"`.
-8. Smoke:
+Chạy trên **máy cá nhân của user** (đã đăng nhập Supabase CLI + Vercel). Máy dev chỉ có env local (quyết định 2026-12-15): code viết và thử ở đó, mang qua bằng git — không copy thư mục (dễ mang theo `.env`/media).
+1. Merge PR `feat/media-backblaze-b2` vào `main`. CI phải xanh. Trên máy cá nhân: `git pull`, `npm ci`.
+2. `.env.db-remote` có đủ 5 biến `MEDIA_S3_*` và các biến `SUPABASE_*` (user tự điền).
+3. **Thử B2 trước khi đụng dữ liệu:** `npm run verify:media-private:remote` (PUT/GET `Range`/URL không ký/LIST/DELETE trên object thử `_verify/`). Đây là lần đầu code chạy với B2. Fail → dừng, sửa code, push, pull lại. Chưa có gì trên prod bị đổi.
+4. `npm run media:cors -- --remote --origin <origin production>`. Key bucket bị 403 → dùng đường dự phòng B2 CLI ở phase 05.
+5. `npm run media:migrate -- --remote`, đọc dry-run, rồi chạy lại với `--apply`. Phải ra 0 key thiếu.
+6. `supabase secrets set --env-file <file tạm chỉ chứa MEDIA_S3_*>` (5 biến, không có INTERNAL), xoá file tạm ngay sau.
+7. Thêm `VITE_MEDIA_ORIGIN` vào Vercel → Environment Variables (Production) **trước** lần build ở bước 8.
+8. **Cửa sổ deploy (tối muộn):**
+   - còn migration chưa push (vd PR #8 `practice_join_throttle`) → `supabase db push` **trước**: `practice-join` mới fail-closed nếu thiếu bảng;
+   - `supabase functions deploy` cho toàn bộ functions (gồm cả các functions đang chờ từ PR #5/#6/#8);
+   - ngay lập tức `vercel --prod` (CLI đã đăng nhập, không cần token).
+9. Smoke:
    - học viên mở Part 1 → audio phát, tua được, ảnh hiện;
    - lịch sử dictation → audio + ảnh;
    - GV thay ảnh ở trang sửa đề → ảnh mới hiện, object mới nằm trên B2.
-9. `npm run verify:all:remote`
-10. Cập nhật memory `vercel-deploy-pending`. Đặt lịch xem lại sau ≥ 2 tuần để quyết định xoá bucket Supabase cũ (quyết định riêng, hỏi user).
+10. `npm run verify:all:remote`
+11. Cập nhật memory `vercel-deploy-pending`. Đặt lịch xem lại sau ≥ 2 tuần để quyết định xoá bucket Supabase cũ (quyết định riêng, hỏi user).
 
 ## Related Code Files
 - Sửa: `CLAUDE.md`, `docs/deployment.md`, `plan.md` (status từng phase)

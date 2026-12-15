@@ -36,14 +36,13 @@
 **Sửa:** `package.json` (`media:cors`, `media:migrate`)
 
 ## Implementation Steps
-1. Viết `set-media-cors.ts`, XML theo chuẩn AWS (B2 nhận cùng format).
+1. Viết `set-media-cors.ts`, XML theo chuẩn AWS (B2 nhận cùng format). Origin nhận qua cờ bắt buộc `--origin <origin production>`, không hardcode (repo PUBLIC).
 2. Viết `migrate-media-to-s3.ts`:
    - liệt kê thư mục gốc rồi từng `examId` (`list` có `limit`/`offset`, lặp đến hết);
    - copy tuần tự, in tiến độ `i/N`;
    - đối chiếu DB↔B2.
 3. Thử ở local trước. Không có MinIO thì chạy dry-run với nguồn là Supabase local và đích là local S3: cùng bucket, mọi object phải báo "đã có". Đây là phép thử logic liệt kê và đối chiếu.
-4. **Remote, user chạy tối nay** (cần `MEDIA_S3_*` + `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`):
-   `media:cors --remote` → `media:migrate --remote` (dry) → `--apply` → `verify:media-private:remote`.
+4. **Remote: user chạy trên máy cá nhân** theo runbook phase 06 (máy dev không có env remote). Code viết và thử xong ở local, mang qua bằng git.
 
 ## Todo List
 - [ ] `set-media-cors.ts`

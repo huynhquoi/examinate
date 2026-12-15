@@ -10,7 +10,7 @@ work_type: feature
 spec_waived: "SDD mode disabled (takumi.sddMode: off)"
 created: 2026-12-08
 phases:
-  - { id: "01", name: "Spike S3 (local + B2) + chốt hợp đồng env", status: pending }
+  - { id: "01", name: "Spike S3 local + chốt hợp đồng env", status: done }
   - { id: "02", name: "Edge Functions ký/xoá qua S3", status: pending }
   - { id: "03", name: "Client: mediaUrl + upload PUT", status: pending }
   - { id: "04", name: "Script Node + verify", status: pending }
@@ -39,16 +39,17 @@ Khoảng 70 đề sắp nhập. Đề thật duy nhất ở local đo được 4
 4. Presigned GET giữ **TTL 3 giờ** như §6. Presigned PUT có TTL 2 giờ và **ký kèm Content-Type** lấy từ allowlist đuôi file, nên client không đổi được loại file.
 5. Secret `MEDIA_S3_SECRET_ACCESS_KEY` chỉ được nằm trong Edge Function secrets và các file env đã gitignore. **Không bao giờ có tiền tố `VITE_`.** Đây là phần mở rộng của NEVER #1.
 6. Bucket Supabase `exam-media` trên remote **giữ nguyên ít nhất 2 tuần** sau khi chuyển, làm đường rollback. Việc xoá là một quyết định riêng.
+7. **Hai máy** (quyết định 2026-12-15). Máy dev chỉ có env local: phase 01–05 viết và thử hết ở đó trên S3 local, không đụng B2. Chỉ có **một bucket B2, cho prod**. Mọi bước chạm B2/prod (thử B2, CORS, copy media, secrets, deploy) chạy trên máy cá nhân của user theo runbook phase 06, bắt đầu bằng `verify:media-private:remote`.
 
 ## Hợp đồng env (chốt ở phase 01)
 
 | Biến | Remote (B2) | Local (Supabase S3) |
 |---|---|---|
 | `MEDIA_S3_ENDPOINT` | `https://s3.<region>.backblazeb2.com` | `http://127.0.0.1:55321/storage/v1/s3` |
-| `MEDIA_S3_INTERNAL_ENDPOINT` | (bỏ trống, mặc định = ENDPOINT) | endpoint mà container edge runtime gọi được (spike chốt) |
-| `MEDIA_S3_REGION` | `us-west-004` (hoặc region thật) | `local` |
+| `MEDIA_S3_INTERNAL_ENDPOINT` | (bỏ trống, mặc định = ENDPOINT) | `http://host.docker.internal:55321/storage/v1/s3` (spike: `kong:8000` bị 403 sai chữ ký) |
+| `MEDIA_S3_REGION` | `us-west-004` (hoặc region thật) | `local` (`S3_PROTOCOL_REGION`) |
 | `MEDIA_S3_BUCKET` | tên bucket B2 | `exam-media` |
-| `MEDIA_S3_ACCESS_KEY_ID` / `MEDIA_S3_SECRET_ACCESS_KEY` | keyID / applicationKey | lấy từ `supabase status -o env` |
+| `MEDIA_S3_ACCESS_KEY_ID` / `MEDIA_S3_SECRET_ACCESS_KEY` | keyID / applicationKey | `S3_PROTOCOL_ACCESS_KEY_ID` / `S3_PROTOCOL_ACCESS_KEY_SECRET` trong `supabase status -o env` |
 | `VITE_MEDIA_ORIGIN` (**frontend, công khai**) | `https://s3.<region>.backblazeb2.com` (Vercel env) | bỏ trống (cùng origin với Supabase local) |
 
 **CSP:** `vite.config.ts` (`cspPlugin`, chỉ chạy lúc build) chỉ cho `img-src`/`media-src`/`connect-src` tới origin Supabase. Vì vậy **link B2 sẽ bị chặn trên production** dù lúc dev vẫn chạy bình thường. `VITE_MEDIA_ORIGIN` được thêm vào cả 3 directive (phase 03).

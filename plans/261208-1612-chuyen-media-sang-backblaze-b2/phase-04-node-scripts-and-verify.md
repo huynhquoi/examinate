@@ -18,10 +18,12 @@
   - local: `endpoint` + key/region lấy từ `supabase status -o env` (tên biến đã chốt ở phase 01), bucket `exam-media`.
   - remote: `MEDIA_S3_*` trong `.env.db-remote`. Thiếu biến → báo đúng tên biến, `exit 1`.
 - Ghi đè object được (PUT idempotent), tương đương `upsert: true` hiện nay.
-- `verify:media-private` (local) và `verify:media-private:remote`, đều chỉ đọc:
-  - tìm 1 object có thật (`listKeys('')`, lấy key đầu tiên);
+- `verify:media-private` (local) và `verify:media-private:remote`, **tự đủ** — không cần object có sẵn, nên chạy được trên bucket B2 còn trống. Đây là bước thử B2 đầu tiên của runbook phase 06 (thay phần spike B2 đã bỏ ở phase 01):
+  - PUT presigned một object thử `_verify/<uuid>.mp3` (≥ 100 byte, ký Content-Type `audio/mpeg`) → 2xx; PUT cùng URL với Content-Type khác → 403;
   - GET không ký → 401/403;
-  - GET đã ký + `Range: bytes=0-99` → 206 và body dài 100 byte.
+  - GET đã ký + `Range: bytes=0-99` → 206 và body dài 100 byte;
+  - `listKeys('_verify/')` thấy key vừa tạo;
+  - DELETE object thử trong `finally` — kể cả khi bước trước fail. Chỉ xoá đúng key vừa tạo.
 
 ## Related Code Files
 **Tạo**

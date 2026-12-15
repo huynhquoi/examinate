@@ -26,7 +26,7 @@
 ## Architecture
 ```ts
 // _shared/media-storage.ts (sketch)
-import { AwsClient } from 'npm:aws4fetch@<ghim ở phase 01>'
+import { AwsClient } from 'npm:aws4fetch@1.0.20'
 const cfg = readMediaEnv()            // MEDIA_S3_*; INTERNAL defaults to ENDPOINT
 const client = new AwsClient({ accessKeyId, secretAccessKey, service: 's3', region })
 const objectUrl = (base: string, key: string) =>
@@ -36,7 +36,8 @@ async function presign(method: 'GET' | 'PUT', key: string, ttl: number, contentT
   const url = new URL(objectUrl(cfg.endpoint, key))
   url.searchParams.set('X-Amz-Expires', String(ttl))
   const headers = contentType ? { 'content-type': contentType } : undefined
-  const signed = await client.sign(new Request(url, { method, headers }), { aws: { signQuery: true } })
+  // allHeaders: aws4fetch skips content-type by default, so the PUT would accept any file type
+  const signed = await client.sign(new Request(url, { method, headers }), { aws: { signQuery: true, allHeaders: true } })
   return signed.url
 }
 // delete/list use client.fetch against cfg.internalEndpoint
