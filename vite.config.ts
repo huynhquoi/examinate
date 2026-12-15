@@ -56,6 +56,10 @@ function cspPlugin(mode: string): Plugin {
       if (media && !/^https?:\/\//.test(mediaOrigin)) {
         throw new Error(`VITE_MEDIA_ORIGIN không hợp lệ: "${media}" (cần dạng https://s3.<region>.backblazeb2.com)`)
       }
+      // On Vercel (VERCEL=1) a missing origin is never intended: prod would load fine yet block all media.
+      if (!media && process.env.VERCEL) {
+        throw new Error('Build trên Vercel thiếu VITE_MEDIA_ORIGIN (Environment Variables → Production).')
+      }
       const origins = [originOf(env.VITE_SUPABASE_URL), mediaOrigin].filter(Boolean).join(' ')
 
       const csp = [
