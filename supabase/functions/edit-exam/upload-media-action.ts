@@ -1,12 +1,8 @@
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
-import { BUCKET } from '../_shared/signed-urls.ts'
+import { mimeForFileName } from '../_shared/media-mime.ts'
+import { presignPut } from '../_shared/media-storage.ts'
 
-export async function handleUploadMedia(
-  req: Request,
-  admin: SupabaseClient,
-  examId: string,
-): Promise<Response> {
+export async function handleUploadMedia(req: Request, examId: string): Promise<Response> {
   let fileNames: string[]
   try {
     const body = await req.json()
@@ -19,25 +15,27 @@ export async function handleUploadMedia(
     return json({ error: 'bad_request', message: 'Không có file nào để tải lên.' }, 400)
   }
 
-  const uploads: { name: string; path: string; token: string }[] = []
+  const uploads: { name: string; path: string; url: string; contentType: string }[] = []
   for (const name of fileNames) {
     if (name.includes('/') || name.includes('..') || name.trim() === '') {
       return json({ error: 'bad_request', message: `Tên file không hợp lệ: "${name}"` }, 400)
     }
+    const contentType = mimeForFileName(name)
+    if (!contentType) {
+      return json({ error: 'bad_request', message: `Loại file không được hỗ trợ: "${name}"` }, 400)
+    }
 
     // UUID prefix avoids overwriting existing files and cache collisions.
     const path = `${examId}/${crypto.randomUUID()}-${name}`
-    const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path)
-    if (error || !data) {
+    try {
+      uploads.push({ name, path, url: await presignPut(path, contentType), contentType })
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
       return json(
-        {
-          error: 'storage_error',
-          message: `Không cấp được URL tải lên cho "${name}": ${error?.message}`,
-        },
+        { error: 'storage_error', message: `Không cấp được URL tải lên cho "${name}": ${message}` },
         500,
       )
     }
-    uploads.push({ name, path, token: data.token })
   }
 
   return json({ uploads })

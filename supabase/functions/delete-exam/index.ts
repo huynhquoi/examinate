@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { ownsExam } from '../_shared/owns-exam.ts'
-import { BUCKET } from '../_shared/signed-urls.ts'
+import { deleteObjects, listKeys } from '../_shared/media-storage.ts'
 
 Deno.serve(async (req) => {
   const early = handlePreflight(req)
@@ -84,18 +84,25 @@ Deno.serve(async (req) => {
     )
   }
 
-  const { data: files, error: listError } = await admin.storage.from(BUCKET).list(examId)
-  if (listError) {
-    console.error(`delete-exam: list media thất bại cho ${examId} — ${listError.message}`)
-  } else if (files && files.length > 0) {
-    const paths = files.map((f) => `${examId}/${f.name}`)
-    const { error: removeError } = await admin.storage.from(BUCKET).remove(paths)
-    if (removeError) {
-      console.error(`delete-exam: xoá media thất bại cho ${examId} — ${removeError.message}`)
+  let paths: string[]
+  try {
+    paths = await listKeys(`${examId}/`)
+  } catch (e) {
+    // Fail closed: deleting the DB rows anyway would orphan this exam's media for good.
+    console.error(`delete-exam: list media thất bại cho ${examId} — ${e instanceof Error ? e.message : e}`)
+    return json(
+      { error: 'storage_error', message: 'Không liệt kê được media của đề. Chưa xoá gì trong DB.' },
+      500,
+    )
+  }
+  if (paths.length > 0) {
+    const { errors } = await deleteObjects(paths)
+    if (errors.length > 0) {
+      console.error(`delete-exam: xoá media thất bại cho ${examId} — ${errors.join(', ')}`)
       return json(
         {
           error: 'storage_error',
-          message: `Xoá media thất bại: ${removeError.message}. Chưa xoá gì trong DB.`,
+          message: `Xoá media thất bại (${errors.length}/${paths.length} file, vd ${errors[0]}). Chưa xoá gì trong DB.`,
         },
         500,
       )

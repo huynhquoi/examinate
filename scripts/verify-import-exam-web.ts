@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { GROUPS_HEADER, QUESTIONS_HEADER } from './lib/exam-import/parse-workbook.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { isPresignedUrlFor, openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const env = readLocalSupabaseEnv()
@@ -10,6 +11,7 @@ const FN = `${env.apiUrl}/functions/v1/import-exam`
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
+const storage = openMediaStorage('local')
 
 const h = makeHarness()
 const check = h.want
@@ -175,7 +177,7 @@ try {
   }
 
   console.log('\n══ upload URL ══')
-  let plan: { examId: string; uploads: { name: string; path: string; token: string }[] }
+  let plan: { examId: string; uploads: { name: string; path: string; url: string; contentType: string }[] }
   {
     const r = await jsonCall('upload', { fileNames: media }, token)
     check(r.status === 200, 'trả 200', String(r.status))
@@ -185,8 +187,18 @@ try {
       String(plan.uploads.length))
     check(plan.uploads.every((u) => u.path === `${plan.examId}/${u.name}`),
       'mọi path nằm dưới examId', plan.uploads[0]?.path)
-    check(plan.uploads.every((u) => typeof u.token === 'string' && u.token.length > 0),
-      'mỗi file một token')
+    check(plan.uploads.every((u) => isPresignedUrlFor(u.url, u.path)),
+      'mỗi file một URL S3 TUYỆT ĐỐI đã ký cho đúng path', plan.uploads[0]?.url)
+    check(plan.uploads.every((u) => /^(audio|image)\//.test(u.contentType)),
+      'mỗi file có contentType do server quyết', plan.uploads[0]?.contentType)
+
+    const first = plan.uploads[0]
+    const put = await fetch(first.url, { method: 'PUT', body: new Uint8Array([1]), headers: { 'Content-Type': first.contentType } })
+    check(put.ok, 'PUT qua URL đã ký lên được thật', `HTTP ${put.status}`)
+    const stored = await storage.headObject(first.path)
+    check(stored?.contentType === first.contentType, 'object nằm trong bucket với đúng Content-Type',
+      String(stored?.contentType))
+    await storage.deleteObjects([first.path])
 
     const evil = await jsonCall('upload', { fileNames: ['../khac/a.mp3'] }, token)
     check(evil.status === 400, 'tên file có ".." → 400', String(evil.status))
@@ -284,10 +296,8 @@ try {
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   for (const id of createdExams) {
-    const { data: files } = await admin.storage.from('exam-media').list(id)
-    if (files?.length) {
-      await admin.storage.from('exam-media').remove(files.map((f) => `${id}/${f.name}`))
-    }
+    const files = await storage.listKeys(`${id}/`)
+    if (files.length) await storage.deleteObjects(files)
     await admin.from('exams').delete().eq('id', id)
   }
   await admin.from('exams').delete().like('title', '[WEB]%')

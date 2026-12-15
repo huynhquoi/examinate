@@ -11,7 +11,6 @@ import {
   collectMediaFileNames,
 } from './lib/exam-import/build-import-payload.ts'
 import {
-  BUCKET,
   deleteUploaded,
   MediaUploadError,
   uploadMedia,
@@ -22,6 +21,7 @@ import {
 } from './lib/exam-import/probe-audio-duration.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { readRemoteServiceEnv } from './lib/remote-service-env.ts'
+import { openMediaStorage } from './lib/media-storage.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string): string | null => {
@@ -83,7 +83,8 @@ const env = useRemote ? readRemoteServiceEnv() : readLocalSupabaseEnv()
 const supabase = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
-console.log(`\n→ Đích: ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
+const storage = openMediaStorage(useRemote ? 'remote' : 'local')
+console.log(`\n→ Đích: ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl} · media: bucket ${storage.bucket}`)
 
 const teacherId = flag('teacher') ?? (await firstTeacherId())
 async function firstTeacherId(): Promise<string> {
@@ -102,9 +103,9 @@ let uploadedPaths: string[] = []
 
 try {
   console.log(`\n→ Upload ${mediaFiles.length} file media`)
-  const uploaded = await uploadMedia(supabase, examId, mediaDir, mediaFiles)
+  const uploaded = await uploadMedia(storage, examId, mediaDir, mediaFiles)
   uploadedPaths = uploaded.uploadedPaths
-  console.log(`  ✓ ${uploadedPaths.length} file vào bucket exam-media/${examId}/`)
+  console.log(`  ✓ ${uploadedPaths.length} file vào bucket ${storage.bucket}/${examId}/`)
 
   console.log('\n→ Ghi DB')
   const payload = {
@@ -146,13 +147,13 @@ try {
   }
 
   console.error(`  Đang dọn ${orphans.length} file đã upload…`)
-  const cleanup = await deleteUploaded(supabase, orphans)
+  const cleanup = await deleteUploaded(storage, orphans)
   if (cleanup.failedPaths.length === 0) {
     console.error(`  ✓ đã dọn ${cleanup.removed} file. DB không bị ghi gì (transaction rollback).\n`)
   } else {
     console.error(`  ⚠ dọn KHÔNG hết: ${cleanup.removed} xoá được, ${cleanup.failedPaths.length} còn lại`)
     if (cleanup.message !== null) console.error(`    Storage nói: ${cleanup.message}`)
-    console.error(`    Rác cần xoá tay trong bucket ${BUCKET}:`)
+    console.error(`    Rác cần xoá tay trong bucket ${storage.bucket}:`)
     for (const p of cleanup.failedPaths) console.error(`      ${p}`)
     console.error('  DB không bị ghi gì (transaction rollback).\n')
   }

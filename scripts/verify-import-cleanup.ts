@@ -2,17 +2,17 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import ExcelJS from 'exceljs'
 import { createClient } from '@supabase/supabase-js'
+import ExcelJS from 'exceljs'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { GROUPS_HEADER, QUESTIONS_HEADER } from './lib/exam-import/parse-workbook.ts'
 import {
-  BUCKET,
   deleteUploaded,
   MediaUploadError,
   uploadMedia,
 } from './lib/exam-import/upload-media.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -22,20 +22,17 @@ const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
+const storage = openMediaStorage('local')
 
 const work = join(tmpdir(), `examinate-cleanup-${process.pid}`)
 const mediaDir = join(work, 'media')
 rmSync(work, { recursive: true, force: true })
 mkdirSync(mediaDir, { recursive: true })
 
-const listRoot = async (): Promise<Set<string>> => {
-  const { data } = await admin.storage.from(BUCKET).list('')
-  return new Set((data ?? []).map((o) => o.name))
-}
-const listExam = async (examId: string): Promise<string[]> => {
-  const { data } = await admin.storage.from(BUCKET).list(examId)
-  return (data ?? []).map((o) => o.name)
-}
+const listRoot = async (): Promise<Set<string>> =>
+  new Set((await storage.listKeys('')).map((k) => k.split('/')[0]))
+const listExam = async (examId: string): Promise<string[]> =>
+  (await storage.listKeys(`${examId}/`)).map((k) => k.slice(examId.length + 1))
 
 try {
   console.log('\n══ upload chết giữa danh sách ══')
@@ -45,7 +42,7 @@ try {
 
   let thrown: unknown = null
   try {
-    await uploadMedia(admin, examId, mediaDir, ['a.mp3', 'b.mp3', 'd.wav', 'c.mp3'])
+    await uploadMedia(storage, examId, mediaDir, ['a.mp3', 'b.mp3', 'd.wav', 'c.mp3'])
   } catch (err) {
     thrown = err
   }
@@ -60,17 +57,26 @@ try {
   want(before.length === 2, 'ĐỐI CHỨNG: bucket đang có đúng 2 file rác', JSON.stringify(before))
 
   console.log('\n══ dọn rác ══')
-  const cleanup = await deleteUploaded(admin, partial)
+  const cleanup = await deleteUploaded(storage, partial)
   want(cleanup.removed === 2, 'báo xoá được 2 file', String(cleanup.removed))
   want(cleanup.failedPaths.length === 0, 'không file nào sót', JSON.stringify(cleanup.failedPaths))
   want(cleanup.message === null, 'không có thông điệp lỗi', String(cleanup.message))
   want((await listExam(examId)).length === 0, 'bucket đã sạch (kiểm bằng list, không tin lời báo)')
 
-  const ghost = await deleteUploaded(admin, [`${examId}/khong-ton-tai.mp3`])
-  want(ghost.removed === 0, 'path không tồn tại → removed = 0', String(ghost.removed))
-  want(ghost.failedPaths.length === 1, 'path không tồn tại vào failedPaths (không nuốt)',
+  const ghostPath = `${examId}/khong-ton-tai.mp3`
+  const ghost = await deleteUploaded(storage, [ghostPath])
+  want(ghost.failedPaths.length === 0, 'path không tồn tại: S3 DELETE idempotent → không tính là lỗi',
     JSON.stringify(ghost.failedPaths))
-  want(ghost.message !== null, 'có thông điệp để CLI in ra', String(ghost.message))
+  want((await storage.headObject(ghostPath)) === null, 'và path đó thật sự không có trong bucket')
+
+  const denied = await deleteUploaded({
+    ...storage,
+    deleteObjects: async (keys) => ({ failed: keys.map((key) => ({ key, reason: 'HTTP 403' })) }),
+  }, [ghostPath])
+  want(denied.removed === 0, 'kho từ chối xoá → removed = 0', String(denied.removed))
+  want(denied.failedPaths.length === 1, 'path bị từ chối vào failedPaths (không nuốt)',
+    JSON.stringify(denied.failedPaths))
+  want(denied.message !== null, 'có thông điệp để CLI in ra', String(denied.message))
 
   console.log('\n══ validator bắt đuôi file trước khi upload ══')
   const fixture = buildValidExamFixture()

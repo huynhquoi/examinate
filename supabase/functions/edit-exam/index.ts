@@ -57,6 +57,6 @@ Deno.serve(async (req) => {
   }
 
   if (action === 'read') return handleRead(admin, examId)
-  if (action === 'upload-media') return handleUploadMedia(req, admin, examId)
+  if (action === 'upload-media') return handleUploadMedia(req, examId)
   return handleSaveGroup(req, admin, teacherId, examId)
 })

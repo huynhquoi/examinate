@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { BUCKET, deleteUploaded } from './lib/exam-import/upload-media.ts'
+import { deleteUploaded } from './lib/exam-import/upload-media.ts'
+import { openMediaStorage } from './lib/media-storage.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { readRemoteServiceEnv } from './lib/remote-service-env.ts'
 
@@ -13,6 +14,8 @@ const env = useRemote ? readRemoteServiceEnv() : readLocalSupabaseEnv()
 const supabase = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
+// Opened before the confirm prompt so a missing MEDIA_S3_* fails before the user says yes.
+const storage = openMediaStorage(useRemote ? 'remote' : 'local')
 
 async function listExams(client: SupabaseClient): Promise<void> {
   const { data, error } = await client
@@ -93,12 +96,18 @@ if (!skipPrompt) {
 }
 
 console.log('\n→ Xoá media')
-const { data: files } = await supabase.storage.from(BUCKET).list(examId)
-const paths = (files ?? []).map((f) => `${examId}/${f.name}`)
+let paths: string[]
+try {
+  paths = await storage.listKeys(`${examId}/`)
+} catch (e) {
+  console.error(`\n✗ ${e instanceof Error ? e.message : String(e)}`)
+  console.error('  DỪNG — chưa xoá gì, cả media lẫn DB.\n')
+  process.exit(1)
+}
 if (paths.length === 0) {
   console.log('  (không có file nào)')
 } else {
-  const cleanup = await deleteUploaded(supabase, paths)
+  const cleanup = await deleteUploaded(storage, paths)
   console.log(`  ✓ xoá ${cleanup.removed}/${paths.length} file`)
   if (cleanup.failedPaths.length > 0) {
     console.error(`  ⚠ ${cleanup.failedPaths.length} file KHÔNG xoá được:`)

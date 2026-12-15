@@ -1,19 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { MIME_BY_EXT } from '../../../supabase/functions/_shared/media-mime.ts'
+import type { MediaStorage } from '../media-storage.ts'
 import { ALLOWED_MEDIA_EXTS } from './media-extensions.ts'
-
-export const BUCKET = 'exam-media'
-
-const MIME_BY_EXT: Record<string, string> = {
-  '.mp3': 'audio/mpeg',
-  '.m4a': 'audio/mp4',
-  '.aac': 'audio/aac',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-}
 
 export { ALLOWED_MEDIA_EXTS } from './media-extensions.ts'
 
@@ -37,7 +26,7 @@ export type UploadResult = {
 }
 
 export async function uploadMedia(
-  supabase: SupabaseClient,
+  storage: MediaStorage,
   examId: string,
   mediaDir: string,
   fileNames: string[],
@@ -58,11 +47,11 @@ export async function uploadMedia(
       const objectPath = `${examId}/${fileName}`
       const body = readFileSync(join(mediaDir, fileName))
 
-      const { error } = await supabase.storage.from(BUCKET).upload(objectPath, body, {
-        contentType,
-        upsert: true,
-      })
-      if (error) throw new Error(`Upload "${fileName}" thất bại: ${error.message}`)
+      try {
+        await storage.putObject(objectPath, body, contentType)
+      } catch (e) {
+        throw new Error(`Upload "${fileName}" thất bại: ${e instanceof Error ? e.message : String(e)}`)
+      }
 
       pathByFileName.set(fileName, objectPath)
       uploadedPaths.push(objectPath)
@@ -81,19 +70,16 @@ export type CleanupResult = {
 }
 
 export async function deleteUploaded(
-  supabase: SupabaseClient,
+  storage: MediaStorage,
   paths: string[],
 ): Promise<CleanupResult> {
   if (paths.length === 0) return { removed: 0, failedPaths: [], message: null }
 
-  const { data, error } = await supabase.storage.from(BUCKET).remove(paths)
-  if (error) return { removed: 0, failedPaths: paths, message: error.message }
-
-  const removed = new Set((data ?? []).map((o: { name: string }) => o.name))
-  const failedPaths = paths.filter((p) => !removed.has(p))
+  const { failed } = await storage.deleteObjects(paths)
+  const failedPaths = failed.map((f) => f.key)
   return {
-    removed: removed.size,
+    removed: new Set(paths).size - failedPaths.length,
     failedPaths,
-    message: failedPaths.length > 0 ? 'Storage không xoá hết' : null,
+    message: failed.length > 0 ? failed.map((f) => `${f.key}: ${f.reason}`).join('; ') : null,
   }
 }

@@ -24,7 +24,8 @@ Luồng chính:
 ### Tech stack
 - React 18 + Vite
 - Tailwind CSS + shadcn/ui
-- Supabase (Postgres + Storage + Edge Functions). **Auth chỉ dùng cho tài khoản GV**, học sinh đi bằng token
+- Supabase (Postgres + Edge Functions). **Auth chỉ dùng cho tài khoản GV**, học sinh đi bằng token
+- Media (audio + ảnh đề): **Backblaze B2** qua S3 API; local dùng S3 protocol của Supabase local (§6)
 - **TanStack Query — CHỈ trong subtree `/teacher`.** `QueryClientProvider` đặt trong route GV, KHÔNG đặt ở app root. Xem §7 để biết lý do
 - Deploy: **Vercel** (preview deploy tắt hẳn)
 - Font: Montserrat
@@ -45,14 +46,18 @@ biết cơ chế thay thế.**
 1. **NEVER để `service_role` key rời khỏi Supabase Edge Function secrets.**
    Không trong repo, không trong biến môi trường frontend, không trong file `.env` bị commit nhầm.
    Key đó bypass toàn bộ RLS — rò một lần là NEVER #2 sụp ngay theo. Đây là điểm sụp đổ duy nhất của cả mô hình bảo mật.
+   **`MEDIA_S3_SECRET_ACCESS_KEY` (key bucket B2) cùng luật:** chỉ ở Edge Function secrets và file env đã gitignore
+   (`.env.db-remote`, `supabase/functions/.env`), KHÔNG BAO GIỜ có tiền tố `VITE_`, không xuất hiện trong `src/`
+   (`verify:client-key` chặn). Rò key đó = đọc/ghi/xoá được toàn bộ media đề, NEVER #3 sụp theo.
 
 2. **NEVER cho client (`anon`/`authenticated`) query trực tiếp bảng `questions`/`question_groups`.**
    RLS: deny all. Mọi lần đọc đề — kể cả đọc để LỘ đáp án theo A3 — đều phải qua Edge Function có gate
    (`identityToken` + `is_disabled`), KHÔNG BAO GIỜ qua PostgREST thẳng. A3 nới CÁI GÌ được trả về, không nới
    AI hay BẰNG CÁCH NÀO được đọc.
 
-3. **NEVER để Storage bucket ở chế độ public.**
-   Private bucket + signed URL. Bucket public = audio và ảnh đề lộ vĩnh viễn ra internet.
+3. **NEVER để bucket media ở chế độ public.**
+   Bucket B2 private + presigned URL S3 (§6). Bucket public = audio và ảnh đề lộ vĩnh viễn ra internet. Bucket
+   Supabase `exam-media` cũ trên remote (giữ làm đường rollback) cũng vẫn private tới khi xoá.
 
 4. **NEVER commit nội dung đề vào Git.**
    `*.xlsx`, `/exam-source/`, `/seed/`, media files → `.gitignore` ngay từ commit đầu.
@@ -340,20 +345,30 @@ part nếu luyện theo part) nối tiếp tự động qua `useSequentialAudio`
 - Trang xem lại (tab Đáp án/transcript, `/history`, `/dictation/history`, trang GV) NGƯỢC LẠI: bật `controls`,
   tua/nghe lại tự do — không phải đang làm bài nên không cần chặn.
 
-### Signed URL
+### Presigned URL (S3)
 
-- **TTL 3 giờ** (đủ dư cho full test 120 phút + học viên vào muộn/mạng chậm).
-- **Sinh media của PHẠM VI ĐÃ CHỌN trong MỘT lời gọi `createSignedUrls`** lúc `practice-start` (full = mọi
-  part, part = chỉ part đó), giữ trong session state. Sinh lại mỗi render → query string đổi → cache bust →
-  tải lại từ đầu.
+- **GET: TTL 3 giờ** (đủ dư cho full test 120 phút + học viên vào muộn/mạng chậm). Function trả URL TUYỆT ĐỐI.
+- **Ký media của PHẠM VI ĐÃ CHỌN một lần** (`signMediaPaths`, HMAC thuần — không gọi mạng) lúc `practice-start`
+  (full = mọi part, part = chỉ part đó), giữ trong session state. Ký lại mỗi render → query string đổi → cache
+  bust → tải lại từ đầu.
+- **Upload của GV: presigned PUT, TTL 2 giờ, KÝ KÈM Content-Type** lấy theo allowlist đuôi file
+  (`_shared/media-mime.ts`). Client gửi đúng `contentType` server trả, KHÔNG dùng `file.type` (vd `.m4a` lệch
+  → 403).
+- Key encode chặt RFC 3986 (`objectUrl` trong `_shared/media-s3-core.ts`): `encodeURIComponent` để nguyên
+  `!'()*` → tên kiểu `anh (1).png` từng bị `403 SignatureDoesNotMatch`.
 
 ### Chi phí
 
-- Storage: cố định, ~21 MB/đề, 50 đề ≈ 1 GB.
-- Egress: nhân theo SỐ LƯỢT LUYỆN TẬP thật sự phát sinh (không còn giới hạn "một buổi thi cố định" — học viên
-  làm lại bao nhiêu lần tuỳ ý). Free tier đủ ở quy mô hiện tại; theo dõi nếu lượt luyện tăng nhanh.
+- Lưu trữ: B2 miễn phí **10 GB**. ~21 MB audio/đề ở mono 64 kbps (+ ảnh vài MB) → chạm trần ở khoảng 350 đề.
+  Nhập đề mới ở mono 64 kbps.
+- Egress: B2 miễn phí tới **3 lần dung lượng đang lưu**/tháng, vượt thì $0,01/GB. Nhân theo SỐ LƯỢT LUYỆN TẬP
+  thật sự phát sinh (học viên làm lại bao nhiêu lần tuỳ ý) — theo dõi Caps & Alerts. Giao dịch GET/HEAD/list
+  miễn phí (trang giá B2, đọc 2026-12-15 — kiểm lại nếu Backblaze đổi giá).
 
-Dùng Supabase Storage. Chuyển R2 sau nếu quy mô lớn (chỉ đổi hàm sinh URL, không đụng schema).
+Media ở **Backblaze B2** qua S3 API (`aws4fetch`, lõi chung `_shared/media-s3-core.ts` cho Edge Functions lẫn
+script). Local dùng S3 protocol của Supabase local (bucket `exam-media`; `npm run media:local-env` ghi
+`supabase/functions/.env`). Đổi nhà cung cấp = đổi env `MEDIA_S3_*`, không đụng code hay schema: DB chỉ lưu object
+key `<examId>/<file>`, không lưu URL. R2 bị loại vì có thể bị đòi thẻ.
 
 **Không dùng Google Drive:** không hỗ trợ Range request đàng hoàng (resume/seek sập), có quota chống lạm dụng, link không hết hạn, trả HTML interstitial thay vì bytes.
 
@@ -449,7 +464,10 @@ BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity(
 - [ ] `.gitignore` chặn `*.xlsx`, `*.pdf`, `/exam-source/`, `/seed/`, media, `.env*` — **từ commit #1**
 - [ ] `gitleaks` pre-commit hook
 - [ ] Supabase Auth: **tắt đăng ký tự do**. Chỉ có tài khoản GV. Học sinh không có tài khoản
-- [ ] Storage bucket: **private**
+- [ ] Bucket media B2: **Private**, lifecycle "Keep only the last version", CORS CHỈ origin prod (`npm run
+      media:cors`, không `*`), application key giới hạn đúng 1 bucket, Caps & Alerts đặt $0. **Không có thẻ nên
+      vượt free tier (lưu > 10 GB hoặc egress > 3 lần dung lượng/tháng) = media bị CHẶN (403) giữa chừng, không
+      phải bị tính tiền** — theo dõi email cảnh báo, nhập đề mới ở mono 64 kbps
 - [ ] `robots.txt` + `noindex` — sau pivot này là lớp phòng thủ CHÍNH chống lộ đề ra ngoài roster (§12), không
       còn chỉ là lớp phụ như trước (khi còn "ẩn đáp án tới khi nộp" làm lớp đệm thứ hai)
 - [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public

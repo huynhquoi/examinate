@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
-import { BUCKET } from '../_shared/signed-urls.ts'
+import { mimeForFileName } from '../_shared/media-mime.ts'
+import { presignPut } from '../_shared/media-storage.ts'
 import { handleRead } from './read-workbook-action.ts'
 import { handleImport } from './write-exam-action.ts'
 
@@ -46,17 +47,22 @@ Deno.serve(async (req) => {
     }
 
     const examId = crypto.randomUUID()
-    const uploads: { name: string; path: string; token: string }[] = []
+    const uploads: { name: string; path: string; url: string; contentType: string }[] = []
     for (const name of fileNames) {
       if (name.includes('/') || name.includes('..')) {
         return json({ error: 'bad_request', message: `Tên file không hợp lệ: "${name}"` }, 400)
       }
-      const path = `${examId}/${name}`
-      const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path)
-      if (error || !data) {
-        return json({ error: 'storage_error', message: `Không cấp được URL upload cho "${name}": ${error?.message}` }, 500)
+      const contentType = mimeForFileName(name)
+      if (!contentType) {
+        return json({ error: 'bad_request', message: `Loại file không được hỗ trợ: "${name}"` }, 400)
       }
-      uploads.push({ name, path, token: data.token })
+      const path = `${examId}/${name}`
+      try {
+        uploads.push({ name, path, url: await presignPut(path, contentType), contentType })
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e)
+        return json({ error: 'storage_error', message: `Không cấp được URL upload cho "${name}": ${message}` }, 500)
+      }
     }
     return json({ examId, uploads })
   }

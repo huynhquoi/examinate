@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-text.ts'
 import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { isPresignedUrlFor, openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
@@ -10,6 +11,8 @@ const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
+
+const storage = openMediaStorage('local')
 
 const h = makeHarness()
 const check = h.want
@@ -74,13 +77,7 @@ const uploadedAudioPaths = [
   `${exam.examId}/p4-audio.mp3`,
 ]
 for (const path of uploadedAudioPaths) {
-  const { error: uploadError } = await admin.storage
-    .from('exam-media')
-    .upload(path, new Uint8Array([0xff, 0xfb, 0x90, 0x00]), {
-      contentType: 'audio/mpeg',
-      upsert: true,
-    })
-  if (uploadError) throw new Error(`upload ${path} thất bại: ${uploadError.message}`)
+  await storage.putObject(path, new Uint8Array([0xff, 0xfb, 0x90, 0x00]), 'audio/mpeg')
 }
 
 async function setTranscript(part: number, transcript: string): Promise<string> {
@@ -109,13 +106,7 @@ await setTranscript(4, TRANSCRIPT_PART4)
 
 const uploadedImagePath = `${exam.examId}/p1-photo.jpg`
 {
-  const { error: uploadError } = await admin.storage
-    .from('exam-media')
-    .upload(uploadedImagePath, new Uint8Array([0xff, 0xd8, 0xff, 0x00]), {
-      contentType: 'image/jpeg',
-      upsert: true,
-    })
-  if (uploadError) throw new Error(`upload ảnh Part 1 thất bại: ${uploadError.message}`)
+  await storage.putObject(uploadedImagePath, new Uint8Array([0xff, 0xd8, 0xff, 0x00]), 'image/jpeg')
   const { error: updateError } = await admin
     .from('question_groups')
     .update({ image_url: uploadedImagePath })
@@ -213,15 +204,20 @@ try {
     }
 
     check(
-      groups.every((g) => typeof g.audioPath === 'string' && g.audioPath.startsWith('/')),
-      'audioPath là đường dẫn TƯƠNG ĐỐI bắt đầu bằng "/"',
+      groups.every((g) => isPresignedUrlFor(g.audioPath, `${exam.examId}/p${g.part}-audio.mp3`)),
+      'audioPath là URL S3 TUYỆT ĐỐI đã ký, đúng file của group',
       JSON.stringify(groups.map((g) => g.audioPath)),
     )
+    {
+      const audio = await fetch(groups[0]?.audioPath ?? 'about:blank').catch(() => null)
+      check(audio?.status === 200, 'URL audio đã ký tải được thật (200)', String(audio?.status))
+      await audio?.body?.cancel()
+    }
 
     const part1Group = groups.find((g) => g.part === 1)
     check(
-      typeof part1Group?.imagePath === 'string' && part1Group.imagePath.startsWith('/'),
-      'group Part 1: imagePath là đường dẫn TƯƠNG ĐỐI bắt đầu bằng "/"',
+      isPresignedUrlFor(part1Group?.imagePath, uploadedImagePath),
+      'group Part 1: imagePath là URL S3 TUYỆT ĐỐI đã ký',
       String(part1Group?.imagePath),
     )
     check(
@@ -348,7 +344,7 @@ try {
   console.log('\n══ harness tự kiểm ══')
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
-  await admin.storage.from('exam-media').remove([...uploadedAudioPaths, uploadedImagePath])
+  await storage.deleteObjects([...uploadedAudioPaths, uploadedImagePath])
   for (const id of studentIds) await admin.from('students').delete().eq('id', id)
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)

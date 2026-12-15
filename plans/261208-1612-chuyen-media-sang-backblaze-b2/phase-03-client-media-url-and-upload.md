@@ -5,7 +5,7 @@
 - `src/features/exam/exam-api.ts:7`: `mediaUrl = (p) => `${SUPABASE_URL}${p}``
 
 ## Overview
-- Priority: P1. Status: pending. Phụ thuộc: 02.
+- Priority: P1. Status: done (2026-12-15). Phụ thuộc: 02.
 - Hai chỗ đổi: `mediaUrl` nhận URL tuyệt đối, và upload của GV chuyển từ `uploadToSignedUrl` sang `fetch PUT`.
 
 ## Key Insights
@@ -17,7 +17,7 @@
 - `mediaUrl(p)`: `/^https?:\/\//.test(p) ? p : `${SUPABASE_URL}${p}``, kèm comment một dòng tiếng Anh giải thích lý do.
 - `uploadMedia` (`import-api.ts`) và `uploadMediaFile` (`edit-api.ts`): `fetch(up.url, { method: 'PUT', body: file, headers: { 'Content-Type': up.contentType } })`. `!res.ok` → lỗi kèm status, giữ đúng câu thông báo tiếng Việt hiện có.
 - Type `UploadPlan.uploads[]` / `MediaUpload`: `token` → `url` + `contentType`.
-- **CSP** (`vite.config.ts`, `cspPlugin`): thêm origin lấy từ `VITE_MEDIA_ORIGIN` vào `img-src`, `media-src`, `connect-src`. Parse bằng `new URL(...).origin` giống cách đang làm với `VITE_SUPABASE_URL`. Bỏ trống thì không thêm gì. Khai báo trong `src/vite-env.d.ts`.
+- **CSP** (`vite.config.ts`, `cspPlugin`): thêm origin lấy từ `VITE_MEDIA_ORIGIN` vào `img-src`, `media-src`, `connect-src`. Parse bằng `new URL(...).origin` giống cách đang làm với `VITE_SUPABASE_URL`. Bỏ trống thì không thêm gì. **Không** khai báo trong `src/vite-env.d.ts`: chỉ `vite.config.ts` đọc biến này, và check ở phase 04 fail nếu `src/` có chuỗi `VITE_MEDIA`.
 
 ## Related Code Files
 - Sửa: `vite.config.ts` (CSP), `src/vite-env.d.ts`, `.env.remote.example`, `src/features/exam/exam-api.ts`, `src/features/teacher/import/import-api.ts`, `src/features/teacher/edit/edit-api.ts`, cùng file type tương ứng (grep `token` trong `features/teacher`).
@@ -34,10 +34,24 @@
    - Học viên làm Part 1 → audio phát, tua được, ảnh hiện.
 
 ## Todo List
-- [ ] `mediaUrl` chạy được với cả hai kiểu URL
-- [ ] Upload PUT ở import + edit
-- [ ] Dọn `media-bucket.ts` nếu thừa
-- [ ] tsc/eslint sạch, smoke 3 luồng
+- [x] `mediaUrl` chạy được với cả hai kiểu URL
+- [x] Upload PUT ở import + edit
+- [x] Dọn `media-bucket.ts` nếu thừa
+- [x] tsc/eslint sạch, smoke 3 luồng
+
+## Kết quả (2026-12-15)
+- Upload dùng chung `src/features/teacher/import/signed-upload.ts` (`SignedUpload`, `putSignedUpload`) thay cho `media-bucket.ts` (đã xoá). Type `MediaUpload` trong `edit-types.ts` bỏ, dùng `SignedUpload`.
+- `tsc -b`, eslint, `verify:offline` (532 PASS, gồm `verify:student-bundle`) xanh. Grep cổng trong `src` → 0.
+- CSP: build có `VITE_MEDIA_ORIGIN=https://s3.<region>.backblazeb2.com/<path>` → 3 directive có thêm đúng origin (bỏ path); không đặt biến → không thêm gì. Bundle không chứa chuỗi env media.
+- Smoke trình duyệt headless (Puppeteer, script tạm không commit):
+  - Học viên Part 1: `<audio>` src là URL S3 tuyệt đối, đang phát (currentTime 4,9s), response 206; ảnh Part 1 hiện.
+  - GV sửa đề (GV + đề tạm): thêm ảnh rồi thay ảnh → PUT 200 từ trình duyệt, key có tiền tố uuid, ảnh hiện sau khi tải lại trang (UX sẵn có: "Đã lưu — tải lại trang để xem thử"), ảnh cũ bị xoá khỏi bucket.
+  - **Chưa smoke UI import đề** (`/teacher/exams/new`, cần file Excel + media): cùng helper `putSignedUpload` với trang sửa đề; phần server đã smoke ở phase 02. Phase 04 `verify:import-exam-web` phủ tiếp.
+- 404 trong console là `/favicon.ico` (có từ trước, `index.html` không khai báo icon) — không liên quan.
+- Sau review ([reviewer-261215-1950-phase03-client-media.md](reports/reviewer-261215-1950-phase03-client-media.md)):
+  - `VITE_MEDIA_ORIGIN` có giá trị mà không ra origin http(s) → **build fail** kèm thông báo (trước đó im lặng bỏ qua → CSP chặn hết media prod). Đã thử: `s3...:443` fail, origin đúng/để trống build OK.
+  - `putSignedUpload`: lỗi mạng/CORS → câu rõ nghĩa; HTTP lỗi kèm `<Code>` của S3 (vd `403 SignatureDoesNotMatch`) để chẩn đoán B2 ở runbook. Đã thử cả 3 nhánh qua tsx.
+  - Bỏ qua: origin trùng lặp trong CSP (vô hại), upload tuần tự không timeout (hành vi sẵn có).
 
 ## Success Criteria
 - `grep -rn "uploadToSignedUrl\|storage.from" src` → 0.

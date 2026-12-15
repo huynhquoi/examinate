@@ -39,7 +39,7 @@ export async function handleDetail(
 
   const audioUrl = groupRes.data?.audio_url ?? null
   const imageUrl = groupRes.data?.image_url ?? null
-  const signed = await signMediaPaths(admin, [audioUrl, imageUrl].filter((p): p is string => p !== null))
+  const signed = await signMediaPaths([audioUrl, imageUrl].filter((p): p is string => p !== null))
 
   return json({
     ...buildDictationReviewPayload(row),
