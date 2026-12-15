@@ -39,7 +39,7 @@
 Chạy trên **máy cá nhân của user** (đã đăng nhập Supabase CLI + Vercel). Máy dev chỉ có env local (quyết định 2026-12-15): code viết và thử ở đó, mang qua bằng git — không copy thư mục (dễ mang theo `.env`/media).
 1. Merge PR `feat/media-backblaze-b2` vào `main`. CI phải xanh. Trên máy cá nhân: `git pull`, `npm ci`.
 2. `.env.db-remote` có đủ 5 biến `MEDIA_S3_*` và các biến `SUPABASE_*` (user tự điền).
-3. **Thử B2 trước khi đụng dữ liệu:** `npm run verify:media-private:remote` (PUT/GET `Range`/URL không ký/LIST/DELETE trên object thử `_verify/`). Đây là lần đầu code chạy với B2. Fail → dừng, sửa code, push, pull lại. Chưa có gì trên prod bị đổi.
+3. **Thử B2 trước khi đụng dữ liệu:** `npm run verify:media-private:remote` (PUT/GET `Range`/URL không ký/LIST/DELETE trên object thử `_verify/`, tên có dấu cách, ngoặc, nháy và `ă`). Đây là lần đầu code chạy với B2. Fail → dừng, sửa code, push, pull lại. Chưa có gì trên prod bị đổi.
 4. `npm run media:cors -- --remote --origin <origin production>`. Key bucket bị 403 → dùng đường dự phòng B2 CLI ở phase 05.
 5. `npm run media:migrate -- --remote`, đọc dry-run, rồi chạy lại với `--apply`. Phải ra 0 key thiếu.
 6. `supabase secrets set --env-file <file tạm chỉ chứa MEDIA_S3_*>` (5 biến, không có INTERNAL), xoá file tạm ngay sau.

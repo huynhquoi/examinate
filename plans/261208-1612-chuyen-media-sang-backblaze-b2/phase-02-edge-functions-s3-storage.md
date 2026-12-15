@@ -89,6 +89,7 @@ Response `import-exam?action=upload-urls` và `edit-exam?action=upload-media` đ
   - `edit-exam?action=upload-media`: key có tiền tố uuid, PUT 200.
   - `delete-exam`: list + delete qua `host.docker.internal` trong container, object + hàng `exams` đều mất.
 - **Frontend tạm hỏng tới phase 03**: client còn ghép URL tương đối và upload bằng `token`.
+- Phase 04 sửa thêm ở lõi chung: `objectUrl` mã hoá chặt RFC 3986 (`!'()*` → `%XX`); trước đó key có `(` `)` `'` bị `403 SignatureDoesNotMatch`. Code mẫu ở trên là bản cũ.
 
 ## Success Criteria
 - `grep -rn "storage.from\|createSigned" supabase/functions` → 0.

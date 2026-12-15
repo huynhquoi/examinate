@@ -5,11 +5,11 @@
 - `scripts/lib/exam-import/upload-media.ts` (upload/xoá cho CLI) · `scripts/lib/local-supabase-env.ts` · `scripts/lib/remote-service-env.ts`
 
 ## Overview
-- Priority: P1. Status: pending. Phụ thuộc: 01. Chạy song song với 02/03 được vì khác file.
+- Priority: P1. Status: done (2026-12-15). Phụ thuộc: 01. Chạy song song với 02/03 được vì khác file.
 - Sửa CLI import/delete và 6 verify script sang S3. Thêm verify bucket private và script sinh env local cho functions.
 
 ## Key Insights
-- Node không resolve được `npm:` specifier, nên **không** import được `_shared/media-storage.ts`. Phía Node có wrapper riêng `scripts/lib/media-storage.ts` dùng `aws4fetch` từ `package.json`, cùng API với bản Deno, cộng `putObject` và `headObject`. Đây là trùng lặp có chủ ý, khoảng 70 dòng. Riêng bảng MIME thì dùng chung qua `_shared/media-mime.ts`.
+- Node không resolve được `npm:` specifier, nên **không** import được `_shared/media-storage.ts`. **Đã làm khác plan gốc (không trùng lặp):** tách lõi `_shared/media-s3-core.ts` không import gì (`objectUrl`, `presign`, `deleteKeys`, `listKeys`), mỗi bên tự đưa client `aws4fetch` của mình vào. Bản Deno (`_shared/media-storage.ts`) và bản Node (`scripts/lib/media-storage.ts`, thêm `putObject`/`headObject`) chỉ còn là vỏ mỏng. Bảng MIME dùng chung qua `_shared/media-mime.ts`.
 - Script chạy trên host, nên ở local `ENDPOINT` = `127.0.0.1:55321`. Không cần `INTERNAL`.
 - Đổi chữ ký hàm: `uploadMedia(supabase, …)` / `deleteUploaded(supabase, …)` → nhận `MediaStorage` thay vì `SupabaseClient`.
 
@@ -57,13 +57,28 @@
 6. Chạy `npm run verify:offline`, sau đó `npm run verify:all` (local stack phải đang chạy).
 
 ## Todo List
-- [ ] media-env + media-storage (Node)
-- [ ] `media:local-env` + `supabase/functions/.env.example`
-- [ ] CLI import/delete sang S3
-- [ ] 6 verify script + assertion dạng URL
-- [ ] verify-media-private (local + remote)
-- [ ] Check `MEDIA_S3` trong `src/`
-- [ ] `verify:offline` và `verify:all` xanh
+- [x] media-env + media-storage (Node)
+- [x] `media:local-env` + `supabase/functions/.env.example`
+- [x] CLI import/delete sang S3
+- [x] 6 verify script + assertion dạng URL
+- [x] verify-media-private (local; remote chạy ở runbook phase 06)
+- [x] Check `MEDIA_S3` trong `src/`
+- [x] `verify:offline` và `verify:all` xanh
+
+## Kết quả (2026-12-15)
+- **Bug thật bắt được nhờ key đặc biệt:** `encodeURIComponent` để nguyên `!'()*`, còn SigV4 mã hoá chặt RFC 3986 → key kiểu `anh (1).png` (tên trình duyệt đặt cho file tải trùng) bị `403 SignatureDoesNotMatch`. Sửa `objectUrl` trong lõi chung (áp dụng cho cả Edge Functions). `verify:edit-exam` giờ upload `anh (1) 'x'.png` qua function thật.
+- Supabase local từ chối key **không phải ASCII** (`InvalidKey`) — giới hạn có từ trước (Supabase Storage cũng vậy), không phải hồi quy. B2 nhận key UTF-8, nên `verify:media-private` chỉ thêm `ă` khi `--remote`.
+- S3 DELETE idempotent: path không tồn tại tính là đã xoá. Nhánh "kho từ chối xoá → không nuốt lỗi" của `deleteUploaded` giữ bằng stub trong `verify:import-cleanup`.
+- `media:local-env` ghi ra file trùng từng byte với bản viết tay ở phase 02 (mode 600, gitignored), không in giá trị.
+- Thêm vào verify sẵn có: `verify:delete-exam` kiểm cả Edge Function xoá media S3 (trước chỉ kiểm DB); `verify:import-exam-web` PUT thật qua URL đã ký + `headObject` đúng Content-Type; `verify:exam-import` kiểm Content-Type audio trên S3.
+- Kiểm: `tsc -b`, eslint, `deno check`/`deno lint` sạch. `verify:offline` 534 PASS. `verify:all` xanh (1549 PASS tới `verify:delete-exam`; lần đầu dừng ở đó vì canary dùng `ă` — sửa rồi chạy lại phần còn lại, xanh). Bucket local còn đúng 70 object của đề thật, không rác.
+- Grep cổng `storage.from|admin.storage|BUCKET` trong `scripts` → 0 (`migrate-media-to-s3.ts` là việc phase 05).
+- Sau review ([reviewer-261215-2130-phase04-node-scripts.md](reports/reviewer-261215-2130-phase04-node-scripts.md)):
+  - `delete-exam`: mở storage **trước** câu hỏi xác nhận (thiếu `MEDIA_S3_*` → fail trước khi GV gõ "xoa"); `listKeys` lỗi → câu rõ "chưa xoá gì", không stack trace.
+  - `readMediaEnv('remote')`: endpoint không phải `https://` → fail.
+  - `putObject` huỷ body response khi thành công.
+  - Đã thử bằng `.env.db-remote` giả (giá trị dummy, xoá ngay): http → fail; thiếu biến → chỉ in tên; `delete-exam --remote` fail trước prompt.
+  - Bỏ qua: entity XML dạng số (key đã lọc, không xảy ra); comment inline trong `.env.db-remote` (parser có từ trước); `isPresignedUrlFor` so `endsWith` (caller luôn truyền key đủ `examId/…`); guard `src/` chỉ quét `.ts/.tsx` (Vite chỉ lộ `VITE_*`); XML lỗi in access key ID (không phải secret).
 
 ## Success Criteria
 - `grep -rn "storage.from" scripts` chỉ còn `scripts/migrate-media-to-s3.ts` (phase 05).
