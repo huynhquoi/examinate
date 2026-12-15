@@ -7,8 +7,8 @@ listening with dictation exercises.
 
 > UI language: Vietnamese · Status: deployed for a single private class (closed roster, not public)
 
-**Stack:** React 18 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres, RLS, Storage,
-Deno Edge Functions) · TanStack Query · Recharts · Vercel
+**Stack:** React 18 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres, RLS, Deno Edge
+Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 
 ---
 
@@ -45,8 +45,11 @@ Deno Edge Functions) · TanStack Query · Recharts · Vercel
 - Question tables are **deny-all under Row Level Security**. Every read goes through an Edge Function
   gate (identity token + exam visibility flag). The `service_role` key exists only in Edge Function
   secrets.
-- Audio and images live in a **private bucket**. They are served through short-lived signed URLs, all
-  signed in one batch per session so the browser cache is not busted mid-test.
+- Audio and images live in a **private Backblaze B2 bucket**, reached through the S3 API. They are served
+  through short-lived presigned URLs, all signed in one batch per session so the browser cache is not busted
+  mid-test. Signing is a local HMAC, with no network round trip.
+- Teacher uploads go straight to the bucket through presigned PUT URLs that pin the Content-Type, chosen by
+  the server from a file-extension allowlist.
 - Defence in depth:
   - a build-time Content-Security-Policy;
   - `noindex` plus `robots.txt`;
@@ -108,14 +111,15 @@ flowchart LR
   subgraph Supabase
     EF["Edge Functions (Deno)<br/>15 functions"]
     DB[("Postgres<br/>RLS")]
-    ST[("Storage<br/>private bucket")]
   end
+  ST[("Backblaze B2<br/>private bucket (S3 API)")]
   S -- identity token --> EF
   T -- JWT --> EF
   T -- RLS-scoped queries --> DB
   EF -- service role --> DB
-  EF -- signs URLs --> ST
-  S -. signed URL .-> ST
+  EF -- presigns URLs, deletes --> ST
+  S -. presigned GET .-> ST
+  T -. presigned PUT .-> ST
 ```
 
 ## Project structure
@@ -150,6 +154,7 @@ cp .env.example .env
 npm run db:start                 # local Supabase: applies migrations and supabase/seed.sql
 npm run db:status                # copy the publishable key into VITE_SUPABASE_PUBLISHABLE_KEY in .env
 
+npm run media:local-env          # writes supabase/functions/.env: local S3 credentials for media signing
 npx supabase functions serve     # Edge Functions (keep running in a second terminal)
 npm run dev                      # Vite dev server
 ```
@@ -176,6 +181,7 @@ Each file covers a different trust boundary. Copy the `.example` next to it; the
 | `.env` | Vite dev server, deploy CLIs | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `VERCEL_ACCESS_TOKEN` |
 | `.env.remote` | `dev:remote` / `build:remote` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_MEDIA_ORIGIN` |
 | `.env.db-remote` | CLI scripts targeting the remote project | `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MEDIA_S3_*` |
+| `supabase/functions/.env` | local Edge Functions (`functions serve`) | `MEDIA_S3_*`, written by `npm run media:local-env` |
 
 Only `VITE_*` variables reach the browser bundle, and they hold public values only. Secrets
 (`SUPABASE_SERVICE_ROLE_KEY`, `MEDIA_S3_SECRET_ACCESS_KEY`) never get a `VITE_` prefix. In production they
@@ -201,8 +207,8 @@ Ordering and the remote checklist are in [`docs/deployment.md`](docs/deployment.
 
 ## Roadmap
 
-- Move test media to S3-compatible object storage (Backblaze B2). This keeps a backlog of about 70 tests
-  within free-tier limits; signing goes through the same S3 API locally and remotely.
+- Delete the old Supabase Storage bucket once the move to Backblaze B2 has settled (kept as the rollback
+  path for now).
 - A bulk import workflow for large backlogs of tests.
 
 ## Content notice

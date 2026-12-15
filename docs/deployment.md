@@ -22,7 +22,7 @@
 - **Link:** `supabase link --project-ref qufximgmstophbdysilg` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
 - **Edge Functions:** `supabase functions deploy` — 15 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
-- **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được (không ảnh hưởng vì app không dùng vector/S3 protocol).
+- **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
 
@@ -101,6 +101,78 @@ vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 
 Sau phase 05, `supabase functions list --project-ref qufximgmstophbdysilg` phải khớp đủ 14 function ở mục
 Backend phía trên.
+
+## Media (Backblaze B2)
+
+Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan
+`plans/261208-1612-chuyen-media-sang-backblaze-b2/`). Local KHÔNG dùng B2: dùng S3 protocol của Supabase local,
+cùng đường code, chỉ khác env. DB lưu object key `<examId>/<file>`, không lưu URL.
+
+| Biến | Remote (B2) — Edge Function secrets + `.env.db-remote` | Local — `supabase/functions/.env` |
+|---|---|---|
+| `MEDIA_S3_ENDPOINT` | `https://s3.<region>.backblazeb2.com` | `http://127.0.0.1:55321/storage/v1/s3` |
+| `MEDIA_S3_INTERNAL_ENDPOINT` | **không đặt** | `http://host.docker.internal:55321/storage/v1/s3` |
+| `MEDIA_S3_REGION` | region của bucket | `local` |
+| `MEDIA_S3_BUCKET` | tên bucket B2 | `exam-media` |
+| `MEDIA_S3_ACCESS_KEY_ID` / `MEDIA_S3_SECRET_ACCESS_KEY` | keyID / applicationKey (key chỉ cấp cho 1 bucket) | từ `supabase status -o env` |
+| `VITE_MEDIA_ORIGIN` (frontend, công khai) | Vercel env Production = origin của `MEDIA_S3_ENDPOINT` | bỏ trống |
+
+- **Local:** sau `npm run db:start` lần đầu, `npm run media:local-env` ghi `supabase/functions/.env` (mode 600,
+  gitignore, không in giá trị), rồi khởi động lại `npx supabase functions serve`. `INTERNAL_ENDPOINT` chỉ có ở
+  local: function chạy trong Docker, `127.0.0.1` là chính container, mà SigV4 ký cả Host.
+- **`VITE_MEDIA_ORIGIN`** chỉ `vite.config.ts` đọc (CSP `img-src`/`media-src`/`connect-src`). Thiếu trên Vercel =
+  CSP chặn hết audio/ảnh trên prod dù `npm run dev` vẫn chạy (dev không có CSP). Giá trị sai dạng → build fail;
+  build trên Vercel (`VERCEL=1`) mà bỏ trống → cũng fail.
+- **Secrets remote** đọc từ file, không gõ secret trên dòng lệnh, và KHÔNG đưa `MEDIA_S3_INTERNAL_ENDPOINT` lên:
+
+```bash
+tmp=$(mktemp) && grep -E '^MEDIA_S3_(ENDPOINT|REGION|BUCKET|ACCESS_KEY_ID|SECRET_ACCESS_KEY)=' .env.db-remote > "$tmp" \
+  && supabase secrets set --env-file "$tmp"; rm -f "$tmp"
+supabase secrets list                              # chỉ hiện tên + digest
+```
+
+- **Script vận hành** (đều đọc `.env.db-remote` khi có `--remote`, chỉ in TÊN biến khi thiếu):
+  - `npm run verify:media-private:remote` — PUT/GET `Range`/URL không ký/list/xoá trên một object thử `_verify/…`
+    (tên có dấu cách, ngoặc, nháy, `ă`). Chạy được trên bucket trống.
+  - `npm run media:cors -- --remote --origin <origin production>` — PutBucketCors (GET/HEAD/PUT, header
+    `content-type`) rồi thử preflight thật như trình duyệt. Key bucket không có quyền sửa CORS (401/403) → script
+    in sẵn lệnh B2 CLI dự phòng để chạy MỘT LẦN bằng master key; sau đó kiểm bằng `--check`.
+  - `npm run media:migrate -- --remote [--apply]` — copy media Supabase Storage → B2 (mặc định dry-run). Chỉ copy
+    key DB tham chiếu, bỏ qua key đã có, chạy lại an toàn. Exit 0 khi mọi key có trên Supabase đều đã có trên B2.
+    Key DB tham chiếu mà Supabase không có → cảnh báo "hỏng từ trước", không chặn.
+
+### Runbook chuyển media sang B2 (máy cá nhân, một đợt)
+
+Máy dev chỉ có env local; mọi bước chạm B2/prod chạy trên máy đã đăng nhập Supabase CLI + Vercel. Code mang qua
+bằng git, không copy thư mục.
+
+0. Bucket B2 đúng cấu hình CLAUDE.md §9 (Private, lifecycle "Keep only the last version", key chỉ cấp cho bucket
+   này, Caps & Alerts). Bucket đã tạo 2026-12-08 — chỉ kiểm lại trên dashboard.
+1. Merge PR `feat/media-backblaze-b2` (CI xanh). `git pull`, `npm ci`.
+2. `.env.db-remote` đủ 5 biến `MEDIA_S3_*` (endpoint phải `https://`) và các biến `SUPABASE_*`.
+3. **Thử B2 trước khi đụng dữ liệu:** `npm run verify:media-private:remote`. Fail → dừng, chưa có gì trên prod bị
+   đổi.
+4. `npm run media:cors -- --remote --origin <origin production>` → phải ra "✓ CORS bucket đúng".
+5. `npm run media:migrate -- --remote`, đọc dry-run (bucket còn trống nên dry-run exit 1 kèm `npm ERR` — đúng như
+   dự kiến), rồi `--apply` → phải ra ✓ (exit 0). Lỗi mạng giữa chừng thì chạy lại tới khi ✓.
+6. Secrets: lệnh `supabase secrets set` ở trên.
+7. Vercel → Environment Variables (Production): thêm `VITE_MEDIA_ORIGIN` **trước** lần build ở bước 8.
+8. **Cửa sổ deploy (tối muộn — functions mới trả URL tuyệt đối, frontend cũ ghép thành link hỏng):**
+   - còn migration chưa push (vd `20261208090000_practice_join_throttle`) → `supabase db push` TRƯỚC;
+   - `supabase functions deploy` (toàn bộ functions);
+   - ngay lập tức `vercel --prod`;
+   - ngay sau đó chạy lại `npm run media:migrate -- --remote --apply` — bắt media GV upload lên Supabase giữa
+     bước 5 và lúc deploy;
+   - tab đang mở từ trước deploy giữ CSP cũ (chặn origin B2): học viên/GV F5 là xong.
+9. Smoke: học viên mở Part 1 → audio phát, tua được, ảnh hiện; lịch sử dictation → audio + ảnh; GV thay ảnh ở
+   trang sửa đề → ảnh mới hiện, object mới nằm trên B2 (không phải Supabase Storage). DevTools Console không có
+   lỗi CSP hay 403 nào từ origin B2.
+10. `npm run verify:all:remote`.
+
+**Rollback:** `git revert` rồi deploy lại functions + frontend. Media cũ vẫn nguyên ở bucket Supabase `exam-media`
+(giữ ít nhất 2 tuần; xoá là quyết định riêng). Mọi media thêm SAU khi chuyển chỉ nằm trên B2 → mất khi rollback:
+đề import mới, VÀ ảnh/audio GV thay ở trang sửa đề (key mới `<examId>/<uuid>-<tên>`, group đó sẽ trỏ vào key không
+có trên Supabase). Rollback càng muộn càng mất nhiều — quyết định sớm sau smoke.
 
 ## Ghi chú
 

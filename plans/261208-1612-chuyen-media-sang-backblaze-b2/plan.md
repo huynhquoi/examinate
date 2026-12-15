@@ -1,7 +1,7 @@
 ---
 title: "Chuyển media đề từ Supabase Storage sang Backblaze B2"
 description: "Audio + ảnh đề đi qua S3 API (presigned URL) — remote là bucket B2 private, local là S3 protocol của Supabase local. DB không đổi: object key giữ nguyên `<examId>/<file>`."
-status: pending
+status: implemented-locally-remote-pending
 priority: P1
 effort: 10h
 branch: feat/media-backblaze-b2
@@ -15,7 +15,7 @@ phases:
   - { id: "03", name: "Client: mediaUrl + upload PUT", status: done }
   - { id: "04", name: "Script Node + verify", status: done }
   - { id: "05", name: "CORS + copy media remote sang B2", status: done }
-  - { id: "06", name: "Docs + runbook triển khai", status: pending }
+  - { id: "06", name: "Docs + runbook triển khai", status: done }
 ---
 
 # Chuyển media đề sang Backblaze B2
