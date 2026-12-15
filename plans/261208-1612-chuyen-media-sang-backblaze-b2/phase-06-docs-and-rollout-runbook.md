@@ -40,14 +40,15 @@ Chạy trên **máy cá nhân của user** (đã đăng nhập Supabase CLI + Ve
 1. Merge PR `feat/media-backblaze-b2` vào `main`. CI phải xanh. Trên máy cá nhân: `git pull`, `npm ci`.
 2. `.env.db-remote` có đủ 5 biến `MEDIA_S3_*` và các biến `SUPABASE_*` (user tự điền).
 3. **Thử B2 trước khi đụng dữ liệu:** `npm run verify:media-private:remote` (PUT/GET `Range`/URL không ký/LIST/DELETE trên object thử `_verify/`, tên có dấu cách, ngoặc, nháy và `ă`). Đây là lần đầu code chạy với B2. Fail → dừng, sửa code, push, pull lại. Chưa có gì trên prod bị đổi.
-4. `npm run media:cors -- --remote --origin <origin production>`. Key bucket bị 403 → dùng đường dự phòng B2 CLI ở phase 05.
-5. `npm run media:migrate -- --remote`, đọc dry-run, rồi chạy lại với `--apply`. Phải ra 0 key thiếu.
+4. `npm run media:cors -- --remote --origin <origin production>`. Script tự thử preflight như trình duyệt. Key bucket bị 403 → script in sẵn lệnh B2 CLI dự phòng (chạy bằng master key), rồi kiểm lại bằng `--check`.
+5. `npm run media:migrate -- --remote`, đọc dry-run, rồi chạy lại với `--apply`. Phải ra ✓ (exit 0); lỗi mạng giữa chừng thì chạy lại tới khi ✓ (key đã có được bỏ qua). Cảnh báo "key DB tham chiếu nhưng không có trên Supabase" là hỏng từ trước, không chặn — ghi lại để xem sau.
 6. `supabase secrets set --env-file <file tạm chỉ chứa MEDIA_S3_*>` (5 biến, không có INTERNAL), xoá file tạm ngay sau.
 7. Thêm `VITE_MEDIA_ORIGIN` vào Vercel → Environment Variables (Production) **trước** lần build ở bước 8.
 8. **Cửa sổ deploy (tối muộn):**
    - còn migration chưa push (vd PR #8 `practice_join_throttle`) → `supabase db push` **trước**: `practice-join` mới fail-closed nếu thiếu bảng;
    - `supabase functions deploy` cho toàn bộ functions (gồm cả các functions đang chờ từ PR #5/#6/#8);
-   - ngay lập tức `vercel --prod` (CLI đã đăng nhập, không cần token).
+   - ngay lập tức `vercel --prod` (CLI đã đăng nhập, không cần token);
+   - ngay sau đó chạy lại `npm run media:migrate -- --remote --apply`: bắt media GV upload lên Supabase trong khoảng giữa bước 5 và lúc deploy (chỉ copy key còn thiếu).
 9. Smoke:
    - học viên mở Part 1 → audio phát, tua được, ảnh hiện;
    - lịch sử dictation → audio + ảnh;

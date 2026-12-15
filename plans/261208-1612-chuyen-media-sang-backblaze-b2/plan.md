@@ -14,7 +14,7 @@ phases:
   - { id: "02", name: "Edge Functions ký/xoá qua S3", status: done }
   - { id: "03", name: "Client: mediaUrl + upload PUT", status: done }
   - { id: "04", name: "Script Node + verify", status: done }
-  - { id: "05", name: "CORS + copy media remote sang B2", status: pending }
+  - { id: "05", name: "CORS + copy media remote sang B2", status: done }
   - { id: "06", name: "Docs + runbook triển khai", status: pending }
 ---
 
