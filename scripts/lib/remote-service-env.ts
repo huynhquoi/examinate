@@ -7,7 +7,7 @@ export type RemoteServiceEnv = {
   serviceRoleKey: string
 }
 
-export function readRemoteServiceEnv(): RemoteServiceEnv {
+export function readDbRemoteEnvFile(): Record<string, string> {
   if (!existsSync(ENV_FILE)) {
     fail(`Không thấy ${ENV_FILE}.`)
   }
@@ -17,6 +17,11 @@ export function readRemoteServiceEnv(): RemoteServiceEnv {
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line)
     if (m) vars[m[1]] = m[2].replace(/^["']|["']$/g, '')
   }
+  return vars
+}
+
+export function readRemoteServiceEnv(): RemoteServiceEnv {
+  const vars = readDbRemoteEnvFile()
 
   const dbUrl = vars.SUPABASE_DB_URL ?? ''
   const ref = /db\.([a-z0-9]{20})\.supabase\.co/.exec(dbUrl)?.[1]
@@ -40,7 +45,7 @@ export function readRemoteServiceEnv(): RemoteServiceEnv {
   return { apiUrl, serviceRoleKey }
 }
 
-function fail(message: string): never {
+export function fail(message: string): never {
   console.error(`✗ ${message}`)
   process.exit(1)
 }

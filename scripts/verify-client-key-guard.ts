@@ -1,5 +1,5 @@
 import { assertClientSafeKey } from '../src/lib/assert-client-safe-key.ts'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -63,7 +63,17 @@ console.log('\n══ call site trong supabase-client.ts ══')
   h.want(/export const supabase/.test(code), 'ĐỐI CHỨNG: đọc được đúng file (có export supabase)')
 }
 
+console.log('\n══ src/ không đụng tới env media S3 ══')
+{
+  const srcDir = join(import.meta.dirname, '..', 'src')
+  const files = readdirSync(srcDir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|tsx)$/.test(f))
+  // MEDIA_S3_* holds the S3 secret; VITE_MEDIA_ORIGIN is for the CSP in vite.config.ts only.
+  const hits = files.filter((f) => /MEDIA_S3|VITE_MEDIA/.test(readFileSync(join(srcDir, f), 'utf8')))
+  h.want(files.length > 50, 'ĐỐI CHỨNG: quét được cây src/', String(files.length))
+  h.want(hits.length === 0, 'không file nào trong src/ nhắc MEDIA_S3 hay VITE_MEDIA', hits.join(', '))
+}
+
 console.log('\n══ harness tự kiểm ══')
 h.want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
-process.exit(h.summary(`${cases.length} case + call site đúng`))
+process.exit(h.summary(`${cases.length} case + call site + src/ sạch env media`))

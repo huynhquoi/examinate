@@ -6,6 +6,8 @@ export type LocalEnv = {
   publishableKey: string
   serviceRoleKey: string
   dbUrl: string
+  // Absent when [storage.s3_protocol] is disabled in supabase/config.toml.
+  s3: { endpoint: string; region: string; accessKeyId: string; secretAccessKey: string } | null
 }
 
 function parseEnvOutput(raw: string): Record<string, string> {
@@ -44,5 +46,14 @@ export function readLocalSupabaseEnv(): LocalEnv {
     publishableKey: env.PUBLISHABLE_KEY,
     serviceRoleKey: env.SERVICE_ROLE_KEY,
     dbUrl: env.DB_URL,
+    s3:
+      env.STORAGE_S3_URL && env.S3_PROTOCOL_ACCESS_KEY_ID && env.S3_PROTOCOL_ACCESS_KEY_SECRET
+        ? {
+            endpoint: env.STORAGE_S3_URL,
+            region: env.S3_PROTOCOL_REGION || 'local',
+            accessKeyId: env.S3_PROTOCOL_ACCESS_KEY_ID,
+            secretAccessKey: env.S3_PROTOCOL_ACCESS_KEY_SECRET,
+          }
+        : null,
   }
 }

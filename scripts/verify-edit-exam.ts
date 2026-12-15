@@ -1,16 +1,18 @@
 import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { isPresignedUrlFor, openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const env = readLocalSupabaseEnv()
 const FN = `${env.apiUrl}/functions/v1/edit-exam`
-const BUCKET = 'exam-media'
 const READING_COUNT = 4
 
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
+const storage = openMediaStorage('local')
+const listExam = (examId: string) => storage.listKeys(`${examId}/`)
 
 const h = makeHarness()
 const check = h.want
@@ -46,7 +48,7 @@ type ResBody = {
   ok?: boolean
   exam?: { id: string; title: string; is_disabled: boolean }
   groups?: EditGroup[]
-  uploads?: { name: string; path: string; token: string }[]
+  uploads?: { name: string; path: string; url: string; contentType: string }[]
 }
 
 type Res = { status: number; text: string; json: ResBody | null }
@@ -284,8 +286,9 @@ async function main() {
     )
     check(traversal.status === 400, 'tên file có `..` → 400', `status ${traversal.status}`)
 
-    const up1 = await call('upload-media', { examId: examA.examId, fileNames: ['anh.png'] }, teacherA.token)
-    const up2 = await call('upload-media', { examId: examA.examId, fileNames: ['anh.png'] }, teacherA.token)
+    // Parentheses and quote are what browsers name duplicate downloads; SigV4 must encode them strictly.
+    const up1 = await call('upload-media', { examId: examA.examId, fileNames: ["anh (1) 'x'.png"] }, teacherA.token)
+    const up2 = await call('upload-media', { examId: examA.examId, fileNames: ["anh (1) 'x'.png"] }, teacherA.token)
     check(up1.status === 200 && up2.status === 200, 'upload-media của chủ đề → 200')
     const path1 = up1.json?.uploads?.[0]?.path as string
     const path2 = up2.json?.uploads?.[0]?.path as string
@@ -295,16 +298,19 @@ async function main() {
       path1,
     )
     check(path1 !== path2, 'cùng tên file hai lần → HAI path khác nhau (không đè)')
+    const up1First = up1.json?.uploads?.[0]
+    check(isPresignedUrlFor(up1First?.url, path1), 'url là URL S3 TUYỆT ĐỐI đã ký cho đúng path', up1First?.url)
+    check(up1First?.contentType === 'image/png', 'contentType do server quyết theo đuôi file', up1First?.contentType)
 
-    for (const [p, token] of [
-      [path1, up1.json?.uploads?.[0]?.token],
-      [path2, up2.json?.uploads?.[0]?.token],
-    ] as [string, string][]) {
-      const { error } = await admin.storage
-        .from(BUCKET)
-        .uploadToSignedUrl(p, token, new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }))
-      if (error) throw new Error(`upload fixture "${p}" thất bại: ${error.message}`)
-      uploadedPaths.push(p)
+    for (const up of [up1.json?.uploads?.[0], up2.json?.uploads?.[0]]) {
+      if (!up) throw new Error('upload-media không trả uploads[0]')
+      const res = await fetch(up.url, {
+        method: 'PUT',
+        body: new Uint8Array([1, 2, 3]),
+        headers: { 'Content-Type': up.contentType },
+      })
+      if (!res.ok) throw new Error(`PUT fixture "${up.path}" thất bại: HTTP ${res.status} ${await res.text()}`)
+      uploadedPaths.push(up.path)
     }
 
     const withImage = basePayload()
@@ -327,8 +333,7 @@ async function main() {
     const rSwap = await call('save-group', swap, teacherA.token)
     check(rSwap.status === 200, 'thay ảnh → 200')
 
-    const listAfter = await admin.storage.from(BUCKET).list(examA.examId)
-    const names = (listAfter.data ?? []).map((f) => `${examA.examId}/${f.name}`)
+    const names = await listExam(examA.examId)
     check(!names.includes(path1), 'ảnh CŨ đã bị xoá khỏi bucket', names.join(', '))
     check(names.includes(path2), 'ĐỐI CHỨNG: ảnh MỚI vẫn còn trong bucket')
 
@@ -336,15 +341,14 @@ async function main() {
     noMediaChange.group.image_url = path2
     noMediaChange.questions[0].explanation = 'lan ba'
     await call('save-group', noMediaChange, teacherA.token)
-    const listAgain = await admin.storage.from(BUCKET).list(examA.examId)
     check(
-      (listAgain.data ?? []).some((f) => `${examA.examId}/${f.name}` === path2),
+      (await listExam(examA.examId)).includes(path2),
       'ĐỐI CHỨNG: không đổi media → không file nào bị xoá',
     )
 
     check(harnessCountsFailures(), 'TỰ KIỂM: harness đếm được FAIL')
   } finally {
-    if (uploadedPaths.length > 0) await admin.storage.from(BUCKET).remove(uploadedPaths)
+    if (uploadedPaths.length > 0) await storage.deleteObjects(uploadedPaths)
     await cleanupExam(admin, examA.examId)
     await cleanupExam(admin, examB.examId)
   }

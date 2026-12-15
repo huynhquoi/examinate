@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId } from './lib/exam-fixtures.ts'
-import { BUCKET } from './lib/exam-import/upload-media.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -13,6 +13,7 @@ const FN = `${env.apiUrl}/functions/v1/delete-exam`
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
+const storage = openMediaStorage('local')
 const teacherId = await getTeacherId(admin)
 
 async function signIn(email: string, password: string): Promise<string> {
@@ -57,12 +58,9 @@ const runDelete = (args: string[]) => {
   }
 }
 
-const putCanary = async (objectPath: string): Promise<void> => {
-  const { error } = await admin.storage.from(BUCKET).upload(objectPath, Buffer.from('x'), {
-    contentType: 'audio/mpeg', upsert: true,
-  })
-  if (error) throw new Error(`không upload được canary: ${error.message}`)
-}
+const putCanary = (objectPath: string): Promise<void> =>
+  storage.putObject(objectPath, new TextEncoder().encode('x'), 'audio/mpeg')
+const listExam = (examId: string): Promise<string[]> => storage.listKeys(`${examId}/`)
 
 const rowCount = async (table: string, examId: string): Promise<number> => {
   const column = table === 'exams' ? 'id' : 'exam_id'
@@ -144,11 +142,10 @@ console.log('\n══ CLI: đề có lượt luyện tập ══')
   want((await rowCount('exams', exam.examId)) === 1, 'hàng exams còn nguyên')
   want((await rowCount('questions', exam.examId)) === 3, 'câu hỏi còn nguyên',
     String(await rowCount('questions', exam.examId)))
-  const { data: files } = await admin.storage.from(BUCKET).list(exam.examId)
-  want((files ?? []).length === 1, 'media KHÔNG bị xoá (script dừng trước cả bước media)',
-    String((files ?? []).length))
+  const files = await listExam(exam.examId)
+  want(files.length === 1, 'media KHÔNG bị xoá (script dừng trước cả bước media)', String(files.length))
 
-  await admin.storage.from(BUCKET).remove([objectPath])
+  await storage.deleteObjects([objectPath])
   await admin.from('practice_attempts').delete().eq('id', attemptId)
   await admin.from('students').delete().eq('id', studentId)
   await admin.from('exams').delete().eq('id', exam.examId)
@@ -161,8 +158,7 @@ console.log('\n══ CLI: đề chưa ai luyện tập ══')
 
   want((await rowCount('questions', exam.examId)) === 3, 'ĐỐI CHỨNG: 3 câu trước khi xoá',
     String(await rowCount('questions', exam.examId)))
-  const { data: filesBefore } = await admin.storage.from(BUCKET).list(exam.examId)
-  want((filesBefore ?? []).length === 1, 'ĐỐI CHỨNG: 1 file media trước khi xoá')
+  want((await listExam(exam.examId)).length === 1, 'ĐỐI CHỨNG: 1 file media trước khi xoá')
 
   const r = runDelete([exam.examId, '--yes'])
   want(r.code === 0, 'thoát 0', `${r.code} — ${r.err.slice(0, 120)}`)
@@ -172,9 +168,8 @@ console.log('\n══ CLI: đề chưa ai luyện tập ══')
   want((await rowCount('exams', exam.examId)) === 0, 'hàng exams đã mất')
   want((await rowCount('question_groups', exam.examId)) === 0, 'group đi theo cascade')
   want((await rowCount('questions', exam.examId)) === 0, 'câu hỏi đi theo cascade')
-  const { data: filesAfter } = await admin.storage.from(BUCKET).list(exam.examId)
-  want((filesAfter ?? []).length === 0, 'bucket sạch (kiểm bằng list, không tin lời báo)',
-    String((filesAfter ?? []).length))
+  const filesAfter = await listExam(exam.examId)
+  want(filesAfter.length === 0, 'bucket sạch (kiểm bằng list, không tin lời báo)', String(filesAfter.length))
 }
 
 console.log('\n══ CLI: đầu vào sai ══')
@@ -194,10 +189,13 @@ console.log('\n══ Edge Function delete-exam: 200 / 409 ══')
   const token = await signIn('gv@examinate.local', 'examinate-dev')
 
   const cleanExam = await buildExam(admin, teacherId, '[DELETE-FN] De sach', 2)
+  await putCanary(`${cleanExam.examId}/canary (1) 'a'.mp3`)
+  want((await listExam(cleanExam.examId)).length === 1, 'ĐỐI CHỨNG: 1 file media (tên có dấu cách, ngoặc, nháy)')
   const rOk = await callDelete(cleanExam.examId, token)
   want(rOk.status === 200, 'đề không lượt luyện tập → 200', `status ${rOk.status}`)
   want(rOk.json?.ok === true, 'body { ok: true }', JSON.stringify(rOk.json))
   want((await rowCount('exams', cleanExam.examId)) === 0, 'đề đã bị xoá thật')
+  want((await listExam(cleanExam.examId)).length === 0, 'function xoá luôn media trên S3 (kiểm bằng list)')
 
   const blockedExam = await buildExam(admin, teacherId, '[DELETE-FN] De co luot', 2)
   const { attemptId, studentId } = await mkPracticeAttempt(blockedExam.examId)

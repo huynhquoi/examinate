@@ -324,8 +324,8 @@ try {
     check(body.correctCount === blankCount, 'correctCount tính lại khớp lúc nộp', String(body.correctCount))
     check(typeof body.examTitle === 'string' && body.examTitle.length > 0, 'có examTitle')
     check(
-      body.audioPath === null || (typeof body.audioPath === 'string' && body.audioPath.startsWith('/')),
-      'audioPath null hoặc đường dẫn TƯƠNG ĐỐI',
+      body.audioPath === null || (typeof body.audioPath === 'string' && /^https?:\/\/.+X-Amz-Signature=/.test(body.audioPath)),
+      'audioPath null hoặc URL S3 TUYỆT ĐỐI đã ký',
       String(body.audioPath),
     )
   }

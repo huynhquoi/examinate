@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { GROUPS_HEADER, QUESTIONS_HEADER } from './lib/exam-import/parse-workbook.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const work = join(tmpdir(), `examinate-e2e-${process.pid}`)
@@ -148,11 +149,15 @@ check(p2?.length === 25, 'Part 2 có 25 câu', String(p2?.length))
 check(p2?.every((q) => q.option_d === null) ?? false, 'Part 2: mọi câu option_d = NULL')
 check(p2?.every((q) => ['A','B','C'].includes(q.correct_answer)) ?? false, 'Part 2: đáp án chỉ A/B/C')
 
-const { data: files } = await admin.storage.from('exam-media').list(examId)
-check((files?.length ?? 0) === fixture.mediaFiles.length,
-  `bucket có ${fixture.mediaFiles.length} file`, String(files?.length))
+const storage = openMediaStorage('local')
+const files = await storage.listKeys(`${examId}/`)
+check(files.length === fixture.mediaFiles.length,
+  `bucket có ${fixture.mediaFiles.length} file`, String(files.length))
+const firstAudio = await storage.headObject(listeningGroups[0].audio_url)
+check(firstAudio?.contentType === 'audio/mpeg', 'file audio lên S3 với Content-Type audio/mpeg',
+  String(firstAudio?.contentType))
 
-await admin.storage.from('exam-media').remove((files ?? []).map((f) => `${examId}/${f.name}`))
+await storage.deleteObjects(files)
 await admin.from('exams').delete().eq('id', examId)
 rmSync(work, { recursive: true, force: true })
 
