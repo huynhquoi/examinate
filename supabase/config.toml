@@ -67,7 +67,7 @@ allowed_mime_types = [
 ]
 
 [storage.s3_protocol]
-enabled = false
+enabled = true
 
 [storage.analytics]
 enabled = false
