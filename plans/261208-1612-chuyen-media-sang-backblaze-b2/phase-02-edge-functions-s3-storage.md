@@ -5,7 +5,7 @@
 - Hiện tại: `supabase/functions/_shared/signed-urls.ts` (`BUCKET`, `SIGNED_URL_TTL_SECONDS`, `signMediaPaths`)
 
 ## Overview
-- Priority: P1. Status: pending. Phụ thuộc: 01.
+- Priority: P1. Status: done (2026-12-15). Phụ thuộc: 01.
 - Thay toàn bộ lời gọi `admin.storage` trong Edge Functions bằng một module S3 dùng chung.
 
 ## Key Insights
@@ -18,7 +18,7 @@
 - Tạo `_shared/media-storage.ts` với các hàm:
   - `presignGet(keys[]) → Map<key, url>` (TTL 3h)
   - `presignPut(key, contentType) → url` (TTL 2h, ký Content-Type)
-  - `deleteObjects(keys[]) → { failed: string[] }`
+  - `deleteObjects(keys[]) → { errors: string[] }` (mỗi phần tử "key (lý do)"; 404 coi như đã xoá)
   - `listKeys(prefix) → string[]` (xử lý `IsTruncated`)
 - Env thiếu → ném lỗi rõ tên biến ngay lúc gọi lần đầu, function trả 500 `server_error` như hiện nay.
 - Upload chỉ nhận đuôi file trong allowlist. MIME lấy từ một bảng duy nhất `_shared/media-mime.ts` (file TS thuần, không import gì).
@@ -50,7 +50,7 @@ Response `import-exam?action=upload-urls` và `edit-exam?action=upload-media` đ
 - `supabase/functions/_shared/media-mime.ts`: chuyển `MIME_BY_EXT` vào đây. Script Node import thẳng file này qua đuôi `.ts` (tsx chạy được), nên chỉ còn một nguồn.
 
 **Sửa**
-- `_shared/signed-urls.ts`: `signMediaPaths(paths)` gọi `presignGet`, **bỏ tham số `admin`**. Giữ export `SIGNED_URL_TTL_SECONDS`. Bỏ `BUCKET` và `toRelativePath`.
+- `_shared/signed-urls.ts`: `signMediaPaths(paths)` gọi `presignGet`, **bỏ tham số `admin`**. `SIGNED_URL_TTL_SECONDS` thành hằng nội bộ (không ai import). Bỏ `BUCKET` và `toRelativePath`.
 - 8 chỗ gọi `signMediaPaths` (bỏ đối số `admin`):
   - `practice-start/index.ts:113`
   - `practice-exam/answers-action.ts:33`
@@ -74,11 +74,21 @@ Response `import-exam?action=upload-urls` và `edit-exam?action=upload-media` đ
 6. Smoke local: `practice-start` trả URL tuyệt đối, `curl` URL đó + `Range` → 206.
 
 ## Todo List
-- [ ] `_shared/media-mime.ts` + `_shared/media-storage.ts`
-- [ ] `signed-urls.ts` + các chỗ gọi `signMediaPaths`
-- [ ] import-exam / edit-exam upload → presign PUT
-- [ ] save-group / delete-exam → delete/list qua S3
-- [ ] `deno check` sạch, smoke local
+- [x] `_shared/media-mime.ts` + `_shared/media-storage.ts`
+- [x] `signed-urls.ts` + các chỗ gọi `signMediaPaths`
+- [x] import-exam / edit-exam upload → presign PUT
+- [x] save-group / delete-exam → delete/list qua S3
+- [x] `deno check` sạch, smoke local
+
+## Kết quả (2026-12-15)
+- `deno check` + `deno lint` sạch. Grep cổng (`storage.from|createSigned|BUCKET`) trong `supabase/functions` → 0.
+- `supabase/functions/.env` viết tay từ `supabase status` (gitignored). Script `media:local-env` + `.env.example` vẫn là việc của phase 04.
+- Smoke local qua function thật (script tạm, không commit):
+  - `practice-exam` answers: 70 URL tuyệt đối, TTL 10800, cả 70 → 206 với `Range`; URL không ký → 403.
+  - `import-exam?action=upload`: đuôi lạ → 400; `.MP3` → `audio/mpeg`; PUT sai Content-Type → 403.
+  - `edit-exam?action=upload-media`: key có tiền tố uuid, PUT 200.
+  - `delete-exam`: list + delete qua `host.docker.internal` trong container, object + hàng `exams` đều mất.
+- **Frontend tạm hỏng tới phase 03**: client còn ghép URL tương đối và upload bằng `token`.
 
 ## Success Criteria
 - `grep -rn "storage.from\|createSigned" supabase/functions` → 0.

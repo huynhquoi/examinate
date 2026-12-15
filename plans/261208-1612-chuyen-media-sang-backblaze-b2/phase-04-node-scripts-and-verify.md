@@ -19,7 +19,7 @@
   - remote: `MEDIA_S3_*` trong `.env.db-remote`. Thiếu biến → báo đúng tên biến, `exit 1`.
 - Ghi đè object được (PUT idempotent), tương đương `upsert: true` hiện nay.
 - `verify:media-private` (local) và `verify:media-private:remote`, **tự đủ** — không cần object có sẵn, nên chạy được trên bucket B2 còn trống. Đây là bước thử B2 đầu tiên của runbook phase 06 (thay phần spike B2 đã bỏ ở phase 01):
-  - PUT presigned một object thử `_verify/<uuid>.mp3` (≥ 100 byte, ký Content-Type `audio/mpeg`) → 2xx; PUT cùng URL với Content-Type khác → 403;
+  - PUT presigned một object thử `_verify/<uuid> (1) 'ă'.mp3` (≥ 100 byte, ký Content-Type `audio/mpeg`) → 2xx; PUT cùng URL với Content-Type khác → 403. Tên có dấu cách, `()`, `'` và Unicode để bắt lỗi encode/ký riêng của B2 (reviewer phase 02);
   - GET không ký → 401/403;
   - GET đã ký + `Range: bytes=0-99` → 206 và body dài 100 byte;
   - `listKeys('_verify/')` thấy key vừa tạo;
