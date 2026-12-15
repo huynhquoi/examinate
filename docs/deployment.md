@@ -157,13 +157,20 @@ bằng git, không copy thư mục.
    dự kiến), rồi `--apply` → phải ra ✓ (exit 0). Lỗi mạng giữa chừng thì chạy lại tới khi ✓.
 6. Secrets: lệnh `supabase secrets set` ở trên.
 7. Vercel → Environment Variables (Production): thêm `VITE_MEDIA_ORIGIN` **trước** lần build ở bước 8.
-8. **Cửa sổ deploy (tối muộn — functions mới trả URL tuyệt đối, frontend cũ ghép thành link hỏng):**
+8. **Cửa sổ deploy (tối muộn) — frontend TRƯỚC các function ký media.** Frontend mới đọc được cả path tương đối
+   (function cũ) lẫn URL tuyệt đối (function mới); frontend cũ thì ghép URL tuyệt đối thành link hỏng và CSP cũ
+   chặn origin B2. Function mới chạy trước frontend mới = toàn bộ audio/ảnh hỏng tới khi Vercel build xong:
    - còn migration chưa push (vd `20261208090000_practice_join_throttle`) → `supabase db push` TRƯỚC;
-   - `supabase functions deploy` (toàn bộ functions);
-   - ngay lập tức `vercel --prod`;
+   - `supabase functions deploy student-home practice-join` — hai function KHÔNG ký media: frontend mới cần
+     `student-home` (trang `/`) có sẵn, `practice-join` đi ngay sau migration của nó;
+   - `vercel --prod`;
+   - ngay sau đó `supabase functions deploy` (toàn bộ functions). Giữa lệnh này và `vercel --prod` đừng
+     upload/thay media ở trang GV: frontend mới chờ `url`, function cũ còn trả `token` → upload báo lỗi (không
+     ghi gì sai, làm lại sau là được);
    - ngay sau đó chạy lại `npm run media:migrate -- --remote --apply` — bắt media GV upload lên Supabase giữa
      bước 5 và lúc deploy;
-   - tab đang mở từ trước deploy giữ CSP cũ (chặn origin B2): học viên/GV F5 là xong.
+   - tab đang mở từ trước `vercel --prod` giữ bundle + CSP cũ (link hỏng, chặn origin B2) khi function mới đã
+     lên: học viên/GV F5 là xong.
 9. Smoke: học viên mở Part 1 → audio phát, tua được, ảnh hiện; lịch sử dictation → audio + ảnh; GV thay ảnh ở
    trang sửa đề → ảnh mới hiện, object mới nằm trên B2 (không phải Supabase Storage). DevTools Console không có
    lỗi CSP hay 403 nào từ origin B2.
