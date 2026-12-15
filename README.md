@@ -99,7 +99,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 ### Guardrails enforced by code, not by convention
 - TanStack Query is mounted only inside the teacher subtree. A bundle check (`verify:student-bundle`) fails
   if it ever reaches the student routes, where attempt state is plain session state by design.
-- 36 TypeScript verification scripts and SQL invariant tests cover:
+- 37 TypeScript verification scripts and SQL invariant tests cover:
   - schema invariants and RLS policies;
   - the PostgREST 1000-row cap;
   - timer maths and score conversion;
