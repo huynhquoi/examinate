@@ -30,7 +30,7 @@ export async function handleAnswers(admin: SupabaseClient, examId: unknown): Pro
     const mediaPaths = review.groups
       .flatMap((g) => [g.image_url, g.audio_url])
       .filter((u): u is string => u !== null)
-    const signed = await signMediaPaths(admin, mediaPaths)
+    const signed = await signMediaPaths(mediaPaths)
 
     // Do not call assertNoSecretsInPayload: this payload intentionally contains answers and transcript.
     return json({

@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       ...groups.map((g) => g.audio_url),
       ...groups.map((g) => g.image_url),
     ].filter((u): u is string => u !== null)
-    const signed = await signMediaPaths(admin, mediaPaths)
+    const signed = await signMediaPaths(mediaPaths)
 
     // Do not call assertNoSecretsInPayload here: the payload legitimately carries transcript text.
     const payload = {

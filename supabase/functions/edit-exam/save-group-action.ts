@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
-import { BUCKET } from '../_shared/signed-urls.ts'
+import { deleteObjects } from '../_shared/media-storage.ts'
 import { validateDictationTemplate, validateGroupEdit, type EditQuestion } from './validate-group-edit.ts'
 
 const ERRORS: Record<string, { status: number; message: string }> = {
@@ -101,18 +101,22 @@ export async function handleSaveGroup(
   const result = (data ?? {}) as { ok?: boolean; orphaned_media?: string[] }
 
   // Best-effort cleanup after the DB write; a storage failure must not fail the save.
-  await removeOrphans(admin, result.orphaned_media ?? [])
+  await removeOrphans(result.orphaned_media ?? [])
 
   return json({ ok: result.ok === true })
 }
 
-async function removeOrphans(admin: SupabaseClient, paths: string[]): Promise<void> {
+async function removeOrphans(paths: string[]): Promise<void> {
   if (paths.length === 0) return
-  const { error } = await admin.storage.from(BUCKET).remove(paths)
-  if (error) {
+  let errors: string[]
+  try {
+    errors = (await deleteObjects(paths)).errors
+  } catch (e) {
+    errors = [e instanceof Error ? e.message : String(e)]
+  }
+  if (errors.length > 0) {
     console.error(
-      `Không xoá được media mồ côi (DB đã ghi xong, không ảnh hưởng đề): ` +
-        `${paths.join(', ')} — ${error.message}`,
+      `Không xoá được media mồ côi (DB đã ghi xong, không ảnh hưởng đề): ${errors.join(', ')}`,
     )
   }
 }

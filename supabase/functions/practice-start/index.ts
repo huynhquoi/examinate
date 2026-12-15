@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
       ...listeningGroups.map((g) => g.audio_url),
     ].filter((u): u is string => u !== null)
     // Sign the whole scope's media in a single call (3h TTL).
-    const signed = await signMediaPaths(admin, mediaPaths)
+    const signed = await signMediaPaths(mediaPaths)
 
     const groups = visible.groups.map(({ image_url, audio_url: _audio, ...rest }) => ({
       ...rest,

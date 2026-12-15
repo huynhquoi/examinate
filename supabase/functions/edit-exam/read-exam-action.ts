@@ -30,7 +30,7 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
     ...review.groups.map((g) => g.image_url),
   ].filter((p): p is string => typeof p === 'string' && p !== '')
 
-  const signed = await signMediaPaths(admin, paths)
+  const signed = await signMediaPaths(paths)
 
   const byGroup = new Map(review.groups.map((g) => [g.id, g]))
   const questionsOf = new Map<string, typeof review.questions>()

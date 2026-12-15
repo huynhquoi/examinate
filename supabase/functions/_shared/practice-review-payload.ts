@@ -106,7 +106,7 @@ export async function buildPracticeReviewPayload(
     const mediaPaths = filtered.groups
       .flatMap((g) => [g.image_url, g.audio_url])
       .filter((u): u is string => u !== null)
-    const signed = await signMediaPaths(admin, mediaPaths)
+    const signed = await signMediaPaths(mediaPaths)
 
     const { data: savedAnswers, error: savedError } = await admin
       .from('practice_answers')
