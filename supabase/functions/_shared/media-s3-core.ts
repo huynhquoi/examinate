@@ -62,7 +62,10 @@ export async function deleteKeys(t: S3Target, keys: string[]): Promise<{ failed:
 }
 
 const XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
-const decodeXml = (s: string) => s.replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => XML_ENTITIES[e])
+// One pass so "&amp;#39;" stays "&#39;"; numeric refs cover servers that escape ' as &#39; (Go-style encoders).
+const decodeXml = (s: string) =>
+  s.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-fA-F]+));/g, (_, name?: string, dec?: string, hex?: string) =>
+    name ? XML_ENTITIES[name] : String.fromCodePoint(dec ? Number(dec) : Number.parseInt(hex as string, 16)))
 
 export async function listKeys(t: S3Target, prefix: string): Promise<string[]> {
   const keys: string[] = []
