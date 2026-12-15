@@ -1,5 +1,14 @@
 export type SignedUpload = { name: string; path: string; url: string; contentType: string }
 
+// Presigned PUTs carry no size cap and the card-less B2 free tier blocks all media once exceeded; old bucket limit.
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024
+
+export function assertMediaSize(file: File): void {
+  if (file.size <= MAX_MEDIA_BYTES) return
+  const mb = (file.size / 1024 / 1024).toFixed(1)
+  throw new Error(`"${file.name}" nặng ${mb} MB, vượt giới hạn ${MAX_MEDIA_BYTES / 1024 / 1024} MB mỗi file media.`)
+}
+
 export async function putSignedUpload(up: SignedUpload, file: File): Promise<void> {
   let res: Response
   try {

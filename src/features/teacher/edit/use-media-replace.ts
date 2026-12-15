@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { measureAudioSeconds } from '../import/measure-audio'
+import { assertMediaSize } from '../import/signed-upload'
 import { requestMediaUpload, uploadMediaFile } from './edit-api'
 
 export type ReplacedMedia = { path: string; durationSeconds: number | null }
@@ -15,6 +16,7 @@ export function useMediaReplace(examId: string) {
       setError(null)
       await guard.run(async () => {
         try {
+          assertMediaSize(file)
           // Measure before uploading so a bad audio file never leaves an orphan in the bucket.
           const durationSeconds = kind === 'audio' ? await measureAudioSeconds(file) : null
 

@@ -5,6 +5,7 @@ import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { importExam, readWorkbook, requestUploadUrls, uploadMedia } from './import-api'
 import type { ImportReadResult } from './import-types'
 import { measureAll } from './measure-audio'
+import { assertMediaSize } from './signed-upload'
 
 export type Busy =
   | { kind: 'idle' }
@@ -91,6 +92,8 @@ export function useExamImport() {
       setError(null)
       setBusy({ kind: 'uploading', done: 0, total: mediaNames.length, label: '' })
       try {
+        // Check every file before the first PUT, or files uploaded ahead of the oversized one are left orphaned.
+        for (const file of media.values()) assertMediaSize(file)
         const plan =
           mediaNames.length > 0
             ? await requestUploadUrls(mediaNames)
