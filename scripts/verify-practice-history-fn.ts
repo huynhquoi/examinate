@@ -47,6 +47,7 @@ type HistoryAttemptRow = {
 type ListResponse = { attempts?: HistoryAttemptRow[]; error?: string }
 type DetailQuestion = { id: string; part: number; correct_answer: string }
 type DetailResponse = {
+  examId?: string
   scope?: 'full' | 'part'
   parts?: number[] | null
   score?: SubmitScore
@@ -158,6 +159,7 @@ try {
     check(questions.every((q) => typeof q.correct_answer === 'string'), 'MỌI câu đều có correct_answer (đúng thiết kế)')
     check(typeof r.json?.durationSeconds === 'number', 'có durationSeconds (số)', String(r.json?.durationSeconds))
     check(typeof r.json?.startedAt === 'string', 'có startedAt')
+    check(r.json?.examId === examMain.examId, 'có examId = đề của lượt', String(r.json?.examId))
   }
 
   console.log('\n══ (d) list kèm examId chỉ trả lượt của đề đó ══')

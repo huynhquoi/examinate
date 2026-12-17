@@ -75,6 +75,8 @@ export type PracticeScore = {
 }
 
 export type PracticeResult = {
+  // Optional: an older function deploy omits it, which only disables word capture on that screen.
+  examId?: string
   scope: 'full' | 'part'
   parts: number[] | null
   score: PracticeScore

@@ -43,6 +43,8 @@ export async function handleDetail(
 
   return json({
     ...buildDictationReviewPayload(row),
+    examId: row.exam_id,
+    groupId: row.group_id,
     examTitle: examRes.data?.title ?? '',
     audioPath: audioUrl !== null ? (signed.get(audioUrl) ?? null) : null,
     imagePath: imageUrl !== null ? (signed.get(imageUrl) ?? null) : null,
