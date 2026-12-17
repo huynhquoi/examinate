@@ -2,7 +2,14 @@ import { readFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
-const DENIED = ['questions', 'question_groups', 'practice_answers', 'score_conversion'] as const
+const DENIED = [
+  'questions',
+  'question_groups',
+  'practice_answers',
+  'score_conversion',
+  'vocab_cards',
+  'vocab_decks',
+] as const
 const TEACHER_ONLY = ['exams', 'students'] as const
 const PERMISSION_DENIED = '42501'
 
@@ -32,7 +39,7 @@ const anon = createClient(url, key, { auth: { persistSession: false } })
 const h = makeHarness()
 const check = h.want
 
-console.log('══ anon trên 4 bảng cấm: phải 42501, KHÔNG được là mảng rỗng ══')
+console.log(`══ anon trên ${DENIED.length} bảng cấm: phải 42501, KHÔNG được là mảng rỗng ══`)
 for (const table of DENIED) {
   const { data, error } = await anon.from(table).select('*').limit(1)
   if (error?.code === PERMISSION_DENIED) {
