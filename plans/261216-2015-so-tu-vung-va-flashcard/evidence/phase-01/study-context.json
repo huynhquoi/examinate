@@ -1,0 +1,40 @@
+{
+  "task": "Phase 01 backend sổ từ: bảng vocab_decks + vocab_cards (RLS deny-all, FK kép bộ cùng chủ, trigger trần 1000 thẻ/50 bộ, RPC vocab_deck_summary) và Edge Function vocab với 8 action thẻ + bộ",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "studentId chỉ lấy từ identityToken; thẻ/bộ của em khác trả 403 gộp",
+    "bộ của em khác không gắn được vào thẻ (FK kép ở DB và kiểm ở function)",
+    "xoá bộ đưa thẻ về chưa phân loại và giữ nguyên cột FSRS",
+    "trần 1000 thẻ và 50 bộ mỗi em an toàn khi gọi song song",
+    "function vocab không đọc questions/question_groups",
+    "hai bảng mới deny-all cho anon/authenticated (schema-invariants, verify-rls, lockdown)",
+    "từ trùng trên mọi bộ trả 409 duplicate_word kèm cardId thẻ cũ"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20261216090000_vocab_cards.sql",
+    "supabase/tests/vocab-cards.sql",
+    "supabase/functions/vocab/",
+    "src/lib/vocab/vocab-text.ts",
+    "scripts/lib/vocab-fixtures.ts",
+    "scripts/verify-vocab-fn.ts",
+    "scripts/verify-vocab-deck-fn.ts",
+    "scripts/verify-vocab-text.ts",
+    "supabase/config.toml",
+    "supabase/tests/schema-invariants.sql",
+    "scripts/verify-client-key-lockdown.ts",
+    "scripts/verify-rls.ts",
+    "package.json",
+    "docs/deployment.md",
+    "README.md"
+  ],
+  "blastRadius": [
+    "delete-exam (FK ON DELETE SET NULL từ vocab_cards)",
+    "xoá học sinh ở trang GV (cascade sang thẻ/bộ, trigger khoá hàng students)",
+    "schema-invariants và verify:all (danh sách bảng deny-all đổi)",
+    "các Edge Function học viên khác (config.toml)"
+  ],
+  "contracts": [
+    "POST /functions/v1/vocab {identityToken, action, ...} với 8 action list/create/update/delete/deck-list/deck-create/deck-rename/deck-delete",
+    "npm run test:vocab | verify:vocab-fn | verify:vocab-deck-fn | verify:vocab-text"
+  ]
+}

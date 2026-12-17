@@ -1,0 +1,88 @@
+{
+  "commands": [
+    {
+      "command": "npm run verify:vocab-text",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ chuẩn hoá sổ từ đúng (harness tự kiểm PASS)",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run test:vocab",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ 37/37 phép thử vocab_cards/vocab_decks đúng",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run test:schema",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ 35/35 bất biến schema đúng",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run verify:vocab-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ function vocab (thẻ) đúng — cổng, chuẩn hoá, sở hữu, phân trang",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run verify:vocab-deck-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ function vocab (bộ từ) đúng — sở hữu, chuyển/xoá giữ lịch, trần race-safe",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run verify:rls",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ toàn bộ phép thử RLS đúng",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run verify:lockdown",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "✓ anon bị khoá đúng mức trên LOCAL",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "cd supabase/functions && deno check vocab/index.ts && deno lint vocab; cd ../..",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "deno check exit 0; deno lint: Checked 10 files, 0 problems; deno.lock tạo ra đã xoá",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "tsc -b --noEmit sạch",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "npm run lint",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "4 problems (0 errors, 4 warnings react-refresh có sẵn)",
+      "ts": "2026-12-17T03:04:03.685Z"
+    },
+    {
+      "command": "! grep -rnE \"from\\('(questions|question_groups)'\" supabase/functions/vocab",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "không khớp dòng nào → lệnh grep (exit 1) được đảo bằng ! thành exit 0 = pass; function vocab không đọc questions/question_groups",
+      "ts": "2026-12-17T03:04:15.860Z"
+    },
+    {
+      "command": "npm run verify:all",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0 sau 89s, toàn bộ chuỗi script xanh gồm vocab-text/test:schema/test:vocab/verify:vocab-fn/verify:vocab-deck-fn/rls/lockdown",
+      "ts": "2026-12-17T03:04:03.685Z"
+    }
+  ]
+}
