@@ -10,6 +10,7 @@ const PAIRS: Pair[] = [
   { fn: 'practice-exam', client: 'src/features/practice/practice-exam-api.ts' },
   { fn: 'practice-history', client: 'src/features/practice/practice-history-api.ts' },
   { fn: 'dictation-history', client: 'src/features/dictation/dictation-history-api.ts' },
+  { fn: 'vocab', client: 'src/features/vocab/vocab-api.ts' },
 ]
 
 const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')

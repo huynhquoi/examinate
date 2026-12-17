@@ -45,7 +45,10 @@ export function DictationAttemptPage() {
       <PageHeader title={detail.examTitle} />
       <DictationPlayer audioPath={detail.audioPath} />
       <DictationMediaCard imagePath={detail.imagePath ?? null}>
-        <DictationResultView result={detail} />
+        <DictationResultView
+          result={detail}
+          source={detail.examId && detail.groupId ? { examId: detail.examId, groupId: detail.groupId } : undefined}
+        />
       </DictationMediaCard>
     </div>
   )

@@ -1,3 +1,4 @@
+import { vocabBlockProps, vocabQuestionProps } from '@/features/vocab/capture/vocab-zone'
 import { cn } from '@/lib/utils'
 import type { ReviewQuestion } from '../result-types'
 import { reviewStatus, type ReviewStatus } from '../review-status'
@@ -26,7 +27,7 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
   const available = OPTIONS.filter(({ key, field }) => q[field] !== null || key !== 'D' || q.part === 1)
 
   return (
-    <div className="border-border space-y-2 border-t p-3">
+    <div {...vocabQuestionProps(q.id)} className="border-border space-y-2 border-t p-3">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold">Câu {q.question_no}</span>
         {mode === 'review' && (
@@ -53,7 +54,9 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
               )}
             >
               <span className="w-5 shrink-0 font-semibold">{key}</span>
-              <span className="flex-1">{q[field]}</span>
+              <span {...vocabBlockProps} className="flex-1">
+                {q[field]}
+              </span>
               {isRight && <span className="shrink-0 text-sm font-medium text-emerald-700 dark:text-emerald-400">đúng</span>}
               {isMine && !isRight && (
                 <span className="text-destructive shrink-0 text-sm font-medium">bạn chọn</span>
@@ -66,7 +69,7 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
       {q.explanation && (
         <p className="bg-muted/50 rounded-lg p-2.5 text-sm leading-relaxed">
           <strong className="mr-1">Giải thích:</strong>
-          {q.explanation}
+          <span {...vocabBlockProps}>{q.explanation}</span>
         </p>
       )}
     </div>

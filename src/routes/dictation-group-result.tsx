@@ -37,7 +37,7 @@ export function DictationGroupResult() {
       <PageHeader title={examTitle} />
       <DictationPlayer audioPath={group?.audioPath ?? null} onAudioError={onMediaError} />
       <DictationMediaCard imagePath={group?.imagePath ?? null} onImageError={onMediaError}>
-        <DictationResultView result={result} />
+        <DictationResultView result={result} source={{ examId, groupId }} />
       </DictationMediaCard>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => navigate(`/dictation/${examId}/${groupId}`)}>

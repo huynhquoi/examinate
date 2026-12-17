@@ -1,5 +1,6 @@
 import { MediaImage, MediaScrollPanel } from '@/components/media-scroll-panel'
 import { mediaUrl } from '@/features/exam/exam-api'
+import { vocabZoneProps } from '@/features/vocab/capture/vocab-zone'
 import type { ReviewGroup, ReviewQuestion } from '../result-types'
 import { QuestionCard } from './review-question-card'
 
@@ -8,10 +9,12 @@ type Props = {
   items: ReviewQuestion[]
   registerRef: (questionNo: number, el: HTMLElement | null) => void
   mode?: 'review' | 'answer-key'
+  examId?: string
 }
 
-export function ReviewGroupCard({ group, items, registerRef, mode = 'review' }: Props) {
+export function ReviewGroupCard({ group, items, registerRef, mode = 'review', examId }: Props) {
   const hasContext = group.image_path !== null || group.passages.length > 0
+  const zone = vocabZoneProps(examId ? { kind: 'practice', examId, groupId: group.id } : null)
 
   const material = (
     <>
@@ -57,7 +60,7 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review' }: 
 
   if (!hasContext) {
     return (
-      <div className="border-border bg-card space-y-2 rounded-xl border p-3">
+      <div {...zone} className="border-border bg-card space-y-2 rounded-xl border p-3">
         {material}
         {questionList}
       </div>
@@ -65,7 +68,7 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review' }: 
   }
 
   return (
-    <div className="border-border bg-card grid gap-4 rounded-xl border p-3 lg:grid-cols-2">
+    <div {...zone} className="border-border bg-card grid gap-4 rounded-xl border p-3 lg:grid-cols-2">
       <MediaScrollPanel className="space-y-2 lg:sticky lg:top-4 lg:self-start">{material}</MediaScrollPanel>
       <div className="space-y-2">{questionList}</div>
     </div>

@@ -33,6 +33,18 @@ export function ClozeTranscript({ markedText, answers, onAnswerChange, correctBy
           const value = answers[token.index] ?? ''
           const isCorrect = isResult && correctByIndex[token.index] === true
 
+          // Selectable text (not a readonly input) so the word can be saved to the vocab notebook.
+          if (isCorrect) {
+            return (
+              <span
+                key={i}
+                className="border-success-soft-border bg-success-soft text-success-soft-foreground rounded border px-1 py-0.5 text-sm pointer-coarse:text-base"
+              >
+                {token.word}
+              </span>
+            )
+          }
+
           return (
             <span key={i} className="inline-flex flex-col items-start align-baseline">
               <input
@@ -48,11 +60,10 @@ export function ClozeTranscript({ markedText, answers, onAnswerChange, correctBy
                 className={cn(
                   'w-28 rounded border bg-card px-1 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:h-11 pointer-coarse:text-base',
                   !isResult && 'border-border',
-                  isResult && isCorrect && 'border-success-soft-border bg-success-soft text-success-soft-foreground',
-                  isResult && !isCorrect && 'border-destructive/40 bg-destructive/10 text-destructive',
+                  isResult && 'border-destructive/40 bg-destructive/10 text-destructive',
                 )}
               />
-              {isResult && !isCorrect && <span className="text-destructive text-sm">{token.word}</span>}
+              {isResult && <span className="text-destructive text-sm">{token.word}</span>}
             </span>
           )
         })}
