@@ -64,18 +64,20 @@ biết cơ chế thay thế.**
    Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.
 
 5. **NEVER tạo route public.**
-   Không landing page, không trang liệt kê đề công khai. Học sinh có **bốn** nhóm route không yêu cầu tài
-   khoản — `/` (trang chủ học viên, sau form nhập tên), `/practice*`, `/dictation*`, `/history*` — và KHÔNG
-   route nào trong đó là public thật:
+   Không landing page, không trang liệt kê đề công khai. Học sinh có **năm** nhóm route không yêu cầu tài
+   khoản — `/` (trang chủ học viên, sau form nhập tên), `/practice*`, `/dictation*`, `/history*`, `/vocab*` —
+   và KHÔNG route nào trong đó là public thật:
    credential duy nhất là họ tên khớp roster, đổi ra `identityToken` qua `practice-join`, TÁI DÙNG cho MỌI đề
-   và MỌI route trong bốn nhóm này (một token trong `localStorage`, gate ở `/` chia sẻ cho cả ba route con).
+   và MỌI route trong năm nhóm này (một token trong `localStorage`, gate ở `/` chia sẻ cho cả bốn route con).
    GV đi qua `/teacher/*` — Supabase Auth, cơ chế khác hẳn.
 
    Bốn thứ giữ nhóm route học sinh ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt kê, gợi ý hay
    autocomplete tên nào trong roster; (2) `noindex`; (3) `is_disabled = false` mới lộ diện đề đó ở `/practice`
    VÀ `/dictation` — hai route dùng CHUNG một cờ, danh sách đề của `/dictation` luôn là tập con của
    `/practice`. **`/history` và `/dictation/history` KHÔNG đi qua cờ `is_disabled`** — chúng liệt kê các lượt
-   ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem §8/§9); (4) `practice-join`
+   ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem §8/§9). **`/vocab*` cũng
+   KHÔNG qua `is_disabled`** — sổ từ là ghi chú của chính học viên (câu ngữ cảnh là snapshot ≤ 300 ký tự chép
+   từ màn xem lại), ẩn đề chỉ ẩn link "Mở đề" của thẻ, không xoá thẻ; (4) `practice-join`
    chặn dò tên: tên không khớp roster được đếm vào `practice_join_failures` (HMAC của IP, giữ 24h) — quá 8
    lần/client/giờ HOẶC 20 lần toàn cục/giờ → 429 cho MỌI tên, kể cả tên đúng (nếu tên đúng lọt qua, 200 vs
    429 lại lộ lượt đoán trúng). Mỗi lượt GHI hàng TRƯỚC rồi mới đếm (đếm cả hàng của chính nó) — đếm-rồi-ghi
@@ -233,6 +235,22 @@ dictation_attempts                         -- BẢNG RIÊNG, KHÔNG phải một
   answers JSONB, blanks_total, correct_count
   duration_seconds                           -- cùng nguyên tắc practice_attempts.duration_seconds
   submitted_at                               -- KHÔNG có hàng "đang dở": chỉ INSERT lúc nộp (không cần resume)
+
+vocab_decks                                -- bộ từ học viên tự đặt tên; deny-all, chỉ function `vocab` (service_role)
+  id, student_id (cascade), name            -- unique (student_id, lower(btrim(name))); trigger trần 50 bộ/em
+  unique (id, student_id)                    -- đích của FK kép bên dưới
+
+vocab_cards                                -- sổ từ: một từ = MỘT thẻ = MỘT lịch FSRS, trên MỌI bộ
+  id, student_id (cascade), word             -- unique (student_id, lower(btrim(word))); trigger trần 1000 thẻ/em
+  deck_id                                    -- NULL = "Chưa phân loại". FK KÉP (deck_id, student_id) →
+                                              --   vocab_decks(id, student_id) ON DELETE SET NULL (deck_id): bộ cùng
+                                              --   chủ với thẻ do DB bảo đảm; xoá bộ → thẻ về Chưa phân loại, GIỮ lịch ôn
+  meaning, context_sentence                  -- context_sentence = SNAPSHOT client chép từ màn xem lại (≤ 300).
+                                              --   Function `vocab` KHÔNG BAO GIỜ đọc questions/question_groups
+  source_kind: practice | dictation | manual
+  exam_id, group_id, question_id             -- ON DELETE SET NULL: đề/câu bị xoá thì thẻ vẫn còn, mất link nguồn
+  due_at, stability, difficulty, state, reps, lapses, … -- cột FSRS-6 (ts-fsrs), chỉ server tính
+  -- RPC vocab_deck_summary(student) → số thẻ + số đến hạn theo từng bộ
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
@@ -411,7 +429,7 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
   (transient session state), không phải dữ liệu cache đồng bộ từ server — đúng thứ TanStack Query sinh ra để
   quản lý là một phạm trù khác. Đưa nó vào đây là lệch phạm trù.
 - Rào bằng cấu trúc, không rào bằng kỷ luật: `QueryClientProvider` đặt trong subtree `/teacher` → mọi route
-  học sinh (`/`, `/practice*`, `/dictation*`, `/history*`) **không chạm được** TanStack Query, không ai ở phiên
+  học sinh (`/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`) **không chạm được** TanStack Query, không ai ở phiên
   sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
 - Guard: `verify:student-bundle` — điểm neo `routes/practice-shell.tsx` (đổi từ `routes/take-exam.tsx` cũ khi
   chế độ thi bị xoá).

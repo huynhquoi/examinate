@@ -112,7 +112,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 ```mermaid
 flowchart LR
   subgraph Browser["React SPA (Vercel)"]
-    S["Student routes<br/>/ · /practice · /dictation · /history"]
+    S["Student routes<br/>/ · /practice · /dictation · /history · /vocab"]
     T["Teacher routes /teacher/*<br/>Supabase Auth + TanStack Query"]
   end
   subgraph Supabase

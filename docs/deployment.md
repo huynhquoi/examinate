@@ -129,12 +129,17 @@ mục Ghi chú.
   `psql "$SUPABASE_DB_URL" -c 'select version()'` trước `db push`; migration chạy trong transaction nên lỗi cú pháp
   là không áp gì.
 - **`db push` TRƯỚC khi deploy `vocab`:** function đọc/ghi hai bảng mới, chưa có bảng thì mọi action trả 500.
+- **Bôi đen lưu từ ở màn xem lại (route `/vocab`):** frontend chạy được với function cũ, nhưng thanh lưu từ chỉ hiện
+  khi payload có `examId` (và `groupId` ở dictation) — các trường mới này chỉ có sau khi deploy lại
+  `practice-submit`, `practice-history`, `teacher-attempt-detail` và `dictation-history`. Chưa deploy lại thì
+  thanh lưu vắng mặt ở các màn đó, không lỗi.
 - `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (học viên đi bằng `identityToken`, không phải JWT).
 
 ```bash
 psql "$SUPABASE_DB_URL" -c 'select version()'             # >= 15
 supabase db push                                          # 20261216090000
 supabase functions deploy vocab
+for f in practice-submit practice-history teacher-attempt-detail dictation-history; do supabase functions deploy $f; done
 npm run test:vocab:remote && npm run verify:lockdown:remote
 ```
 
