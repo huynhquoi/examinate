@@ -99,7 +99,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 ### Guardrails enforced by code, not by convention
 - TanStack Query is mounted only inside the teacher subtree. A bundle check (`verify:student-bundle`) fails
   if it ever reaches the student routes, where attempt state is plain session state by design.
-- 37 TypeScript verification scripts and SQL invariant tests cover:
+- 40 TypeScript verification scripts and SQL invariant tests cover:
   - schema invariants and RLS policies;
   - the PostgREST 1000-row cap;
   - timer maths and score conversion;
@@ -116,7 +116,7 @@ flowchart LR
     T["Teacher routes /teacher/*<br/>Supabase Auth + TanStack Query"]
   end
   subgraph Supabase
-    EF["Edge Functions (Deno)<br/>15 functions"]
+    EF["Edge Functions (Deno)<br/>16 functions"]
     DB[("Postgres<br/>RLS")]
   end
   ST[("Backblaze B2<br/>private bucket (S3 API)")]
@@ -138,8 +138,8 @@ src/
   components/      Shared UI (shadcn/ui primitives, app shell)
   lib/             Supabase client, PDF cutter, utilities
 supabase/
-  migrations/      28 SQL migrations: schema, RLS policies, RPCs
-  functions/       15 Deno Edge Functions + _shared helpers
+  migrations/      30 SQL migrations: schema, RLS policies, RPCs
+  functions/       16 Deno Edge Functions + _shared helpers
   tests/           SQL invariant tests
   seed.sql         Local-only fixtures (teacher account, sample roster)
 scripts/           Import / delete / audio-cut CLIs and the verification suite

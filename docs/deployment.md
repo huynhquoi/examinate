@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 15 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 16 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -117,6 +117,25 @@ cục/giờ → 429. Học viên đã có token không bị ảnh hưởng — k
 supabase db push                                          # 20261208090000
 supabase functions deploy practice-join
 npm run test:schema:remote
+```
+
+### Sổ từ (migration `20261216090000_vocab_cards.sql`)
+
+Hai bảng `vocab_decks` + `vocab_cards` (deny-all, chỉ `service_role`) và function `vocab` (plan
+`plans/261216-2015-so-tu-vung-va-flashcard/`). Function import `src/lib/vocab/**` — cùng lưu ý `BOOT_ERROR` local ở
+mục Ghi chú.
+
+- **Remote phải PostgreSQL ≥ 15:** FK `on delete set null (deck_id)` (null theo cột) là cú pháp PG 15. Kiểm
+  `psql "$SUPABASE_DB_URL" -c 'select version()'` trước `db push`; migration chạy trong transaction nên lỗi cú pháp
+  là không áp gì.
+- **`db push` TRƯỚC khi deploy `vocab`:** function đọc/ghi hai bảng mới, chưa có bảng thì mọi action trả 500.
+- `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (học viên đi bằng `identityToken`, không phải JWT).
+
+```bash
+psql "$SUPABASE_DB_URL" -c 'select version()'             # >= 15
+supabase db push                                          # 20261216090000
+supabase functions deploy vocab
+npm run test:vocab:remote && npm run verify:lockdown:remote
 ```
 
 ## Media (Backblaze B2)
