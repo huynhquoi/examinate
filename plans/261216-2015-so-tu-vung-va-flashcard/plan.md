@@ -42,7 +42,7 @@ Function, client chỉ gửi rating.
 | Phase | Effort | Phụ thuộc | Status |
 |---|---|---|---|
 | [01 Backend sổ từ](phase-01-backend-so-tu.md) | 7h | — | Completed |
-| [02 Lưu từ và trang sổ từ](phase-02-luu-tu-va-trang-so-tu.md) | 10h | 01 | Pending |
+| [02 Lưu từ và trang sổ từ](phase-02-luu-tu-va-trang-so-tu.md) | 10h | 01 | Completed |
 | [03 Ôn flashcard FSRS](phase-03-on-flashcard-fsrs.md) | 6.5h | 02 | Pending |
 
 ## Dependencies

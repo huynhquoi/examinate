@@ -10,7 +10,7 @@
   `src/features/exam/use-answer-store.ts` (`safeLocalStorage`), `src/features/practice/practice-identity-store.ts` (khuôn store)
 
 ## Overview
-- Priority: P2. Status: pending. Effort: 10h. Phụ thuộc: 01.
+- Priority: P2. Status: completed (2026-12-17). Effort: 10h. Phụ thuộc: 01.
 - Bôi đen ở 3 màn xem lại → thanh "Lưu từ" cố định đáy → hộp lưu có chọn bộ. Route `/vocab`: lọc theo bộ, tạo/đổi
   tên/xoá bộ, tìm, sửa, chuyển bộ, xoá, thêm tay. Sửa CLAUDE.md cho nhóm route học viên thứ 5.
 - Code theo research trước; **QA trên máy thật ở CUỐI phase** (user test iPhone Safari + Android Chrome qua IP LAN).
@@ -107,6 +107,8 @@ action TRONG body (guard `verify:action-contract`), 4xx → `PracticeRejectedErr
 - `src/features/vocab/components/vocab-deck-form-dialog.tsx` — tạo/đổi tên bộ
 - `src/features/vocab/components/vocab-card-list-item.tsx` — 1 thẻ + nguồn + hành động
 - `src/features/vocab/components/vocab-confirm-dialog.tsx` — xác nhận dùng chung (xoá thẻ, xoá bộ; khuôn AlertDialog)
+- `src/features/vocab/components/vocab-dialog-frame.tsx` — khung dialog dùng chung (thêm ngoài plan: hộp lưu/sửa/bộ/xác nhận cùng một vỏ)
+- `src/features/vocab/components/vocab-search-bar.tsx` — ô tìm theo từ, debounce 300ms đồng bộ `?q=` (thêm ngoài plan: giữ `routes/vocab.tsx` < 200 dòng)
 - `src/routes/vocab.tsx` — trang `/vocab` (chỉ ghép component + hook)
 
 **Sửa**
@@ -165,15 +167,15 @@ action TRONG body (guard `verify:action-contract`), 4xx → `PracticeRejectedErr
     từ vựng`, `docs: CLAUDE.md nhóm route sổ từ`. KHÔNG trailer `Co-Authored-By`.
 
 ## Todo List
-- [ ] Payload `examId`/`groupId` + verify
-- [ ] API client + types + store bộ cuối + action-contract
-- [ ] Helper thuần + verify offline
-- [ ] Provider + hook + thanh + hộp lưu có chọn bộ
-- [ ] Gắn vùng 3 component + truyền id
-- [ ] Trang `/vocab`: chip bộ, tạo/đổi tên/xoá bộ, tìm, sửa/chuyển bộ, xoá, thêm tay + route + NAV + breadcrumb
-- [ ] Thử desktop: 5 màn học viên, trang GV, màn `do`, luồng bộ
-- [ ] CLAUDE.md §2 #5, §4, §7
-- [ ] QA máy thật — user báo kết quả (a)–(h)
+- [x] Payload `examId`/`groupId` + verify
+- [x] API client + types + store bộ cuối + action-contract
+- [x] Helper thuần + verify offline
+- [x] Provider + hook + thanh + hộp lưu có chọn bộ
+- [x] Gắn vùng 3 component + truyền id
+- [x] Trang `/vocab`: chip bộ, tạo/đổi tên/xoá bộ, tìm, sửa/chuyển bộ, xoá, thêm tay + route + NAV + breadcrumb
+- [x] Thử desktop: 5 màn học viên, trang GV, màn `do`, luồng bộ
+- [x] CLAUDE.md §2 #5, §4, §7
+- [x] QA máy thật — user báo kết quả (a)–(h)
 
 ## Success Criteria
 - `npm run verify:offline` xanh (gồm `verify:vocab-text`, `verify:breadcrumbs`, `verify:student-bundle`,
@@ -208,5 +210,28 @@ action TRONG body (guard `verify:action-contract`), 4xx → `PracticeRejectedErr
 ## Next Steps
 - Phase 03: nút "Ôn tập (N)" theo bộ đang lọc ở `/vocab`, route `/vocab/review?deck=`, ô trang chủ.
 
+## Kết quả
+- Kiểm chứng (2026-12-17): `typecheck` + `lint` sạch (0 lỗi); `verify:offline`, `verify:practice-history`,
+  `verify:dictation-submit`, `verify:teacher-attempt-detail`, `verify:all` xanh (17/17 lệnh temper). E2E desktop headless
+  (local) đạt: sheet, tab Đáp án, lịch sử dictation, nhớ bộ, trùng 409 + link, `/vocab` tạo/tìm/sửa-chuyển bộ/xoá bộ,
+  load-more 60 thẻ sau khi xoá, trang GV không hiện thanh.
+- Review (`plans/reports/reviewer-261217-1120-phase-02-so-tu-ui.md`): 8/10 → 9/10 sau sửa, SEALED, 0 critical.
+- Lệch so với plan (có chủ đích):
+  1. Radix nhận "click ngoài" theo cây React nên portal thanh vào DOM sheet chưa đủ: thanh + hộp đánh dấu
+     `data-vocab-ui`, `QuestionDetailSheet` bỏ qua chúng trong `onInteractOutside`. Không dùng
+     `DismissableLayer.Branch` (cần thêm dependency).
+  2. Tách câu: nối lại ranh ICU sau Mr./Mrs./Ms./Dr./Prof./St./Mt.
+  3. Ô trống đúng ở chế độ kết quả dictation render thành span chữ (chọn được, đủ câu ngữ cảnh; cũng hiện ở trang GV).
+  4. Helper `capturableWord` (trả từ đã chuẩn hoá hoặc null) thay `isCapturableText`; API client tự đọc identity token;
+     thêm `vocab-dialog-frame.tsx` và `vocab-search-bar.tsx`; helper chọn import `vocab-text.ts` bằng đường dẫn tương đối
+     để verify script chạy được.
+  5. Sửa sau review: load-more bỏ response cũ (khoá lọc); phân trang theo số đã nạp + khử trùng (không bỏ sót thẻ sau
+     xoá/chuyển); hộp sửa giữ bộ khi danh sách bộ lỗi; highlight theo nguyên từ, fallback substring.
+- Còn lại (mức thấp, chấp nhận): focus rơi về body sau khi đóng hộp lưu, "Đã lưu" có thể không được screen reader đọc;
+  ô trống đúng dictation mất nhãn "Ô trống N".
+
 ## Kết quả QA thiết bị
-- (điền sau bước 9 — user báo; phase chưa xong khi mục này trống)
+- 2026-12-17: user test trên iPhone Safari + Android Chrome thật qua LAN nội bộ (không tunnel công khai). Dữ liệu:
+  học viên placeholder, đề có passage Part 7, 1 lượt dictation đã nộp.
+- (a)–(h): đạt trên cả hai nền tảng. Dự phòng (panel inline trong sheet) không cần dùng.
+- Học viên placeholder đã xoá sau QA.
