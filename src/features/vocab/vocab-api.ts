@@ -4,6 +4,8 @@ import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { withFunctionRegion } from '@/lib/edge-function-region'
 import {
   DECK_ALL,
+  type DueBatch,
+  type ReviewRating,
   type VocabCard,
   type VocabCardFields,
   type VocabCardPage,
@@ -132,4 +134,15 @@ export async function vocabDeckRename(deckId: string, name: string) {
 export async function vocabDeckDelete(deckId: string): Promise<{ movedCards: number }> {
   const body = await callVocab('deck-delete', { deckId })
   return { movedCards: typeof body.movedCards === 'number' ? body.movedCards : 0 }
+}
+
+export async function vocabDue(deck: VocabDeckFilter): Promise<DueBatch> {
+  const body = await callVocab('due', deck !== DECK_ALL ? { deck } : {})
+  if (!Array.isArray(body.cards)) throw new MalformedPayloadError('Máy chủ không trả đúng danh sách thẻ đến hạn.')
+  return body as unknown as DueBatch
+}
+
+// 409 review_conflict surfaces as VocabConflictError: the card was already graded by another request.
+export async function vocabReview(cardId: string, rating: ReviewRating, reps: number): Promise<void> {
+  await callVocab('review', { cardId, rating, reps })
 }

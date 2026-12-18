@@ -52,3 +52,18 @@ export type VocabCardFields = {
   contextSentence: string
   deckId: string | null
 }
+
+export type ReviewRating = 1 | 2 | 3 | 4
+
+export type DueCard = {
+  id: string
+  word: string
+  meaning: string | null
+  contextSentence: string | null
+  deckId: string | null
+  state: number
+  reps: number
+  previews: { rating: ReviewRating; intervalSeconds: number }[]
+}
+
+export type DueBatch = { cards: DueCard[]; totalDue: number; deckName: string | null }

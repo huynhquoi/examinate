@@ -22,6 +22,7 @@ import { PracticeExamResult } from './routes/practice-exam-result'
 import { PracticeExamSetup } from './routes/practice-exam-setup'
 import { PracticeShell } from './routes/practice-shell'
 import { VocabPage } from './routes/vocab'
+import { VocabReviewPage } from './routes/vocab-review'
 
 // Lazy boundary keeps TanStack Query and all teacher screens out of the student bundle.
 const TeacherApp = lazy(() => import('./routes/teacher/teacher-app'))
@@ -68,6 +69,7 @@ function AppRoot() {
             <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />
 
             <Route path="/vocab" element={<VocabPage />} />
+            <Route path="/vocab/review" element={<VocabReviewPage />} />
           </Route>
 
           <Route

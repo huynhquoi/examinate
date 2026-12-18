@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { VocabCardFormDialog, type VocabCardFormMode } from '@/features/vocab/components/vocab-card-form-dialog'
 import { VocabCardListItem } from '@/features/vocab/components/vocab-card-list-item'
 import { VocabConfirmDialog } from '@/features/vocab/components/vocab-confirm-dialog'
+import { VocabCountsBar } from '@/features/vocab/components/vocab-counts-bar'
 import { VocabDeckFilter } from '@/features/vocab/components/vocab-deck-filter'
 import { VocabDeckFormDialog, type VocabDeckFormMode } from '@/features/vocab/components/vocab-deck-form-dialog'
 import { VocabSearchBar } from '@/features/vocab/components/vocab-search-bar'
@@ -93,11 +94,7 @@ export function VocabPage() {
         onAdd={() => setCardForm({ kind: 'manual', deckId: deck === DECK_ALL || deck === DECK_UNCATEGORIZED ? null : deck })}
       />
 
-      {counts && (
-        <p className="text-muted-foreground text-sm">
-          {counts.cardCount} thẻ · {counts.dueCount} thẻ đến hạn ôn
-        </p>
-      )}
+      {counts && <VocabCountsBar counts={counts} deck={deck} />}
 
       {list.state.status === 'loading' && (
         <div className="flex justify-center p-6">

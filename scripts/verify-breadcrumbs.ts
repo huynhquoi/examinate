@@ -160,6 +160,7 @@ const CASES: {
   },
   { path: '/history', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Lịch sử'] },
   { path: '/vocab', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
+  { path: '/vocab/review', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng', 'Ôn tập'] },
   {
     path: '/history/a1',
     routes: STUDENT_BREADCRUMBS,
@@ -184,8 +185,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 32,
-  'ĐỐI CHỨNG: đủ 32 ca (14 route GV + 18 route HS, gồm /vocab — phase 03 thêm ' +
+  CASES.length === 33,
+  'ĐỐI CHỨNG: đủ 33 ca (14 route GV + 19 route HS, gồm /vocab + /vocab/review — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',

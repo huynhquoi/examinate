@@ -10,6 +10,7 @@ import {
   normalizeVocabWord,
 } from '../src/lib/vocab/vocab-text.ts'
 import { capturableWord, sentenceAround } from '../src/features/vocab/capture/selection-sentence.ts'
+import { formatReviewInterval } from '../src/features/vocab/format-review-interval.ts'
 import { highlightWord } from '../src/features/vocab/highlight-word.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -96,6 +97,24 @@ eq(highlightWord('Nothing here', 'absent').length, 1, 'không khớp → 1 đo�
 eq(highlightWord('The party had art on display.', 'art').filter((p) => p.match).map((p) => p.text).join('|'), 'art', 'chỉ tô nguyên từ: "art" không sáng trong "party"')
 eq(highlightWord('The allocation was final.', 'allocat').filter((p) => p.match).length, 1, 'thẻ lưu nửa từ → vẫn tô theo chuỗi con')
 eq(highlightWord('Some text', '  ').length, 1, 'từ rỗng → 1 đoạn thường')
+
+console.log('\n══ formatReviewInterval ══')
+for (const [seconds, label] of [
+  [60, '1 phút'],
+  [330, '6 phút'],
+  [600, '10 phút'],
+  [3570, '1 giờ'],
+  [3 * 3600, '3 giờ'],
+  [86_400, '1 ngày'],
+  [8 * 86_400, '8 ngày'],
+  [60 * 86_400, '2 tháng'],
+  [45 * 86_400, '1,5 tháng'],
+  [365 * 86_400, '1 năm'],
+  [548 * 86_400, '1,5 năm'],
+  [0, '1 phút'],
+] as const) {
+  eq(formatReviewInterval(seconds), label, `${seconds}s → "${label}"`)
+}
 
 console.log('\n══ harness tự kiểm ══')
 check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
