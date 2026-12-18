@@ -1,0 +1,29 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "due trả chỉ thẻ due_at <= now của chính học viên, sắp due_at tăng dần, tối đa 50, totalDue đúng tổng; deck=<id> chỉ thẻ bộ đó + deckName; deck='uncategorized' chỉ thẻ deck_id null; bộ em khác/không có → 403 gộp; deck sai định dạng → 400",
+    "previews đủ rating 1..4, khoảng tăng dần; thẻ mới Được ≈ 600s, Dễ ≥ 1 ngày; now LUÔN là đồng hồ server, client không gửi thời gian",
+    "review: rating số nguyên 1–4, reps số nguyên ≥ 0, cardId UUID, sai → 400; thẻ em khác/không có → 403; reps lệch → 409 review_conflict; 2 review song song cùng reps → đúng 1×200 + 1×409, reps chỉ tăng 1; round-trip cột FSRS (Date thật) không lỗi",
+    "chuyển/xoá bộ không đổi cột FSRS; bộ chỉ là bộ lọc của due",
+    "student-home stats.vocabDue = số thẻ đến hạn của học viên trên MỌI bộ, cùng định nghĩa với due không lọc, chạy song song trong Promise.all (không thêm round-trip/resolveIdentity)",
+    "/vocab/review?deck=: tiêu đề Ôn tập · <bộ|Chưa phân loại|Tất cả>; tải → trống (Không có thẻ đến hạn + link /vocab) → mặt trước (từ, loa, Lật thẻ/Space) → mặt sau (nghĩa hoặc Chưa có nghĩa, câu ngữ cảnh tô từ) + 4 nút Quên/Khó/Được/Dễ có nhãn khoảng ôn, phím 1–4, khoá khi đang gửi; 409 = sang thẻ kế; hết lô → tổng kết đếm theo mức + Ôn tiếp khi due cùng bộ còn thẻ + Về sổ từ",
+    "403 trong phiên → thông báo tại chỗ, không xoá token; không TanStack Query ở route học viên",
+    "/vocab có nút Ôn tập (N) theo bộ đang lọc (N = dueCount của deck-list); trang chủ có ô Ôn hôm nay: N thẻ + Ôn ngay → /vocab/review; N = 0 → Không có thẻ đến hạn + Mở sổ từ; student-home cũ thiếu vocabDue → ẩn ô, không lỗi",
+    "ts-fsrs không vào đóng bao tĩnh main.tsx (guard verify:student-bundle có đối chứng); grep ts-fsrs src package.json = 0",
+    "nhãn formatReviewInterval: 1 phút, 10 phút, 3 giờ, 8 ngày, 2 tháng, 1,5 năm; breadcrumb /vocab/review = Sổ từ vựng › Ôn tập",
+    "docs/deployment.md có runbook: db push TRƯỚC mọi function (student-home đọc vocab_cards), deploy vocab + student-home + 4 function xem lại, frontend sau function, verify:all:remote, smoke, rollback"
+  ],
+  "regressionChecked": [
+    "student-home: trang chủ mọi học viên (thêm 1 head count vào Promise.all; lỗi đếm → cả trang chủ 500)",
+    "function vocab: cold start nạp ts-fsrs bằng top-level await cho MỌI action; chấp nhận theo quyết định, giảm bằng smoke sau deploy + rollback",
+    "trang /vocab (dòng đếm thay bằng VocabCountsBar)",
+    "bundle học viên (route mới /vocab/review trong PracticeShell)",
+    "các bản sửa sau review: focus root không chặn phím tắt, ownsKeys không làm mất đường lật/chấm bằng bàn phím, kiểu summary next nhất quán, typecheck sạch"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

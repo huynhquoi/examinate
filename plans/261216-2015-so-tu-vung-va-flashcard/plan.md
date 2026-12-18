@@ -1,7 +1,7 @@
 ---
 title: "Sổ từ vựng và flashcard FSRS"
 description: "Học viên bôi đen từ ở màn xem lại (hoặc thêm tay) để lưu vào sổ từ kèm 1 câu ngữ cảnh, xếp vào bộ từ tự đặt, rồi ôn bằng flashcard lịch FSRS-6 chạy phía server."
-status: in-progress
+status: completed
 priority: P2
 effort: 23.5h
 branch: feat/vocab-flashcard
@@ -43,11 +43,12 @@ Function, client chỉ gửi rating.
 |---|---|---|---|
 | [01 Backend sổ từ](phase-01-backend-so-tu.md) | 7h | — | Completed |
 | [02 Lưu từ và trang sổ từ](phase-02-luu-tu-va-trang-so-tu.md) | 10h | 01 | Completed |
-| [03 Ôn flashcard FSRS](phase-03-on-flashcard-fsrs.md) | 6.5h | 02 | Pending |
+| [03 Ôn flashcard FSRS](phase-03-on-flashcard-fsrs.md) | 6.5h | 02 | Completed |
 
 ## Dependencies
 
 - 01 → 02 → 03 tuần tự (02 dùng hợp đồng API của 01; 03 dùng route/API client của 02) → không tranh file.
+- Deploy remote CHƯA làm: một đợt duy nhất từ máy cá nhân theo `docs/deployment.md` mục "Sổ từ", sau khi runbook B2 ổn định.
 - Phase 02 chỉ xong khi user báo kết quả QA trên iPhone Safari + Android Chrome thật (qua IP LAN).
 - Thư viện mới DUY NHẤT: `npm:ts-fsrs@6.0.1` (specifier Deno inline, pin chính xác), không vào `package.json`.
 - Postgres ≥ 15 cho `on delete set null (deck_id)`: local `major_version = 17`; runbook kiểm remote trước `db push`.
