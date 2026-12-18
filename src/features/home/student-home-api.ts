@@ -14,6 +14,8 @@ export type HomeStats = {
   attemptsDone: number
   bestFullScore: number | null
   dictationGroupsDone: number
+  // Optional: an older student-home deploy omits it, which only hides the review tile.
+  vocabDue?: number
 }
 
 export type HomeShelf = {

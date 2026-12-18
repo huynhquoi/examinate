@@ -5,6 +5,7 @@ import { HomeExamShelves } from '@/features/home/components/home-exam-shelves'
 import { HomeHeroCard } from '@/features/home/components/home-hero-card'
 import { HomeQuickLinks } from '@/features/home/components/home-quick-links'
 import { HomeStatsCard } from '@/features/home/components/home-stats-card'
+import { HomeVocabReviewCard } from '@/features/home/components/home-vocab-review-card'
 import { HomeWelcomeCard } from '@/features/home/components/home-welcome-card'
 import { describeWelcomeAction } from '@/features/home/latest-practice'
 import type { StudentHome as StudentHomeData } from '@/features/home/student-home-api'
@@ -40,6 +41,9 @@ function HomeContent({ home }: { home: StudentHomeData }) {
         />
         <HomeHeroCard />
         <HomeStatsCard stats={home.stats} />
+        {typeof home.stats.vocabDue === 'number' && (
+          <HomeVocabReviewCard due={home.stats.vocabDue} className="md:col-span-2 xl:order-4 xl:col-span-3" />
+        )}
       </div>
       <HomeQuickLinks />
       <HomeExamShelves
