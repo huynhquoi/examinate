@@ -5,7 +5,9 @@ import { handleCreate } from './create-action.ts'
 import { handleDeckList } from './deck-list-action.ts'
 import { handleDeckCreate, handleDeckDelete, handleDeckRename } from './deck-write-actions.ts'
 import { handleDelete } from './delete-action.ts'
+import { handleDue } from './due-action.ts'
 import { handleList } from './list-action.ts'
+import { handleReview } from './review-action.ts'
 import { handleUpdate } from './update-action.ts'
 
 type Body = Record<string, unknown>
@@ -20,6 +22,8 @@ const HANDLERS: Record<string, Handler> = {
   'deck-create': handleDeckCreate,
   'deck-rename': handleDeckRename,
   'deck-delete': handleDeckDelete,
+  due: handleDue,
+  review: handleReview,
 }
 
 Deno.serve(async (req) => {

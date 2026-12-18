@@ -88,6 +88,14 @@ export function parseSource(body: Record<string, unknown>): Parsed<CardSource> {
   return ok({ source_kind: sourceKind, ...ids })
 }
 
+export function parseRating(raw: unknown): Parsed<1 | 2 | 3 | 4> {
+  return raw === 1 || raw === 2 || raw === 3 || raw === 4 ? ok(raw) : bad('rating phải là số nguyên 1–4.')
+}
+
+export function parseReps(raw: unknown): Parsed<number> {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 ? ok(raw) : bad('reps phải là số nguyên ≥ 0.')
+}
+
 export function parsePage(raw: unknown): number {
   return typeof raw === 'number' && Number.isInteger(raw) && raw > 0 ? raw : 1
 }
