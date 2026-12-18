@@ -249,7 +249,10 @@ vocab_cards                                -- sổ từ: một từ = MỘT th�
                                               --   Function `vocab` KHÔNG BAO GIỜ đọc questions/question_groups
   source_kind: practice | dictation | manual
   exam_id, group_id, question_id             -- ON DELETE SET NULL: đề/câu bị xoá thì thẻ vẫn còn, mất link nguồn
-  due_at, stability, difficulty, state, reps, lapses, … -- cột FSRS-6 (ts-fsrs), chỉ server tính
+  due_at, stability, difficulty, state, reps, lapses, … -- cột FSRS-6 (ts-fsrs), chỉ server tính: action `review`
+                                              --   chỉ nhận rating + reps client đã thấy, `now` LUÔN là đồng hồ
+                                              --   server; update kèm `.eq('reps', …)` → 409 `review_conflict`
+                                              --   (bấm đúp/gửi lại không chấm 2 lần). ts-fsrs KHÔNG vào bundle HS
   -- RPC vocab_deck_summary(student) → số thẻ + số đến hạn theo từng bộ
 ```
 

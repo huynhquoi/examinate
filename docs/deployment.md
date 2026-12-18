@@ -122,26 +122,43 @@ npm run test:schema:remote
 ### Sổ từ (migration `20261216090000_vocab_cards.sql`)
 
 Hai bảng `vocab_decks` + `vocab_cards` (deny-all, chỉ `service_role`) và function `vocab` (plan
-`plans/261216-2015-so-tu-vung-va-flashcard/`). Function import `src/lib/vocab/**` — cùng lưu ý `BOOT_ERROR` local ở
-mục Ghi chú.
+`plans/261216-2015-so-tu-vung-va-flashcard/`): lưu từ, bộ từ, và lịch ôn FSRS-6 (`npm:ts-fsrs@6.0.1`, chỉ chạy
+trong function — client chỉ gửi mức nhớ). Function import `src/lib/vocab/**` — cùng lưu ý `BOOT_ERROR` local ở mục
+Ghi chú.
 
+- **Điều kiện tiên quyết:** runbook B2 (mục Media bên dưới) đã chạy xong VÀ ổn định — smoke B2 đạt,
+  `npm run verify:all:remote` xanh, không có báo lỗi audio/ảnh/upload sau đó. Chưa đạt thì KHÔNG chạy mục này.
 - **Remote phải PostgreSQL ≥ 15:** FK `on delete set null (deck_id)` (null theo cột) là cú pháp PG 15. Kiểm
   `psql "$SUPABASE_DB_URL" -c 'select version()'` trước `db push`; migration chạy trong transaction nên lỗi cú pháp
   là không áp gì.
-- **`db push` TRƯỚC khi deploy `vocab`:** function đọc/ghi hai bảng mới, chưa có bảng thì mọi action trả 500.
-- **Bôi đen lưu từ ở màn xem lại (route `/vocab`):** frontend chạy được với function cũ, nhưng thanh lưu từ chỉ hiện
-  khi payload có `examId` (và `groupId` ở dictation) — các trường mới này chỉ có sau khi deploy lại
-  `practice-submit`, `practice-history`, `teacher-attempt-detail` và `dictation-history`. Chưa deploy lại thì
-  thanh lưu vắng mặt ở các màn đó, không lỗi.
+- **`db push` TRƯỚC mọi function:** `vocab` đọc/ghi hai bảng mới (chưa có bảng → mọi action 500), và
+  `student-home` giờ đếm thẻ đến hạn trong `vocab_cards` — deploy `student-home` trước `db push` là **cả trang chủ
+  học viên 500**.
+- **Bôi đen lưu từ ở màn xem lại:** thanh lưu từ chỉ hiện khi payload có `examId` (và `groupId` ở dictation) — các
+  trường mới chỉ có sau khi deploy lại `practice-submit`, `practice-history`, `teacher-attempt-detail` và
+  `dictation-history`. Sót function nào thì thanh lưu vắng mặt lặng lẽ ở màn dùng function đó, không lỗi.
+- **Frontend SAU function:** payload mới chỉ THÊM trường; frontend mới chịu được function cũ (thiếu `examId` → ẩn
+  thanh lưu, thiếu `stats.vocabDue` → ẩn ô "Ôn hôm nay"), nhưng `/vocab` cần `vocab` đã có trên remote.
 - `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (học viên đi bằng `identityToken`, không phải JWT).
+- `npm:ts-fsrs` mới chỉ chạy thử trên edge runtime local: vì import `npm:ts-fsrs` (top-level await) chạy ở MỌI action `vocab`, lỗi tải thư viện làm hỏng cả sổ từ — chạy smoke bên dưới (ôn một thẻ) ngay sau deploy.
 
 ```bash
+git pull && npm ci                                        # main đã merge feat/vocab-flashcard, CI xanh
 psql "$SUPABASE_DB_URL" -c 'select version()'             # >= 15
-supabase db push                                          # 20261216090000
-supabase functions deploy vocab
-for f in practice-submit practice-history teacher-attempt-detail dictation-history; do supabase functions deploy $f; done
-npm run test:vocab:remote && npm run verify:lockdown:remote
+supabase db push                                          # 20261216090000 — TRƯỚC mọi function
+supabase functions deploy vocab student-home practice-submit practice-history teacher-attempt-detail dictation-history
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"              # frontend sau function
+supabase functions list --project-ref "$SUPABASE_PROJECT_REF"   # đủ 16
+npm run verify:all:remote                                 # gồm test:vocab:remote + lockdown hai bảng mới
 ```
+
+Smoke trên iPhone + Android thật: tạo bộ → bôi đen ở tab Đáp án, `/history/:id`, kết quả + lịch sử dictation → lưu
+vào bộ → `/vocab` → "Ôn tập (N)" của bộ → ôn 2 thẻ → ô "Ôn hôm nay" ở trang chủ giảm số; xoá bộ → thẻ về "Chưa phân
+loại", lịch ôn giữ nguyên; GV mở lượt của học viên → bôi đen không có thanh lưu.
+
+**Rollback:** `vercel rollback`; deploy lại bản trước của `student-home` và 4 function xem lại (payload chỉ thêm
+trường nên giữ bản mới cũng được); `supabase functions delete vocab`. Hai bảng sổ từ GIỮ NGUYÊN (vô hại, chứa dữ
+liệu học viên); bỏ hẳn tính năng = migration mới drop bảng — quyết định riêng.
 
 ## Media (Backblaze B2)
 

@@ -23,6 +23,8 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 - Results broken down by part (correct / wrong / skipped), score trend chart, full attempt history.
 - Answers, explanations and listening transcripts available for review.
 - **Dictation**: fill-in-the-blank listening exercises built from each conversation, with saved history.
+- **Vocabulary notebook**: select a word on any review screen to save it with its sentence, group words into
+  decks, and review them as flashcards scheduled by FSRS-6 on the server.
 - Light and dark theme.
 
 **For the teacher**
