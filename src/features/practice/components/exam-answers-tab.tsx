@@ -93,6 +93,7 @@ export function ExamAnswersTab({ identityToken, examId }: Props) {
             items={items}
             registerRef={() => {}}
             mode="answer-key"
+            examId={examId}
           />
         ))}
       </div>

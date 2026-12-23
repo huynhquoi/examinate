@@ -186,9 +186,9 @@ select pg_temp.expect_true(
       and c.relname in ('questions', 'question_groups',
                         'score_conversion', 'practice_identity_tokens',
                         'practice_attempts', 'practice_answers', 'dictation_attempts',
-                        'practice_join_failures')
+                        'practice_join_failures', 'vocab_cards', 'vocab_decks')
   ),
-  'RLS: 8 bảng cấm không có policy nào (deny-all)');
+  'RLS: 10 bảng cấm không có policy nào (deny-all)');
 
 select pg_temp.expect_true(
   not exists (

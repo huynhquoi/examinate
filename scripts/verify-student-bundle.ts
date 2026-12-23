@@ -55,6 +55,11 @@ want(
   (external.get(BANNED) ?? []).join(', '),
 )
 want(
+  ![...external.keys()].some((spec) => spec.includes('ts-fsrs')),
+  'NGUỒN: đóng bao TĨNH của main.tsx không import ts-fsrs (lịch ôn chỉ tính ở server)',
+  [...external.keys()].filter((spec) => spec.includes('ts-fsrs')).join(', '),
+)
+want(
   ![...visited].some((f) => f.includes('/routes/teacher/') || f.includes('/features/teacher/')),
   'NGUỒN: đóng bao TĨNH không chứa file GV nào (React.lazy đứng)',
   [...visited].filter((f) => f.includes('teacher')).join(', '),
@@ -67,6 +72,10 @@ want(
 )
 want(external.has('react'), 'ĐỐI CHỨNG: đồ thị thấy được import ngoài (react)')
 
+want(
+  [...walkStatic(join(ROOT, 'supabase/functions/vocab/index.ts')).external.keys()].some((spec) => spec.includes('ts-fsrs')),
+  'ĐỐI CHỨNG: đi từ function vocab thì TẤT NHIÊN thấy ts-fsrs',
+)
 want(
   walkStatic(join(SRC, 'routes/teacher/teacher-app.tsx')).external.has(BANNED),
   `ĐỐI CHỨNG: đi từ teacher-app thì TẤT NHIÊN thấy ${BANNED}`,

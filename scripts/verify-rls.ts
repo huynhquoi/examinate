@@ -7,6 +7,8 @@ const DENIED_TABLES = [
   'question_groups',
   'practice_answers',
   'score_conversion',
+  'vocab_cards',
+  'vocab_decks',
 ] as const
 
 const env = readLocalSupabaseEnv()
@@ -86,6 +88,17 @@ try {
     .insert({ attempt_id: attempt.id, question_id: question.id, selected: 'B', is_correct: true })
   if (aErr) throw new Error(`Không insert được practice_answer: ${aErr.message}`)
 
+  const { data: deck, error: deckErr } = await admin
+    .from('vocab_decks')
+    .insert({ student_id: student.id, name: 'Bộ verify RLS' })
+    .select('id')
+    .single()
+  if (deckErr || !deck) throw new Error(`Không insert được vocab_deck: ${deckErr?.message}`)
+  const { error: cardErr } = await admin
+    .from('vocab_cards')
+    .insert({ student_id: student.id, deck_id: deck.id, word: 'verify', source_kind: 'manual' })
+  if (cardErr) throw new Error(`Không insert được vocab_card: ${cardErr.message}`)
+
   const { data: rowExists } = await admin
     .from('score_conversion')
     .select('section')
@@ -101,7 +114,7 @@ try {
     )
   }
 
-  console.log('\n══ anon PHẢI bị chặn trên 4 bảng cấm ══')
+  console.log(`\n══ anon PHẢI bị chặn trên ${DENIED_TABLES.length} bảng cấm ══`)
   for (const table of DENIED_TABLES) {
     const { data, error } = await anon.from(table).select('*').limit(5)
     const blocked = !!error || (data?.length ?? 0) === 0

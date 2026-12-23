@@ -52,6 +52,7 @@ function mapAttemptRowToScore(row: AttemptRow): PracticeReviewScore {
 }
 
 export type PracticeReviewPayload = {
+  examId: string
   scope: 'full' | 'part'
   parts: number[] | null
   score: PracticeReviewScore
@@ -118,6 +119,7 @@ export async function buildPracticeReviewPayload(
     const answerByQuestion = new Map((savedAnswers ?? []).map((a) => [a.question_id, a]))
 
     return {
+      examId: row.exam_id,
       scope,
       parts,
       score,

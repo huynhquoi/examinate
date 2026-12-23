@@ -1,0 +1,28 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "bôi đen từ/cụm ≤4 từ ≤60 ký tự trong vùng xem lại hiện thanh Lưu; lưu tạo thẻ đúng nguồn (practice/dictation, examId, groupId, questionId khi chọn trong câu hỏi)",
+    "câu ngữ cảnh là đúng 1 câu quanh từ, gộp khoảng trắng, ≤300 ký tự (cửa sổ quanh từ khi dài), không dính nhãn A/B hay \"đúng\"",
+    "trong QuestionDetailSheet (Radix modal) thanh và hộp lưu bấm được, sheet không tự đóng",
+    "hộp lưu nhớ bộ vừa chọn; bộ đã nhớ không còn → Chưa phân loại; từ trùng → message + link /vocab?q=",
+    "/vocab: chip bộ có số đếm, tạo/đổi tên/xoá bộ (xác nhận ghi số thẻ, thẻ về Chưa phân loại), tìm debounce đồng bộ ?q=, thêm tay mặc định bộ đang lọc, sửa/chuyển bộ, xoá thẻ, tải thêm 50/trang",
+    "trang GV dùng lại component nhưng không có thanh Lưu và không gọi function vocab; màn đang làm bài không có vùng bôi đen",
+    "payload practice-review (practice-submit, practice-history, teacher-attempt-detail) có examId; dictation-history detail có examId + groupId; chỉ THÊM field",
+    "không TanStack Query ở route học viên; ts-fsrs/TanStack không vào bundle học viên",
+    "CLAUDE.md §2 NEVER #5 năm nhóm route + /vocab* không qua is_disabled, §4 khối vocab_decks/vocab_cards, §7 danh sách route"
+  ],
+  "regressionChecked": [
+    "trang GV xem lượt luyện/dictation (dùng chung ReviewGroupCard, QuestionCard, DictationResultView, cloze-transcript)",
+    "màn làm dictation (ClozeTranscript chế độ nhập — nhánh result đổi)",
+    "practice-submit, practice-history, teacher-attempt-detail (chung builder payload)",
+    "dictation-history detail",
+    "PracticeShell bọc mọi route học viên (provider + listener selectionchange toàn cục)",
+    "bundle học viên (verify:student-bundle)"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

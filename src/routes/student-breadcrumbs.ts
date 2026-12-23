@@ -52,6 +52,11 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
     ],
   },
   { pattern: '/history', crumbs: [{ kind: 'static', label: 'Lịch sử' }] },
+  { pattern: '/vocab', crumbs: [{ kind: 'static', label: 'Sổ từ vựng' }] },
+  {
+    pattern: '/vocab/review',
+    crumbs: [{ kind: 'static', label: 'Sổ từ vựng', to: '/vocab' }, { kind: 'static', label: 'Ôn tập' }],
+  },
   {
     pattern: '/history/:attemptId',
     crumbs: [{ kind: 'static', label: 'Lịch sử', to: '/history' }, { kind: 'dynamic' }],

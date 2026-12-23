@@ -1,0 +1,24 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "studentId chỉ lấy từ identityToken; thẻ/bộ của em khác trả 403 gộp",
+    "bộ của em khác không gắn được vào thẻ (FK kép ở DB và kiểm ở function)",
+    "xoá bộ đưa thẻ về chưa phân loại và giữ nguyên cột FSRS",
+    "trần 1000 thẻ và 50 bộ mỗi em an toàn khi gọi song song",
+    "function vocab không đọc questions/question_groups",
+    "hai bảng mới deny-all cho anon/authenticated (schema-invariants, verify-rls, lockdown)",
+    "từ trùng trên mọi bộ trả 409 duplicate_word kèm cardId thẻ cũ"
+  ],
+  "regressionChecked": [
+    "delete-exam (FK ON DELETE SET NULL từ vocab_cards)",
+    "xoá học sinh ở trang GV (cascade sang thẻ/bộ, trigger khoá hàng students)",
+    "schema-invariants và verify:all (danh sách bảng deny-all đổi)",
+    "các Edge Function học viên khác (config.toml)"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

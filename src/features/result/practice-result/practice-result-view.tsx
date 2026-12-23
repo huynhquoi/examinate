@@ -47,6 +47,7 @@ export function PracticeResultView({ result, actions }: Props) {
         }}
         group={detailGroup}
         items={detailItems}
+        examId={result.examId}
       />
     </div>
   )

@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 15 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 16 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -118,6 +118,47 @@ supabase db push                                          # 20261208090000
 supabase functions deploy practice-join
 npm run test:schema:remote
 ```
+
+### Sổ từ (migration `20261216090000_vocab_cards.sql`)
+
+Hai bảng `vocab_decks` + `vocab_cards` (deny-all, chỉ `service_role`) và function `vocab` (plan
+`plans/261216-2015-so-tu-vung-va-flashcard/`): lưu từ, bộ từ, và lịch ôn FSRS-6 (`npm:ts-fsrs@6.0.1`, chỉ chạy
+trong function — client chỉ gửi mức nhớ). Function import `src/lib/vocab/**` — cùng lưu ý `BOOT_ERROR` local ở mục
+Ghi chú.
+
+- **Điều kiện tiên quyết:** runbook B2 (mục Media bên dưới) đã chạy xong VÀ ổn định — smoke B2 đạt,
+  `npm run verify:all:remote` xanh, không có báo lỗi audio/ảnh/upload sau đó. Chưa đạt thì KHÔNG chạy mục này.
+- **Remote phải PostgreSQL ≥ 15:** FK `on delete set null (deck_id)` (null theo cột) là cú pháp PG 15. Kiểm
+  `psql "$SUPABASE_DB_URL" -c 'select version()'` trước `db push`; migration chạy trong transaction nên lỗi cú pháp
+  là không áp gì.
+- **`db push` TRƯỚC mọi function:** `vocab` đọc/ghi hai bảng mới (chưa có bảng → mọi action 500), và
+  `student-home` giờ đếm thẻ đến hạn trong `vocab_cards` — deploy `student-home` trước `db push` là **cả trang chủ
+  học viên 500**.
+- **Bôi đen lưu từ ở màn xem lại:** thanh lưu từ chỉ hiện khi payload có `examId` (và `groupId` ở dictation) — các
+  trường mới chỉ có sau khi deploy lại `practice-submit`, `practice-history`, `teacher-attempt-detail` và
+  `dictation-history`. Sót function nào thì thanh lưu vắng mặt lặng lẽ ở màn dùng function đó, không lỗi.
+- **Frontend SAU function:** payload mới chỉ THÊM trường; frontend mới chịu được function cũ (thiếu `examId` → ẩn
+  thanh lưu, thiếu `stats.vocabDue` → ẩn ô "Ôn hôm nay"), nhưng `/vocab` cần `vocab` đã có trên remote.
+- `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (học viên đi bằng `identityToken`, không phải JWT).
+- `npm:ts-fsrs` mới chỉ chạy thử trên edge runtime local: vì import `npm:ts-fsrs` (top-level await) chạy ở MỌI action `vocab`, lỗi tải thư viện làm hỏng cả sổ từ — chạy smoke bên dưới (ôn một thẻ) ngay sau deploy.
+
+```bash
+git pull && npm ci                                        # main đã merge feat/vocab-flashcard, CI xanh
+psql "$SUPABASE_DB_URL" -c 'select version()'             # >= 15
+supabase db push                                          # 20261216090000 — TRƯỚC mọi function
+supabase functions deploy vocab student-home practice-submit practice-history teacher-attempt-detail dictation-history
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"              # frontend sau function
+supabase functions list --project-ref "$SUPABASE_PROJECT_REF"   # đủ 16
+npm run verify:all:remote                                 # gồm test:vocab:remote + lockdown hai bảng mới
+```
+
+Smoke trên iPhone + Android thật: tạo bộ → bôi đen ở tab Đáp án, `/history/:id`, kết quả + lịch sử dictation → lưu
+vào bộ → `/vocab` → "Ôn tập (N)" của bộ → ôn 2 thẻ → ô "Ôn hôm nay" ở trang chủ giảm số; xoá bộ → thẻ về "Chưa phân
+loại", lịch ôn giữ nguyên; GV mở lượt của học viên → bôi đen không có thanh lưu.
+
+**Rollback:** `vercel rollback`; deploy lại bản trước của `student-home` và 4 function xem lại (payload chỉ thêm
+trường nên giữ bản mới cũng được); `supabase functions delete vocab`. Hai bảng sổ từ GIỮ NGUYÊN (vô hại, chứa dữ
+liệu học viên); bỏ hẳn tính năng = migration mới drop bảng — quyết định riêng.
 
 ## Media (Backblaze B2)
 

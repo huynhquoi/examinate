@@ -50,7 +50,12 @@ type HistoryListResponse = {
   total?: number
   error?: string
 }
-type HistoryDetailResponse = SubmitResponse & { examTitle?: string; audioPath?: string | null }
+type HistoryDetailResponse = SubmitResponse & {
+  examTitle?: string
+  audioPath?: string | null
+  examId?: string
+  groupId?: string
+}
 
 async function typedPost<T>(url: string, body: unknown) {
   const r = await postFunction(url, body)
@@ -323,6 +328,7 @@ try {
     check(body.markedText === markedText, 'markedText KHÔNG đổi theo transcript hiện tại (dựng từ snapshot)')
     check(body.correctCount === blankCount, 'correctCount tính lại khớp lúc nộp', String(body.correctCount))
     check(typeof body.examTitle === 'string' && body.examTitle.length > 0, 'có examTitle')
+    check(body.examId === exam.examId && body.groupId === groupId, 'có examId + groupId của lượt')
     check(
       body.audioPath === null || (typeof body.audioPath === 'string' && /^https?:\/\/.+X-Amz-Signature=/.test(body.audioPath)),
       'audioPath null hoặc URL S3 TUYỆT ĐỐI đã ký',

@@ -1,0 +1,123 @@
+{
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "tsc -b --noEmit clean, no type errors",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "npm run lint",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "0 errors, 4 warnings (react-refresh/only-export-components) in pre-existing ui/breadcrumb files; eslint on src/features/vocab + routes/vocab.tsx clean",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "npm run verify:vocab-text",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "chuẩn hoá sổ từ đúng (harness PASS)",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "npm run verify:breadcrumbs",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "route → breadcrumb khớp cấu hình thật",
+      "ts": "2026-12-17T04:15:05.000Z"
+    },
+    {
+      "command": "npm run verify:action-contract",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "hợp đồng action client ↔ Edge Function khớp",
+      "ts": "2026-12-17T04:15:06.000Z"
+    },
+    {
+      "command": "npm run verify:student-bundle",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "build OK; TanStack Query không vào bundle trang học sinh",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "npm run verify:practice-history",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "practice-history đúng: list/detail an toàn, score một nguồn",
+      "ts": "2026-12-17T04:15:14.000Z"
+    },
+    {
+      "command": "npm run verify:dictation-submit",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "dictation-submit + dictation-history đúng",
+      "ts": "2026-12-17T04:15:16.000Z"
+    },
+    {
+      "command": "npm run verify:teacher-attempt-detail",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "teacher-attempt-detail đúng: sở hữu HS, gộp 403, payload đầy đủ",
+      "ts": "2026-12-17T04:15:17.000Z"
+    },
+    {
+      "command": "npm run verify:all",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "full verify chain exit 0 (88s); 54 ✓ checkpoints, no failing check",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "grep -rln \"vocabZoneProps\\|vocabQuestionProps\" src",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "matches exactly: dictation-result-view.tsx, review-group-card.tsx, review-question-card.tsx, vocab-zone.ts",
+      "ts": "2026-12-17T04:17:10.000Z"
+    },
+    {
+      "command": "grep -rln \"VocabCaptureProvider\" src",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "matches exactly: vocab-capture-provider.tsx, practice-shell.tsx",
+      "ts": "2026-12-17T04:17:11.000Z"
+    },
+    {
+      "command": "grep -rln \"features/vocab\" src/routes/teacher src/features/teacher",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "no output: teacher pages never import vocab",
+      "ts": "2026-12-17T04:17:12.000Z"
+    },
+    {
+      "command": "grep -rn \"useQuery\\|useMutation\\|@tanstack\" src/features/vocab src/routes/vocab.tsx",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "no output: vocab feature and /vocab route use no TanStack Query",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "wc -l src/features/vocab/*.ts src/features/vocab/*/*.ts* src/routes/vocab.tsx",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "all files < 200 lines (1388 total lines)",
+      "ts": "2026-12-17T04:26:26.000Z"
+    },
+    {
+      "command": "ls supabase/functions/deno.lock",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "deno.lock absent (no file created by deno runs)",
+      "ts": "2026-12-17T04:17:20.000Z"
+    },
+    {
+      "command": "cd supabase/functions && deno check practice-history/index.ts practice-submit/index.ts teacher-attempt-detail/index.ts dictation-history/index.ts && deno lint _shared/practice-review-payload.ts dictation-history/detail-action.ts",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "deno check: 2 files checked clean; deno lint: clean. deno.lock appeared during run and was deleted",
+      "ts": "2026-12-17T04:17:30.000Z"
+    }
+  ]
+}

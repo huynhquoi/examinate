@@ -1,0 +1,55 @@
+{
+  "task": "Phase 02 lưu từ và trang sổ từ: bôi đen ở 3 màn xem lại (tab Đáp án, kết quả/lịch sử luyện đề trong sheet, kết quả/lịch sử dictation) → thanh Lưu → hộp lưu có chọn bộ; trang /vocab lọc theo bộ, tạo/đổi tên/xoá bộ, tìm, sửa/chuyển bộ, xoá, thêm tay; examId/groupId additive trong payload xem lại; CLAUDE.md nhóm route thứ 5",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "bôi đen từ/cụm ≤4 từ ≤60 ký tự trong vùng xem lại hiện thanh Lưu; lưu tạo thẻ đúng nguồn (practice/dictation, examId, groupId, questionId khi chọn trong câu hỏi)",
+    "câu ngữ cảnh là đúng 1 câu quanh từ, gộp khoảng trắng, ≤300 ký tự (cửa sổ quanh từ khi dài), không dính nhãn A/B hay \"đúng\"",
+    "trong QuestionDetailSheet (Radix modal) thanh và hộp lưu bấm được, sheet không tự đóng",
+    "hộp lưu nhớ bộ vừa chọn; bộ đã nhớ không còn → Chưa phân loại; từ trùng → message + link /vocab?q=",
+    "/vocab: chip bộ có số đếm, tạo/đổi tên/xoá bộ (xác nhận ghi số thẻ, thẻ về Chưa phân loại), tìm debounce đồng bộ ?q=, thêm tay mặc định bộ đang lọc, sửa/chuyển bộ, xoá thẻ, tải thêm 50/trang",
+    "trang GV dùng lại component nhưng không có thanh Lưu và không gọi function vocab; màn đang làm bài không có vùng bôi đen",
+    "payload practice-review (practice-submit, practice-history, teacher-attempt-detail) có examId; dictation-history detail có examId + groupId; chỉ THÊM field",
+    "không TanStack Query ở route học viên; ts-fsrs/TanStack không vào bundle học viên",
+    "CLAUDE.md §2 NEVER #5 năm nhóm route + /vocab* không qua is_disabled, §4 khối vocab_decks/vocab_cards, §7 danh sách route"
+  ],
+  "touchpoints": [
+    "src/features/vocab/",
+    "src/routes/vocab.tsx",
+    "src/routes/practice-shell.tsx",
+    "src/app.tsx",
+    "src/routes/student-breadcrumbs.ts",
+    "src/features/result/components/review-group-card.tsx",
+    "src/features/result/components/review-question-card.tsx",
+    "src/features/result/practice-result/question-detail-sheet.tsx",
+    "src/features/result/practice-result/practice-result-view.tsx",
+    "src/features/practice/components/exam-answers-tab.tsx",
+    "src/features/practice/practice-types.ts",
+    "src/features/dictation/components/dictation-result-view.tsx",
+    "src/features/dictation/components/cloze-transcript.tsx",
+    "src/features/dictation/dictation-types.ts",
+    "src/routes/dictation-attempt.tsx",
+    "src/routes/dictation-group-result.tsx",
+    "supabase/functions/_shared/practice-review-payload.ts",
+    "supabase/functions/dictation-history/detail-action.ts",
+    "scripts/verify-vocab-text.ts",
+    "scripts/verify-action-contract.ts",
+    "scripts/verify-breadcrumbs.ts",
+    "scripts/verify-practice-history-fn.ts",
+    "scripts/verify-dictation-submit.ts",
+    "CLAUDE.md"
+  ],
+  "blastRadius": [
+    "trang GV xem lượt luyện/dictation (dùng chung ReviewGroupCard, QuestionCard, DictationResultView, cloze-transcript)",
+    "màn làm dictation (ClozeTranscript chế độ nhập — nhánh result đổi)",
+    "practice-submit, practice-history, teacher-attempt-detail (chung builder payload)",
+    "dictation-history detail",
+    "PracticeShell bọc mọi route học viên (provider + listener selectionchange toàn cục)",
+    "bundle học viên (verify:student-bundle)"
+  ],
+  "contracts": [
+    "POST /functions/v1/vocab {identityToken, action trong body} — client src/features/vocab/vocab-api.ts (guard verify:action-contract)",
+    "payload practice review + examId; dictation-history detail + examId, groupId (additive, type client optional)",
+    "route /vocab?deck=<id|uncategorized>&q= trong khối RequireIdentity/PracticeShell, breadcrumb 'Sổ từ vựng'",
+    "npm run verify:offline | verify:practice-history | verify:dictation-submit | verify:teacher-attempt-detail | verify:all"
+  ]
+}

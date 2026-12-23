@@ -1,0 +1,80 @@
+[
+  {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "summary": "tsc -b --noEmit clean, no type errors",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run lint",
+    "exitCode": 0,
+    "summary": "0 errors, 4 warnings = baseline react-refresh/only-export-components (same 4 count as first run; none in changed files)",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "cd supabase/functions && deno check vocab/index.ts student-home/index.ts",
+    "exitCode": 0,
+    "summary": "deno check clean (vocab + student-home graph)",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "cd supabase/functions && deno lint vocab student-home",
+    "exitCode": 0,
+    "summary": "deno lint: checked 17 files, 0 problems",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "rm -f supabase/functions/deno.lock",
+    "exitCode": 0,
+    "summary": "deno.lock removed; file absent afterwards",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run verify:vocab-review-fn",
+    "exitCode": 0,
+    "summary": "35 PASS lines incl. now/dueAt client ignored (server clock) PASS; 409 race, due filter, batch, student-home vocabDue all PASS",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run verify:vocab-fn",
+    "exitCode": 0,
+    "summary": "65 PASS lines; card CRUD, ownership, no-questions-read, no-body-studentId checks PASS",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run verify:vocab-deck-fn",
+    "exitCode": 0,
+    "summary": "33 PASS lines; deck ownership, move/delete keep FSRS columns, card/deck cap races PASS",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run verify:offline",
+    "exitCode": 0,
+    "summary": "606 PASS lines, 0 failing; verify-student-bundle ts-fsrs guard PASS",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "! grep -rn \"ts-fsrs\" src package.json",
+    "exitCode": 0,
+    "summary": "negated grep: zero ts-fsrs hits in src and package.json (plain grep exit 1 = no match)",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run verify:all",
+    "exitCode": 0,
+    "summary": "final rerun exit 0, 1865 PASS lines, no FAIL. Run 1 halted at verify:edit-exam with one transient FAIL (action lạ -> 504 instead of 400); standalone rerun and full rerun both PASS | Lần chạy chuỗi ĐẦU TIÊN trên bản cuối dừng ở 1 ca ngoài phạm vi phase: verify-edit-exam \"action lạ → 400\" nhận 504 — edge runtime local ghi \"user body write aborted\" (lỗi kết nối worker, không phải lỗi code; edit-exam không đổi trên nhánh). Chạy lại riêng + cả chuỗi xanh.",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "desktop e2e (local, outside repo)",
+    "exitCode": 0,
+    "summary": "34/34 PASS: home tile, deck review, Space/1-4 keys, focus on flip/advance, double tap = 1 grade, 409 not counted, speaker + Space on speaker, Ôn tiếp, empty/error states, 403 keeps token, 390px no overflow, no JS errors",
+    "ts": "2026-12-18T10:00:08.514Z"
+  },
+  {
+    "command": "npm run verify:edit-exam (x3, kiểm lỗi chập chờn)",
+    "exitCode": 0,
+    "summary": "3/3 exit 0 — 504 trước đó là lỗi runtime local thoáng qua",
+    "ts": "2026-12-18T10:01:23.921Z"
+  }
+]
