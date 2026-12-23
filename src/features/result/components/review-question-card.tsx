@@ -67,7 +67,7 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
       </div>
 
       {q.explanation && (
-        <p className="bg-muted/50 rounded-lg p-2.5 text-sm leading-relaxed">
+        <p className="bg-muted/50 rounded-lg p-2.5 text-sm leading-relaxed whitespace-pre-line">
           <strong className="mr-1">Giải thích:</strong>
           <span {...vocabBlockProps}>{q.explanation}</span>
         </p>
