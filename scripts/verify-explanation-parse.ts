@@ -46,7 +46,7 @@ const lostLines = (raw: string, p: ParsedExplanation) => {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-    .map((l) => l.replace(/^(▪\s*|[-*]\s+|(?:Dịch[^:]*|Giải thích|Căn cứ|Từ vựng[^:]*|Ví dụ|Cụm từ|Đồng nghĩa|Trái nghĩa|Họ từ|Mẹo TOEIC)\s*:\s*)/, ''))
+    .map((l) => l.replace(/^(▪\s*|[-*]\s+|(?:Dịch[^:]*|Giải thích[^:]*|Căn cứ|Từ vựng[^:]*|Ví dụ|Cụm từ|Đồng nghĩa|Trái nghĩa|Họ từ|Mẹo TOEIC)\s*:\s*)/, ''))
     .filter((l) => l !== '')
     .filter((l) => !out.includes(l.split(/\s*[(/:;·]\s*/)[0].replace(/\s+/g, ' ').slice(0, 20)))
 }
@@ -75,6 +75,40 @@ console.log('══ từ vựng chi tiết ══')
   want(curl.synonyms === 'coil (cuộn)' && curl.tip === 'Hay đi với up.', 'đồng nghĩa + mẹo')
   want(sofa.ipaUs === 'ˈsoʊfə' && sofa.example === 'A sofa stands by the window.' && sofa.exampleVi === undefined, 'một phiên âm, ví dụ không có bản dịch')
   want(sofa.rest?.[0] === 'Dòng lạ không nhãn trong mục từ.', 'dòng lạ trong mục từ được giữ')
+}
+
+console.log('══ nhãn có ghi chú (AI soạn) ══')
+{
+  const AI = [
+    'Dịch: Một người đang tưới cây.',
+    '(A) Anh ấy đang tưới cây.',
+    'Giải thích (AI soạn): Tranh có một người cầm bình tưới.',
+    '- (A) Đúng. Khớp hành động.',
+    'Căn cứ: "watering the plants"',
+    'Từ vựng (AI soạn):',
+    '▪ water (v · A2) /ˈwɔːtər/: tưới',
+    'Ví dụ: She waters the shop plants (cây trong cửa hàng (ở quầy) của cô ấy)',
+  ].join('\n')
+  const p = parseExplanation(AI)
+  want(p.questionTranslation === 'Một người đang tưới cây.\n(A) Anh ấy đang tưới cây.', 'giải thích AI không lọt vào bản dịch câu', String(p.questionTranslation))
+  want(p.lines[0]?.text === 'Tranh có một người cầm bình tưới.' && p.lines[1]?.kind === 'answer', 'giải thích AI vào hộp giải thích, bỏ nhãn')
+  want(p.explanationNote === 'AI soạn' && parseExplanation('Giải thích: x').explanationNote === null, 'ghi chú nhãn giải thích')
+  want(p.vocab[0]?.note === 'AI soạn' && parseExplanation('Từ vựng: dig: đào').vocab[0]?.note === undefined, 'ghi chú nhãn từ vựng gắn vào từng mục')
+  want(p.vocab[0]?.example === 'She waters the shop plants' && p.vocab[0]?.exampleVi === 'cây trong cửa hàng (ở quầy) của cô ấy', 'bản dịch ví dụ có ngoặc lồng')
+  want(lostLines(AI, p).length === 0, 'không mất dòng nào', lostLines(AI, p).join(' | '))
+}
+
+console.log('══ tách bản dịch ví dụ ══')
+{
+  const ex = (line: string) => parseExplanation(`Từ vựng:\n▪ add (v · A1) /æd/: thêm\nVí dụ: ${line}`).vocab[0]
+  const tail = ex('Add notes to "Plans." (Thêm ghi chú vào "Plans" (Kế hoạch), nhé.)')
+  want(tail.example === 'Add notes to "Plans."' && tail.exampleVi === 'Thêm ghi chú vào "Plans" (Kế hoạch), nhé.', 'chữ sau ngoặc lồng vẫn thuộc bản dịch')
+  const open = ex('Add it (no closing')
+  want(open.example === 'Add it (no closing' && open.exampleVi === undefined, 'thiếu ngoặc đóng: giữ nguyên ví dụ')
+  const only = ex('(Chỉ có bản dịch)')
+  want(only.example === '(Chỉ có bản dịch)' && only.exampleVi === undefined, 'không có câu tiếng Anh: giữ nguyên ví dụ')
+  const extra = ex('Add it) now (Thêm nó vào)')
+  want(extra.example === 'Add it) now' && extra.exampleVi === 'Thêm nó vào', 'ngoặc lẻ trong câu tiếng Anh')
 }
 
 console.log('══ từ vựng đơn giản ══')

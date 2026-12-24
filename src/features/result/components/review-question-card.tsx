@@ -78,7 +78,7 @@ export function QuestionCard({ q, mode = 'review', parsed }: { q: ReviewQuestion
         })}
       </div>
 
-      <ExplanationBox lines={expl.lines} evidence={expl.evidence} />
+      <ExplanationBox lines={expl.lines} evidence={expl.evidence} note={expl.explanationNote} />
       {expl.questionTranslation && <TranslationBlock items={[{ text: expl.questionTranslation }]} />}
     </div>
   )
