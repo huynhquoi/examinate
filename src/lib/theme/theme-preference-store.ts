@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 export const THEME_STORAGE_KEY = 'examinate:theme'
 
-// Dark mode is paused (toggle hidden, cream theme is light-only); keep in sync with public/theme-init.js.
-export const DARK_MODE_ENABLED = false
+// Keep in sync with public/theme-init.js.
+export const DARK_MODE_ENABLED = true
 
 export type ThemeMode = 'light' | 'dark'
 

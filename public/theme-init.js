@@ -1,8 +1,8 @@
 ;(function () {
   try {
     var STORAGE_KEY = 'examinate:theme'
-    // Dark mode is paused; keep in sync with DARK_MODE_ENABLED in theme-preference-store.ts.
-    var DARK_MODE_ENABLED = false
+    // Keep in sync with DARK_MODE_ENABLED in theme-preference-store.ts.
+    var DARK_MODE_ENABLED = true
 
     var stored = null
     try {
