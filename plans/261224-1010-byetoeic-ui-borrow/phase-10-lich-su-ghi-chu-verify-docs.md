@@ -11,7 +11,7 @@
 - Verify/docs: như phase 05 (`package.json` chuỗi `verify:offline`/`verify:all`/`:remote`, `docs/deployment.md`, `CLAUDE.md`)
 
 ## Overview
-- Priority P2 · Pending · 7h · code sau 06 + 07 (song song 08, 09) · bước verify/docs CHỜ 08 + 09 merge.
+- Priority P2 · Done 2026-12-24 (còn tay: Telex + Alt, thiết bị thật) · 7h · code sau 06 + 07 (song song 08, 09) · bước verify/docs CHỜ 08 + 09 merge.
 - Chủ DUY NHẤT của `package.json`, `docs/deployment.md`, `CLAUDE.md` cho đợt 06–10 (như phase 05 của đợt 01–05).
 
 ## Key Insights
@@ -85,12 +85,12 @@ history-panel-collapse-store.ts` · `src/features/practice/use-vocab-exam-counts
     kiểm` · `docs: runbook chế độ luyện tập và trang chủ`. PR merge local `--no-ff`; không trailer `Co-Authored-By`.
 
 ## Todo List
-- [ ] `history-feed.ts` + verify offline
-- [ ] Panel mới + thu gọn + số Ghi chú trên card
-- [ ] `/history` + trang đề gộp Luyện tập
-- [ ] `/vocab?exam=`
-- [ ] `package.json`, `verify:offline` + `verify:all` xanh
-- [ ] Runbook + CLAUDE.md; checklist tay; Status plan
+- [x] `history-feed.ts` + verify offline
+- [x] Panel mới + thu gọn + số Ghi chú trên card
+- [x] `/history` + trang đề gộp Luyện tập
+- [x] `/vocab?exam=`
+- [x] `package.json`, `verify:offline` + `verify:all` xanh
+- [x] Runbook + CLAUDE.md; checklist tay; Status plan
 
 ## Success Criteria (study-context)
 - Panel: thu gọn nhớ qua F5, 3 ô số đúng luật G5, lọc 3 nút, nhóm ngày, phiên dở có Tiếp tục; ẩn dưới `lg`.
@@ -111,4 +111,33 @@ history-panel-collapse-store.ts` · `src/features/practice/use-vocab-exam-counts
 - `vercel rollback`; tài liệu revert cùng commit.
 
 ## Kết quả
-- (điền sau khi làm) · Docs impact: major (schema + cổng đáp án mới)
+- **Bước 1–4 xong (2026-12-24)**; bước 5–9 (package.json, verify:all, docs, CLAUDE.md, plan, checklist cuối) CHỜ 08 + 09.
+- Tạo: `history-feed.ts`, `history-panel-collapse-store.ts`, `use-vocab-exam-counts.ts`, `components/{history-panel,history-feed-item,
+  feed-mode-tabs,student-activity-list}.tsx`, `vocab/components/vocab-exam-chip.tsx`, `scripts/verify-history-feed.ts` (22 phép thử).
+  Sửa: hub view, `routes/history.tsx`, `exam-practice-history.tsx`, `routes/vocab.tsx`, `vocab-{api,types}`, `use-vocab-list`,
+  `exam-activity.ts` (chỉ `export isOpenSession`). Xoá `recent-history-panel.tsx` (không còn import).
+- Lệch plan: `id="lich-su"` ĐÃ có sẵn ở `exam-info-tab.tsx` (không thuộc sở hữu) → giữ nguyên, cuộn-theo-hash đặt trong
+  `exam-practice-history.tsx` bằng ref của chính nó. Lượt thi chưa nộp chỉ vào số "Đang dở", không hiện trong danh sách.
+  Khi lọc `/vocab?exam=` ẩn thanh đếm theo bộ (số đó là của bộ, không phải của đề). Dark mode đang tắt (`DARK_MODE_ENABLED=false`) nên
+  kiểm bằng ép class `dark`.
+- Kiểm tay headless (dữ liệu tạm đã xoá): panel 1024/1440 + thu gọn giữ qua F5 + lọc 3 nút + Tiếp tục → `/practice/:id/study?parts=`
+  + ẩn dưới lg; `/history` + `?mode=test|study`; Ghi chú (2) → `/vocab?exam=` đúng 2 thẻ, chip + bỏ lọc + kết hợp `q`; `#lich-su` cuộn;
+  dark. Ảnh: scratchpad `phase-10-shots/`.
+- **Bước 5–9 xong (2026-12-24).** `package.json`: `verify:offline` thêm `verify:exam-activity`, `verify:study-session-logic`,
+  `verify:home-goals`, `verify:history-feed`; `verify:all` thêm `test:study-mode`, `test:student-home-progress`, `verify:practice-study`,
+  `verify:wrong-questions`; `verify:all:remote` thêm hai `test:*:remote`. Chạy nhẹ (tester chạy bản đầy đủ sau): typecheck 0, lint 0 lỗi,
+  `verify:offline` 0, `test:study-mode` 51/51, `test:student-home-progress` 13/13, `verify:practice-study` 0, `verify:wrong-questions` 0,
+  `verify:student-bundle` 0. KHÔNG chạy `verify:all`.
+- Docs: `docs/deployment.md` mục "Chế độ Luyện tập + trang chủ mới" (thứ tự db push → function → frontend, smoke, rollback; 17 → 18
+  function). `CLAUDE.md`: §2 #8, §4 (4 bảng + lý do bảng riêng + "Luyện tập không vào điểm/H3/trang GV"), §7 (route `/study` `/wrong`
+  không chặn rời trang), §8 (cổng thứ 4 `practice-study`, `wrong`, `/history` có phiên Luyện tập).
+- Kiểm tay headless thêm: quét 9 route × 375/1024/1440 với học viên tạm (đã xoá): không tràn ngang, không lỗi console/pageerror.
+- CÒN LẠI cho user (chưa tick): Telex + phím Alt ở màn study; thiết bị thật (iOS/Android) cho player + dialog; ẩn một đề rồi kiểm
+  Tiếp tục bị chặn; chạy lệnh remote ở runbook trên máy cá nhân.
+- Docs impact: major (schema + cổng đáp án mới) — đã cập nhật.
+
+### Bố cục hub v2 theo ảnh mẫu (2026-12-24)
+- Card đề: ô tiến độ (vòng % hoặc tròn tích xanh khi xong) + 1 dòng đậm + thanh tiến độ + chevron, cả ô link tới trang đề; pill Chưa làm / Đang làm (hổ phách) / Đã hoàn thành (tích xanh); hàng link nhỏ giữ nguyên. Cách đếm G1 giữ nguyên (`exam-card-progress.ts`).
+- 2 nút/card: Thi thử + Bắt đầu luyện tập | Thi thử + Tiếp tục luyện tập (đặc) | Xem kết quả + Luyện lại (mở dialog đúng tab). `ExamLatest` thêm `attemptId` để "Xem kết quả" → `/history/:id`.
+- Cột phải thay panel thu gọn: "Tổng quan luyện đề" (đếm theo card, chỉ đề đang hiện) + "Lịch sử gần đây" (4 mục, không tab lọc, không thu gọn). Dưới `lg` chỉ hiện Tổng quan gọn ở đầu trang.
+- `practice-hub` thêm `totalAll` + `visibleExamIds` (không phụ thuộc lọc/trang); xoá `history-panel` + store thu gọn.

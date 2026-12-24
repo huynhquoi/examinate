@@ -10,7 +10,7 @@
   `scripts/verify-action-contract.ts` (PAIRS), `practice-step-params.ts` (`parsePracticeStepParams`, `buildPracticeDoSearch`)
 
 ## Overview
-- Priority P1 · Pending · 7h · phụ thuộc 06 + 07 merge · song song 09, 10 (file rời).
+- Priority P1 · Done 2026-12-24 (còn tay: Telex + Alt ở màn study) · 7h · phụ thuộc 06 + 07 merge · song song 09, 10 (file rời).
 - Route `/practice/:examId/study?parts=` (làm từng nhóm, Kiểm tra → đáp án/giải thích/transcript → Tiếp), route
   `/practice/:examId/wrong` (Câu sai), tab Luyện tập trong dialog có tiến độ từng Part + "Làm lại từ đầu".
 
@@ -82,12 +82,12 @@ study-group-step,study-complete-view,wrong-questions-view}.tsx` · `src/routes/{
 7. Commit `feat: màn luyện tập xem đáp án từng nhóm và trang câu sai`.
 
 ## Todo List
-- [ ] API/types + action-contract
-- [ ] Logic thuần + verify offline
-- [ ] Hooks (state thuần)
-- [ ] Màn study + hoàn thành; trang Câu sai; route + breadcrumb
-- [ ] Tab Luyện tập: tiến độ + làm lại
-- [ ] typecheck/lint/student-bundle; test tay
+- [x] API/types + action-contract
+- [x] Logic thuần + verify offline
+- [x] Hooks (state thuần)
+- [x] Màn study + hoàn thành; trang Câu sai; route + breadcrumb
+- [x] Tab Luyện tập: tiến độ + làm lại
+- [x] typecheck/lint/student-bundle; test tay
 
 ## Success Criteria (study-context)
 - Nhóm một câu: phản hồi sau câu; nhóm nhiều câu: sau "Kiểm tra" cả nhóm; hiện đáp án, giải thích, transcript rồi "Tiếp".
@@ -110,4 +110,12 @@ study-group-step,study-complete-view,wrong-questions-view}.tsx` · `src/routes/{
 - `vercel rollback` (route biến mất; dữ liệu Luyện tập còn nguyên trong DB).
 
 ## Kết quả
-- (điền sau khi làm)
+- Đã làm: route `/practice/:examId/study?parts=` + `/wrong` (lồng trong layout đã gate), breadcrumb (không có blocker, P9), client `practice-study-api.ts`
+  (403 `practice_closed` → `ExamUnavailableError`, 403 khác → `IdentityExpiredError`), hooks state thuần (không TanStack), tab Luyện tập của dialog
+  có tiến độ từng Part + "Làm lại từ đầu" (xác nhận, tái dùng `VocabConfirmDialog`), cặp `practice-study` trong `verify-action-contract`.
+- Kiểm: typecheck 0, lint 0 lỗi (4 warning có sẵn), `verify-study-session-logic` 0, `verify-breadcrumbs` 0 (36 ca), `verify-action-contract` 0, `verify:student-bundle` 0.
+- Trình duyệt headless (ETS 2020 T1, HS tạm đã xoá): Part 1 nghe (player một lần, giữ nguyên sau Kiểm tra, Bỏ qua không lưu), Part 3 (cần đủ 3 câu), Part 5, Part 7;
+  F5 giữa phiên chỉ còn câu chưa làm; màn "đã làm hết" + Làm lại từ đầu (cả từ màn hoàn thành lẫn dialog); Câu sai rỗng dần sau khi trả lời đúng ở Luyện tập; 375 + 1440 không tràn ngang.
+- Lệch spec: (1) lỗi định danh giữa phiên hiện nút "Nhập lại họ tên" (xoá token + về `/`) vì outlet context không phơi `reportExpired` (file ngoài quyền sở hữu);
+  (2) "Luyện lại các Part này" mở dialog tab Luyện tập nhưng không chọn sẵn Part (dialog không có prop); (3) có thêm `study-load-error-view.tsx` (dùng chung 2 route).
+- Chưa kiểm tay: lỗi mạng khi Kiểm tra, `practice_closed` giữa phiên, ký URL audio hết hạn (nút "Tải lại" chưa làm; lỗi tải bài có nút Thử lại).

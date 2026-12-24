@@ -10,7 +10,7 @@
 - Hợp đồng `studySessions` + đường dẫn route mới: phase 07 (backend) / 08 (route) — mục Architecture dưới
 
 ## Overview
-- Priority P2 · Pending · 8h · phụ thuộc: 01–05 ĐÃ commit · song song 07 (frontend ↔ backend, file rời).
+- Priority P2 · Done 2026-12-24 · 8h · phụ thuộc: 01–05 ĐÃ commit · song song 07 (frontend ↔ backend, file rời).
 - Nền `#fbfaf9` toàn app, card trắng viền ấm; card đề mới (pill, ô hoạt động gần nhất có vòng %, hàng link, nút
   Tiếp tục/Thi thử/Luyện tập); dialog "Chọn chế độ" 2 tab thay `FullTestConfirmDialog`; trang đề đổi 2 card → 2 nút;
   `/dictation` + kệ trang chủ dùng vỏ card mới.

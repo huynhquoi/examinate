@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 17 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 18 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -237,6 +237,49 @@ tab "Theo Part" lọc + vào một đoạn; player ở tab Đáp án và dictati
 
 **Rollback:** `vercel rollback`; deploy lại bản trước của 3 function sửa; `supabase functions delete
 dictation-segments`; các RPC để lại vô hại (bỏ hẳn = migration drop riêng).
+
+## Chế độ Luyện tập + trang chủ mới (migration `20261224120000` → `20261224150000`)
+
+Bốn migration: `study_mode` (bảng `study_sessions`/`study_answers`/`study_checks`, 6 RPC chỉ `service_role`, helper nội bộ
+`study_recount_sessions` revoke cả `service_role`) và `student_home_progress` (bảng `vocab_review_events` deny-all + backfill
+1 sự kiện/thẻ, RPC `student_home_progress`), `dictation_exam_progress` (RPC tiến độ nghe điền từ theo đề) và `vocab_stats`
+(RPC thống kê sổ từ). Một function MỚI `practice-study` (`verify_jwt = false`, học viên đi bằng
+`identityToken`); function sửa: `practice-history` (`studySessions`), `practice-exam` (action `wrong`, fallback `neighbors`),
+`practice-hub` (fallback tags), `vocab` (`exam-counts`, `stats`, `export` xlsx qua `npm:exceljs`, `list` nhận `examId` + lọc/sắp xếp,
+ghi sự kiện ôn), `student-home` (`progress`), `dictation-segments` (action `exam-progress`), `delete-exam` (409
+`has_study_sessions`). Danh sách function: 17 → 18. Luyện tập KHÔNG vào `practice_attempts`: không có
+điểm, không vào "Điểm cao nhất", % theo Part hay trang GV.
+
+- **Điều kiện tiên quyết:** `main` đã merge nhánh, CI xanh, `npm run verify:all` xanh ở local.
+- **`db push` TRƯỚC function:** `practice-study`/`practice-history`/`dictation-segments`/`vocab stats` mới gọi bảng và RPC của
+  bốn migration — thiếu là 500; `student-home` thiếu RPC chỉ ẩn thẻ tiến độ; `vocab` mới ghi `vocab_review_events` (lỗi ghi
+  chỉ log, không chặn ôn từ).
+- **Frontend SAU function:** frontend mới gọi `practice-study`, `practice-exam?action=wrong`, `vocab exam-counts|stats|export`,
+  `dictation-segments exam-progress` — function
+  cũ trả 400/404. Ngược lại an toàn: frontend cũ bỏ qua các field thêm (`studySessions`, `progress`).
+- **Dữ liệu cũ:** không có bước backfill ngoài 1 sự kiện/thẻ đã nằm trong migration; chuỗi ngày/mục tiêu bắt đầu đếm từ lúc deploy.
+
+```bash
+git pull && npm ci
+supabase db push                                                    # 4 migration — TRƯỚC function
+supabase functions deploy practice-study practice-history practice-exam practice-hub vocab student-home delete-exam dictation-segments
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"                        # frontend SAU function
+npm run verify:all:remote                                           # gồm study-mode, student-home-progress, dictation-exam-progress, vocab-stats
+```
+
+Lệnh remote là việc của người vận hành trên máy cá nhân, không chạy từ máy dev này.
+
+**Smoke prod** (một tên học viên test): hub — card có pill/ô hoạt động/Tiếp tục, dialog "Chọn chế độ" hai tab; Luyện tập một
+Part: trả lời, Kiểm tra, thấy đáp án + giải thích, F5 chỉ còn câu chưa làm, "Làm lại từ đầu"; `/practice/:id/wrong`; panel
+"Lịch sử luyện đề" (thu gọn giữ qua F5, lọc 3 nút) và `/history?mode=study`; Ghi chú (n) → `/vocab?exam=` đúng số thẻ;
+trang chủ — banner, chuỗi ngày, 6 ô nhanh, tiến độ; ẩn một đề rồi kiểm `practice-study` chặn nhưng `/history` vẫn xem lại được.
+
+`vocab` giờ kéo `npm:exceljs`: sau deploy mở `/vocab` (danh sách) rồi bấm Xuất xlsx một lần — boot chậm hơn hẳn hay lỗi bundle thì
+rollback riêng `vocab`.
+
+**Rollback:** `vercel rollback`; deploy lại bản trước của 7 function sửa; `supabase functions delete practice-study`. Bốn
+migration chỉ thêm bảng/RPC nên để lại vô hại (bỏ hẳn = migration drop riêng, mất dữ liệu Luyện tập đã lưu); frontend cũ
+chạy bình thường với schema mới.
 
 ## Media (Backblaze B2)
 

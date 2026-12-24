@@ -10,7 +10,7 @@
   `supabase/functions/delete-exam/index.ts` (đếm lượt trước khi xoá), `scripts/verify-delete-exam.ts`
 
 ## Overview
-- Priority P1 · Done 2026-12-24 (chưa commit) · 8h · phụ thuộc 01–05 đã commit · song song 06 · phase 08/09/10 chờ phase này.
+- Priority P1 · Done 2026-12-24 · 8h · phụ thuộc 01–05 đã commit · song song 06 · phase 08/09/10 chờ phase này.
 - 3 bảng + 6 RPC (migration `20261224120000_study_mode.sql`), function MỚI `practice-study` (start/check/progress/reset),
   `practice-history` list thêm `studySessions`, `practice-exam` action `wrong`, `vocab` action `exam-counts` + lọc
   `examId` ở `list`, `delete-exam` chặn khi có phiên Luyện tập. Test SQL + e2e.

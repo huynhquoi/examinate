@@ -12,7 +12,7 @@
 - Card + dialog: phase 06 (`practice-exam-card.tsx`, `exam-mode-dialog.tsx`, `progress-ring.tsx`, `exam-activity.ts`)
 
 ## Overview
-- Priority P2 · Pending · 8h · backend sau 07 (cần `study_checks`) · frontend sau 06; link study cần route của 08 ·
+- Priority P2 · Done 2026-12-24 · 8h · backend sau 07 (cần `study_checks`) · frontend sau 06; link study cần route của 08 ·
   song song 08, 10.
 - THAY 6 khối hiện tại bằng 5 khối: Banner chào · Vào luyện nhanh · Tiến độ học tập (gộp K3+K4) · Tiếp tục học · Kệ đề.
 
@@ -99,11 +99,11 @@ home-continue-cards}.tsx`
 6. Commit `feat: trang chủ gọn với chuỗi ngày, tiến độ và mục tiêu hôm nay`.
 
 ## Todo List
-- [ ] Migration nhật ký ôn + RPC tiến độ + test SQL (ranh giới ngày, streak)
-- [ ] student-home `progress`; vocab review ghi event + e2e
-- [ ] `home-goals.ts` + verify offline
-- [ ] 5 khối mới; xoá 6 file cũ
-- [ ] typecheck/lint/student-bundle; test tay + ảnh
+- [x] Migration nhật ký ôn + RPC tiến độ + test SQL (ranh giới ngày, streak)
+- [x] student-home `progress`; vocab review ghi event + e2e
+- [x] `home-goals.ts` + verify offline
+- [x] Khối mới (4 khối sau yêu cầu user, xem Kết quả); xoá file cũ
+- [x] typecheck/lint/student-bundle; test tay + ảnh
 
 ## Success Criteria (study-context)
 - Trang chủ còn 5 khối (banner, vào nhanh, tiến độ, tiếp tục học, kệ đề); không còn hero/welcome/stats/quick-links/
@@ -127,4 +127,24 @@ home-continue-cards}.tsx`
 - `vercel rollback`; deploy lại `student-home` + `vocab` bản trước; bảng/RPC để lại vô hại.
 
 ## Kết quả
-- (điền sau khi làm)
+- Backend: migration `20261224130000_student_home_progress` (bảng `vocab_review_events` deny-all + backfill 1 event/thẻ từ
+  `last_review_at`; RPC `student_home_progress(p_student_id, p_now)` service_role only). `student-home` trả thêm `progress`
+  (additive, field cũ giữ nguyên, kể cả `shelves` vì ô Nghe/Đọc cần "đề mới nhất"). `vocab` review ghi event (lỗi chỉ log).
+  `explain analyze` RPC local ~4ms (dữ liệu nhỏ).
+- Test: `student-home-progress.sql` 13/13; `schema-invariants.sql` 35/35 (14 bảng deny-all); `verify-rls` exit 0 (31);
+  `verify-vocab-review-fn` exit 0 (38, +event/409 không event); `verify-home-goals` exit 0; deno check/lint sạch;
+  typecheck exit 0; lint 0 lỗi (4 warning có sẵn); `verify:student-bundle` exit 0.
+- Frontend: banner + chip chuỗi, 6 ô nhanh, card Tiến độ (4 kỳ, 4 mục tiêu cố định, dòng nhắc), Tiếp tục học. Đổi tab
+  0 request mạng. Ảnh 375/1024/1440 × sáng/tối (tối ép class `dark` vì app đang tạm tắt dark mode) không cuộn ngang.
+- THAY ĐỔI THEO YÊU CẦU USER (2026-12-24): (1) giữ minh hoạ mèo `src/assets/home-hero.svg` trong banner chào (bên phải,
+  cố định cao 96/128/144px theo breakpoint); (2) BỎ khối "Bộ đề luyện tập" (xoá `home-exam-shelves.tsx`) → trang chủ còn
+  4 khối (tiêu chí 10 thành 4 khối, không kệ đề). Học viên vào đề qua `/practice`.
+- Lệch spec: `useExamModeDialog` không còn dùng ở trang chủ (vẫn dùng ở /practice). Phiên dở gợi ý không lọc đề ẩn
+  (history list không có cờ) — link study của đề ẩn sẽ bị chặn bởi 08. Chưa có verify e2e riêng cho field `progress` của
+  student-home (đã kiểm tay bằng curl + trình duyệt). Backfill chỉ có 1 event/thẻ (thiếu lịch sử ôn cũ).
+- Bố cục v2 theo ảnh mẫu (2026-12-24): banner gradient đào, KHÔNG nút (chào + tiêu đề + 2 chip Chuỗi/Dài nhất + mèo); "Bắt đầu luyện tập"
+  = ô Thi thử đặc + 5 ô pastel; hai card cạnh nhau từ xl (xếp dọc dưới đó): "Tiến độ học tập" theo kỳ (vòng = trung bình 4 tỉ lệ
+  kẹp 1 so với mục tiêu ngày × số ngày, giữa vòng là thời gian học; "Tất cả" không đích → vòng đầy trung tính) + "Mục tiêu hôm nay"
+  (4 mục tiêu cố định, pill "Hoàn thành x/4", hàng đạt thì xanh + dấu tick); "Tiếp tục học" giữ bên dưới. RPC: `periods.*.questions`
+  → `reading` + `listening` (sửa tại chỗ migration chưa deploy; áp lại local bằng `create or replace`). Bỏ dòng nhắc (không có trong
+  ảnh). Mobile: banner xếp dọc, Thi thử trải 2 cột, ô lẻ cuối trải 2 cột, tab kỳ co đều, % pill dưới số đếm; kiểm 360–1440 không cuộn ngang.
