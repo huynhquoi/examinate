@@ -3,15 +3,16 @@ import { vocabBlockProps } from '@/features/vocab/capture/vocab-zone'
 import { cn } from '@/lib/utils'
 import type { ExplLine } from '../explanation-parse'
 
-type BoxProps = { lines: ExplLine[]; evidence: string[] }
+type BoxProps = { lines: ExplLine[]; evidence: string[]; note?: string | null }
 
-export function ExplanationBox({ lines, evidence }: BoxProps) {
+export function ExplanationBox({ lines, evidence, note }: BoxProps) {
   if (lines.length === 0 && evidence.length === 0) return null
   return (
     <section className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm leading-relaxed text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-50">
       <h4 className="mb-1 flex items-center gap-1.5 font-semibold">
         <Lightbulb className="size-4 text-sky-700 dark:text-sky-300" aria-hidden />
         Giải thích
+        {note && <span className="text-sm font-normal text-sky-800 dark:text-sky-200">({note})</span>}
       </h4>
       <div className="space-y-1">
         {lines.map((l, i) => (

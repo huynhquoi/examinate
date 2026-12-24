@@ -50,6 +50,7 @@ function WordCard({ entry, status, canSave, onSave }: { entry: GroupVocabEntry; 
             {entry.level}
           </span>
         )}
+        {entry.note && <span className="text-muted-foreground text-sm">({entry.note})</span>}
         {canSpeak() && (
           <Button type="button" size="icon-xs" variant="ghost" aria-label={`Đọc từ ${entry.word}`} onClick={() => speakWord(entry.word)}>
             <Volume2 aria-hidden />
