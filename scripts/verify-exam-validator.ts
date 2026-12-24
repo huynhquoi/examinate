@@ -186,6 +186,32 @@ for (const c of CASES) {
   }
 }
 
+console.log('\n══ ignoreMediaColumns (cập nhật nội dung) ══')
+{
+  const blank = (mutate: (wb: ParsedWorkbook) => void) => {
+    const base = buildValidExamFixture()
+    const wb: ParsedWorkbook = { groups: base.groups, questions: base.questions }
+    mutate(wb)
+    const text = (ignore: boolean) =>
+      validateExam(wb, { media: null, ignoreMediaColumns: ignore }).map((i) => i.message).join(' | ')
+    return { byDefault: text(false), ignored: text(true) }
+  }
+
+  const audio = blank((wb) => { wb.groups.find((g) => g.part === 3)!.audioFile = null })
+  h.want(audio.byDefault.includes('bắt buộc có audio_file'), 'Part 3 trống audio_file: mặc định báo lỗi')
+  h.want(audio.ignored === '', 'Part 3 trống audio_file: ignoreMediaColumns → sạch', audio.ignored.slice(0, 90))
+
+  const part7 = blank((wb) => {
+    const g = wb.groups.find((x) => x.part === 7)!
+    g.passageCells = [null, null, null]; g.imageFile = null
+  })
+  h.want(part7.byDefault.includes('phải có passage hoặc image_file'), 'Part 7 không passage/ảnh: mặc định báo lỗi')
+  h.want(part7.ignored === '', 'Part 7 không passage/ảnh: ignoreMediaColumns → sạch', part7.ignored.slice(0, 90))
+
+  const answer = blank((wb) => { wb.questions[42].answerCheck = wb.questions[42].answer === 'A' ? 'B' : 'A' })
+  h.want(answer.ignored.includes('ĐÁP ÁN LỆCH'), 'ignoreMediaColumns vẫn bắt đáp án lệch')
+}
+
 console.log('\n══ media: null (không có đĩa) ══')
 {
   const base = buildValidExamFixture()

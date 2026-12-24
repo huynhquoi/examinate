@@ -18,9 +18,14 @@ import {
 
 export type ValidateOptions = {
   media: MediaProbe
+  // Content-only update: media columns are ignored, so media rules and the Part 6/7 image fallback are skipped.
+  ignoreMediaColumns?: boolean
 }
 
-export function validateExam(wb: ParsedWorkbook, { media }: ValidateOptions): ValidationIssue[] {
+export function validateExam(
+  wb: ParsedWorkbook,
+  { media, ignoreMediaColumns = false }: ValidateOptions,
+): ValidationIssue[] {
   const { groups, questions } = wb
 
   const issues = [
@@ -32,9 +37,9 @@ export function validateExam(wb: ParsedWorkbook, { media }: ValidateOptions): Va
     ...checkOrderIndex(groups),
     ...checkAnswers(questions),
     ...checkOptions(questions),
-    ...checkMedia(groups, media),
-    ...checkAudioUniquePerGroup(groups),
-    ...checkPassages(groups),
+    ...(ignoreMediaColumns ? [] : checkMedia(groups, media)),
+    ...(ignoreMediaColumns ? [] : checkAudioUniquePerGroup(groups)),
+    ...checkPassages(groups, { requireContentForReading: !ignoreMediaColumns }),
   ]
 
   const sheetOrder = { '(tổng thể)': 0, Groups: 1, Questions: 2 } as const
