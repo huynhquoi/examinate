@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { markActive, pauseOthers, registerPlayer } from './active-player-registry'
 import { usePlaybackRate, setPlaybackRate } from './playback-rate-store'
-import {
-  crossedLoopEnd,
-  SKIP_BACK_SECONDS,
-  setLoopPoint,
-  stepRate,
-  type Loop,
-  type PlayerCommand,
-} from './player-shortcuts'
-
-const NO_LOOP: Loop = { a: null, b: null }
+import { nextRate, SKIP_BACK_SECONDS, stepRate, type PlayerCommand } from './player-shortcuts'
 
 export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>, src: string, durationHint?: number) {
   const id = useId()
@@ -18,9 +9,6 @@ export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>,
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(durationHint ?? 0)
-  const [loop, setLoop] = useState<Loop>(NO_LOOP)
-  const loopRef = useRef(loop)
-  loopRef.current = loop
   const rateRef = useRef(rate)
   rateRef.current = rate
 
@@ -36,7 +24,6 @@ export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>,
 
   // Reset on a new file (never re-sign or swap src ourselves: CLAUDE.md §6).
   useEffect(() => {
-    setLoop(NO_LOOP)
     setCurrent(0)
     setPlaying(false)
     setDuration(durationHint ?? 0)
@@ -67,10 +54,7 @@ export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>,
       if (cmd === 'toggle') toggle()
       else if (cmd === 'back') seek(Math.max(0, el.currentTime - SKIP_BACK_SECONDS))
       else if (cmd === 'slower') setPlaybackRate(stepRate(rateRef.current, -1))
-      else if (cmd === 'faster') setPlaybackRate(stepRate(rateRef.current, 1))
-      else if (cmd === 'setA') setLoop((l) => setLoopPoint(l, 'a', el.currentTime))
-      else if (cmd === 'setB') setLoop((l) => setLoopPoint(l, 'b', el.currentTime))
-      else setLoop(NO_LOOP)
+      else setPlaybackRate(stepRate(rateRef.current, 1))
     },
     [audioRef, id, toggle, seek],
   )
@@ -86,18 +70,12 @@ export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>,
     [id, audioRef],
   )
 
-  // rAF while playing: timeupdate is too coarse for a tight A-B loop.
+  // rAF while playing: timeupdate fires only ~4 times a second, too coarse for a smooth waveform.
   useEffect(() => {
     const el = audioRef.current
     if (!playing || !el) return
     let raf = 0
-    let prev = el.currentTime
     const tick = () => {
-      const t = el.currentTime
-      if (crossedLoopEnd(prev, t, loopRef.current)) {
-        el.currentTime = loopRef.current.a ?? 0
-        prev = el.currentTime
-      } else prev = t
       setCurrent(el.currentTime)
       raf = requestAnimationFrame(tick)
     }
@@ -112,14 +90,7 @@ export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>,
       pauseOthers(id)
     },
     onPause: () => setPlaying(false),
-    onEnded: () => {
-      const a = loopRef.current
-      const el = audioRef.current
-      if (el && a.a !== null && a.b !== null) {
-        el.currentTime = a.a
-        void el.play().catch(() => setPlaying(false))
-      } else setPlaying(false)
-    },
+    onEnded: () => setPlaying(false),
     onLoadedMetadata: () => {
       applyRate()
       const d = audioRef.current?.duration
@@ -135,17 +106,12 @@ export function useListeningPlayer(audioRef: RefObject<HTMLAudioElement | null>,
     playing,
     current,
     duration,
-    loop,
     rate,
     toggle: () => run('toggle'),
-    back: () => run('back'),
-    setRate: (r: Parameters<typeof setPlaybackRate>[0]) => {
+    cycleRate: () => {
       markActive(id)
-      setPlaybackRate(r)
+      setPlaybackRate(nextRate(rateRef.current))
     },
-    setA: () => run('setA'),
-    setB: () => run('setB'),
-    clearLoop: () => run('clearLoop'),
     seek: (t: number) => {
       markActive(id)
       seek(t)

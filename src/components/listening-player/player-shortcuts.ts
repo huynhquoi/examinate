@@ -1,8 +1,7 @@
-export const PLAYBACK_RATES = [0.75, 1, 1.25] as const
+export const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const
 export type PlaybackRate = (typeof PLAYBACK_RATES)[number]
 
-export type PlayerCommand = 'toggle' | 'back' | 'slower' | 'faster' | 'setA' | 'setB' | 'clearLoop'
-export type Loop = { a: number | null; b: number | null }
+export type PlayerCommand = 'toggle' | 'back' | 'slower' | 'faster'
 
 export type ShortcutEventLike = {
   code: string
@@ -14,16 +13,12 @@ export type ShortcutEventLike = {
 }
 
 export const SKIP_BACK_SECONDS = 3
-const MIN_LOOP_SPAN = 0.5
 
 const KEY_TO_COMMAND: Record<string, PlayerCommand> = {
   KeyP: 'toggle',
   KeyJ: 'back',
   Comma: 'slower',
   Period: 'faster',
-  KeyA: 'setA',
-  KeyB: 'setB',
-  KeyX: 'clearLoop',
 }
 
 export const SHORTCUT_HINT: Record<PlayerCommand, string> = {
@@ -31,9 +26,6 @@ export const SHORTCUT_HINT: Record<PlayerCommand, string> = {
   back: 'Alt+J',
   slower: 'Alt+,',
   faster: 'Alt+.',
-  setA: 'Alt+A',
-  setB: 'Alt+B',
-  clearLoop: 'Alt+X',
 }
 
 export function matchPlayerShortcut(e: ShortcutEventLike): PlayerCommand | null {
@@ -48,22 +40,15 @@ export function stepRate(rate: number, dir: 1 | -1): PlaybackRate {
   return PLAYBACK_RATES[Math.min(PLAYBACK_RATES.length - 1, Math.max(0, from + dir))]
 }
 
+// The single speed button cycles 1 → 1.25 → 1.5 → 0.75 → 1.
+export function nextRate(rate: number): PlaybackRate {
+  const i = PLAYBACK_RATES.findIndex((r) => r === rate)
+  return i === -1 ? 1 : PLAYBACK_RATES[(i + 1) % PLAYBACK_RATES.length]
+}
+
 export function sanitizeRate(raw: string | null): PlaybackRate {
   const n = raw === null ? NaN : Number(raw)
   return PLAYBACK_RATES.find((r) => r === n) ?? 1
-}
-
-export function setLoopPoint(loop: Loop, point: 'a' | 'b', t: number): Loop {
-  if (point === 'a') {
-    const keepB = loop.b !== null && loop.b > t + MIN_LOOP_SPAN
-    return { a: t, b: keepB ? loop.b : null }
-  }
-  if (loop.a === null || t <= loop.a + MIN_LOOP_SPAN) return loop
-  return { a: loop.a, b: t }
-}
-
-export function crossedLoopEnd(prev: number, t: number, loop: Loop): boolean {
-  return loop.a !== null && loop.b !== null && prev < loop.b && loop.b <= t
 }
 
 export function formatClock(seconds: number): string {
