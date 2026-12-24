@@ -50,6 +50,12 @@ export function stripMarks(template: string): string {
   return template.replace(/[[\]]/g, '')
 }
 
+const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+export function templateMatchesTranscript(template: string, transcript: string): boolean {
+  return collapse(stripMarks(template)) === collapse(transcript)
+}
+
 export function countMarks(template: string): number {
   return parseMarkedText(template).filter((t) => t.kind === 'blank').length
 }

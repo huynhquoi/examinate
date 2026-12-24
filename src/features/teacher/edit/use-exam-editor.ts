@@ -48,6 +48,8 @@ export function useExamEditor(examId: string) {
     })
   }, [])
 
+  const discardAllDrafts = useCallback(() => setDrafts(new Map()), [])
+
   const dirtyGroupIds = useMemo(() => {
     if (!payload) return []
     const originals = new Map(payload.groups.map((g) => [g.id, g]))
@@ -98,6 +100,7 @@ export function useExamEditor(examId: string) {
     groupView,
     setGroupDraft,
     resetGroup,
+    discardAllDrafts,
     dirtyGroupIds,
     save,
   }

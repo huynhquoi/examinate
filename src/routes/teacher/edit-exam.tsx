@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { FilterChip } from '@/components/filter-chip'
 import { EditNavigator, type EditStatus } from '@/features/teacher/edit/components/edit-navigator'
 import { GroupEditCard } from '@/features/teacher/edit/components/group-edit-card'
 import { ExamTagEditor } from '@/features/teacher/components/exam-tag-editor'
 import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
+import { XlsxUpdatePanel } from '@/features/teacher/edit/components/xlsx-update-panel'
 import { useExamEditor } from '@/features/teacher/edit/use-exam-editor'
 import { PageHeader } from '@/components/page-header'
 
 export function TeacherEditExam() {
   const { examId = '' } = useParams()
   const editor = useExamEditor(examId)
-  const { payload, groupView, setGroupDraft, resetGroup, dirtyGroupIds, save } = editor
+  const { payload, groupView, setGroupDraft, resetGroup, discardAllDrafts, dirtyGroupIds, save } = editor
+  const qc = useQueryClient()
   useBreadcrumbLabel(payload?.exam.title)
 
   const [part, setPart] = useState<number | null>(null)
@@ -59,6 +62,12 @@ export function TeacherEditExam() {
     return map
   }, [dirtyGroupIds, savedGroupIds])
 
+  const onApplied = useCallback(() => {
+    discardAllDrafts()
+    setSavedGroupIds(new Set())
+    void qc.invalidateQueries({ queryKey: ['exam-edit', examId] })
+  }, [discardAllDrafts, examId, qc])
+
   const onSave = useCallback(
     (groupId: string) => {
       save.mutate(groupId, {
@@ -92,6 +101,13 @@ export function TeacherEditExam() {
         <ExamVisibilityToggle examId={examId} disabled={payload.exam.is_disabled} />
         <ExamTagEditor examId={examId} />
       </div>
+
+      <XlsxUpdatePanel
+        examId={examId}
+        dirtyCount={dirtyGroupIds.length}
+        busy={save.isPending}
+        onApplied={onApplied}
+      />
 
       {save.isError && (
         <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { countMarks, stripMarks, validateTemplate } from '@/lib/dictation/marked-text'
+import { countMarks, templateMatchesTranscript, validateTemplate } from '@/lib/dictation/marked-text'
 import { resolveMarkedText } from '@/lib/dictation/resolve-dictation-cloze'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -10,8 +10,6 @@ type Props = {
   disabled: boolean
   onChange: (next: string | null) => void
 }
-
-const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 export function DictationTemplateField({ groupId, template, transcript, disabled, onChange }: Props) {
   const suggestion = useMemo(
@@ -36,7 +34,7 @@ export function DictationTemplateField({ groupId, template, transcript, disabled
     trimmed !== '' &&
     issues.length === 0 &&
     transcript !== null &&
-    collapse(stripMarks(value)) !== collapse(transcript)
+    !templateMatchesTranscript(value, transcript)
 
   return (
     <div className="space-y-1">
