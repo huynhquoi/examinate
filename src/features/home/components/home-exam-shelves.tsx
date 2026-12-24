@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
-import type { ExamProgress } from '@/features/practice/exam-progress'
-import { ExamCard } from '@/features/practice/components/exam-card'
+import { PracticeExamCard } from '@/features/practice/components/practice-exam-card'
+import { useExamModeDialog } from '@/features/practice/components/use-exam-mode-dialog'
+import { EMPTY_ACTIVITY, type ExamActivity } from '@/features/practice/exam-activity'
+import type { PracticeExamCard as PracticeExamCardData } from '@/features/practice/practice-types'
 import { TagFilterBar } from '@/features/practice/components/tag-filter-bar'
+import type { ModeTab } from '@/features/practice/components/exam-mode-dialog'
 import type { HomeShelf } from '../student-home-api'
 
 type ShelfProps = {
   shelf: HomeShelf
-  progress: Map<string, ExamProgress> | null
-  onOpenExam: (examId: string) => void
+  activities: Map<string, ExamActivity> | null
+  onOpenMode: (exam: PracticeExamCardData, tab: ModeTab) => void
 }
 
-function ExamShelf({ shelf, progress, onOpenExam }: ShelfProps) {
+function ExamShelf({ shelf, activities, onOpenMode }: ShelfProps) {
   const title = shelf.tag?.name ?? 'Đề mới nhất'
   const moreTo = shelf.tag ? `/practice?tag=${shelf.tag.id}` : '/practice'
 
@@ -38,15 +40,10 @@ function ExamShelf({ shelf, progress, onOpenExam }: ShelfProps) {
       <div className="flex snap-x gap-4 overflow-x-auto pb-3 max-sm:-mx-6 max-sm:px-6">
         {shelf.exams.map((exam) => (
           <div key={exam.id} className="w-72 shrink-0 snap-start sm:w-80">
-            <ExamCard
+            <PracticeExamCard
               exam={exam}
-              progress={progress?.get(exam.id)}
-              showProgress={progress !== null}
-              actions={
-                <Button type="button" size="sm" variant="outline" onClick={() => onOpenExam(exam.id)}>
-                  Mở đề
-                </Button>
-              }
+              activity={activities === null ? null : (activities.get(exam.id) ?? EMPTY_ACTIVITY)}
+              onOpenMode={onOpenMode}
             />
           </div>
         ))}
@@ -57,11 +54,11 @@ function ExamShelf({ shelf, progress, onOpenExam }: ShelfProps) {
 
 type Props = {
   shelves: HomeShelf[]
-  progress: Map<string, ExamProgress> | null
-  onOpenExam: (examId: string) => void
+  activities: Map<string, ExamActivity> | null
 }
 
-export function HomeExamShelves({ shelves, progress, onOpenExam }: Props) {
+export function HomeExamShelves({ shelves, activities }: Props) {
+  const { openMode, modeDialog } = useExamModeDialog()
   const [activeTagId, setActiveTagId] = useState<string | null>(null)
   const tags = shelves.flatMap((s) => (s.tag ? [s.tag] : []))
   const visible = activeTagId === null ? shelves : shelves.filter((s) => s.tag?.id === activeTagId)
@@ -81,10 +78,11 @@ export function HomeExamShelves({ shelves, progress, onOpenExam }: Props) {
             <TagFilterBar tags={tags} activeTagId={activeTagId} onChange={setActiveTagId} />
           )}
           {visible.map((shelf) => (
-            <ExamShelf key={shelf.tag?.id ?? 'latest'} shelf={shelf} progress={progress} onOpenExam={onOpenExam} />
+            <ExamShelf key={shelf.tag?.id ?? 'latest'} shelf={shelf} activities={activities} onOpenMode={openMode} />
           ))}
         </>
       )}
+      {modeDialog}
     </section>
   )
 }

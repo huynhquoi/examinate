@@ -1,5 +1,5 @@
 import type { ReviewGroup, ReviewQuestion } from '@/features/result/result-types'
-import type { PracticeAttemptRow } from './practice-history-types'
+import type { PracticeAttemptRow, StudySessionRow } from './practice-history-types'
 
 export type { PracticeAttemptRow }
 
@@ -91,4 +91,5 @@ export type PracticeResult = {
 
 export type PracticeHistoryList = {
   attempts: PracticeAttemptRow[]
+  studySessions: StudySessionRow[]
 }

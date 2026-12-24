@@ -6,20 +6,18 @@ import { ExamAnswersTab } from './exam-answers-tab'
 import { ExamDetailHeader } from './exam-detail-header'
 import { ExamInfoTab } from './exam-info-tab'
 import { ExamNeighborLinks } from './exam-neighbor-links'
-import { FullTestConfirmDialog } from './full-test-confirm-dialog'
+import { useExamModeDialog } from './use-exam-mode-dialog'
 
 const TOP_TABS = ['Thông tin đề', 'Đáp án/transcript']
 
 type Props = {
   exam: PracticeExamDetailData
   identityToken: string
-  onPracticeParts: (parts: number[]) => void
-  onPracticeFullTest: () => void
 }
 
-export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPracticeFullTest }: Props) {
+export function PracticeExamDetail({ exam, identityToken }: Props) {
   const [tab, setTab] = useState(0)
-  const [confirmingFullTest, setConfirmingFullTest] = useState(false)
+  const { openMode, modeDialog } = useExamModeDialog()
   const partStats = useExamPartStats(identityToken, exam.id)
 
   return (
@@ -30,9 +28,9 @@ export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPra
 
       {tab === 0 && (
         <ExamInfoTab
-          exam={exam}
-          onPracticeParts={onPracticeParts}
-          onPracticeFullTest={() => setConfirmingFullTest(true)}
+          examId={exam.id}
+          parts={exam.parts}
+          onOpenMode={(tab) => openMode(exam, tab)}
           partStats={partStats}
         />
       )}
@@ -41,14 +39,7 @@ export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPra
 
       <ExamNeighborLinks neighbors={exam.neighbors} />
 
-      <FullTestConfirmDialog
-        exam={confirmingFullTest ? exam : null}
-        onCancel={() => setConfirmingFullTest(false)}
-        onStart={() => {
-          setConfirmingFullTest(false)
-          onPracticeFullTest()
-        }}
-      />
+      {modeDialog}
     </div>
   )
 }

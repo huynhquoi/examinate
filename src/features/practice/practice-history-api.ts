@@ -1,6 +1,6 @@
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from './practice-api'
-import type { ExamPartStats } from './practice-history-types'
+import type { ExamPartStats, PracticeAttemptRow, StudySessionRow } from './practice-history-types'
 import type { PracticeHistoryList, PracticeResult } from './practice-types'
 import { withFunctionRegion } from '@/lib/edge-function-region'
 
@@ -51,7 +51,9 @@ export async function practiceHistoryList(
   if (!Array.isArray(body.attempts)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng danh sách lịch sử.')
   }
-  return body as unknown as PracticeHistoryList
+  // Older deployments omit studySessions; treat as none.
+  const studySessions = Array.isArray(body.studySessions) ? (body.studySessions as StudySessionRow[]) : []
+  return { attempts: body.attempts as PracticeAttemptRow[], studySessions }
 }
 
 export async function practiceHistoryDetail(

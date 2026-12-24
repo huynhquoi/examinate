@@ -101,14 +101,14 @@ exam-test-mode-tab,study-mode-tab,part-checkbox-grid}.tsx`
 8. Commit `feat: nền ấm, card đề mới và hộp thoại chọn chế độ`.
 
 ## Todo List
-- [ ] Từ review đợt 1: `use-dictation-segments-page.ts` + `routes/dictation-parts.tsx` giữ dữ liệu cũ khi tải (không thay cả view bằng "Đang tải…", không mất focus bộ lọc); thêm `identity`/`reportExpired` vào deps effect
-- [ ] Token nền/card/viền + ảnh trước/sau
-- [ ] `exam-activity.ts` + verify offline
-- [ ] `studySessions` trong types/API/hook
-- [ ] Card mới (pill, ô hoạt động, link, 3 nút) + ring
-- [ ] Dialog 2 tab; xoá FullTestConfirmDialog
-- [ ] Trang đề 2 nút; `/dictation` + kệ trang chủ
-- [ ] typecheck/lint/student-bundle; test tay + ảnh
+- [x] Từ review đợt 1: `use-dictation-segments-page.ts` giữ dữ liệu cũ khi tải (đã kiểm: đổi Part → không hiện "Đang tải…", focus chip giữ nguyên); thêm `identity.reportExpired` vào deps (`routes/dictation-parts.tsx` không cần sửa)
+- [x] Token nền/card/viền + ảnh sau (ảnh trước: hub/trang đề, 3 cỡ × sáng/tối)
+- [x] `exam-activity.ts` + verify offline
+- [x] `studySessions` trong types/API/hook
+- [x] Card mới (pill, ô hoạt động, link, 3 nút) + ring
+- [x] Dialog 2 tab; xoá FullTestConfirmDialog
+- [x] Trang đề 2 nút; `/dictation` + kệ trang chủ
+- [x] typecheck/lint/student-bundle; test tay + ảnh (CHƯA kiểm bằng mắt: 2 màn GV danh sách đề/sửa đề, màn làm bài, màn kết quả — token đổi nhưng không chụp được; Tiếp tục/ô Luyện tập chỉ kiểm bằng `studySessions` giả chèn vào response, chưa có backend 07)
 
 ## Success Criteria (study-context)
 - Nền light `#fbfaf9`, card trắng, dark không đổi. Card đúng bảng G1, pill 3 trạng thái, Tiếp tục chỉ khi phiên Luyện
@@ -135,4 +135,8 @@ exam-test-mode-tab,study-mode-tab,part-checkbox-grid}.tsx`
 - 08 cấp tiến độ/làm lại cho tab Luyện tập + route study/wrong; 10 cấp `noteCount`, panel, `/history`.
 
 ## Kết quả
-- (điền sau khi làm)
+- Check: typecheck 0, lint 0 lỗi (4 warning có sẵn), `verify-exam-activity` 0 (24 phép thử), `verify:student-bundle` 0, `verify-breadcrumbs` 0, `verify:dark-mode-isolation` 0.
+- Tay (headless, 375/1024/1440): card 2 cột ở 1440, 1 cột ở 1024 (cột chính hẹp do panel lịch sử) và 375, không tràn ngang; dialog 375 cuộn trong thân (`overflow-y:auto`, cao 630/700); Thi thử mở tab Luyện thi, Luyện tập mở tab Luyện tập (cả hub lẫn trang đề); full test = 2 click → `/do`; Thi theo Part 1+5 → `/setup?parts=1,5`; Esc đóng; Tab 25 lần không thoát dialog; đề thiếu Nghe/Đọc → Bắt đầu disabled + lý do; hub chỉ 1 request `practice-history` (dev StrictMode nhân đôi như cũ).
+- Ảnh: scratchpad `phase-06-shots/` (`before-*` hub/trang đề/GV, `after-*` hub 3 cỡ sáng/tối, dialog, trang đề, `/dictation`, trang chủ). Ảnh `before-teacher-*` chỉ là trang đăng nhập (không có tài khoản GV).
+- Lệch phase: `StudySessionRow` ở `practice-history-types.ts` nhưng `PracticeHistoryList` nằm ở `practice-types.ts` (sửa ở đó); `routes/dictation-parts.tsx` không cần sửa; thêm `selectableParts`/`countQuestions` vào `exam-capabilities.ts`; hook `use-exam-mode-dialog.tsx` (không có trong danh sách) để hub/trang đề/kệ chủ dùng chung; dialog tự `navigate` nên route bỏ `onOpenExam/onStartFullTest`; thêm `id="lich-su"` ở trang đề cho link Lịch sử (n).
+- Link `/study`, `/wrong`, `/vocab?exam=` 404 tới khi 08/10 merge (đúng dự kiến).

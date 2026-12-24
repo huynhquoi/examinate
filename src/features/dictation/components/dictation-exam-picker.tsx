@@ -2,7 +2,8 @@ import { Inbox } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { NumericPagination } from '@/components/numeric-pagination'
-import { ExamCard, ExamCardGrid } from '@/features/practice/components/exam-card'
+import { ExamCardGrid } from '@/features/practice/components/exam-card'
+import { ExamCardShell } from '@/features/practice/components/exam-card-shell'
 import { ExamSearchInput } from '@/features/practice/components/exam-search-input'
 import { TagFilterBar } from '@/features/practice/components/tag-filter-bar'
 import type { PracticeExamCard, PracticeTag } from '@/features/practice/practice-types'
@@ -52,15 +53,11 @@ export function DictationExamPicker({
 
       <ExamCardGrid>
         {exams.map((exam) => (
-          <ExamCard
-            key={exam.id}
-            exam={exam}
-            actions={
-              <Button type="button" size="sm" onClick={() => onOpenExam(exam.id, exam.title)}>
-                Nghe điền từ
-              </Button>
-            }
-          />
+          <ExamCardShell key={exam.id} exam={exam} linkTitle={false}>
+            <Button type="button" size="sm" className="mt-auto w-full" onClick={() => onOpenExam(exam.id, exam.title)}>
+              Nghe điền từ
+            </Button>
+          </ExamCardShell>
         ))}
       </ExamCardGrid>
 

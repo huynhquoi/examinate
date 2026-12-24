@@ -25,7 +25,8 @@ export function useDictationSegmentsPage({ part, unattemptedOnly, page }: Dictat
     }
 
     const controller = new AbortController()
-    setState({ status: 'loading' })
+    // Keep the previous page on screen while the next filter loads, so the filter chips keep focus.
+    setState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
 
     dictationSegments(identity.token, { part, unattemptedOnly, page }, controller.signal)
       .then((res) => setState({ status: 'ready', ...res }))
@@ -43,7 +44,7 @@ export function useDictationSegmentsPage({ part, unattemptedOnly, page }: Dictat
       })
 
     return () => controller.abort()
-  }, [identity.token, part, unattemptedOnly, page])
+  }, [identity.token, identity.reportExpired, part, unattemptedOnly, page])
 
   return state
 }

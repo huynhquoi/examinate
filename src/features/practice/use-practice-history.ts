@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { PracticeRejectedError } from './practice-api'
 import { practiceHistoryDetail, practiceHistoryList } from './practice-history-api'
 import { readIdentityToken } from './practice-identity-store'
-import type { PracticeAttemptRow, PracticeResult } from './practice-types'
+import type { PracticeAttemptRow, StudySessionRow } from './practice-history-types'
+import type { PracticeResult } from './practice-types'
 
 const NO_IDENTITY_MESSAGE = 'Không xác định được học sinh. Vào lại bằng tên.'
 
 type ListState =
   | { status: 'loading' }
-  | { status: 'ready'; attempts: PracticeAttemptRow[] }
+  | { status: 'ready'; attempts: PracticeAttemptRow[]; studySessions: StudySessionRow[] }
   | { status: 'error'; message: string }
 
 export function usePracticeHistoryList(examId: string | null): ListState {
@@ -26,7 +27,7 @@ export function usePracticeHistoryList(examId: string | null): ListState {
     let cancelled = false
     practiceHistoryList(token, examId ?? undefined)
       .then((res) => {
-        if (!cancelled) setState({ status: 'ready', attempts: res.attempts })
+        if (!cancelled) setState({ status: 'ready', attempts: res.attempts, studySessions: res.studySessions })
       })
       .catch((err) => {
         if (cancelled) return

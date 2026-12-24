@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Loader2 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import { HomeExamShelves } from '@/features/home/components/home-exam-shelves'
 import { HomeHeroCard } from '@/features/home/components/home-hero-card'
 import { HomeQuickLinks } from '@/features/home/components/home-quick-links'
@@ -11,7 +10,7 @@ import { describeWelcomeAction } from '@/features/home/latest-practice'
 import type { StudentHome as StudentHomeData } from '@/features/home/student-home-api'
 import { useStudentHome } from '@/features/home/use-student-home'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
-import { summarizeExamProgress } from '@/features/practice/exam-progress'
+import { summarizeExamActivity } from '@/features/practice/exam-activity'
 import { usePracticeHistoryList } from '@/features/practice/use-practice-history'
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -24,10 +23,9 @@ function Centered({ children }: { children: React.ReactNode }) {
 
 // Mounted only once the home payload loaded, so the history fetch always uses the current token.
 function HomeContent({ home }: { home: StudentHomeData }) {
-  const navigate = useNavigate()
   const history = usePracticeHistoryList(null)
-  const progress = useMemo(
-    () => (history.status === 'ready' ? summarizeExamProgress(history.attempts) : null),
+  const activities = useMemo(
+    () => (history.status === 'ready' ? summarizeExamActivity(history.attempts, history.studySessions) : null),
     [history],
   )
 
@@ -46,11 +44,7 @@ function HomeContent({ home }: { home: StudentHomeData }) {
         )}
       </div>
       <HomeQuickLinks />
-      <HomeExamShelves
-        shelves={home.shelves}
-        progress={progress}
-        onOpenExam={(examId) => navigate(`/practice/${examId}`)}
-      />
+      <HomeExamShelves shelves={home.shelves} activities={activities} />
     </div>
   )
 }

@@ -1,22 +1,20 @@
-import { useState } from 'react'
 import { Inbox } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { NumericPagination } from '@/components/numeric-pagination'
-import { canStartFullTest } from '../exam-capabilities'
-import { summarizeExamProgress } from '../exam-progress'
-import type { PracticeExamCard, PracticeTag } from '../practice-types'
+import { EMPTY_ACTIVITY, summarizeExamActivity } from '../exam-activity'
+import type { PracticeExamCard as PracticeExamCardData, PracticeTag } from '../practice-types'
 import { usePracticeHistoryList } from '../use-practice-history'
-import { ExamCard, ExamCardGrid } from './exam-card'
+import { ExamCardGrid } from './exam-card'
 import { ExamSearchInput } from './exam-search-input'
-import { FullTestConfirmDialog } from './full-test-confirm-dialog'
+import { PracticeExamCard } from './practice-exam-card'
 import { RecentHistoryPanel } from './recent-history-panel'
 import { TagFilterBar } from './tag-filter-bar'
+import { useExamModeDialog } from './use-exam-mode-dialog'
 
 type Props = {
   studentName: string
   tags: PracticeTag[]
-  exams: PracticeExamCard[]
+  exams: PracticeExamCardData[]
   activeTagId: string | null
   onTagChange: (tagId: string | null) => void
   query: string
@@ -25,8 +23,6 @@ type Props = {
   pageSize: number
   total: number
   onPageChange: (page: number) => void
-  onOpenExam: (examId: string) => void
-  onStartFullTest: (examId: string) => void
 }
 
 export function PracticeHubView({
@@ -41,12 +37,11 @@ export function PracticeHubView({
   pageSize,
   total,
   onPageChange,
-  onOpenExam,
-  onStartFullTest,
 }: Props) {
   const history = usePracticeHistoryList(null)
-  const progress = history.status === 'ready' ? summarizeExamProgress(history.attempts) : null
-  const [confirmExam, setConfirmExam] = useState<PracticeExamCard | null>(null)
+  const activities =
+    history.status === 'ready' ? summarizeExamActivity(history.attempts, history.studySessions) : null
+  const { openMode, modeDialog } = useExamModeDialog()
 
   return (
     <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -72,24 +67,12 @@ export function PracticeHubView({
 
         <ExamCardGrid>
           {exams.map((exam) => (
-            <ExamCard
+            <PracticeExamCard
               key={exam.id}
               exam={exam}
-              progress={progress?.get(exam.id)}
-              showProgress={progress !== null}
-              showFullTestMeta
-              actions={
-                <>
-                  {canStartFullTest(exam) && (
-                    <Button type="button" size="sm" onClick={() => setConfirmExam(exam)}>
-                      Full test
-                    </Button>
-                  )}
-                  <Button type="button" size="sm" variant="outline" onClick={() => onOpenExam(exam.id)}>
-                    Luyện Part
-                  </Button>
-                </>
-              }
+              activity={activities === null ? null : (activities.get(exam.id) ?? EMPTY_ACTIVITY)}
+              showLinks
+              onOpenMode={openMode}
             />
           ))}
         </ExamCardGrid>
@@ -101,13 +84,7 @@ export function PracticeHubView({
         <RecentHistoryPanel state={history} />
       </aside>
 
-      <FullTestConfirmDialog
-        exam={confirmExam}
-        onCancel={() => setConfirmExam(null)}
-        onStart={() => {
-          if (confirmExam !== null) onStartFullTest(confirmExam.id)
-        }}
-      />
+      {modeDialog}
     </div>
   )
 }
