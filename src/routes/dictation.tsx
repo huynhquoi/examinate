@@ -35,7 +35,6 @@ export function DictationHub() {
 
   return (
     <div className="w-full space-y-4">
-
       {hubState.status === 'loading' || hubState.status === 'need-identify' ? (
         <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
           <p className="text-muted-foreground text-sm">Đang tải…</p>
@@ -54,7 +53,7 @@ export function DictationHub() {
           pageSize={hubState.pageSize}
           total={hubState.total}
           onPageChange={setPage}
-          onOpenExam={(examId) => navigate(`/dictation/${examId}`)}
+          onOpen={(path) => navigate(path)}
         />
       )}
     </div>

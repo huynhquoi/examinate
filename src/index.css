@@ -20,6 +20,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-ink: var(--primary-ink);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-border: var(--primary-soft-border);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
@@ -51,16 +53,19 @@
   --radius: 0.625rem; 
 
   --border-width-card: 1.5px;
-  --background: oklch(0.965 0.018 255);
+  --background: oklch(0.982 0.002 80);
   --header: var(--card);
   --foreground: oklch(0.208 0.042 265.755);
-  --card: oklch(0.99 0.012 85);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.208 0.042 265.755);
-  --popover: oklch(0.99 0.012 85);
+  --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.208 0.042 265.755);
 
   --primary: oklch(0.56 0.191 40.408); 
   --primary-foreground: oklch(0.985 0 0);
+  --primary-pressed: oklch(0.49 0.18 40);
+  /* Primary used as text, strokes and bars; same as --primary in light. */
+  --primary-ink: var(--primary);
   --primary-soft: oklch(0.95 0.045 42); 
   --primary-soft-border: oklch(0.87 0.1 40);
   --primary-soft-foreground: oklch(0.42 0.15 35);
@@ -72,50 +77,74 @@
   --success-soft: oklch(0.962 0.044 156.743);
   --success-soft-border: oklch(0.871 0.15 154.449);
   --success-soft-foreground: oklch(0.48 0.154 150.069);
-  --secondary: oklch(0.984 0.003 247.858);
+  --secondary: oklch(0.962 0.004 80);
   --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.962 0.004 80);
   --muted-foreground: oklch(0.5 0.046 257.417);
-  --accent: oklch(0.93 0.025 255);
+  --accent: oklch(0.945 0.006 80);
   --accent-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.52 0.21 27.325);
-  --border: oklch(0.884 0.021 255.5);
-  --input: oklch(0.884 0.021 255.5);
+  --border: oklch(0.915 0.006 80);
+  --input: oklch(0.915 0.006 80);
   --ring: oklch(0.56 0.191 40.408);
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.17 0.015 260);
-  --header: oklch(0.17 0.015 260);
-  --foreground: oklch(0.95 0.01 260);
-  --card: oklch(0.21 0.015 260);
-  --card-foreground: oklch(0.95 0.01 260);
-  --popover: oklch(0.21 0.015 260);
-  --popover-foreground: oklch(0.95 0.01 260);
+  --background: #0f172a;
+  --header: #1f2937;
+  --foreground: #e5e7eb;
+  --card: #1f2937;
+  --card-foreground: #e5e7eb;
+  --popover: #1f2937;
+  --popover-foreground: #e5e7eb;
 
-  --primary: oklch(0.7 0.17 45);
-  --primary-foreground: oklch(0.18 0.02 40);
-  --primary-soft: oklch(0.3 0.07 40);
-  --primary-soft-border: oklch(0.42 0.1 40);
-  --primary-soft-foreground: oklch(0.88 0.06 50);
-  --accent-pink: oklch(0.65 0.15 65);
-  --accent-pink-soft: oklch(0.32 0.06 85);
-  --accent-pink-soft-border: oklch(0.45 0.09 85);
-  --accent-pink-soft-foreground: oklch(0.88 0.07 88);
-  --success-soft: oklch(0.28 0.05 155);
-  --success-soft-border: oklch(0.42 0.09 155);
-  --success-soft-foreground: oklch(0.85 0.08 155);
-  --secondary: oklch(0.26 0.015 260);
-  --secondary-foreground: oklch(0.95 0.01 260);
-  --muted: oklch(0.26 0.015 260);
-  --muted-foreground: oklch(0.66 0.02 260);
-  --accent: oklch(0.26 0.015 260);
-  --accent-foreground: oklch(0.95 0.01 260);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.7 0.17 45);
+  /* --primary is the button fill (white text >= 4.5:1); --primary-ink is the lighter tint for text, strokes and bars. */
+  --primary: #b84a30;
+  --primary-foreground: #fff8f0;
+  --primary-pressed: #9a3d26;
+  --primary-ink: #e07a5f;
+  --primary-soft: #3b2b26;
+  --primary-soft-border: #5a3f36;
+  --primary-soft-foreground: #ffd9c7;
+  --accent-pink: #e3a857;
+  --accent-pink-soft: #3a3020;
+  --accent-pink-soft-border: #5c4a25;
+  --accent-pink-soft-foreground: #f6d58f;
+  --success-soft: #16342a;
+  --success-soft-border: #276749;
+  --success-soft-foreground: #8fe3ae;
+  --secondary: #273449;
+  --secondary-foreground: #e5e7eb;
+  --muted: #273449;
+  --muted-foreground: #9ca3af;
+  --accent: #273449;
+  --accent-foreground: #e5e7eb;
+  --destructive: #f87171;
+  --border: #334155;
+  --input: #475569;
+  --ring: #e07a5f;
+}
+
+/* Outline/text uses of the orange read on dark surfaces, so they take the tint; solid fills keep --primary. */
+.dark .text-primary {
+  color: var(--primary-ink);
+}
+.dark .stroke-primary {
+  stroke: var(--primary-ink);
+}
+.dark .border-primary {
+  border-color: var(--primary-ink);
+}
+.dark .bg-primary.border-primary {
+  border-color: transparent;
+}
+
+/* Cards separate by border in dark; drop-shadows only smudge. */
+.dark .shadow-sm,
+.dark .shadow-xs,
+.dark .shadow-md {
+  box-shadow: none;
 }
 
 @layer base {

@@ -3,8 +3,9 @@ import { handlePreflight, json } from '../_shared/http.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
 import { handleAnswers } from './answers-action.ts'
 import { handleDetail } from './detail-action.ts'
+import { handleWrong } from './wrong-action.ts'
 
-const ACTIONS = ['detail', 'answers'] as const
+const ACTIONS = ['detail', 'answers', 'wrong'] as const
 type Action = (typeof ACTIONS)[number]
 
 Deno.serve(async (req) => {
@@ -36,5 +37,6 @@ Deno.serve(async (req) => {
   }
 
   if (action === 'detail') return handleDetail(admin, body.examId)
+  if (action === 'wrong') return handleWrong(admin, identity.studentId, body.examId)
   return handleAnswers(admin, body.examId)
 })

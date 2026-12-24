@@ -8,12 +8,12 @@ export function AppShellHeader({ account }: { account: ReactNode }) {
   // ui/button has no forwardRef, so SheetTrigger uses buttonVariants instead of asChild.
   return (
     <header className="shrink-0">
-      <div className="relative z-10 flex items-center justify-between gap-2 p-4 bg-header rounded-b-2xl shadow-sm">
+      <div className="relative z-10 flex items-center justify-between gap-2 p-4 bg-header rounded-b-2xl shadow-sm dark:border-b dark:border-border">
         <div className="flex shrink-0 items-center gap-2">
           <SheetTrigger
             className={cn(
               buttonVariants({ variant: "ghost", size: "icon" }),
-              "sm:hidden",
+              "lg:hidden",
             )}
             aria-label="Mở menu điều hướng"
           >
@@ -24,7 +24,14 @@ export function AppShellHeader({ account }: { account: ReactNode }) {
             alt="Lyn TOEIC"
             width={352}
             height={96}
-            className="h-8 w-auto"
+            className="h-8 w-auto dark:hidden"
+          />
+          <img
+            src="/logo-header-dark.png"
+            alt="Lyn TOEIC"
+            width={352}
+            height={96}
+            className="hidden h-8 w-auto dark:block"
           />
         </div>
         <div className="min-w-0">{account}</div>

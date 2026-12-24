@@ -1,7 +1,12 @@
+import { ListeningPlayer } from '@/components/listening-player/listening-player'
 import { MediaImage, MediaScrollPanel } from '@/components/media-scroll-panel'
 import { mediaUrl } from '@/features/exam/exam-api'
+import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { vocabZoneProps } from '@/features/vocab/capture/vocab-zone'
 import type { ReviewGroup, ReviewQuestion } from '../result-types'
+import { mergeGroupVocab, mergePassageTranslations, parseExplanation } from '../explanation-parse'
+import { TranslationBlock } from './explanation-blocks'
+import { GroupVocabBox } from './group-vocab-box'
 import { QuestionCard } from './review-question-card'
 
 type Props = {
@@ -14,6 +19,10 @@ type Props = {
 
 export function ReviewGroupCard({ group, items, registerRef, mode = 'review', examId }: Props) {
   const hasContext = group.image_path !== null || group.passages.length > 0
+  const parsed = items.map((q) => parseExplanation(q.explanation))
+  const passageTranslations = mergePassageTranslations(parsed.map((p) => p.passageTranslations))
+  const vocab = mergeGroupVocab(items.map((q, i) => ({ questionId: q.id, vocab: parsed[i].vocab })))
+  const canSave = examId !== undefined && readIdentityToken() !== null
   const zone = vocabZoneProps(examId ? { kind: 'practice', examId, groupId: group.id } : null)
 
   const material = (
@@ -23,7 +32,11 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
       )}
 
       {group.audio_path !== null && (
-        <audio src={mediaUrl(group.audio_path)} controls preload="none" className="w-full" />
+        <ListeningPlayer
+          src={mediaUrl(group.audio_path)}
+          preload="none"
+          durationHint={group.audio_duration_seconds ?? undefined}
+        />
       )}
 
       {group.passages.map((text, i) => (
@@ -45,16 +58,20 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
           </p>
         </details>
       )}
+
+      <TranslationBlock items={passageTranslations.map((t) => ({ label: t.label, text: t.text }))} />
     </>
   )
 
-  const questionList = items.map((q) => (
+  const vocabBox = <GroupVocabBox entries={vocab} examId={examId ?? ''} groupId={group.id} canSave={canSave} />
+
+  const questionList = items.map((q, i) => (
     <div
       key={q.id}
       ref={(el) => registerRef(q.question_no, el)}
       className="scroll-mt-24"
     >
-      <QuestionCard q={q} mode={mode} />
+      <QuestionCard q={q} mode={mode} parsed={parsed[i]} />
     </div>
   ))
 
@@ -63,6 +80,7 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
       <div {...zone} className="border-border bg-card space-y-2 rounded-xl border p-3">
         {material}
         {questionList}
+        {vocabBox}
       </div>
     )
   }
@@ -70,7 +88,10 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
   return (
     <div {...zone} className="border-border bg-card grid gap-4 rounded-xl border p-3 lg:grid-cols-2">
       <MediaScrollPanel className="space-y-2 lg:sticky lg:top-4 lg:self-start">{material}</MediaScrollPanel>
-      <div className="space-y-2">{questionList}</div>
+      <div className="min-w-0 space-y-2">
+        {questionList}
+        {vocabBox}
+      </div>
     </div>
   )
 }

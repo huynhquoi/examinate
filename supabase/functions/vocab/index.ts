@@ -6,8 +6,11 @@ import { handleDeckList } from './deck-list-action.ts'
 import { handleDeckCreate, handleDeckDelete, handleDeckRename } from './deck-write-actions.ts'
 import { handleDelete } from './delete-action.ts'
 import { handleDue } from './due-action.ts'
+import { handleExport } from './export-action.ts'
+import { handleExamCounts } from './exam-counts-action.ts'
 import { handleList } from './list-action.ts'
 import { handleReview } from './review-action.ts'
+import { handleStats } from './stats-action.ts'
 import { handleUpdate } from './update-action.ts'
 
 type Body = Record<string, unknown>
@@ -24,6 +27,9 @@ const HANDLERS: Record<string, Handler> = {
   'deck-delete': handleDeckDelete,
   due: handleDue,
   review: handleReview,
+  'exam-counts': (admin, studentId) => handleExamCounts(admin, studentId),
+  stats: (admin, studentId) => handleStats(admin, studentId),
+  export: handleExport,
 }
 
 Deno.serve(async (req) => {

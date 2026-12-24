@@ -4,7 +4,7 @@ import { rejectIdentity } from '../_shared/practice-identity.ts'
 import { escapeLike } from './vocab-input.ts'
 
 export const CARD_COLUMNS =
-  'id, word, meaning, context_sentence, deck_id, source_kind, exam_id, group_id, question_id, due_at, state, reps, created_at, exams(title, is_disabled)'
+  'id, word, meaning, context_sentence, deck_id, source_kind, exam_id, group_id, question_id, due_at, state, reps, scheduled_days, difficulty, created_at, exams(title, is_disabled)'
 
 export type CardRow = {
   id: string
@@ -19,11 +19,19 @@ export type CardRow = {
   due_at: string
   state: number
   reps: number
+  scheduled_days: number
+  difficulty: number
   created_at: string
   exams: { title: string; is_disabled: boolean } | null
 }
 
-export function toCardDto(row: CardRow) {
+export type CardStatus = 'due' | 'learning' | 'remembered'
+
+// Mutually exclusive: due wins; otherwise state 2 (Review) is remembered, everything else is still being learned.
+export const statusOf = (row: Pick<CardRow, 'due_at' | 'state'>, now: Date): CardStatus =>
+  Date.parse(row.due_at) <= now.getTime() ? 'due' : row.state === 2 ? 'remembered' : 'learning'
+
+export function toCardDto(row: CardRow, now: Date = new Date()) {
   return {
     id: row.id,
     word: row.word,
@@ -39,6 +47,9 @@ export function toCardDto(row: CardRow) {
     dueAt: row.due_at,
     state: row.state,
     reps: row.reps,
+    scheduledDays: row.scheduled_days,
+    difficulty: row.difficulty,
+    status: statusOf(row, now),
     createdAt: row.created_at,
   }
 }

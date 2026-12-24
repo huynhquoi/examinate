@@ -12,6 +12,9 @@ import {
   type VocabDeck,
   type VocabDeckFilter,
   type VocabDeckSummary,
+  type VocabExamCount,
+  type VocabListParams,
+  type VocabStats,
   type VocabSource,
 } from './vocab-types'
 
@@ -38,7 +41,7 @@ export class VocabConflictError extends Error {
 const readJson = (res: Response) =>
   res.json().catch(() => null) as Promise<Record<string, unknown> | null>
 
-async function callVocab(action: string, extra: Record<string, unknown>): Promise<Record<string, unknown>> {
+async function fetchVocab(action: string, extra: Record<string, unknown>): Promise<Response> {
   const identityToken = readIdentityToken()
   if (identityToken === null) {
     throw new PracticeRejectedError('Không xác định được học sinh. Vào lại bằng tên.')
@@ -63,7 +66,11 @@ async function callVocab(action: string, extra: Record<string, unknown>): Promis
     throw new PracticeRejectedError(message)
   }
   if (!res.ok) throw new Error(`vocab lỗi ${res.status}`)
+  return res
+}
 
+async function callVocab(action: string, extra: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const res = await fetchVocab(action, extra)
   const body = await readJson(res)
   if (body === null) throw new MalformedPayloadError('Máy chủ không trả dữ liệu.')
   return body
@@ -81,18 +88,41 @@ function deckOf(body: Record<string, unknown>): Pick<VocabDeck, 'id' | 'name' | 
   return deck as VocabDeck
 }
 
-export async function vocabList(params: {
-  deck: VocabDeckFilter
-  q: string
-  page: number
-}): Promise<VocabCardPage> {
-  const body = await callVocab('list', {
-    page: params.page,
-    ...(params.deck !== DECK_ALL ? { deck: params.deck } : {}),
-    ...(params.q.trim() !== '' ? { q: params.q } : {}),
-  })
+function filterBody(p: Omit<VocabListParams, 'page'>): Record<string, unknown> {
+  return {
+    sort: p.sort,
+    ...(p.examId ? { examId: p.examId } : {}),
+    ...(p.deck !== DECK_ALL ? { deck: p.deck } : {}),
+    ...(p.status ? { status: p.status } : {}),
+    ...(p.q.trim() !== '' ? { q: p.q } : {}),
+  }
+}
+
+export async function vocabList(params: VocabListParams): Promise<VocabCardPage> {
+  const { page, ...filter } = params
+  const body = await callVocab('list', { page, ...filterBody(filter) })
   if (!Array.isArray(body.cards)) throw new MalformedPayloadError('Máy chủ không trả đúng danh sách thẻ.')
   return body as unknown as VocabCardPage
+}
+
+export async function vocabStats(): Promise<VocabStats> {
+  const body = await callVocab('stats', {})
+  if (typeof body.total !== 'number' || !Array.isArray(body.reviewsPerDay)) {
+    throw new MalformedPayloadError('Máy chủ không trả đúng thống kê sổ từ.')
+  }
+  return body as unknown as VocabStats
+}
+
+// Exports the whole filtered list (all pages); the server builds the xlsx.
+export async function vocabExport(filter: Omit<VocabListParams, 'page'>): Promise<Blob> {
+  const res = await fetchVocab('export', filterBody(filter))
+  return res.blob()
+}
+
+export async function vocabExamCounts(): Promise<VocabExamCount[]> {
+  const body = await callVocab('exam-counts', {})
+  if (!Array.isArray(body.counts)) throw new MalformedPayloadError('Máy chủ không trả đúng số ghi chú theo đề.')
+  return body.counts as VocabExamCount[]
 }
 
 function sourceBody(source: VocabSource): Record<string, unknown> {

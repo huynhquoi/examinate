@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ListeningPlayer } from '@/components/listening-player/listening-player'
 import { MediaImage, MediaScrollPanel } from '@/components/media-scroll-panel'
 import { mediaUrl } from '@/features/exam/exam-api'
 
@@ -15,9 +16,7 @@ export function DictationPlayer({ audioPath, onAudioError }: PlayerProps) {
       {audioPath === null ? (
         <p className="text-muted-foreground text-sm">Đoạn này chưa có file nghe.</p>
       ) : (
-        <audio controls preload="metadata" src={mediaUrl(audioPath)} onError={onAudioError} className="w-full">
-          Trình duyệt của bạn không hỗ trợ phát audio.
-        </audio>
+        <ListeningPlayer src={mediaUrl(audioPath)} preload="metadata" onError={onAudioError} />
       )}
     </div>
   )

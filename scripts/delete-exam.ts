@@ -62,22 +62,25 @@ const countFor = async (table: string): Promise<number> => {
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
   return count ?? 0
 }
-const [groups, questions, practiceAttempts, dictationAttempts] = await Promise.all([
-  countFor('question_groups'), countFor('questions'), countFor('practice_attempts'),
-  countFor('dictation_attempts'),
-])
+const [groups, questions, practiceAttempts, dictationAttempts, studySessions, studyChecks] =
+  await Promise.all([
+    countFor('question_groups'), countFor('questions'), countFor('practice_attempts'),
+    countFor('dictation_attempts'), countFor('study_sessions'), countFor('study_checks'),
+  ])
+// Study rows restrict the exam FK too; checking them here stops media being deleted before the DB step fails.
+const studyRows = studySessions + studyChecks
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
 console.log(`  Đề: ${exam.title}`)
 console.log(
   `  ${groups} group · ${questions} câu · ${practiceAttempts} lượt luyện tập · ` +
-    `${dictationAttempts} lượt luyện nghe điền từ`,
+    `${dictationAttempts} lượt luyện nghe điền từ · ${studySessions} phiên chế độ Luyện tập`,
 )
 
-if (practiceAttempts > 0 || dictationAttempts > 0) {
+if (practiceAttempts > 0 || dictationAttempts > 0 || studyRows > 0) {
   console.error(
-    `\n✗ Đề này có ${practiceAttempts} lượt luyện tập và ${dictationAttempts} lượt luyện nghe ` +
-      'điền từ nên KHÔNG xoá được (FK restrict).\n' +
+    `\n✗ Đề này có ${practiceAttempts} lượt luyện tập, ${dictationAttempts} lượt luyện nghe ` +
+      `điền từ và ${studySessions} phiên chế độ Luyện tập nên KHÔNG xoá được (FK restrict).\n` +
       '  Muốn ẩn đề: bật "Ẩn đề" (is_disabled) ở trang sửa đề.\n' +
       '  Thật sự cần xoá: xoá từng lượt trước, ở Studio.\n',
   )

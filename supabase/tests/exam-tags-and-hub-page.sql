@@ -203,6 +203,36 @@ select pg_temp.want(
   (select count(*) from practice_hub_page(null, '[HUBTEST-CLAMP]', false, 1000, 0)) = 50,
   'p_limit = 1000 bị KẸP về 50, không trả 55 dòng');
 
+-- practice_hub_tags: counts only visible exams, honours listening_only, matches practice_hub_page
+insert into tags (name) values ('[HUBTEST-TAGS] Y'), ('[HUBTEST-TAGS] Rong');
+insert into exam_tags (exam_id, tag_id)
+select ('c0000000-9000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+       (select id from tags where name = '[HUBTEST-TAGS] Y')
+from (values (3), (4), (9999)) as v(n);
+
+select pg_temp.want(
+  (select exam_count from practice_hub_tags(false) where name = '[HUBTEST-TAGS] Y') = 2,
+  'practice_hub_tags: 2 đề hiện + 1 đề ẩn gắn tag → đếm 2');
+select pg_temp.want(
+  (select exam_count from practice_hub_tags(true) where name = '[HUBTEST-TAGS] Y') = 1,
+  'practice_hub_tags(listening_only): đề không audio KHÔNG được đếm');
+select pg_temp.want(
+  (select exam_count from practice_hub_tags(false) where name = '[HUBTEST-TAGS] Rong') = 0,
+  'practice_hub_tags: tag không đề → 0 (vẫn có hàng)');
+select pg_temp.want(
+  (select exam_count from practice_hub_tags(true) where name = '[HUBTEST-TAGS] Y')
+    = (select count(*) from practice_hub_page((select id from tags where name = '[HUBTEST-TAGS] Y'), null, true, 50, 0)),
+  'practice_hub_tags khớp số đề practice_hub_page trả về (listening_only)');
+select pg_temp.want(
+  (select exam_count from practice_hub_tags(false) where name = '[HUBTEST-TAGS] Y')
+    = (select count(*) from practice_hub_page((select id from tags where name = '[HUBTEST-TAGS] Y'), null, false, 50, 0)),
+  'practice_hub_tags khớp số đề practice_hub_page trả về (tất cả)');
+select pg_temp.want(
+  not has_function_privilege('anon', 'public.practice_hub_tags(boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.practice_hub_tags(boolean)', 'execute')
+  and has_function_privilege('service_role', 'public.practice_hub_tags(boolean)', 'execute'),
+  'practice_hub_tags: chỉ service_role execute được');
+
 \o
 
 do $$

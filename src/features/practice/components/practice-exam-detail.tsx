@@ -1,53 +1,45 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { TabBar } from '@/components/tab-bar'
-import { Badge } from '@/components/ui/badge'
-import { PageHeader } from '@/components/page-header'
-import { FULL_TEST_SECONDS } from '@/lib/toeic-constants'
-import type { PracticeExamCard } from '../practice-types'
+import type { PracticeExamDetailData } from '../practice-exam-api'
+import { useExamPartStats } from '../use-exam-part-stats'
 import { ExamAnswersTab } from './exam-answers-tab'
+import { ExamDetailHeader } from './exam-detail-header'
 import { ExamInfoTab } from './exam-info-tab'
+import { ExamNeighborLinks } from './exam-neighbor-links'
+import { useExamModeDialog } from './use-exam-mode-dialog'
 
 const TOP_TABS = ['Thông tin đề', 'Đáp án/transcript']
 
 type Props = {
-  exam: PracticeExamCard
+  exam: PracticeExamDetailData
   identityToken: string
-  onPracticeParts: (parts: number[]) => void
-  onPracticeFullTest: () => void
 }
 
-export function PracticeExamDetail({ exam, identityToken, onPracticeParts, onPracticeFullTest }: Props) {
+export function PracticeExamDetail({ exam, identityToken }: Props) {
   const [tab, setTab] = useState(0)
-
-  useEffect(() => setTab(0), [exam.id])
-
-  const meta = `${FULL_TEST_SECONDS / 60} phút · ${exam.parts.length} part · ${exam.questionCount} câu`
+  const { openMode, modeDialog } = useExamModeDialog()
+  const partStats = useExamPartStats(identityToken, exam.id)
 
   return (
     <div className="w-full space-y-4">
-      <PageHeader
-        title={exam.title}
-        meta={meta}
-        actions={
-          exam.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {exam.tags.map((tag) => (
-                <Badge key={tag.id} variant="muted">
-                  {tag.name}
-                </Badge>
-              ))}
-            </div>
-          ) : undefined
-        }
-      />
+      <ExamDetailHeader exam={exam} stats={partStats} />
 
       <TabBar tabs={TOP_TABS} active={tab} onChange={setTab} />
 
       {tab === 0 && (
-        <ExamInfoTab exam={exam} onPracticeParts={onPracticeParts} onPracticeFullTest={onPracticeFullTest} />
+        <ExamInfoTab
+          examId={exam.id}
+          parts={exam.parts}
+          onOpenMode={(tab) => openMode(exam, tab)}
+          partStats={partStats}
+        />
       )}
 
       {tab === 1 && <ExamAnswersTab identityToken={identityToken} examId={exam.id} />}
+
+      <ExamNeighborLinks neighbors={exam.neighbors} />
+
+      {modeDialog}
     </div>
   )
 }

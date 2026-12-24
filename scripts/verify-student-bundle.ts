@@ -60,6 +60,20 @@ want(
   [...external.keys()].filter((spec) => spec.includes('ts-fsrs')).join(', '),
 )
 want(
+  ![...external.keys()].some((spec) => spec.includes('exceljs')),
+  'NGUỒN: đóng bao TĨNH của main.tsx không import exceljs (file xlsx sổ từ dựng ở server)',
+  [...external.keys()].filter((spec) => spec.includes('exceljs')).join(', '),
+)
+want(
+  ![...external.keys()].some((spec) => spec.includes('perfect-freehand')),
+  'NGUỒN: đóng bao TĨNH của main.tsx không import perfect-freehand (bộ công cụ GV nạp động)',
+  [...external.keys()].filter((spec) => spec.includes('perfect-freehand')).join(', '),
+)
+want(
+  ![...visited].some((f) => f.endsWith('lib/supabase-client.ts')),
+  'NGUỒN: đóng bao TĨNH của main.tsx không kéo supabase-client (dò phiên GV bằng import động)',
+)
+want(
   ![...visited].some((f) => f.includes('/routes/teacher/') || f.includes('/features/teacher/')),
   'NGUỒN: đóng bao TĨNH không chứa file GV nào (React.lazy đứng)',
   [...visited].filter((f) => f.includes('teacher')).join(', '),
@@ -75,6 +89,14 @@ want(external.has('react'), 'ĐỐI CHỨNG: đồ thị thấy được import 
 want(
   [...walkStatic(join(ROOT, 'supabase/functions/vocab/index.ts')).external.keys()].some((spec) => spec.includes('ts-fsrs')),
   'ĐỐI CHỨNG: đi từ function vocab thì TẤT NHIÊN thấy ts-fsrs',
+)
+want(
+  [...walkStatic(join(ROOT, 'supabase/functions/vocab/index.ts')).external.keys()].some((spec) => spec.includes('exceljs')),
+  'ĐỐI CHỨNG: đi từ function vocab thì TẤT NHIÊN thấy exceljs',
+)
+want(
+  walkStatic(join(SRC, 'features/annotate/annotation-toolkit.tsx')).external.has('perfect-freehand'),
+  'ĐỐI CHỨNG: đi từ annotation-toolkit thì TẤT NHIÊN thấy perfect-freehand',
 )
 want(
   walkStatic(join(SRC, 'routes/teacher/teacher-app.tsx')).external.has(BANNED),

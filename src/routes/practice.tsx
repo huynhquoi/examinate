@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { PracticeHubView } from '@/features/practice/components/practice-hub-view'
 import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
@@ -16,7 +16,6 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 export function Practice() {
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const tagId = searchParams.get('tag')
@@ -123,8 +122,8 @@ export function Practice() {
         page={state.page}
         pageSize={state.pageSize}
         total={state.total}
+        visibleExamIds={state.visibleExamIds}
         onPageChange={setPage}
-        onOpenExam={(examId) => navigate(`/practice/${examId}`)}
       />
     </div>
   )

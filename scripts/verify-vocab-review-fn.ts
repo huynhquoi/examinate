@@ -62,6 +62,9 @@ try {
   const agenda = all.json!.cards.find((c) => c.word === 'agenda')!
   const good = await review(A.token, agenda.id, 3, 0)
   check(good.status === 200 && good.json?.card.state === 1 && good.json?.card.reps === 1, 'Được trên thẻ mới → state 1, reps 1')
+  const events = async (cardId: string) =>
+    (await admin.from('vocab_review_events').select('id', { count: 'exact', head: true }).eq('card_id', cardId)).count
+  check((await events(agenda.id)) === 1, 'một lần ôn → đúng 1 hàng vocab_review_events')
   const dueIn = (Date.parse(good.json!.card.dueAt) - Date.now()) / 1000
   check(near(good.json!.card.intervalSeconds, 600) && near(dueIn, 600, 15), 'hẹn ≈ +10 phút', `${dueIn}s`)
   check(!(await words(A.token)).includes('agenda'), 'agenda không còn trong due')
@@ -101,6 +104,8 @@ try {
   check(race.map((r) => r.status).sort().join() === '200,409', '2 review song song cùng reps → 1 × 200 + 1 × 409',
     race.map((r) => r.status).join())
   check((await row('memo')).reps === 1, 'reps chỉ tăng 1')
+  check((await events(memo.id)) === 1, '409 + 200 song song → chỉ 1 event (409 không ghi nhật ký)')
+  check((await events(agenda.id)) === 3, 'agenda ôn 3 lần thành công → 3 event, 409 stale không thêm')
 
   console.log('\n══ 403 ══')
   const foreign = await row('foreign', B.id)

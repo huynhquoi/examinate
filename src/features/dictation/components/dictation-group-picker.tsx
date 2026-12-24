@@ -1,6 +1,7 @@
 import { CheckCircle2, Headphones, Inbox } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { dictationItemLabel, formatAudioDuration, PART_TITLE } from '../dictation-group-label'
 import type { DictationGroup } from '../dictation-types'
 import { groupProgressKey, type GroupProgress } from '../use-dictation-exam-progress'
 
@@ -8,26 +9,6 @@ type Props = {
   groups: DictationGroup[]
   progress: Map<string, GroupProgress> | null
   onSelectGroup: (group: DictationGroup) => void
-}
-
-const PART_TITLE: Record<number, string> = {
-  1: 'Mô tả tranh',
-  2: 'Hỏi – đáp',
-  3: 'Đoạn hội thoại',
-  4: 'Bài nói',
-}
-
-function formatDuration(seconds: number | null): string {
-  if (seconds === null) return '—'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
-function itemLabel(part: number, seq: number): string {
-  if (part === 3) return `Hội thoại ${seq}`
-  if (part === 4) return `Bài nói ${seq}`
-  return `Câu ${seq}`
 }
 
 export function DictationGroupPicker({ groups, progress, onSelectGroup }: Props) {
@@ -78,7 +59,7 @@ export function DictationGroupPicker({ groups, progress, onSelectGroup }: Props)
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       {p && <CheckCircle2 aria-hidden className="text-success-soft-foreground size-4 shrink-0" />}
-                      <span className="font-medium">{itemLabel(part, i + 1)}</span>
+                      <span className="font-medium">{dictationItemLabel(part, i + 1)}</span>
                       {p && (
                         <span className="text-muted-foreground text-sm tabular-nums">
                           tốt nhất {p.bestCorrect}/{p.blanksTotal}
@@ -87,7 +68,7 @@ export function DictationGroupPicker({ groups, progress, onSelectGroup }: Props)
                     </span>
                     <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm tabular-nums">
                       <Headphones aria-hidden className="size-4" />
-                      {formatDuration(group.audioDurationSeconds)}
+                      {formatAudioDuration(group.audioDurationSeconds)}
                     </span>
                   </button>
                 )

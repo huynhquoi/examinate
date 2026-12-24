@@ -1,5 +1,8 @@
 export type VocabSourceKind = 'practice' | 'dictation' | 'manual'
 
+export type VocabStatus = 'due' | 'learning' | 'remembered'
+export type VocabSort = 'due' | 'recent' | 'az'
+
 export type VocabCard = {
   id: string
   word: string
@@ -15,6 +18,9 @@ export type VocabCard = {
   dueAt: string
   state: number
   reps: number
+  scheduledDays: number
+  difficulty: number
+  status: VocabStatus
   createdAt: string
 }
 
@@ -67,3 +73,22 @@ export type DueCard = {
 }
 
 export type DueBatch = { cards: DueCard[]; totalDue: number; deckName: string | null }
+
+export type VocabExamCount = { examId: string; count: number }
+
+export type VocabListParams = {
+  deck: VocabDeckFilter
+  q: string
+  examId: string | null
+  status: VocabStatus | null
+  sort: VocabSort
+  page: number
+}
+
+export type VocabStats = {
+  total: number
+  due: number
+  learning: number
+  remembered: number
+  reviewsPerDay: { day: string; count: number }[]
+}

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
+import { AppShellFooter } from "./app-shell-footer";
 import { AppShellHeader } from "./app-shell-header";
 import { AppShellNav, type AppShellNavItem } from "./app-shell-nav";
 import { BreadcrumbLabelProvider } from "./breadcrumb-label-context";
@@ -35,10 +36,10 @@ export function AppShellLayout({
           <AppShellHeader account={account} />
 
           <div className="flex min-h-0 flex-1 pt-3">
-            <div className="relative hidden shrink-0 sm:flex">
+            <div className="relative hidden shrink-0 lg:flex">
               <aside
                 className={cn(
-                  "flex flex-col overflow-x-hidden overflow-y-auto rounded-e-2xl bg-header shadow-sm transition-[width] duration-200",
+                  "flex flex-col overflow-x-hidden overflow-y-auto rounded-e-2xl bg-header shadow-sm dark:border-e dark:border-border transition-[width] duration-200",
                   sidebar.collapsed ? "w-16" : "w-60",
                 )}
               >
@@ -70,9 +71,10 @@ export function AppShellLayout({
 
             <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start self-stretch overflow-y-auto px-6">
               <AppShellBreadcrumb routes={breadcrumbRoutes} />
-              <div className="flex w-full flex-1 flex-col items-start gap-10">
+              <div className="flex w-full flex-1 flex-col items-start gap-10 pb-10">
                 {children}
               </div>
+              <AppShellFooter />
             </main>
           </div>
         </div>

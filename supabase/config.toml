@@ -196,6 +196,9 @@ verify_jwt = false
 [functions.dictation-history]
 verify_jwt = false
 
+[functions.dictation-segments]
+verify_jwt = false
+
 [functions.practice-exam]
 verify_jwt = false
 
@@ -203,6 +206,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.vocab]
+verify_jwt = false
+
+[functions.practice-study]
 verify_jwt = false
 
 [analytics]

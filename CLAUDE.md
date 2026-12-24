@@ -96,8 +96,8 @@ biết cơ chế thay thế.**
    (`rejectIdentity()`), KHÔNG xoá token, KHÔNG đá về form nhập tên — chỉ thông báo tại chỗ.
 
 8. **NEVER phục vụ đề `is_disabled = true` cho một lượt luyện tập MỚI hoặc tab Đáp án/transcript.**
-   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `student-home`, `practice-exam`, `dictation-start`, `dictation-submit`,
-   `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
+   `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `student-home`, `practice-exam` — kể cả `?action=wrong`, `practice-study` — MỌI action kể cả `reset`, `dictation-start`, `dictation-submit`,
+   `dictation-segments`, `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
    chặn luôn xem lại, đó là hai thứ khác nhau.
 
 9. **NEVER tính điểm bằng `số câu đúng × 5`.**
@@ -204,7 +204,7 @@ practice_join_failures                     -- lần nhập tên KHÔNG khớp ro
 practice_attempts
   id, exam_id (restrict), student_id (cascade)
   scope: full | part
-  part                                     -- 1-7 nếu scope='part', NULL nếu 'full'
+  parts integer[]                          -- các Part đã chọn (1-7, sắp + bỏ trùng) nếu scope='part', NULL nếu 'full'
   self_timer_seconds                       -- full: LUÔN 7200, học viên KHÔNG chọn được. part: học viên tự
                                             --   chọn preset Không giới hạn/15/30/45/60 phút.
   started_at                               -- mốc mở lượt LẦN ĐẦU — BẤT BIẾN, không reset khi mở lại lượt dở
@@ -217,8 +217,8 @@ practice_attempts
                                             --   KHÔNG quyết định điểm (lý do đầy đủ ở §7)
   raw_correct, raw_total
   scaled_listening, scaled_reading, total_score  -- CHỈ khi scope='full' (CHECK)
-  -- unique (student_id, exam_id, scope, coalesce(part,0)) WHERE submitted_at IS NULL
-  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, part); nộp rồi thì bắt đầu lại = HÀNG MỚI (làm lại VÔ HẠN)
+  -- unique (student_id, exam_id, scope, coalesce(parts,'{}')) WHERE submitted_at IS NULL
+  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, parts); nộp rồi thì bắt đầu lại = HÀNG MỚI (làm lại VÔ HẠN)
 
 practice_answers
   PK (attempt_id, question_id)
@@ -254,6 +254,17 @@ vocab_cards                                -- sổ từ: một từ = MỘT th�
                                               --   server; update kèm `.eq('reps', …)` → 409 `review_conflict`
                                               --   (bấm đúp/gửi lại không chấm 2 lần). ts-fsrs KHÔNG vào bundle HS
   -- RPC vocab_deck_summary(student) → số thẻ + số đến hạn theo từng bộ
+
+study_sessions                             -- PHIÊN "Luyện tập" (không thi): một phiên = (đề, parts) học viên đang luyện
+  id, student_id (cascade), exam_id (restrict)  -- delete-exam chặn 409 `has_study_sessions` như lượt luyện tập
+  parts integer[], total_count, done_count, correct_count  -- SNAPSHOT lúc mở/lúc kiểm; Làm lại từ đầu → ĐÓNG phiên cũ
+  created_at, last_activity_at, closed_at   --   (giữ snapshot cho lịch sử), Bắt đầu sau đó = phiên MỚI
+study_answers                              -- PK (student_id, question_id): đáp án Luyện tập mới nhất của MỘT câu, ghi
+  selected, is_correct, answered_at         --   lúc "Kiểm tra" nhóm. "Câu còn lại" = câu CHƯA có hàng ở đây
+study_checks                               -- mỗi lần Kiểm tra một nhóm: question_count, correct_count, seconds
+  id, student_id, session_id, exam_id, group_id, part, checked_at  -- seconds = client đo, server KẸP [0, 900], chỉ hiển thị
+vocab_review_events                        -- nhật ký ôn từ (1 hàng/lần chấm; backfill 1 hàng/thẻ) — nguồn chuỗi ngày/
+  id, student_id, card_id, reviewed_at      --   mục tiêu ở trang chủ; deny-all, function `vocab` ghi (lỗi ghi chỉ log)
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
@@ -265,6 +276,12 @@ này bị NEVER "không trả đáp án lúc đang thi" cũ chặn tuyệt đố
 `review_unlocked_at` per-attempt. Không còn "đang thi" để mà bảo vệ công bằng giữa các thí sinh — luyện tập
 không đồng bộ, mỗi em một lượt độc lập, không ai đang "thi cùng" để so sánh. Rủi ro còn lại thuần là bản quyền
 nội dung sách in (§12), chặn bằng roster + noindex (§2 NEVER #5/#6), không phải bằng che giấu dữ liệu.
+
+**Lý do Luyện tập có bảng RIÊNG (`study_*`), không phải `scope='study'` của `practice_attempts`:** `practice_attempts`
+mang nghĩa "một lượt có điểm" (Thi thử: `scaled_*`/`total_score`, đồng hồ, nộp một lần). Luyện tập lưu từng nhóm ngay
+lúc kiểm, không nộp, không đồng hồ, làm đi làm lại. Trộn chung là mọi truy vấn điểm phải nhớ lọc — thiếu một chỗ
+thì Luyện tập lọt vào "Điểm cao nhất", H3 % theo Part hay trang GV. **Luyện tập KHÔNG vào điểm, H3, "Điểm cao nhất",
+trang GV** — chỉ hiện ở hub/`/history`/trang chủ của chính học viên.
 
 **Lý do `dictation_attempts` là bảng RIÊNG, không phải một giá trị `scope` trong `practice_attempts`:** vòng
 đời khác hẳn — dictation không có khái niệm "đang dở" (chỉ INSERT lúc nộp), practice thì resume được và có
@@ -370,8 +387,9 @@ part nếu luyện theo part) nối tiếp tự động qua `useSequentialAudio`
 - Không có stall credit, không có resume-by-offset kiểu server: **F5/mất mạng giữa lượt = mất tiến độ nghe**,
   phải luyện lại từ đầu trên CÙNG lượt (chấp nhận được — lý do đầy đủ ở §7). Với full test, đồng hồ chung (§3)
   KHÔNG dừng khi mất tiến độ — thời gian đã trôi vẫn tính, chỉ audio/đáp án reset.
-- Trang xem lại (tab Đáp án/transcript, `/history`, `/dictation/history`, trang GV) NGƯỢC LẠI: bật `controls`,
-  tua/nghe lại tự do — không phải đang làm bài nên không cần chặn.
+- Trang xem lại (tab Đáp án/transcript, `/history`, `/dictation/history`, trang GV) NGƯỢC LẠI: player chung
+  (sóng âm thật bấm/kéo để tua, MỘT nút tốc độ bấm vòng 1/1.25/1.5/0.75 nhớ trên máy, phím Alt — lùi 3s là Alt+J), tua/nghe lại tự do — không phải đang làm bài nên
+  không cần chặn. Màn làm bài giữ nguyên, không có các nút này.
 
 ### Presigned URL (S3)
 
@@ -408,7 +426,7 @@ key `<examId>/<file>`, không lưu URL. R2 bị loại vì có thể bị đòi 
 
 Đáp án của một lượt luyện tập đang làm sống trong React state (`features/practice`), KHÔNG phải `localStorage`,
 KHÔNG phải TanStack Query cache. **F5 / đóng tab / mất mạng giữa lượt → MẤT lượt đang dở**, phải bắt đầu lại
-trên CÙNG hàng (`practice_start_attempt` upsert theo `(student_id, exam_id, scope, part)`). Chấp nhận được: đây
+trên CÙNG hàng (`practice_start_attempt` upsert theo `(student_id, exam_id, scope, parts)`). Chấp nhận được: đây
 là tự luyện tập tự nguyện, không deadline nộp bài chung, không áp lực "thi thật" — làm lại tốn vài phút, không
 phải mất trắng một buổi thi 2 tiếng như chế độ cũ (bộ máy `localStorage` + đồng bộ server liên tục của chế độ
 cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn nhiều).
@@ -418,6 +436,10 @@ cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn n
 không ảnh hưởng gì tới lượt đang làm (lượt đang làm mất theo cách khác, ở trên).
 
 ### Route lồng nhau — mỗi bước một URL, rời trang làm bài luôn qua xác nhận
+
+`/practice/:examId/study?parts=` (Luyện tập) và `/practice/:examId/wrong` (Câu sai) là route con của layout đã
+gate, KHÔNG chặn rời trang: đáp án lưu theo từng nhóm lúc Kiểm tra, nên F5/Back chỉ mất nhóm đang dở, không mất phiên
+(có breadcrumb). Ngược lại `do` (Thi thử) vẫn qua modal xác nhận ở dưới.
 
 `/practice/:examId` và `/dictation/:examId` là LAYOUT ROUTE: mỗi bước có URL riêng (`index`/`setup`/`do`/`result`
 bên luyện tập; `index`/`:groupId`/`:groupId/result` bên dictation), không còn máy trạng thái giữ tại chỗ. F5 ở
@@ -453,7 +475,7 @@ viên đã định danh (`identityToken` hợp lệ) xem được đáp án đú
 LÚC NÀO** — kể cả trước khi làm bài — miễn đề đó `is_disabled = false`. Đây không phải một khe hở: là quyết
 định SẢN PHẨM có chủ đích (mã A3) — luyện tập không phải thi, không có "công bằng giữa các thí sinh" nào để bảo vệ.
 
-Ba cổng đọc `correct_answer`/`explanation`/`transcript`:
+Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
 
 1. **Tab "Đáp án/transcript" trên trang đề** (`/practice/:examId`) — Edge Function `practice-exam?action=answers`.
    Gate: `identityToken` hợp lệ + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
@@ -466,7 +488,13 @@ Ba cổng đọc `correct_answer`/`explanation`/`transcript`:
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là quyền sở hữu HỌC SINH
    (`students.created_by = auth.uid()`), khác gate của (2).
 
-`assertNoSecretsInPayload` GIỜ CHỈ CÒN sống ở `practice-start` (payload làm bài — không được lẫn đáp án dù đang
+4. **`practice-study`** (Luyện tập) — gate: `identityToken` + `is_disabled = false` cho MỌI action. `start` trả payload
+   SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,
+   giải thích, transcript của NHÓM vừa kiểm (học viên phải chọn đủ câu của nhóm). Bổ sung: `practice-exam?action=wrong`
+   (Câu sai) chấm LẠI theo đáp án hiện tại cho mọi câu có lần trả lời GẦN NHẤT sai (cả hai chế độ), cùng gate `is_disabled`
+   như tab Đáp án; xem lại từng lượt đã nộp vẫn qua `/history` (không đổi).
+
+`assertNoSecretsInPayload` GIỜ CHỈ CÒN sống ở `practice-start` và `practice-study start` (payload làm bài — không được lẫn đáp án dù đang
 lúc luyện tập, để học viên không vô tình nhìn thấy trong khi tự làm). Nó không còn là hàng rào bảo mật chính
 của hệ thống, chỉ là một lưới an toàn cục bộ giữ payload làm bài gọn gàng.
 
@@ -477,10 +505,14 @@ của hệ thống, chỉ là một lưới an toàn cục bộ giữ payload l�
 `assertNoSecretsInPayload` vì hàm đó chặn cứng key `transcript` — gọi vào sẽ crash 500 toàn bộ response
 (comment một dòng ngay chỗ đó trong `supabase/functions/dictation-start/index.ts` nhắc lại điều này).
 
+**`dictation-segments` (tab "Theo Part" của `/dictation`) chỉ trả metadata đoạn** (part, thứ tự, số ô đục, đã làm
+chưa) — không transcript, không template, không đọc `questions`; cùng cổng `is_disabled` với `dictation-start`.
+
 **Lịch sử đã nộp (`/history/:attemptId`, `/dictation/history/:attemptId`) xem lại VĨNH VIỄN, bất kể `is_disabled`.**
 `is_disabled` chỉ chặn LUYỆN MỚI (hub, tab đáp án, `dictation-start`) — không xoá quyền xem lại lượt đã hoàn
 thành. Gate còn lại là quyền SỞ HỮU lượt: `studentId` luôn suy từ `identityToken` (`resolveIdentity`), KHÔNG
 BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity()`), không xoá token, không đá về form nhập tên.
+Phiên Luyện tập (`studySessions` của `practice-history list`) cũng hiện ở `/history` bất kể `is_disabled`; bấm "Tiếp tục" đề đã ẩn thì `practice-study` chặn (gate ở trên) — dòng lịch sử vẫn còn.
 
 ---
 

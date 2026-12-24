@@ -1,11 +1,13 @@
 import type { ReviewGroup, ReviewQuestion } from '@/features/result/result-types'
-import type { PracticeAttemptRow } from './practice-history-types'
+import type { PracticeAttemptRow, StudySessionRow } from './practice-history-types'
 
 export type { PracticeAttemptRow }
 
 export type PracticeTag = {
   id: string
   name: string
+  // Optional: an older function deploy omits it, which only hides the count on the chip.
+  examCount?: number
 }
 
 export type PracticeExamCard = {
@@ -24,6 +26,9 @@ export type PracticeHub = {
   page: number
   pageSize: number
   total: number
+  // Unfiltered count/ids of visible exams; absent on an older function deploy.
+  totalAll?: number
+  visibleExamIds?: string[]
 }
 
 export type PracticeQuestion = {
@@ -89,4 +94,5 @@ export type PracticeResult = {
 
 export type PracticeHistoryList = {
   attempts: PracticeAttemptRow[]
+  studySessions: StudySessionRow[]
 }

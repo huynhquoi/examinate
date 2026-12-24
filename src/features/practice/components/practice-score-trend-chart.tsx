@@ -32,7 +32,7 @@ export function PracticeScoreTrendChart({ attempts }: { attempts: PracticeAttemp
 
   return (
     <ChartContainer config={chartConfig} className="h-64 w-full">
-      <LineChart data={data} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
+      <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="0" />
         <XAxis
           dataKey="turn"
@@ -44,7 +44,7 @@ export function PracticeScoreTrendChart({ attempts }: { attempts: PracticeAttemp
           domain={[0, 100]}
           tickLine={false}
           axisLine={false}
-          width={32}
+          width={40}
           tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }}
           tickFormatter={(v: number) => `${v}%`}
         />

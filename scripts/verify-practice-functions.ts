@@ -42,6 +42,8 @@ type HubResponse = {
   page?: number
   pageSize?: number
   total?: number
+  totalAll?: number
+  visibleExamIds?: string[]
   error?: string
 }
 type PracticeExamDetail = {
@@ -193,6 +195,12 @@ try {
     check(r.json?.page === 1, 'page mặc định = 1', String(r.json?.page))
     check(r.json?.pageSize === 20, 'pageSize = 20', String(r.json?.pageSize))
     check((r.json?.tags ?? []).some((t) => t.name === 'TOEIC'), 'tags của thanh lọc có tag TOEIC (seed)')
+
+    const ids = r.json?.visibleExamIds ?? []
+    check(ids.includes(exam.examId), 'visibleExamIds có đề đang hiện')
+    check(r.json?.totalAll === ids.length, 'totalAll = số id đề hiện', `${r.json?.totalAll} vs ${ids.length}`)
+    const filteredAll = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]' })
+    check(filteredAll.json?.totalAll === ids.length, 'totalAll KHÔNG đổi theo bộ lọc q', String(filteredAll.json?.totalAll))
 
     const scoped = await hub({ identityToken: tokenA, q: '[PRACTICE-TEST]' })
     check(scoped.status === 200, 'lọc theo q: HTTP 200', String(scoped.status))
