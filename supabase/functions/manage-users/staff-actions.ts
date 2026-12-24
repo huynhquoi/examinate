@@ -85,7 +85,7 @@ export async function setUserPassword(caller: Caller, body: Body) {
 // Left behind when an undo step failed; an account with a student history is never deleted here.
 export async function deleteOrphan(caller: Caller, body: Body) {
   const target = await loadTarget(caller, body)
-  if (target.studentId !== null || target.role === 'teacher') {
+  if (target.studentId !== null) {
     throw new ActionError(409, 'not_orphan', 'Tài khoản này đang có hồ sơ nên không xoá ở đây được.')
   }
   await deleteAccount(caller.admin, target.userId)

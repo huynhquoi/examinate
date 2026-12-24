@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
+import { DialogFrame } from '@/components/dialog-frame'
 import { FilterChip } from '@/components/filter-chip'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { PageHeader } from '@/components/page-header'
@@ -8,8 +9,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ErrorNote } from '@/features/teacher/components/error-note'
+import { PasswordOnce } from '@/features/teacher/components/password-once'
 import { TeacherCreateDialog } from '@/features/teacher/components/teacher-create-dialog'
-import { UserActions } from '@/features/teacher/components/user-actions'
+import { UserActions, type IssuedPassword } from '@/features/teacher/components/user-actions'
 import { USERS_PAGE_SIZE, useUsers, type UserFilter, type UserRow } from '@/features/teacher/use-users'
 
 const FILTERS: { value: UserFilter; label: string }[] = [
@@ -33,7 +35,14 @@ export function AdminUsers() {
   const [role, setRole] = useState<UserFilter>(null)
   const [page, setPage] = useState(1)
   const [creating, setCreating] = useState(false)
+  const [issued, setIssued] = useState<IssuedPassword | null>(null)
   const users = useUsers(query, role, page)
+
+  // The last row of this page is gone, and an empty page carries no total to paginate back with.
+  const pastEnd = page > 1 && !users.isPlaceholderData && users.data?.users.length === 0
+  useEffect(() => {
+    if (pastEnd) setPage(1)
+  }, [pastEnd])
 
   const search = (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,7 +116,7 @@ export function AdminUsers() {
                   </TableCell>
                   <TableCell className="text-muted-foreground">{u.is_orphan ? '—' : classOf(u)}</TableCell>
                   <TableCell className="text-right">
-                    <UserActions user={u} />
+                    <UserActions user={u} onPassword={setIssued} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -119,6 +128,11 @@ export function AdminUsers() {
         <NumericPagination page={page} pageSize={USERS_PAGE_SIZE} total={users.data.total} onPageChange={setPage} />
       )}
 
+      {issued !== null && (
+        <DialogFrame open onOpenChange={() => {}} title="Mật khẩu mới">
+          <PasswordOnce {...issued} onDone={() => setIssued(null)} />
+        </DialogFrame>
+      )}
       {creating && <TeacherCreateDialog onClose={() => setCreating(false)} />}
     </div>
   )

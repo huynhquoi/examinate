@@ -47,7 +47,8 @@ from (values
   ('c6000000-0000-4000-8000-0000000000a3'::uuid, 'alu-student@test.local'),
   ('c6000000-0000-4000-8000-0000000000a4'::uuid, 'alu-no-profile@test.local'),
   ('c6000000-0000-4000-8000-0000000000a5'::uuid, 'alu-no-student@test.local'),
-  ('c6000000-0000-4000-8000-0000000000a6'::uuid, 'alu-off-admin@test.local')
+  ('c6000000-0000-4000-8000-0000000000a6'::uuid, 'alu-off-admin@test.local'),
+  ('c6000000-0000-4000-8000-0000000000a7'::uuid, 'alu-zz-gv@test.local')
 ) as u(id, email);
 
 insert into profiles (user_id, role, is_disabled) values
@@ -55,7 +56,8 @@ insert into profiles (user_id, role, is_disabled) values
   ('c6000000-0000-4000-8000-0000000000a2', 'teacher', false),
   ('c6000000-0000-4000-8000-0000000000a3', 'student', false),
   ('c6000000-0000-4000-8000-0000000000a5', 'student', false),
-  ('c6000000-0000-4000-8000-0000000000a6', 'admin', true);
+  ('c6000000-0000-4000-8000-0000000000a6', 'admin', true),
+  ('c6000000-0000-4000-8000-0000000000a7', 'teacher', false);
 
 insert into classes (id, name, teacher_id) values
   ('c6000000-0000-4000-8000-0000000000c1', 'ALU lớp', 'c6000000-0000-4000-8000-0000000000a2');
@@ -74,17 +76,17 @@ grant execute on function pg_temp.emails(text, text) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c6000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
 
-select pg_temp.want(pg_temp.emails('alu-', null) = 'alu-admin,alu-no-profile,alu-no-student,alu-off-admin,alu-student,alu-teacher', 'admin thấy mọi tài khoản, kể cả tài khoản thiếu hồ sơ');
+select pg_temp.want(pg_temp.emails('alu-', null) = 'alu-admin,alu-no-profile,alu-no-student,alu-off-admin,alu-student,alu-teacher,alu-zz-gv', 'admin thấy mọi tài khoản, kể cả tài khoản thiếu hồ sơ');
 select pg_temp.want(pg_temp.emails('alu-', 'teacher') = 'alu-teacher', 'lọc teacher');
 select pg_temp.want(pg_temp.emails('alu-', 'student') = 'alu-student', 'lọc student không lẫn tài khoản thiếu hồ sơ');
 select pg_temp.want(pg_temp.emails('alu-', 'staff') = 'alu-admin,alu-off-admin,alu-teacher', 'lọc staff = admin + teacher');
-select pg_temp.want(pg_temp.emails('alu-', 'orphan') = 'alu-no-profile,alu-no-student', 'lọc orphan = thiếu profiles hoặc thiếu students');
+select pg_temp.want(pg_temp.emails('alu-', 'orphan') = 'alu-no-profile,alu-no-student,alu-zz-gv', 'lọc orphan = thiếu profiles hoặc thiếu students');
 select pg_temp.want(pg_temp.emails('alu-', 'khong-co') = '', 'role lạ → 0 hàng');
 select pg_temp.want(pg_temp.emails(' ALU HỌC ', null) = 'alu-student', 'tìm theo tên, bỏ khoảng trắng và hoa thường');
 select pg_temp.want(pg_temp.emails('alu học 100%', null) = 'alu-student' and pg_temp.emails('alu%student', null) = '', 'ký tự % là chữ thường, không phải wildcard');
 select pg_temp.want((select class_name = 'ALU lớp' and class_count = 0 from admin_list_users('alu-student', null, 50, 0)), 'học viên có tên lớp');
 select pg_temp.want((select class_name is null and class_count = 1 from admin_list_users('alu-teacher', null, 50, 0)), 'giáo viên có số lớp đang dạy');
-select pg_temp.want((select count(*) = 2 and min(total) = 6 from admin_list_users('alu-', null, 2, 2)), 'phân trang: 2 hàng, total đủ 6');
+select pg_temp.want((select count(*) = 2 and min(total) = 7 from admin_list_users('alu-', null, 2, 2)), 'phân trang: 2 hàng, total đủ 7');
 select pg_temp.want((select count(*) = 1 from admin_list_users('alu-', null, -5, -5)), 'limit/offset âm bị kẹp');
 
 select set_config('request.jwt.claims', '{"sub":"c6000000-0000-4000-8000-0000000000a2","role":"authenticated"}', true);

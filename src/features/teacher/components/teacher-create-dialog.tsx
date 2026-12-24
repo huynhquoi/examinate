@@ -53,7 +53,7 @@ export function TeacherCreateDialog({ onClose }: { onClose: () => void }) {
           </label>
           <ErrorNote error={create.error} fallback="Tạo thất bại." />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
               Huỷ
             </Button>
             <Button type="submit" disabled={fullName.trim() === '' || create.isPending}>

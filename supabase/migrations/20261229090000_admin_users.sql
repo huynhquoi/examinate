@@ -50,7 +50,7 @@ set search_path = ''
 as $$
   with accounts as (
     select u.id, u.email::text as email, s.full_name, p.role, coalesce(p.is_disabled, false) as is_disabled,
-           p.role is null or (p.role = 'student' and s.id is null) as is_orphan,
+           p.role is null or (p.role <> 'admin' and s.id is null) as is_orphan,
            c.name as class_name,
            (select count(*) from public.classes own where own.teacher_id = u.id)::integer as class_count,
            u.created_at
@@ -65,7 +65,7 @@ as $$
     from accounts a
    where (p_role is null
           or (p_role = 'orphan' and a.is_orphan)
-          or (p_role = 'staff' and a.role in ('admin', 'teacher'))
+          or (p_role = 'staff' and a.role in ('admin', 'teacher') and not a.is_orphan)
           or (p_role = a.role and not a.is_orphan))
      and (coalesce(btrim(p_query), '') = ''
           or strpos(lower(a.email), lower(btrim(p_query))) > 0

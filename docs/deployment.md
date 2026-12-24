@@ -271,7 +271,7 @@ chạy bình thường với schema mới.
 
 `supabase db push` đẩy MỌI migration đang chờ trong thư mục, không riêng migration của mục đang đọc. Đứng ở bản mới nhất mà làm
 mục đầu tiên là xoá luôn đường đăng nhập bằng tên khi học viên chưa có tài khoản, và không quay lại được. Vì vậy mỗi đợt
-**checkout đúng commit** thay cho dòng `git pull` trong từng mục:
+**checkout đúng commit, rồi `npm ci`**, thay cho dòng `git pull && npm ci` trong từng mục:
 
 | Đợt | Checkout | Mục cần làm | Điều kiện sang đợt sau |
 |---|---|---|---|
@@ -282,6 +282,8 @@ mục đầu tiên là xoá luôn đường đăng nhập bằng tên khi học 
 - **Đọc file này trên GitHub (nhánh `main`):** checkout commit cũ thì bản trong máy cũng là bản cũ, không có mục này.
 - **Trước mỗi `db push`:** `supabase migration list` phải chỉ còn đúng migration của đợt đó đang chờ (đợt 1: `20261225090000`,
   `20261226090000`; đợt 3: `20261227090000`, `20261228090000`, `20261229090000`). Khác thì DỪNG.
+- **Đợt 1 đẩy cả hai migration một lần**, nên khi rollback phải làm cả phần cấp lại quyền ghi `students` ở mục "Tài khoản học
+  viên"; dòng rollback của mục "Role và khoá quyền" một mình là chưa đủ.
 - **Merge vào `main` bằng `--no-ff`, không squash/rebase:** mã commit ở bảng trên phải còn nguyên.
 - **Đợt 3 chạy liền một mạch, function trước** (trang quản lý lỗi vài phút giữa chừng, trang học viên không ảnh hưởng):
 

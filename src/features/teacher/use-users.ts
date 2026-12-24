@@ -54,7 +54,7 @@ export const staffName = (user: UserRow) => user.full_name ?? user.email
 
 function useUserMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>) {
   const qc = useQueryClient()
-  return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries({ queryKey: ROSTER_KEY }) })
+  return useMutation({ mutationFn, onSettled: () => void qc.invalidateQueries({ queryKey: ROSTER_KEY }) })
 }
 
 export const useCreateTeacher = () => useUserMutation(api.createTeacher)

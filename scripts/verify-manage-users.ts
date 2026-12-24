@@ -202,7 +202,7 @@ try {
   want(await signInAs(env, { email: mail('gvm'), password: 'mat-khau-moi-3' }).then(() => true, () => false), 'mật khẩu mới dùng được')
 
   want((await manage('delete-orphan', { userId: accountId })).status === 409, 'xoá tài khoản đang có hồ sơ → 409')
-  for (const role of [null, 'student'] as const) {
+  for (const role of [null, 'student', 'teacher'] as const) {
     const orphan = await createUserWithRole(admin, role)
     want((await manage('delete-orphan', { userId: orphan.id })).status === 200, `xoá tài khoản thiếu hồ sơ (${role ?? 'không profile'}) → 200`)
     want((await admin.auth.admin.getUserById(orphan.id)).data.user === null, 'tài khoản đã mất')
