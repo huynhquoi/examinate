@@ -63,12 +63,7 @@ select pg_temp.want_error($$
   insert into students (full_name, created_by, user_id) values ('Hai hang mot tai khoan', 'd0000000-0000-4000-8000-0000000000a1', 'd0000000-0000-4000-8000-0000000000a3')
 $$, 'một tài khoản chỉ gắn một học viên', '23505');
 
-select pg_temp.want(
-  (practice_identify('acctest trung ten') ->> 'studentId') = 'd1000000-0000-4000-8000-0000000000b4',
-  'gõ tên trùng hàng của admin → ra học viên thật, không báo trùng');
 delete from students where id = 'd1000000-0000-4000-8000-0000000000b4';
-select pg_temp.want_error($$ select practice_identify('Acctest Trung Ten') $$,
-  'gõ đúng tên hàng của admin → NAME_NOT_IN_ROSTER', 'P0002');
 
 select pg_temp.want(
   not has_function_privilege('authenticated', 'public.revoke_logins_on_email_change()', 'execute')

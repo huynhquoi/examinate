@@ -184,9 +184,7 @@ policy = "per_worker"
 inspector_port = 8083
 deno_version = 2
 
-# Student functions skip JWT: they authenticate with identityToken, not Supabase Auth
-[functions.practice-join]
-verify_jwt = false
+# The gateway check is off: resolveIdentity() verifies the user token and answers with one merged 403
 [functions.practice-hub]
 verify_jwt = false
 [functions.practice-start]

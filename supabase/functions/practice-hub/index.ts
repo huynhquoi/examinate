@@ -9,7 +9,6 @@ const MAX_QUERY_LEN = 100
 const VISIBLE_IDS_CAP = 1000
 
 type Body = {
-  identityToken?: unknown
   page?: unknown
   tagId?: unknown
   q?: unknown
@@ -45,7 +44,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, req, body.identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   let page = 1

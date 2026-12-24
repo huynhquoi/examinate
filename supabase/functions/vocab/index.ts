@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   )
 
   // The notebook is the student's own notes: not gated by is_disabled, studentId only from the token.
-  const identity = await resolveIdentity(admin, req, body.identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   const action = body.action

@@ -10,10 +10,9 @@ function hasSubject(jwt: string): boolean {
   }
 }
 
-// undefined = no user token sent; null = a user token was sent but Auth rejects it.
-export async function getRequestUserId(admin: SupabaseClient, req: Request): Promise<string | null | undefined> {
+export async function getRequestUserId(admin: SupabaseClient, req: Request): Promise<string | null> {
   const jwt = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1]
-  if (!jwt || !hasSubject(jwt)) return undefined
+  if (!jwt || !hasSubject(jwt)) return null
   // getUser asks Auth to verify the signature and the session; the decoded payload is never trusted.
   const { data } = await admin.auth.getUser(jwt)
   return data.user?.id ?? null

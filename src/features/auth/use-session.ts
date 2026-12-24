@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase-client'
-import { forgetIdentityToken } from '@/features/practice/practice-identity-store'
 import { parseOAuthError } from './oauth-return'
 
 export type Session =
@@ -43,7 +42,6 @@ function apply(user: { id: string; email?: string } | undefined) {
   const email = user.email ?? ''
   // Token refreshes fire the same event; keep the reference so screens do not re-render.
   if (session.status === 'signed-in' && session.userId === user.id && session.email === email) return
-  forgetIdentityToken()
   notice = null
   set({ status: 'signed-in', userId: user.id, email })
 }

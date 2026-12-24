@@ -17,7 +17,6 @@ const MAX_PROGRESS_EXAMS = 50
 const PROGRESS_KEYS = ['examId', 'done', 'total', 'nextGroupId']
 
 type Body = {
-  identityToken?: unknown
   action?: unknown
   examIds?: unknown
   part?: unknown
@@ -82,7 +81,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, req, body.identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   if (body.action === 'exam-progress') return examProgress(admin, identity.studentId, body.examIds)

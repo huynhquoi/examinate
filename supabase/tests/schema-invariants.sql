@@ -196,12 +196,12 @@ select pg_temp.expect_true(
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
       and c.relname in ('questions', 'question_groups',
-                        'score_conversion', 'practice_identity_tokens',
+                        'score_conversion',
                         'practice_attempts', 'practice_answers', 'dictation_attempts',
-                        'practice_join_failures', 'vocab_cards', 'vocab_decks',
+                        'vocab_cards', 'vocab_decks',
                         'study_sessions', 'study_answers', 'study_checks', 'vocab_review_events')
   ),
-  'RLS: 14 bảng cấm không có policy nào (deny-all)');
+  'RLS: 12 bảng cấm không có policy nào (deny-all)');
 
 select pg_temp.expect_true(
   not exists (

@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   )
 
   // studentId comes only from the token, never from the body.
-  const identity = await resolveIdentity(admin, req, body.identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   const action = body.action

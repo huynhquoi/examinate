@@ -5,7 +5,7 @@ full-length tests (200 questions with listening audio). Students practise at hom
 accounts**, take full timed tests or single parts, review answers and transcripts, and train their
 listening with dictation exercises.
 
-> UI language: Vietnamese · Status: deployed for a single private class (closed roster, not public)
+> UI language: Vietnamese · Status: deployed for a single private class (issued accounts, not public)
 
 **Stack:** React 18 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres, RLS, Deno Edge
 Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
@@ -15,7 +15,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 ## Features
 
 **For students**
-- One-time identification by full name against the class roster; no password, no sign-up.
+- Sign in with Google or a password, using an account issued by the admin; there is no sign-up.
 - Home dashboard: progress stats, "continue where you left off", exam shelves grouped by tag.
 - Practice hub with tag filter, search and pagination.
 - **Full test**: 200 questions under a hard 120-minute countdown, scored on the official 10–990 scale.
@@ -37,22 +37,16 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 
 ## Engineering highlights
 
-### Security model without student accounts
-- **The name is the credential.** It is matched exactly against the roster: lower-cased and
-  whitespace-collapsed, but **Vietnamese diacritics are preserved** (no `unaccent`). Merging "Hoà" into
-  "Hoa" would silently credit one student's work to another. Duplicate names are rejected, never guessed.
-  The identification form never lists, suggests or autocompletes roster names.
-- A successful match returns a reusable identity token. `studentId` is always derived from that token on
-  the server, never read from a request body. Accessing another student's attempt returns a generic 403.
-- **Name guessing is throttled.** Failed identifications are counted per client (keyed HMAC of the IP,
-  kept 24 h) and globally. Past either cap every attempt gets HTTP 429, a correct name included.
-  - Each attempt is recorded *before* it is counted, so a burst of parallel requests cannot slip under
-    the cap together.
-  - The per-client cap relies on `x-forwarded-for`, which a client can spoof, so the **global cap is the
-    hard bound**.
-  - Students who already hold a token never pass through this gate again.
+### Security model
+- **Accounts are issued, never self-registered.** Sign-up is off in Supabase Auth, so an unknown Google email is
+  refused before a user row exists.
+- **Roles live in one table** (`profiles`), are written only by the server and read from the database on every
+  request, never from the token or from user-editable metadata.
+- `studentId` is always derived from the verified access token on the server, never read from a request body.
+  Accessing another student's attempt returns a generic 403.
+- Changing an account's email drops its linked Google identity and open sessions in the same transaction.
 - Question tables are **deny-all under Row Level Security**. Every read goes through an Edge Function
-  gate (identity token + exam visibility flag). The `service_role` key exists only in Edge Function
+  gate (verified account + exam visibility flag). The `service_role` key exists only in Edge Function
   secrets.
 - Audio and images live in a **private Backblaze B2 bucket**, reached through the S3 API. They are served
   through short-lived presigned URLs, all signed in one batch per session so the browser cache is not busted
@@ -118,11 +112,11 @@ flowchart LR
     T["Teacher routes /teacher/*<br/>Supabase Auth + TanStack Query"]
   end
   subgraph Supabase
-    EF["Edge Functions (Deno)<br/>16 functions"]
+    EF["Edge Functions (Deno)<br/>18 functions"]
     DB[("Postgres<br/>RLS")]
   end
   ST[("Backblaze B2<br/>private bucket (S3 API)")]
-  S -- identity token --> EF
+  S -- access token --> EF
   T -- JWT --> EF
   T -- RLS-scoped queries --> DB
   EF -- service role --> DB
@@ -223,5 +217,5 @@ Ordering and the remote checklist are in [`docs/deployment.md`](docs/deployment.
 ## Content notice
 
 This repository contains **no test content**. Tests are imported by the teacher from their own material.
-They are served only to students identified against a closed roster, through short-lived signed URLs.
+They are served only to signed-in accounts issued by the admin, through short-lived signed URLs.
 The app is private and non-commercial.

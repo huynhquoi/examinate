@@ -143,14 +143,14 @@ try {
   want((await manage('delete-student', { studentId: own?.id })).status === 403, 'hàng luyện tập của admin KHÔNG sửa/xoá được qua action học viên')
   want(!((await bossClient.rpc('admin_list_students')).data as { id: string }[]).some((s) => s.id === own?.id), 'và không hiện trong danh sách')
 
-  console.log('\n══ tài khoản đăng nhập nhưng không hợp lệ thì KHÔNG rơi về identityToken cũ ══')
-  const { data: legacy } = await admin.from('practice_identity_tokens').insert({ student_id: fullId }).select('token').single()
-  want((await post('practice-hub', { identityToken: legacy?.token }, env.anonKey)).status === 200, 'ĐỐI CHỨNG: anon key + identityToken cũ → 200')
+  console.log('\n══ tài khoản không hợp lệ ══')
+  want((await post('practice-hub', {}, studentToken)).status === 200, 'ĐỐI CHỨNG: tài khoản đang hoạt động → 200')
   await admin.from('profiles').update({ is_disabled: true }).eq('user_id', accountId)
-  want((await post('practice-hub', { identityToken: legacy?.token }, studentToken)).status === 403, 'tài khoản bị vô hiệu + identityToken cũ → 403')
+  want((await post('practice-hub', {}, studentToken)).status === 403, 'tài khoản bị vô hiệu → 403 dù token còn hạn')
   await admin.from('profiles').update({ is_disabled: false }).eq('user_id', accountId)
   const badSignature = `${studentToken.slice(0, studentToken.lastIndexOf('.'))}.AAAA`
-  want((await post('practice-hub', { identityToken: legacy?.token }, badSignature)).status === 403, 'JWT không hợp lệ + identityToken cũ → 403')
+  want((await post('practice-hub', {}, badSignature)).status === 403, 'JWT sai chữ ký → 403')
+  want((await post('practice-hub', { studentId: fullId }, env.anonKey)).status === 403, 'anon key + studentId trong body → 403')
 
   console.log('\n══ xoá học viên ══')
   want((await manage('delete-student', { studentId: fullId })).status === 200, 'xoá → 200')

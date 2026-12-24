@@ -16,7 +16,6 @@ Deno.serve(async (req) => {
   if (early) return early
 
   let body: {
-    identityToken?: unknown
     examId?: unknown
     scope?: unknown
     parts?: unknown
@@ -28,7 +27,7 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, examId, scope, parts, selfTimerSeconds } = body
+  const { examId, scope, parts, selfTimerSeconds } = body
 
   if (typeof examId !== 'string' || !UUID_RE.test(examId)) {
     return badRequest('Thiếu hoặc sai định dạng examId.')
@@ -64,7 +63,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, req, identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   const { data: attemptId, error: rpcError } = await admin.rpc('practice_start_attempt', {

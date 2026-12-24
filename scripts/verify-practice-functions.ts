@@ -2,7 +2,6 @@ import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
-import { clearJoinFailures } from './lib/join-throttle-fixtures.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import {
   addAudioPart,
@@ -18,16 +17,13 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
 })
 
 const h = makeHarness()
-await clearJoinFailures(admin)
 const check = h.want
 
-const JOIN = `${env.apiUrl}/functions/v1/practice-join`
 const HUB = `${env.apiUrl}/functions/v1/practice-hub`
 const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
 const PRACTICE_EXAM = `${env.apiUrl}/functions/v1/practice-exam`
 
-type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
 type HubExam = {
   id: string
   title: string
@@ -95,7 +91,6 @@ async function typedPost<T>(url: string, body: unknown, token?: string) {
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
 
-const join = (body: unknown, token?: string) => typedPost<JoinResponse>(JOIN, body, token)
 const hub = (body: unknown, token?: string) => typedPost<HubResponse>(HUB, body, token)
 const start = (body: unknown, token?: string) => typedPost<StartResponse>(START, body, token)
 const submit = (body: unknown, token?: string) => typedPost<SubmitResponse>(SUBMIT, body, token)
@@ -124,47 +119,6 @@ try {
 
   const { token: tokenA } = await accounts.mk('Nguyen Van A')
   const { token: tokenB } = await accounts.mk('Tran Thi B')
-
-  console.log('\n══ practice-join: tên khớp roster ══')
-  {
-    const r = await join({ name: 'Nguyen Van A' })
-    check(r.status === 200, 'HTTP 200', String(r.status))
-    check(typeof r.json?.identityToken === 'string', 'có identityToken')
-    check(r.json?.studentName === 'Nguyen Van A', 'studentName lấy từ roster', String(r.json?.studentName))
-    const legacyToken = r.json?.identityToken
-    check((await typedPost<HubResponse>(HUB, { identityToken: legacyToken })).status === 200, 'tab cũ gửi identityToken, không Bearer → vẫn vào được')
-
-    const again = await join({ name: '  nguyen   VAN a ' })
-    check(again.json?.identityToken === legacyToken, 'chuẩn hoá tên → CÙNG token', String(again.json?.identityToken))
-  }
-
-  console.log('\n══ practice-join: tên không khớp / dữ liệu rác ══')
-  {
-    const r = await join({ name: 'Khong Co Ai Ten Nay' })
-    check(r.status === 404, 'HTTP 404', String(r.status))
-    check(r.json?.error === 'name_not_in_roster', 'name_not_in_roster', String(r.json?.error))
-    check(!r.text.includes('Nguyen Van A'), 'message KHÔNG liệt kê tên nào trong roster')
-    check(!r.text.includes('Tran Thi B'), 'message KHÔNG gợi ý tên gần giống')
-
-    for (const [label, name] of [
-      ['tên rỗng', ''],
-      ['tên chỉ khoảng trắng', '   '],
-      ['tên 5000 ký tự', 'x'.repeat(5000)],
-      ['tên là số', 42],
-      ['thiếu name', undefined],
-    ] as [string, unknown][]) {
-      const rr = await join({ name })
-      check(rr.status === 404, `${label} → 404, không tới DB`, String(rr.status))
-      check(rr.json?.error === 'name_not_in_roster', `${label} → name_not_in_roster`, String(rr.json?.error))
-    }
-
-    const raw = await fetch(JOIN, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{ khong phai json',
-    })
-    check(raw.status === 400, 'bytes không parse được JSON → 400', String(raw.status))
-  }
 
   console.log('\n══ practice-hub ══')
   {

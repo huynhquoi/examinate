@@ -16,7 +16,6 @@ Deno.serve(async (req) => {
   if (early) return early
 
   let body: {
-    identityToken?: unknown
     examId?: unknown
     groupId?: unknown
     answers?: unknown
@@ -35,7 +34,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, req, body.identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   const { examId, groupId, answers, blankCount, durationSeconds } = body

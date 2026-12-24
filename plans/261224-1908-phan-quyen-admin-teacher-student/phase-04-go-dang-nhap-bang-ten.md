@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Gỡ đăng nhập bằng tên"
-status: pending
+status: code-done
 effort: "4h"
 ---
 

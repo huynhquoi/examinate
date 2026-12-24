@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let body: { identityToken?: unknown }
+  let body: Record<string, unknown>
   try {
     body = (await req.json()) ?? {}
   } catch {
@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, req, body.identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   try {

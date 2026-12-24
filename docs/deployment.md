@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 19 functions (`manage-users`, `practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 18 functions (`manage-users`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -105,20 +105,6 @@ vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 Sau phase 05, `supabase functions list --project-ref "$SUPABASE_PROJECT_REF"` phải khớp đủ 14 function ở mục
 Backend phía trên.
 
-### Chặn dò tên ở `practice-join` (migration `20261208090000_practice_join_throttle.sql`)
-
-Bảng `practice_join_failures` đếm lần nhập tên không khớp roster: quá 8 lần/client/giờ hoặc 20 lần toàn
-cục/giờ → 429. Học viên đã có token không bị ảnh hưởng — khoá chỉ chặn định danh mới.
-
-**`db push` TRƯỚC khi deploy function:** function mới ghi vào bảng này trước mọi lần định danh và fail-closed
-(500) nếu bảng chưa có — deploy ngược thứ tự là chặn MỌI học viên định danh.
-
-```bash
-supabase db push                                          # 20261208090000
-supabase functions deploy practice-join
-npm run test:schema:remote
-```
-
 ### Sổ từ (migration `20261216090000_vocab_cards.sql`)
 
 Hai bảng `vocab_decks` + `vocab_cards` (deny-all, chỉ `service_role`) và function `vocab` (plan
@@ -139,7 +125,7 @@ Ghi chú.
   `dictation-history`. Sót function nào thì thanh lưu vắng mặt lặng lẽ ở màn dùng function đó, không lỗi.
 - **Frontend SAU function:** payload mới chỉ THÊM trường; frontend mới chịu được function cũ (thiếu `examId` → ẩn
   thanh lưu, thiếu `stats.vocabDue` → ẩn ô "Ôn hôm nay"), nhưng `/vocab` cần `vocab` đã có trên remote.
-- `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (học viên đi bằng `identityToken`, không phải JWT).
+- `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (`resolveIdentity()` tự kiểm JWT).
 - `npm:ts-fsrs` mới chỉ chạy thử trên edge runtime local: vì import `npm:ts-fsrs` (top-level await) chạy ở MỌI action `vocab`, lỗi tải thư viện làm hỏng cả sổ từ — chạy smoke bên dưới (ôn một thẻ) ngay sau deploy.
 
 ```bash
@@ -213,7 +199,7 @@ gốc) qua chính tính năng này. Toàn bộ: khôi phục hai bảng từ `pg
 
 Ba RPC mới (chỉ `service_role`): `practice_hub_tags` (đếm đề theo tag cho chip), thống kê Part + đề trước/sau cho trang
 đề, và `dictation_segments_page` (tab "Theo Part" của `/dictation`); một function mới `dictation-segments`
-(`verify_jwt = false`, học viên đi bằng `identityToken`) và ba function sửa: `practice-hub` (`examCount` cho chip),
+(`verify_jwt = false`, `resolveIdentity()` tự kiểm JWT) và ba function sửa: `practice-hub` (`examCount` cho chip),
 `practice-history` (action `part-stats`), `practice-exam` (detail thêm `neighbors`). Danh sách function: 16 → 17
 (plan `plans/261224-1010-byetoeic-ui-borrow/`).
 
@@ -372,6 +358,25 @@ Không có migration, không deploy function. Form gõ tên biến mất: học 
 - **Cả lớp chung một Wi-Fi** bị báo "Đăng nhập quá nhiều lần": Auth giới hạn 150 lần đăng nhập + làm mới token/5 phút/IP. Đợi 5
   phút, hoặc nâng `token_refresh` trong `config.toml`.
 - **Rollback:** `vercel rollback`; server vẫn nhận đường gõ tên cho tới phase 4.
+
+## Gỡ đăng nhập bằng tên (migration `20261227090000_remove_name_identity.sql`)
+
+Xoá `practice-join`, `practice_identify` và hai bảng token/chặn dò tên. 12 function học viên chỉ còn nhận JWT. Số function: 19 → 18.
+
+- **KHÔNG quay lại được bằng `vercel rollback`:** bảng token bị xoá. Chỉ làm khi phase 3 đã chạy ổn vài ngày.
+- **Điều kiện tiên quyết:** câu đếm ở mục "Tài khoản học viên" trả **0**. Khác 0 thì cấp tài khoản cho các em đó trước.
+- **Function TRƯỚC, `db push` SAU:** function cũ đọc `practice_identity_tokens`; xoá bảng trước là lỗi với tab cũ.
+
+```bash
+git pull && npm ci
+supabase functions deploy
+supabase db push
+supabase functions delete practice-join
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote
+```
+
+**Smoke prod:** học viên đang đăng nhập mở lại trang vẫn vào được; `practice-join` trả 404.
 
 ## Media (Backblaze B2)
 

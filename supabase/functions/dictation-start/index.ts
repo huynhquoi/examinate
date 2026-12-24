@@ -14,14 +14,14 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let body: { identityToken?: unknown; examId?: unknown }
+  let body: { examId?: unknown }
   try {
     body = (await req.json()) ?? {}
   } catch {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, examId } = body
+  const { examId } = body
   if (typeof examId !== 'string' || !UUID_RE.test(examId)) {
     return json({ error: 'bad_request', message: 'Thiếu hoặc sai định dạng examId.' }, 400)
   }
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, req, identityToken)
+  const identity = await resolveIdentity(admin, req)
   if (!identity.ok) return rejectIdentity()
 
   try {
