@@ -3,6 +3,9 @@ import { fetchExamForReview } from '../_shared/exam-payload.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
 import { json } from '../_shared/http.ts'
 
+export const fetchTemplateByGroup = (admin: SupabaseClient, examId: string) =>
+  admin.from('question_groups').select('id, dictation_template').eq('exam_id', examId)
+
 export async function handleRead(admin: SupabaseClient, examId: string): Promise<Response> {
   const [examRes, review, templateRes] = await Promise.all([
     admin
@@ -12,7 +15,7 @@ export async function handleRead(admin: SupabaseClient, examId: string): Promise
       .single(),
     // Teachers read answers and transcripts here; access was already gated by ownership.
     fetchExamForReview(admin, examId),
-    admin.from('question_groups').select('id, dictation_template').eq('exam_id', examId),
+    fetchTemplateByGroup(admin, examId),
   ])
 
   if (examRes.error || !examRes.data) {
