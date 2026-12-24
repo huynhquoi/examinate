@@ -1,7 +1,7 @@
-import { Navigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAccountRole } from '@/features/auth/use-account-role'
-import { OfflineNotice } from '@/features/auth/require-session'
+import { LoginForm } from '@/features/auth/login-form'
+import { CenteredScreen, OfflineNotice } from '@/features/auth/require-session'
 import { signOut, useSession } from '@/features/auth/use-session'
 
 function GateMessage({ message, children }: { message: string; children?: React.ReactNode }) {
@@ -18,7 +18,11 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   const account = useAccountRole(session.status === 'signed-in' ? session.userId : null)
 
   if (session.status === 'signed-out') {
-    return <Navigate to="/teacher/login" replace />
+    return (
+      <CenteredScreen>
+        <LoginForm notice={session.notice} />
+      </CenteredScreen>
+    )
   }
 
   if (session.status === 'offline') return <OfflineNotice />

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import {
@@ -122,7 +122,7 @@ try {
 
   console.log('\n══ practice-hub ══')
   {
-    const junk = await hub({}, 'khong-phai-uuid')
+    const junk = await hub({}, FORGED_TOKEN)
     check(junk.status === 403, 'token rác → 403, KHÔNG 500', String(junk.status))
     const missing = await hub({})
     check(missing.status === 403, 'thiếu token → 403', String(missing.status))
@@ -219,7 +219,7 @@ try {
 
   console.log('\n══ practice-exam: action=detail ══')
   {
-    const junk = await practiceExamDetail({ examId: exam.examId }, 'khong-phai-uuid')
+    const junk = await practiceExamDetail({ examId: exam.examId }, FORGED_TOKEN)
     check(junk.status === 403, 'token rác → 403', String(junk.status))
 
     const r = await practiceExamDetail({ examId: exam.examId }, tokenA)
@@ -263,7 +263,7 @@ try {
 
   console.log('\n══ practice-exam: action=answers ══')
   {
-    const junk = await practiceExamAnswers({ examId: exam.examId }, 'khong-phai-uuid')
+    const junk = await practiceExamAnswers({ examId: exam.examId }, FORGED_TOKEN)
     check(junk.status === 403, 'token rác → 403', String(junk.status))
 
     const r = await practiceExamAnswers({ examId: exam.examId }, tokenA)
@@ -511,7 +511,7 @@ try {
   {
     const garbage = await submit({
       practiceAttemptId: attemptPart5, answers: {},
-    }, 'khong-phai-uuid')
+    }, FORGED_TOKEN)
     check(garbage.status === 403, 'token rác → 403', String(garbage.status))
 
     const startForA = await start({ examId: exam.examId, scope: 'full' }, tokenA)
@@ -596,7 +596,7 @@ try {
 
   console.log('\n══ log không chứa tên học sinh nào (kiểm qua response, không phải log Supabase) ══')
   {
-    const r = await start({ examId: exam.examId, scope: 'full' }, 'khong-phai-uuid')
+    const r = await start({ examId: exam.examId, scope: 'full' }, FORGED_TOKEN)
     check(!r.text.includes('Nguyen Van A'), 'response lỗi practice-start không chứa tên học sinh')
   }
 

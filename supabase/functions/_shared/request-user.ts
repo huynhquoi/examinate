@@ -10,10 +10,15 @@ function hasSubject(jwt: string): boolean {
   }
 }
 
-export async function getRequestUserId(admin: SupabaseClient, req: Request): Promise<string | null> {
+export type RequestUser = { userId: string | null; unavailable: boolean }
+
+export async function getRequestUser(admin: SupabaseClient, req: Request): Promise<RequestUser> {
   const jwt = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1]
-  if (!jwt || !hasSubject(jwt)) return null
+  if (!jwt || !hasSubject(jwt)) return { userId: null, unavailable: false }
   // getUser asks Auth to verify the signature and the session; the decoded payload is never trusted.
-  const { data } = await admin.auth.getUser(jwt)
-  return data.user?.id ?? null
+  const { data, error } = await admin.auth.getUser(jwt)
+  if (data.user) return { userId: data.user.id, unavailable: false }
+  // Auth being down is not a verdict on the token; clients sign out on 401/403.
+  const status = error?.status ?? 0
+  return { userId: null, unavailable: status === 0 || status === 429 || status >= 500 }
 }

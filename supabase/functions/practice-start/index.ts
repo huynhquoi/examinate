@@ -3,7 +3,7 @@ import { assertNoSecretsInPayload } from '../_shared/assert-no-secrets.ts'
 import { fetchExamForClient } from '../_shared/exam-payload.ts'
 import { LISTENING_PARTS, READING_PARTS, filterToParts } from '../_shared/exam-sections.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { practiceErrorResponse } from '../_shared/practice-errors.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
 
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
   )
 
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   const { data: attemptId, error: rpcError } = await admin.rpc('practice_start_attempt', {
     p_student_id: identity.studentId,

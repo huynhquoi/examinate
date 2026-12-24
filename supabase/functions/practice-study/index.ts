@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
 import { practiceErrorResponse } from '../_shared/practice-errors.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { handleCheck } from './check-action.ts'
 import { handleProgress, handleReset } from './progress-action.ts'
 import { handleStart } from './start-action.ts'
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
 
   // studentId comes only from the token, never from the body.
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   const action = body.action
   const handler = typeof action === 'string' && Object.hasOwn(HANDLERS, action) ? HANDLERS[action] : null

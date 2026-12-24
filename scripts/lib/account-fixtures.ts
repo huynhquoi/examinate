@@ -1,6 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createUserWithRole, signInAs } from './role-fixtures.ts'
 
+const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+
+// Well-formed user JWT with a bad signature: gets past the shape check, so only Auth can refuse it.
+export const FORGED_TOKEN = [
+  part({ alg: 'HS256', typ: 'JWT' }),
+  part({ sub: '00000000-0000-4000-8000-000000000001', role: 'authenticated', aud: 'authenticated', exp: 4102444800 }),
+  'AAAA',
+].join('.')
+
 export type StudentAccount = { id: string; userId: string; email: string; password: string; token: string }
 
 // Students who sign in with a password; `token` is the access token to send as Bearer.

@@ -6,7 +6,8 @@ import { parseOAuthError } from './oauth-return'
 export type Session =
   | { status: 'loading' }
   | { status: 'offline' }
-  | { status: 'signed-out'; notice: string | null }
+  // lostUserId: who was signed in here when the session ended without them asking for it.
+  | { status: 'signed-out'; notice: string | null; lostUserId: string | null }
   | { status: 'signed-in'; userId: string; email: string }
 
 // Cleans the URL so a refresh does not show the same error again.
@@ -23,7 +24,7 @@ let session: Session = { status: 'loading' }
 let started = false
 // Read at import time, before supabase-js parses the URL.
 let notice = takeOAuthError()
-let leaving = false
+let ending: 'by-user' | 'rejected' | null = null
 const listeners = new Set<() => void>()
 
 function set(next: Session) {
@@ -31,12 +32,17 @@ function set(next: Session) {
   listeners.forEach((notify) => notify())
 }
 
+function currentUserId(): string | null {
+  if (session.status === 'signed-in') return session.userId
+  return session.status === 'signed-out' ? session.lostUserId : null
+}
+
 function apply(user: { id: string; email?: string } | undefined) {
   if (!user) {
-    if (session.status === 'signed-in' && !leaving) notice = EXPIRED_NOTICE
-    set({ status: 'signed-out', notice })
+    if (session.status === 'signed-in' && ending !== 'by-user') notice = EXPIRED_NOTICE
+    set({ status: 'signed-out', notice, lostUserId: ending === null ? currentUserId() : null })
     notice = null
-    leaving = false
+    ending = null
     return
   }
   const email = user.email ?? ''
@@ -70,13 +76,24 @@ export function useSession(): Session {
   return useSyncExternalStore(subscribe, () => session)
 }
 
+export function useSessionUserId(): string | null {
+  const current = useSession()
+  return current.status === 'signed-in' ? current.userId : null
+}
+
 // Local scope: signing out here must not end the session on the user's other device.
 export async function signOut(): Promise<void> {
-  leaving = true
+  ending = 'by-user'
   await supabase.auth.signOut({ scope: 'local' })
+  ending = null
+  // With an expired token and no network, supabase-js keeps the session and only returns an error.
+  if (session.status !== 'signed-in') return
+  window.alert('Mất kết nối nên chưa đăng xuất được. Kiểm tra mạng rồi thử lại.')
 }
 
 // The server no longer accepts this account: back to the login form, with the reason.
 export async function expireSession(): Promise<void> {
+  ending = 'rejected'
   await supabase.auth.signOut({ scope: 'local' })
+  ending = null
 }

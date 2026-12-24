@@ -14,4 +14,7 @@ if (!url || !key) {
 
 assertClientSafeKey(key)
 
-export const supabase = createClient(url, key)
+export const supabase = createClient(url, key, {
+  // PKCE: a crafted #access_token link must not switch this browser to someone else's account.
+  auth: { flowType: 'pkce' },
+})

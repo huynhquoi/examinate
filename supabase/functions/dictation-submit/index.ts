@@ -5,7 +5,7 @@ import { resolveMarkedText } from '../../../src/lib/dictation/resolve-dictation-
 import { buildDictationReviewPayload } from '../_shared/dictation-review-payload.ts'
 import { DICTATION_PARTS } from '../_shared/dictation-payload.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 
 const MAX_ANSWERS = 300
 const MAX_ANSWER_LEN = 100
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   )
 
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   const { examId, groupId, answers, blankCount, durationSeconds } = body
 

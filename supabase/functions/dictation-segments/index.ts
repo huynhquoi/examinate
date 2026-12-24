@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { assertPayloadKeysSubset } from '../_shared/dictation-payload.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 
 const PAGE_SIZE = 20
 // Page cap keeps the offset bounded.
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
   )
 
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   if (body.action === 'exam-progress') return examProgress(admin, identity.studentId, body.examIds)
   if (body.action !== undefined && body.action !== 'page') return bad('action không hợp lệ.')

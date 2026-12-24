@@ -2,6 +2,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
+import { useSessionUserId } from '@/features/auth/use-session'
 import { useLeaveAttemptGuard } from '@/hooks/use-leave-attempt-guard'
 import { ClozeTranscript } from '@/features/dictation/components/cloze-transcript'
 import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
@@ -19,6 +20,7 @@ type AttemptProps = {
 
 function DictationGroupAttempt({ examId, examTitle, group, onAudioError }: AttemptProps) {
   const navigate = useNavigate()
+  const userId = useSessionUserId()
   const returnTo = readReturnTo(useLocation().state)
   const { allowLeave, dialogProps } = useLeaveAttemptGuard()
 
@@ -26,7 +28,7 @@ function DictationGroupAttempt({ examId, examTitle, group, onAudioError }: Attem
     allowLeave()
     navigate(`/dictation/${examId}/${group.id}/result`, {
       replace: true,
-      state: { groupId: group.id, result, returnTo },
+      state: { groupId: group.id, result, returnTo, userId },
     })
   })
 

@@ -3,7 +3,7 @@ import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-tex
 import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { isPresignedUrlFor, openMediaStorage } from './lib/media-storage.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
@@ -259,7 +259,7 @@ try {
 
   console.log('\n══ dictation-start: token rác/thiếu → 403 rejectIdentity, KHÔNG lộ oracle ══')
   {
-    const junk = await dictationStart({ examId: exam.examId }, 'khong-phai-uuid')
+    const junk = await dictationStart({ examId: exam.examId }, FORGED_TOKEN)
     check(junk.status === 403, 'token rác → 403', String(junk.status))
     check(junk.json?.error === 'invalid_identity', 'error = invalid_identity', String(junk.json?.error))
 
@@ -268,7 +268,7 @@ try {
 
     const junkOnClosed = await dictationStart({
       examId: closedExam.examId,
-    }, 'khong-phai-uuid')
+    }, FORGED_TOKEN)
     check(junkOnClosed.text === junk.text, 'token rác trên MỌI examId → CÙNG message (không lộ oracle)')
   }
 
@@ -315,7 +315,7 @@ try {
 
   console.log('\n══ log không chứa tên học sinh nào (kiểm qua response) ══')
   {
-    const r = await dictationStart({ examId: exam.examId }, 'khong-phai-uuid')
+    const r = await dictationStart({ examId: exam.examId }, FORGED_TOKEN)
     check(!r.text.includes('Nguyen Van Dictation'), 'response lỗi KHÔNG chứa tên học sinh')
   }
 

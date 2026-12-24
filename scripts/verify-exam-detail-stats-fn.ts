@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { readFile } from 'node:fs/promises'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import {
@@ -108,7 +108,7 @@ try {
     check(other.status === 200 && other.json?.submittedAttempts === 0, 'em B không thấy số liệu của em A', JSON.stringify(other.json))
     const spoof = await stats({ examId: exam.examId, studentId: studentIdA }, tokenB)
     check(spoof.json?.submittedAttempts === 0, 'studentId trong body bị BỎ QUA', JSON.stringify(spoof.json))
-    const garbage = await stats({ examId: exam.examId }, 'khong-phai-uuid')
+    const garbage = await stats({ examId: exam.examId }, FORGED_TOKEN)
     check(garbage.status === 403, 'token rác → 403', String(garbage.status))
     const missing = await stats({ examId: exam.examId })
     check(missing.status === 403, 'thiếu token → 403', String(missing.status))

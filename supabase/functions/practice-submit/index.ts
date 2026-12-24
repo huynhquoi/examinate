@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
   )
 
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   if (typeof practiceAttemptId !== 'string' || !UUID_RE.test(practiceAttemptId)) {
     return rejectIdentity()

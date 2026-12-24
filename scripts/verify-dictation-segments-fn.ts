@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const env = readLocalSupabaseEnv()
@@ -187,7 +187,7 @@ try {
     const sm = spoof.json?.progress?.find((p) => p.examId === exam.examId)
     check(sm?.done === 0, 'studentId trong body bị bỏ qua (suy từ token)', JSON.stringify(sm))
 
-    check((await progressOf({ examIds: ids }, 'khong-phai-uuid')).status === 403, 'exam-progress: token rác → 403')
+    check((await progressOf({ examIds: ids }, FORGED_TOKEN)).status === 403, 'exam-progress: token rác → 403')
     check((await progressOf({ examIds: ids })).status === 403, 'exam-progress: thiếu token → 403')
     check((await progressOf({}, token)).status === 400, 'thiếu examIds → 400')
     check((await progressOf({ examIds: ['x'] }, token)).status === 400, 'examIds không phải uuid → 400')
@@ -200,7 +200,7 @@ try {
 
   console.log('\n══ 403 / 400 / method ══')
   {
-    const junk = await segments({}, 'khong-phai-uuid')
+    const junk = await segments({}, FORGED_TOKEN)
     check(junk.status === 403, 'token rác → 403', String(junk.status))
     check(junk.json?.error === 'invalid_identity', 'error = invalid_identity')
     check((await segments({})).status === 403, 'thiếu token → 403')

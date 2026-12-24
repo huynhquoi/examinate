@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { answersFor, buildStudyExam, STUDY_TRANSCRIPT } from './lib/study-fixtures.ts'
@@ -29,7 +29,7 @@ try {
 
   console.log('\n══ token rác / thiếu → 403; đầu vào sai → 400 ══')
   for (const action of ['start', 'check', 'progress', 'reset']) {
-    const r = await call({ action, ...base, parts: [5] }, 'khong-phai-uuid')
+    const r = await call({ action, ...base, parts: [5] }, FORGED_TOKEN)
     check(r.status === 403 && r.json?.error === 'invalid_identity', `${action}: token rác → 403 invalid_identity`, String(r.status))
   }
   check((await call({ action: 'start', ...base, parts: [5] })).status === 403, 'start: thiếu token → 403')

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import {
@@ -169,11 +169,11 @@ try {
 
   console.log('\n══ (e) token rác → 403 ══')
   {
-    const listGarbage = await list({}, 'khong-phai-uuid')
+    const listGarbage = await list({}, FORGED_TOKEN)
     check(listGarbage.status === 403, 'list: token rác → 403', String(listGarbage.status))
     check(listGarbage.json?.error === 'invalid_identity', 'list: error = invalid_identity')
 
-    const detailGarbage = await detail({ practiceAttemptId: attemptA1 }, 'khong-phai-uuid')
+    const detailGarbage = await detail({ practiceAttemptId: attemptA1 }, FORGED_TOKEN)
     check(detailGarbage.status === 403, 'detail: token rác → 403', String(detailGarbage.status))
     check(detailGarbage.json?.error === 'invalid_identity', 'detail: error = invalid_identity')
 

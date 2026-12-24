@@ -3,7 +3,7 @@ import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-tex
 import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const env = readLocalSupabaseEnv()
@@ -264,7 +264,7 @@ try {
     const r = await submit({
       examId: exam.examId, groupId,
       answers: correctAnswers, blankCount, durationSeconds: 1,
-    }, 'khong-phai-uuid')
+    }, FORGED_TOKEN)
     check(r.status === 403, 'token rác → 403', String(r.status))
     check(r.json?.error === 'invalid_identity', 'error = invalid_identity', String(r.json?.error))
     const after = await countRows('dictation_attempts')

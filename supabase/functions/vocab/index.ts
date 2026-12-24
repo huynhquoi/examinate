@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { handleCreate } from './create-action.ts'
 import { handleDeckList } from './deck-list-action.ts'
 import { handleDeckCreate, handleDeckDelete, handleDeckRename } from './deck-write-actions.ts'
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
   // The notebook is the student's own notes: not gated by is_disabled, studentId only from the token.
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   const action = body.action
   const handler = typeof action === 'string' && Object.hasOwn(HANDLERS, action) ? HANDLERS[action] : null

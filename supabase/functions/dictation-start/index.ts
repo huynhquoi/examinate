@@ -7,7 +7,7 @@ import {
 } from '../_shared/dictation-payload.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { PRACTICE_ERRORS } from '../_shared/practice-errors.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
 
 Deno.serve(async (req) => {
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   )
 
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   try {
     const groups = await fetchDictationGroupsIfEnabled(admin, examId)

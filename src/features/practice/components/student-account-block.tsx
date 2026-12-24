@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { isDoingAttempt } from '@/features/auth/attempt-path'
 import { signOut } from '@/features/auth/use-session'
 import { practiceHub } from '@/features/practice/practice-api'
 import { cn } from '@/lib/utils'
@@ -52,10 +53,6 @@ function useShellStudentName(): string | null {
 
   return name
 }
-
-// Signing out drops the answers of an open attempt just like leaving the page does.
-const isDoingAttempt = (pathname: string) =>
-  /^\/practice\/[^/]+\/do$/.test(pathname) || /^\/dictation\/(?!history\/)[^/]+\/[^/]+$/.test(pathname)
 
 export function StudentAccountBlock() {
   const studentName = useShellStudentName()

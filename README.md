@@ -1,8 +1,8 @@
 # Examinate
 
 A TOEIC practice platform built for one teacher and their private class. The teacher manages a bank of
-full-length tests (200 questions with listening audio). Students practise at home **without creating
-accounts**, take full timed tests or single parts, review answers and transcripts, and train their
+full-length tests (200 questions with listening audio). Students sign in with an account the admin
+issues, take full timed tests or single parts, review answers and transcripts, and train their
 listening with dictation exercises.
 
 > UI language: Vietnamese · Status: deployed for a single private class (issued accounts, not public)
@@ -30,7 +30,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 **For the teacher**
 - Import a test from an Excel workbook plus a media folder, validated before anything is written.
 - Edit any question, explanation, transcript, image, audio clip or dictation blank afterwards.
-- Tag tests, hide or show them, manage the class roster.
+- Tag tests, hide or show them, manage students and their accounts.
 - Per-student activity page with drill-down into every practice and dictation attempt.
 - Practice dashboard charting the most-missed questions.
 - Built-in tools: PDF page cutter, score-conversion table editor.

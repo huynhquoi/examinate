@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { json } from './http.ts'
-import { getRequestUserId } from './request-user.ts'
+import { json, serviceUnavailable } from './http.ts'
+import { getRequestUser } from './request-user.ts'
 
 export type AppRole = 'admin' | 'teacher' | 'student'
 
@@ -15,7 +15,8 @@ export async function requireRole(req: Request, allowed: readonly AppRole[]): Pr
     { auth: { persistSession: false } },
   )
 
-  const userId = await getRequestUserId(admin, req)
+  const { userId, unavailable } = await getRequestUser(admin, req)
+  if (unavailable) return { ok: false, response: serviceUnavailable() }
   if (!userId) {
     return { ok: false, response: json({ error: 'unauthorized', message: 'Cần đăng nhập.' }, 401) }
   }

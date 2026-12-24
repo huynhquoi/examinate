@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { makeStudentAccounts } from './lib/account-fixtures.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { answersFor, buildStudyExam } from './lib/study-fixtures.ts'
@@ -27,7 +27,7 @@ try {
   const ids = (r: { json: J | null }) => (r.json?.questions ?? []).map((q: J) => q.id as string).sort()
 
   console.log('\n══ cổng ══')
-  check((await wrong('khong-phai-uuid', exam.examId)).status === 403, 'token rác → 403')
+  check((await wrong(FORGED_TOKEN, exam.examId)).status === 403, 'token rác → 403')
   check((await wrong(a.token, 'x')).status === 400, 'examId sai dạng → 400')
   check((await wrong(a.token, crypto.randomUUID())).status === 404, 'đề không tồn tại → 404 exam_unavailable')
   const empty = await wrong(a.token, exam.examId)

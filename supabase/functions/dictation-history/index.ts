@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { handleDetail } from './detail-action.ts'
 import { handleList } from './list-action.ts'
 
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
 
   // History is not gated by is_disabled; submitted attempts stay viewable.
   const identity = await resolveIdentity(admin, req)
-  if (!identity.ok) return rejectIdentity()
+  if (!identity.ok) return identity.response
 
   const action = body.action as Action
   if (!ACTIONS.includes(action)) {

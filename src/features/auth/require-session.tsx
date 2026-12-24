@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { isDoingAttempt } from './attempt-path'
 import { LoginForm } from './login-form'
 import { useSession } from './use-session'
 
@@ -24,6 +26,7 @@ export function OfflineNotice() {
 
 export function RequireSession({ children }: { children: ReactNode }) {
   const session = useSession()
+  const { pathname } = useLocation()
 
   if (session.status === 'loading') {
     return (
@@ -33,7 +36,9 @@ export function RequireSession({ children }: { children: ReactNode }) {
     )
   }
   if (session.status === 'offline') return <OfflineNotice />
-  if (session.status === 'signed-out') {
+  // Losing the session mid-attempt covers the screen instead of unmounting it, so the answers survive.
+  const keptUserId = session.status === 'signed-out' && isDoingAttempt(pathname) ? session.lostUserId : null
+  if (session.status === 'signed-out' && keptUserId === null) {
     return (
       <CenteredScreen>
         <LoginForm notice={session.notice} />
@@ -41,5 +46,18 @@ export function RequireSession({ children }: { children: ReactNode }) {
     )
   }
   // Keyed by user: signing in as someone else must not keep the previous person's screens.
-  return <Fragment key={session.userId}>{children}</Fragment>
+  return (
+    <>
+      {session.status === 'signed-out' && (
+        <div className="bg-background fixed inset-0 z-[100] overflow-y-auto">
+          <CenteredScreen>
+            <LoginForm notice={session.notice} keepsWork />
+          </CenteredScreen>
+        </div>
+      )}
+      <div className="contents" {...(keptUserId !== null ? { inert: '' } : {})}>
+        <Fragment key={keptUserId ?? (session.status === 'signed-in' ? session.userId : '')}>{children}</Fragment>
+      </div>
+    </>
+  )
 }
