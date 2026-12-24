@@ -46,3 +46,21 @@ export type DictationAttemptDetail = DictationResult & {
   examId?: string
   groupId?: string
 }
+
+export type DictationSegment = {
+  groupId: string
+  examId: string
+  examTitle: string
+  part: number
+  seq: number
+  audioDurationSeconds: number | null
+  attempts: number
+  best: { correct: number; total: number } | null
+}
+
+export type DictationSegmentsPage = {
+  segments: DictationSegment[]
+  page: number
+  pageSize: number
+  total: number
+}

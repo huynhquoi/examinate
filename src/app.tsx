@@ -10,6 +10,7 @@ import { DictationExamGroups } from './routes/dictation-exam-groups'
 import { DictationGroupDoing } from './routes/dictation-group-doing'
 import { DictationGroupResult } from './routes/dictation-group-result'
 import { DictationHistoryPage } from './routes/dictation-history'
+import { DictationPartsPage } from './routes/dictation-parts'
 import { DictationSectionLayout } from './routes/dictation-section-layout'
 import { PracticeHistoryPage } from './routes/history'
 import { PracticeHistoryDetailPage } from './routes/history-detail'
@@ -56,6 +57,7 @@ function AppRoot() {
 
             <Route element={<DictationSectionLayout />}>
               <Route path="/dictation" element={<DictationHub />} />
+              <Route path="/dictation/parts" element={<DictationPartsPage />} />
               <Route path="/dictation/history" element={<DictationHistoryPage />} />
             </Route>
             <Route path="/dictation/history/:attemptId" element={<DictationAttemptPage />} />

@@ -25,7 +25,8 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
     ],
   },
   { pattern: '/dictation', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
-  // Must stay before /dictation/:examId or the sequential match treats "history" as an examId.
+  // Must stay before /dictation/:examId or the sequential match treats "parts"/"history" as an examId.
+  { pattern: '/dictation/parts', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
   { pattern: '/dictation/history', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
   {
     pattern: '/dictation/history/:attemptId',

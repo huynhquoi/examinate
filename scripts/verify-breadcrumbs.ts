@@ -141,6 +141,12 @@ const CASES: {
     expected: ['Luyện nghe điền từ', 'TOEIC Test 1', 'Kết quả'],
   },
   {
+    path: '/dictation/parts',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: null,
+    expected: ['Luyện nghe điền từ'],
+  },
+  {
     path: '/dictation/history',
     routes: STUDENT_BREADCRUMBS,
     dynamicLabel: null,
@@ -185,8 +191,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 33,
-  'ĐỐI CHỨNG: đủ 33 ca (14 route GV + 19 route HS, gồm /vocab + /vocab/review — phase 03 thêm ' +
+  CASES.length === 34,
+  'ĐỐI CHỨNG: đủ 34 ca (14 route GV + 20 route HS, gồm /dictation/parts + /vocab + /vocab/review — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',

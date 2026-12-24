@@ -2,7 +2,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { TabBar } from '@/components/tab-bar'
 
 const TABS = [
-  { label: 'Luyện nghe', path: '/dictation' },
+  { label: 'Theo đề', path: '/dictation' },
+  { label: 'Theo Part', path: '/dictation/parts' },
   { label: 'Lịch sử', path: '/dictation/history' },
 ]
 

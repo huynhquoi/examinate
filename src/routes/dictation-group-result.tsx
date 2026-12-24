@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
 import { useDictationExamOutlet } from '@/features/dictation/dictation-exam-outlet-context'
+import { readReturnTo } from '@/features/dictation/dictation-return-to'
 import type { DictationResult } from '@/features/dictation/dictation-types'
 
 type LocationState = { groupId: string; result: DictationResult }
@@ -29,6 +30,7 @@ export function DictationGroupResult() {
     return <Navigate to={`/dictation/${examId}`} replace />
   }
   const { result } = location.state
+  const returnTo = readReturnTo(location.state)
   const group = groups.find((g) => g.id === groupId)
   const onMediaError = () => refreshAudioUrls(examId)
 
@@ -40,10 +42,10 @@ export function DictationGroupResult() {
         <DictationResultView result={result} source={{ examId, groupId }} />
       </DictationMediaCard>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => navigate(`/dictation/${examId}/${groupId}`)}>
+        <Button type="button" onClick={() => navigate(`/dictation/${examId}/${groupId}`, { state: { returnTo } })}>
           Làm lại
         </Button>
-        <Button type="button" variant="outline" onClick={() => navigate(`/dictation/${examId}`)}>
+        <Button type="button" variant="outline" onClick={() => navigate(returnTo ?? `/dictation/${examId}`)}>
           Chọn đoạn khác
         </Button>
       </div>
