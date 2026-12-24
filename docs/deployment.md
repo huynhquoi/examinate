@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 16 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 17 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -148,7 +148,7 @@ psql "$SUPABASE_DB_URL" -c 'select version()'             # >= 15
 supabase db push                                          # 20261216090000 — TRƯỚC mọi function
 supabase functions deploy vocab student-home practice-submit practice-history teacher-attempt-detail dictation-history
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"              # frontend sau function
-supabase functions list --project-ref "$SUPABASE_PROJECT_REF"   # đủ 16
+supabase functions list --project-ref "$SUPABASE_PROJECT_REF"   # đủ 16 (mục "Mượn UI byetoeic" nâng lên 17)
 npm run verify:all:remote                                 # gồm test:vocab:remote + lockdown hai bảng mới
 ```
 
@@ -208,6 +208,35 @@ viên). Kiểm ngẫu nhiên vài `/history` sau mỗi đợt.
 apply_exam_content_update(jsonb)` nếu muốn bỏ hẳn (để lại vô hại). Dữ liệu MỘT đề: nạp lại file trước đó (gói nhập
 gốc) qua chính tính năng này. Toàn bộ: khôi phục hai bảng từ `pg_dump` — đè lên mọi sửa tay sau lúc dump, nên hỏi chủ dự
 án trước.
+
+## Mượn UI byetoeic (migration `20261224090000` → `20261224110000`)
+
+Ba RPC mới (chỉ `service_role`): `practice_hub_tags` (đếm đề theo tag cho chip), thống kê Part + đề trước/sau cho trang
+đề, và `dictation_segments_page` (tab "Theo Part" của `/dictation`); một function mới `dictation-segments`
+(`verify_jwt = false`, học viên đi bằng `identityToken`) và ba function sửa: `practice-hub` (`examCount` cho chip),
+`practice-history` (action `part-stats`), `practice-exam` (detail thêm `neighbors`). Danh sách function: 16 → 17
+(plan `plans/261224-1010-byetoeic-ui-borrow/`).
+
+- **Điều kiện tiên quyết:** `main` đã merge `feat/byetoeic-ui-borrow`, CI xanh; mục "Cập nhật đề từ Excel" đã ổn định.
+- **`db push` TRƯỚC function:** `practice-hub` mới gọi `practice_hub_tags` → thiếu RPC là hub 500; `practice-history`
+  cũ trả 400 cho `part-stats`; `dictation-segments` cần RPC của nó.
+- **Frontend SAU function:** frontend mới gọi `dictation-segments` và `part-stats` — function cũ trả 404/400. Ngược lại
+  an toàn: frontend cũ bỏ qua `examCount`/`neighbors`.
+
+```bash
+git pull && npm ci
+supabase db push                                                    # 3 migration — TRƯỚC function
+supabase functions deploy practice-hub practice-exam practice-history dictation-segments
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"                        # frontend SAU function
+npm run verify:all:remote                                           # gồm test:exam-detail-stats:remote, test:dictation-segments:remote
+```
+
+**Smoke prod** (một tên học viên test): hub — card ngang, chip kèm số đề, panel lịch sử từ `lg`; Full test → Huỷ
+(không sinh lượt dở mới) → Bắt đầu; trang đề — 3 ô thống kê, % theo Part khớp trang kết quả, đề trước/sau; `/dictation`
+tab "Theo Part" lọc + vào một đoạn; player ở tab Đáp án và dictation (tốc độ giữ qua F5).
+
+**Rollback:** `vercel rollback`; deploy lại bản trước của 3 function sửa; `supabase functions delete
+dictation-segments`; các RPC để lại vô hại (bỏ hẳn = migration drop riêng).
 
 ## Media (Backblaze B2)
 

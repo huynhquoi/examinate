@@ -1,0 +1,34 @@
+{
+  "score": 8.5,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "Shared player replaces <audio controls> in DictationPlayer and ReviewGroupCard; speed 0.75/1/1.25, back 3s, A-B loop set/clear, seek bar work [verified: code read + temper-raw/results]",
+    "Alt shortcuts (P, J, comma, period, A, B, X) matched by e.code, preventDefault, ignored while e.isComposing; work while typing in dictation inputs without breaking Telex [verified: code read + temper-raw/results]",
+    "Playback speed persists across segments/reloads via safeLocalStorage [verified: code read + temper-raw/results]",
+    "Doing screen /practice/:id/do audio (listening-playback-view) unchanged [verified: code read + temper-raw/results]",
+    "/practice shows horizontal cards (1->2 cols) with Full test (only when exam has Listening+Reading) and Luyen Part buttons; Full test opens confirm dialog, Cancel creates no attempt, Start goes to /do via buildPracticeDoSearch [verified: code read + temper-raw/results]",
+    "Recent-history panel sticky right from lg, hidden below lg, reuses existing usePracticeHistoryList call (no extra request) [verified: code read + temper-raw/results]",
+    "Tag chips show count of visible (is_disabled=false) exams per tag [verified: code read + temper-raw/results]",
+    "/dictation exam list uses the same new card with a single Nghe dien tu button [verified: code read + temper-raw/results]",
+    "Exam detail: header card with question count, 120' full test, own submitted attempt count; per-Part accuracy bars of own submitted attempts with weakest Part line and empty state; denominators from questions in attempt scope, not answer rows [verified: code read + temper-raw/results]",
+    "part-stats studentId resolved from identityToken (NEVER #7), follows history rule (not is_disabled gated) [verified: code read + temper-raw/results]",
+    "Prev/next exam links follow hub order (created_at desc, id) over visible exams, ignoring tag filter [verified: code read + temper-raw/results]",
+    "Dictation 'Theo Part' tab lists Part 1-4 audio segments of visible exams with Part filter, unattempted-only filter, 20/page, best score status; links to existing /dictation/:examId/:groupId [verified: code read + temper-raw/results]",
+    "Theo Part list payload contains no transcript/dictation_template; disabled exams excluded (NEVER #8) [verified: code read + temper-raw/results]",
+    "Student routes use no TanStack Query; verify:student-bundle passes [verified: code read + temper-raw/results]",
+    "npm run verify:offline green [verified: code read + temper-raw/results]"
+  ],
+  "regressionChecked": [
+    "/practice hub listing and filtering",
+    "/practice/:examId detail page and part practice start",
+    "full test start flow",
+    "/dictation exam list and doing screen audio",
+    "review pages: answers tab, /history/:id, teacher attempt detail sheet",
+    "practice-hub and practice-history Edge Function contracts"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

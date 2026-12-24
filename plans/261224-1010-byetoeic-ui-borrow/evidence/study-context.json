@@ -1,0 +1,48 @@
+{
+  "task": "Borrow byetoeic.com layout/interaction patterns: H1 shared listening player (speed, back 3s, A-B loop, Alt shortcuts), H2 horizontal exam cards with Full test/Luyen Part buttons + recent-history panel + tag counts, H3 exam detail header stats + own per-Part accuracy + prev/next exam, H4 dictation 'Theo Part' tab listing segments across exams",
+  "mode": "interactive",
+  "acceptanceCriteria": [
+    "Shared player replaces <audio controls> in DictationPlayer and ReviewGroupCard; speed 0.75/1/1.25, back 3s, A-B loop set/clear, seek bar work",
+    "Alt shortcuts (P, J, comma, period, A, B, X) matched by e.code, preventDefault, ignored while e.isComposing; work while typing in dictation inputs without breaking Telex",
+    "Playback speed persists across segments/reloads via safeLocalStorage",
+    "Doing screen /practice/:id/do audio (listening-playback-view) unchanged",
+    "/practice shows horizontal cards (1->2 cols) with Full test (only when exam has Listening+Reading) and Luyen Part buttons; Full test opens confirm dialog, Cancel creates no attempt, Start goes to /do via buildPracticeDoSearch",
+    "Recent-history panel sticky right from lg, hidden below lg, reuses existing usePracticeHistoryList call (no extra request)",
+    "Tag chips show count of visible (is_disabled=false) exams per tag",
+    "/dictation exam list uses the same new card with a single Nghe dien tu button",
+    "Exam detail: header card with question count, 120' full test, own submitted attempt count; per-Part accuracy bars of own submitted attempts with weakest Part line and empty state; denominators from questions in attempt scope, not answer rows",
+    "part-stats studentId resolved from identityToken (NEVER #7), follows history rule (not is_disabled gated)",
+    "Prev/next exam links follow hub order (created_at desc, id) over visible exams, ignoring tag filter",
+    "Dictation 'Theo Part' tab lists Part 1-4 audio segments of visible exams with Part filter, unattempted-only filter, 20/page, best score status; links to existing /dictation/:examId/:groupId",
+    "Theo Part list payload contains no transcript/dictation_template; disabled exams excluded (NEVER #8)",
+    "Student routes use no TanStack Query; verify:student-bundle passes",
+    "npm run verify:offline green"
+  ],
+  "touchpoints": [
+    "src/features/dictation/components/dictation-player.tsx",
+    "src/features/result/components/review-group-card.tsx",
+    "src/features/practice/components/exam-card.tsx",
+    "src/features/practice/components/practice-hub-view.tsx",
+    "src/features/practice/components/tag-filter-bar.tsx",
+    "src/features/practice/components/practice-exam-detail.tsx",
+    "src/features/practice/components/exam-info-tab.tsx",
+    "src/routes/dictation-section-layout.tsx",
+    "supabase/functions/practice-hub/index.ts",
+    "supabase/functions/practice-history/index.ts",
+    "supabase/migrations/ (new)"
+  ],
+  "blastRadius": [
+    "/practice hub listing and filtering",
+    "/practice/:examId detail page and part practice start",
+    "full test start flow",
+    "/dictation exam list and doing screen audio",
+    "review pages: answers tab, /history/:id, teacher attempt detail sheet",
+    "practice-hub and practice-history Edge Function contracts"
+  ],
+  "contracts": [
+    "practice-hub response shape (additive only)",
+    "practice-history actions list/detail unchanged",
+    "routes /dictation/:examId/:groupId and /practice/:id/do unchanged",
+    "npm run verify:offline"
+  ]
+}

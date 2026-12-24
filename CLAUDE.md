@@ -97,7 +97,7 @@ biết cơ chế thay thế.**
 
 8. **NEVER phục vụ đề `is_disabled = true` cho một lượt luyện tập MỚI hoặc tab Đáp án/transcript.**
    `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `student-home`, `practice-exam`, `dictation-start`, `dictation-submit`,
-   `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
+   `dictation-segments`, `practice_start_attempt`). Lượt ĐÃ NỘP xem lại KHÔNG đi qua cổng này (§8) — đừng "sửa cho nhất quán" thành
    chặn luôn xem lại, đó là hai thứ khác nhau.
 
 9. **NEVER tính điểm bằng `số câu đúng × 5`.**
@@ -204,7 +204,7 @@ practice_join_failures                     -- lần nhập tên KHÔNG khớp ro
 practice_attempts
   id, exam_id (restrict), student_id (cascade)
   scope: full | part
-  part                                     -- 1-7 nếu scope='part', NULL nếu 'full'
+  parts integer[]                          -- các Part đã chọn (1-7, sắp + bỏ trùng) nếu scope='part', NULL nếu 'full'
   self_timer_seconds                       -- full: LUÔN 7200, học viên KHÔNG chọn được. part: học viên tự
                                             --   chọn preset Không giới hạn/15/30/45/60 phút.
   started_at                               -- mốc mở lượt LẦN ĐẦU — BẤT BIẾN, không reset khi mở lại lượt dở
@@ -217,8 +217,8 @@ practice_attempts
                                             --   KHÔNG quyết định điểm (lý do đầy đủ ở §7)
   raw_correct, raw_total
   scaled_listening, scaled_reading, total_score  -- CHỈ khi scope='full' (CHECK)
-  -- unique (student_id, exam_id, scope, coalesce(part,0)) WHERE submitted_at IS NULL
-  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, part); nộp rồi thì bắt đầu lại = HÀNG MỚI (làm lại VÔ HẠN)
+  -- unique (student_id, exam_id, scope, coalesce(parts,'{}')) WHERE submitted_at IS NULL
+  --   → một lượt ĐANG DỞ cho mỗi (em, đề, scope, parts); nộp rồi thì bắt đầu lại = HÀNG MỚI (làm lại VÔ HẠN)
 
 practice_answers
   PK (attempt_id, question_id)
@@ -370,8 +370,9 @@ part nếu luyện theo part) nối tiếp tự động qua `useSequentialAudio`
 - Không có stall credit, không có resume-by-offset kiểu server: **F5/mất mạng giữa lượt = mất tiến độ nghe**,
   phải luyện lại từ đầu trên CÙNG lượt (chấp nhận được — lý do đầy đủ ở §7). Với full test, đồng hồ chung (§3)
   KHÔNG dừng khi mất tiến độ — thời gian đã trôi vẫn tính, chỉ audio/đáp án reset.
-- Trang xem lại (tab Đáp án/transcript, `/history`, `/dictation/history`, trang GV) NGƯỢC LẠI: bật `controls`,
-  tua/nghe lại tự do — không phải đang làm bài nên không cần chặn.
+- Trang xem lại (tab Đáp án/transcript, `/history`, `/dictation/history`, trang GV) NGƯỢC LẠI: player chung
+  (tốc độ 0.75/1/1.25 nhớ trên máy, lùi 3s, lặp A-B, phím Alt), tua/nghe lại tự do — không phải đang làm bài nên
+  không cần chặn. Màn làm bài giữ nguyên, không có các nút này.
 
 ### Presigned URL (S3)
 
@@ -408,7 +409,7 @@ key `<examId>/<file>`, không lưu URL. R2 bị loại vì có thể bị đòi 
 
 Đáp án của một lượt luyện tập đang làm sống trong React state (`features/practice`), KHÔNG phải `localStorage`,
 KHÔNG phải TanStack Query cache. **F5 / đóng tab / mất mạng giữa lượt → MẤT lượt đang dở**, phải bắt đầu lại
-trên CÙNG hàng (`practice_start_attempt` upsert theo `(student_id, exam_id, scope, part)`). Chấp nhận được: đây
+trên CÙNG hàng (`practice_start_attempt` upsert theo `(student_id, exam_id, scope, parts)`). Chấp nhận được: đây
 là tự luyện tập tự nguyện, không deadline nộp bài chung, không áp lực "thi thật" — làm lại tốn vài phút, không
 phải mất trắng một buổi thi 2 tiếng như chế độ cũ (bộ máy `localStorage` + đồng bộ server liên tục của chế độ
 cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn nhiều).
@@ -476,6 +477,9 @@ của hệ thống, chỉ là một lưới an toàn cục bộ giữ payload l�
 (snapshot `marked_text`), không nằm sẵn trong payload lúc đang làm. Cố ý KHÔNG gọi
 `assertNoSecretsInPayload` vì hàm đó chặn cứng key `transcript` — gọi vào sẽ crash 500 toàn bộ response
 (comment một dòng ngay chỗ đó trong `supabase/functions/dictation-start/index.ts` nhắc lại điều này).
+
+**`dictation-segments` (tab "Theo Part" của `/dictation`) chỉ trả metadata đoạn** (part, thứ tự, số ô đục, đã làm
+chưa) — không transcript, không template, không đọc `questions`; cùng cổng `is_disabled` với `dictation-start`.
 
 **Lịch sử đã nộp (`/history/:attemptId`, `/dictation/history/:attemptId`) xem lại VĨNH VIỄN, bất kể `is_disabled`.**
 `is_disabled` chỉ chặn LUYỆN MỚI (hub, tab đáp án, `dictation-start`) — không xoá quyền xem lại lượt đã hoàn
