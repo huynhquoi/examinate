@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from './http.ts'
+import { getRequestUserId } from './request-user.ts'
 
 export type AppRole = 'admin' | 'teacher' | 'student'
 
@@ -14,8 +15,7 @@ export async function requireRole(req: Request, allowed: readonly AppRole[]): Pr
     { auth: { persistSession: false } },
   )
 
-  const jwt = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1]
-  const userId = jwt ? (await admin.auth.getUser(jwt)).data.user?.id : undefined
+  const userId = await getRequestUserId(admin, req)
   if (!userId) {
     return { ok: false, response: json({ error: 'unauthorized', message: 'Cần đăng nhập.' }, 401) }
   }

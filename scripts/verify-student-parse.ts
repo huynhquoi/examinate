@@ -22,6 +22,21 @@ console.log('\n══ dạng cơ bản ══')
   want(r.students.length === 1 && r.students[0].studentCode === 'HS001', 'TAB cũng là dấu phân cách (dán từ Excel)', JSON.stringify(r.students[0]))
 }
 
+console.log('\n══ email ══')
+{
+  const r = parseStudentLines('Nguyễn Văn A, An.Nguyen@Example.com\nTrần Thị B, HS002, TOEIC-01, b@example.com\nLê Văn C')
+  want(r.issues.length === 0, 'không cảnh báo', JSON.stringify(r.issues))
+  want(r.students[0].email === 'an.nguyen@example.com', 'đọc email, hạ chữ thường', String(r.students[0].email))
+  want(r.students[0].studentCode === null, 'email KHÔNG bị nhận nhầm thành mã HS', String(r.students[0].studentCode))
+  want(r.students[1].studentCode === 'HS002' && r.students[1].classLabel === 'TOEIC-01' && r.students[1].email === 'b@example.com', 'đủ 4 cột')
+  want(r.students[2].email === null, 'không có email → null')
+}
+{
+  const r = parseStudentLines('A, a@example\nB, b@example.com\nC, B@example.com')
+  want(r.students.length === 1 && r.students[0].fullName === 'B', 'email sai và email trùng bị loại', JSON.stringify(r.students))
+  want(r.issues.map((i) => i.line).join() === '1,3', 'báo đúng dòng 1 và 3', JSON.stringify(r.issues))
+}
+
 console.log('\n══ rác thường gặp khi dán ══')
 {
   const r = parseStudentLines('\n\nNguyễn Văn A\n\n   \nTrần Thị B\n\n')

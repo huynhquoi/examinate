@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 18 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 19 functions (`manage-users`, `practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -317,6 +317,44 @@ on conflict (user_id) do update set role = 'admin', is_disabled = false;
 ```
 
 **Rollback:** `vercel rollback`, deploy lại bản trước của 5 function. Để nguyên migration: code cũ chạy bình thường với admin.
+
+## Tài khoản học viên (migration `20261226090000_student_accounts.sql`)
+
+Phase 2 của kế hoạch phân quyền. Thêm `students.user_id`, function MỚI `manage-users` (`verify_jwt = false`, tự kiểm bằng
+`requireRole`), 12 function học viên nhận Bearer song song với `identityToken`. Học viên vẫn gõ tên như cũ. Danh sách function:
+18 → 19.
+
+- **Điều kiện tiên quyết:** "Role và khoá quyền" ở trên đã lên prod.
+- **Google Cloud (làm một lần):** tạo OAuth client loại Web, redirect `https://<project-ref>.supabase.co/auth/v1/callback`; màn
+  hình đồng ý External, trạng thái "In production", scope `openid email profile`. Ghi `GOOGLE_OAUTH_CLIENT_ID` và
+  `GOOGLE_OAUTH_CLIENT_SECRET` thật vào `.env` máy cá nhân (gitignore). `config push` đọc hai biến này; để giá trị giả là
+  Google hỏng trên prod.
+- **Chạy liền một mạch:** sau `db push`, frontend cũ không ghi được bảng `students` (trang Học sinh báo lỗi khi thêm/sửa/xoá)
+  cho tới khi Vercel lên bản mới.
+
+```bash
+git pull && npm ci
+supabase db push
+supabase functions deploy                                           # manage-users + 12 function học viên
+supabase config push                                                # XEM DIFF trước khi đồng ý: Google, enable_confirmations, minimum_password_length = 8
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm student-accounts
+```
+
+**Smoke prod:** cấp tài khoản cho một học viên thử, mở `https://<project-ref>.supabase.co/auth/v1/authorize?provider=google`:
+(a) đúng email đã cấp → quay về trang chủ kèm `access_token` trên URL; (b) email lạ → `error_code=signup_disabled` và
+Authentication → Users không thêm hàng nào. Khác thì dừng, chưa sang phase 3. (Local đã thử hai ca này với cùng bản Auth và nhà
+cung cấp giả.)
+
+**Sau deploy:** điền email cho học viên hiện có ở trang Học sinh. Đếm em chưa có tài khoản mà còn hoạt động:
+
+```sql
+select count(distinct s.id) from students s join practice_attempts a on a.student_id = s.id
+ where s.user_id is null and a.started_at > now() - interval '30 days';
+```
+
+**Rollback:** `vercel rollback` và deploy lại function cũ; trang Học sinh cũ cần quyền ghi, cấp lại bằng `grant insert, update, delete
+on public.students to authenticated;` cùng policy cũ. Tài khoản đã cấp để lại vô hại.
 
 ## Media (Backblaze B2)
 

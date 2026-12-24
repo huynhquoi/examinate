@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, identityToken)
+  const identity = await resolveIdentity(admin, req, identityToken)
   if (!identity.ok) return rejectIdentity()
 
   const { data: attemptId, error: rpcError } = await admin.rpc('practice_start_attempt', {

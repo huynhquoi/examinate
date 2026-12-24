@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Tài khoản học viên phía server"
-status: pending
+status: in-progress
 effort: "11h"
 ---
 
@@ -16,7 +16,7 @@ effort: "11h"
 
 ## Overview
 
-- Priority: P1. Status: pending.
+- Priority: P1. Status: code xong, chờ deploy.
 - Gắn tài khoản Auth vào hàng `students`, thêm function cấp tài khoản, cho các function học viên nhận JWT song song với `identityToken` cũ. Học viên vẫn gõ tên như cũ cho tới phase 3; admin dùng khoảng này để điền email.
 
 ## Key Insights
@@ -76,12 +76,13 @@ resolveIdentity(admin, req, legacyToken)
 
 ## Todo List
 
-- [ ] Thử Google với user tạo sẵn và email lạ
-- [ ] Migration `student_accounts`
-- [ ] `manage-users` (action học viên)
-- [ ] `resolveIdentity` hai chế độ + 12 function
-- [ ] Trang học sinh: email, cấp tài khoản, đặt lại mật khẩu
-- [ ] Script verify + runbook
+- [ ] Thử Google trên prod (local ĐÃ chạy với Auth v2.193 + nhà cung cấp OAuth giả: user tạo sẵn → đúng user, mật khẩu còn dùng được; email lạ → `signup_disabled`, không sinh hàng)
+- [x] Phát sinh: đổi email phải gỡ identity Google cũ (`revoke_account_logins`), nếu không chủ email cũ vẫn vào được
+- [x] Migration `student_accounts`
+- [x] `manage-users` (action học viên)
+- [x] `resolveIdentity` hai chế độ + 12 function
+- [x] Trang học sinh: email, cấp tài khoản, đặt lại mật khẩu
+- [x] Script verify + runbook
 - [ ] Deploy (chủ dự án): `db push` → 13 function → `config push` → Vercel
 - [ ] Chủ dự án điền email cho học viên hiện có
 

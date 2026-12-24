@@ -167,6 +167,12 @@ select pg_temp.expect_true(
 
 select pg_temp.expect_true(
   (select array_agg(privilege_type::text) from information_schema.role_table_grants
+    where table_schema = 'public' and grantee = 'authenticated' and table_name = 'students')
+    = array['SELECT'],
+  'GRANT: authenticated chỉ SELECT được students, ghi qua manage-users');
+
+select pg_temp.expect_true(
+  (select array_agg(privilege_type::text) from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated' and table_name = 'profiles')
     = array['SELECT'],
   'GRANT: authenticated chỉ SELECT được profiles, không ghi');
@@ -226,9 +232,9 @@ select pg_temp.expect_true(
                                 'practice_exam_weak_questions', 'practice_dashboard_overview',
                                 'practice_top_wrong_questions', 'practice_history_page',
                                 'practice_student_exams', 'dictation_history_page',
-                                'app_role', 'is_admin')
+                                'app_role', 'is_admin', 'admin_list_students')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 10 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 11 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (

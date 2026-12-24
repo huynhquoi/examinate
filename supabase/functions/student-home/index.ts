@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, body.identityToken)
+  const identity = await resolveIdentity(admin, req, body.identityToken)
   if (!identity.ok) return rejectIdentity()
 
   try {

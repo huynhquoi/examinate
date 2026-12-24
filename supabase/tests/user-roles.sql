@@ -76,8 +76,8 @@ select pg_temp.want_error($$ update profiles set role = 'admin' where user_id = 
   'admin: KHÔNG tự đổi được role', '42501');
 select pg_temp.want_ok($$ insert into exams (title, created_by) values ('[ROLE] de', 'c0000000-0000-4000-8000-0000000000a1') $$,
   'admin: INSERT exams được');
-select pg_temp.want_ok($$ insert into students (full_name, created_by) values ('[ROLE] hs', 'c0000000-0000-4000-8000-0000000000a1') $$,
-  'admin: INSERT students được');
+select pg_temp.want_error($$ insert into students (full_name, created_by) values ('[ROLE] hs', 'c0000000-0000-4000-8000-0000000000a1') $$,
+  'admin: INSERT students bị chặn, chỉ function ghi', '42501');
 select pg_temp.want_ok($$ insert into tags (name) values ('[ROLE] admin') $$,
   'admin: INSERT tags được');
 

@@ -200,7 +200,12 @@ profiles                                   -- role của tài khoản Auth (NEVE
 
 students                                   -- GV tạo tay, học sinh không tự đăng ký
   id, full_name, student_code, class_label   -- full_name LÀ thứ HS gõ để định danh
+  user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
+                                            --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
+                                            --   và KHÔNG gõ tên vào được
   created_by, created_at
+                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Danh sách kèm
+                                            --   email: RPC admin_list_students()
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
@@ -304,7 +309,7 @@ rác ở nhiều chỗ, mỗi chỗ là một cơ hội để logic của luồn
 
 **`practice_answers.is_correct` là `NOT NULL`** vì không có clamp theo deadline: mọi câu trong đúng phạm vi đều được chấm ngay lúc nộp, không có trạng thái trung gian nào cần `NULL` để mã hoá.
 
-**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `practice_identity_tokens`. Chỉ GV có tài khoản Auth, và phải có hàng `profiles` role `admin` mới vào được khu quản lý (kế hoạch 3 role: `plans/261224-1908-phan-quyen-admin-teacher-student/plan.md`).
+**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `practice_identity_tokens`. Đang chuyển tiếp: function `manage-users` cấp được tài khoản Auth cho học viên (`students.user_id`), và `resolveIdentity(admin, req, legacyToken)` nhận JWT trước, `identityToken` sau; đã đăng nhập mà tài khoản không hợp lệ thì KHÔNG rơi về `identityToken`. Đổi email phải gọi `revoke_account_logins()`: Google nhận người theo mã riêng chứ không theo email hiện tại, không gỡ thì chủ email cũ vẫn vào được. GV phải có hàng `profiles` role `admin` mới vào được khu quản lý (kế hoạch 3 role: `plans/261224-1908-phan-quyen-admin-teacher-student/plan.md`).
 
 **Đường vào của học sinh:** nhập họ tên khớp roster → `practice-join` → `identityToken`, dùng lại cho MỌI đề và MỌI route HS (khác hẳn cơ chế link-lớp/token-mỗi-đề đã xoá — không còn khái niệm "hết hạn vào cửa" hay "cap số lượt vào"). Quy tắc khớp tên đầy đủ ở §2 NEVER #6.
 

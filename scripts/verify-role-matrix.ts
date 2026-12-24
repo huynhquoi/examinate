@@ -10,6 +10,7 @@ const FUNCTIONS = [
   'score-conversion?action=read',
   'score-conversion?action=save',
   'teacher-attempt-detail',
+  'manage-users',
 ] as const
 const PERMISSION_DENIED = '42501'
 
@@ -26,6 +27,7 @@ async function callFn(fn: string, token: string) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: '{}',
+    signal: AbortSignal.timeout(20_000),
   })
   const body = (await res.json().catch(() => null)) as { error?: string } | null
   return { status: res.status, error: body?.error }
@@ -65,7 +67,7 @@ try {
     const exam = await insertExam(client, user.id)
     want(exam.data?.length === 1, 'admin INSERT exams', exam.error?.message)
     const student = await client.from('students').insert({ full_name: 'HS role', created_by: user.id })
-    want(!student.error, 'admin INSERT students', student.error?.message)
+    want(student.error?.code === PERMISSION_DENIED, 'admin cũng KHÔNG INSERT thẳng được students', student.error?.code ?? 'GHI ĐƯỢC!')
     const name = tagName('admin')
     cleanups.push(() => admin.from('tags').delete().eq('name', name))
     const newTag = await client.from('tags').insert({ name })

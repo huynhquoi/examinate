@@ -19,12 +19,14 @@ import {
   useUpdateStudent,
 } from '@/features/teacher/use-students'
 
+const EMPTY_FORM = { fullName: '', studentCode: '', classLabel: '', email: '' }
+
 export function TeacherStudents() {
   const students = useStudents()
   const addStudent = useAddStudent()
   const updateStudent = useUpdateStudent()
   const deleteStudent = useDeleteStudent()
-  const [form, setForm] = useState({ fullName: '', studentCode: '', classLabel: '' })
+  const [form, setForm] = useState(EMPTY_FORM)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -34,8 +36,9 @@ export function TeacherStudents() {
         fullName: form.fullName.trim(),
         studentCode: form.studentCode.trim() || null,
         classLabel: form.classLabel.trim() || null,
+        email: form.email.trim() || null,
       },
-      { onSuccess: () => setForm({ fullName: '', studentCode: '', classLabel: '' }) },
+      { onSuccess: () => setForm(EMPTY_FORM) },
     )
   }
 
@@ -59,6 +62,7 @@ export function TeacherStudents() {
             ['fullName', 'Họ tên', true],
             ['studentCode', 'Mã HS', false],
             ['classLabel', 'Lớp', false],
+            ['email', 'Email Google', false],
           ] as const
         ).map(([key, label, required]) => (
           <div key={key} className="min-w-32 flex-1 space-y-1">
@@ -67,6 +71,7 @@ export function TeacherStudents() {
             </Label>
             <Input
               id={`new-student-${key}`}
+              type={key === 'email' ? 'email' : 'text'}
               required={required}
               value={form[key]}
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
@@ -79,6 +84,11 @@ export function TeacherStudents() {
         </Button>
       </form>
 
+      {addStudent.isError && (
+        <p role="alert" className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
+          {addStudent.error instanceof Error ? addStudent.error.message : 'Thêm thất bại.'}
+        </p>
+      )}
       {deleteStudent.isError && (
         <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
           {deleteStudent.error instanceof Error ? deleteStudent.error.message : 'Xoá thất bại.'}
@@ -111,6 +121,7 @@ export function TeacherStudents() {
                 <TableHead>Họ tên</TableHead>
                 <TableHead>Mã HS</TableHead>
                 <TableHead>Lớp</TableHead>
+                <TableHead>Email</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>

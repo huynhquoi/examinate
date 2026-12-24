@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { KeyRound, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TableCell, TableRow } from '@/components/ui/table'
 import type { Student } from '../use-students'
+import { StudentAccountDialog } from './student-account-dialog'
 
 export type StudentEdit = {
   fullName: string
@@ -21,6 +22,7 @@ type Props = {
 
 export function StudentRow({ student, busy, onSave, onDelete }: Props) {
   const [editing, setEditing] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [form, setForm] = useState({
     fullName: student.full_name,
     studentCode: student.student_code ?? '',
@@ -66,8 +68,13 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
         </TableCell>
         <TableCell className="text-muted-foreground">{student.student_code ?? '—'}</TableCell>
         <TableCell className="text-muted-foreground">{student.class_label ?? '—'}</TableCell>
+        <TableCell className="text-muted-foreground">{student.email ?? '—'}</TableCell>
         <TableCell className="text-right">
           <div className="flex justify-end gap-1.5">
+            <Button type="button" variant="outline" size="sm" onClick={() => setAccountOpen(true)}>
+              <KeyRound />
+              {student.email === null ? 'Cấp tài khoản' : 'Tài khoản'}
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={open}>
               <Pencil />
               Sửa
@@ -83,6 +90,7 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
               Xoá
             </Button>
           </div>
+          {accountOpen && <StudentAccountDialog student={student} onClose={() => setAccountOpen(false)} />}
         </TableCell>
       </TableRow>
     )
@@ -119,6 +127,7 @@ export function StudentRow({ student, busy, onSave, onDelete }: Props) {
           className="h-8"
         />
       </TableCell>
+      <TableCell className="text-muted-foreground">{student.email ?? '—'}</TableCell>
       <TableCell className="text-right">
         <div className="flex justify-end gap-1.5">
           <Button

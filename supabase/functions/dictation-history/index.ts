@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   )
 
   // History is not gated by is_disabled; submitted attempts stay viewable.
-  const identity = await resolveIdentity(admin, body.identityToken)
+  const identity = await resolveIdentity(admin, req, body.identityToken)
   if (!identity.ok) return rejectIdentity()
 
   const action = body.action as Action
