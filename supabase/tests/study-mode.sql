@@ -5,6 +5,8 @@ begin;
 set client_min_messages to notice;
 
 create temp table _r (label text, passed boolean);
+-- Only this test's fixture students: the DB may already hold real study_checks rows.
+create temp view _checks as select * from public.study_checks where student_id::text like 'dddddddd-%';
 
 create or replace function pg_temp.want(cond boolean, label text) returns void as $f$
 begin insert into _r values (label, coalesce(cond, false)); end $f$ language plpgsql;
@@ -119,7 +121,7 @@ select pg_temp.err(format($$select public.study_check_group('dddddddd-0000-4000-
   '{"dddddddd-0000-4000-8000-000000000007":"D"}'::jsonb, 5)$$, (select session_id from _s3)),
   'check: Part 2 đáp án D → BAD_SCOPE', 'BAD_SCOPE');
 select pg_temp.want((select count(*) from study_answers where student_id = 'dddddddd-0000-4000-8000-0000000000c1') = 0
-  and (select count(*) from study_checks) = 0, 'mọi lần check hỏng KHÔNG ghi gì (atomic)');
+  and (select count(*) from _checks) = 0, 'mọi lần check hỏng KHÔNG ghi gì (atomic)');
 
 -- ── check: grading ──
 create temp table _c1 as
@@ -134,7 +136,7 @@ select pg_temp.want((select res -> 'session' ->> 'done' from _c1) = '1' and (sel
 select pg_temp.want((select done_count from study_sessions where id = (select session_id from _s2)) = 1
   and (select correct_count from study_sessions where id = (select session_id from _s2)) = 1,
   'check: phiên mở KHÁC cùng đề (parts [5]) cũng được đếm lại');
-select pg_temp.want((select seconds from study_checks limit 1) = 900, 'check: seconds 5000 bị kẹp về 900');
+select pg_temp.want((select seconds from _checks limit 1) = 900, 'check: seconds 5000 bị kẹp về 900');
 
 create temp table _c2 as
   select public.study_check_group('dddddddd-0000-4000-8000-0000000000c1', (select session_id from _s1), 'dddddddd-0000-4000-8000-0000000000a1',
@@ -144,7 +146,7 @@ select pg_temp.want((select res -> 'questions' -> 0 ->> 'is_correct' from _c2) =
   and (select selected from study_answers where student_id = 'dddddddd-0000-4000-8000-0000000000c1') = 'B',
   'check lại cùng nhóm ghi đè (vẫn 1 hàng study_answers)');
 select pg_temp.want((select correct_count from study_sessions where id = (select session_id from _s1)) = 0
-  and (select count(*) from study_checks) = 2 and (select min(seconds) from study_checks) = 0,
+  and (select count(*) from _checks) = 2 and (select min(seconds) from _checks) = 0,
   'ghi đè → correct_count về 0; study_checks append-only (2 hàng), seconds -5 kẹp về 0');
 
 -- Group of 3 + the other Part 5 group.
@@ -224,7 +226,7 @@ select pg_temp.want((select closed_at is not null from study_sessions where id =
 select pg_temp.want((select done_count from study_sessions where id = (select session_id from _s1)) = 5
   and (select total_count from study_sessions where id = (select session_id from _s1)) = 5,
   'reset: phiên đã đóng GIỮ snapshot cho lịch sử (5/5)');
-select pg_temp.want((select count(*) from study_checks) = 5, 'reset: study_checks không bị đụng');
+select pg_temp.want((select count(*) from _checks) = 5, 'reset: study_checks không bị đụng');
 create temp table _s4 as
   select * from public.study_start_session('dddddddd-0000-4000-8000-0000000000c1', 'dddddddd-0000-4000-8000-000000000001', array[3, 5]);
 select pg_temp.want((select session_id from _s4) not in (select session_id from _s1) and (select done from _s4) = 3 and (select total from _s4) = 5,

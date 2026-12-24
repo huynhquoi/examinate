@@ -1,5 +1,8 @@
+import { CircleCheck, CircleX } from 'lucide-react'
 import { vocabBlockProps, vocabQuestionProps } from '@/features/vocab/capture/vocab-zone'
 import { cn } from '@/lib/utils'
+import { parseExplanation, type ParsedExplanation } from '../explanation-parse'
+import { ExplanationBox, TranslationBlock } from './explanation-blocks'
 import type { ReviewQuestion } from '../result-types'
 import { reviewStatus, type ReviewStatus } from '../review-status'
 
@@ -22,7 +25,8 @@ const VERDICT: Record<ReviewStatus, { label: string; className: string }> = {
 
 type Mode = 'review' | 'answer-key'
 
-export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?: Mode }) {
+export function QuestionCard({ q, mode = 'review', parsed }: { q: ReviewQuestion; mode?: Mode; parsed?: ParsedExplanation }) {
+  const expl = parsed ?? parseExplanation(q.explanation)
   const v = VERDICT[reviewStatus(q)]
   const available = OPTIONS.filter(({ key, field }) => q[field] !== null || key !== 'D' || q.part === 1)
 
@@ -47,9 +51,9 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
               className={cn(
                 'flex items-start gap-2 rounded-lg border p-2 text-sm',
                 isRight
-                  ? 'border-emerald-500/40 bg-emerald-500/5'
+                  ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-600 dark:bg-emerald-950/40'
                   : isMine
-                    ? 'border-destructive/40 bg-destructive/5'
+                    ? 'border-destructive/50 bg-destructive/5'
                     : 'border-border',
               )}
             >
@@ -57,22 +61,25 @@ export function QuestionCard({ q, mode = 'review' }: { q: ReviewQuestion; mode?:
               <span {...vocabBlockProps} className="flex-1">
                 {q[field]}
               </span>
-              {isRight && <span className="shrink-0 text-sm font-medium text-emerald-700 dark:text-emerald-400">đúng</span>}
+              {isRight && (
+                <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                  <CircleCheck className="size-5" aria-hidden />
+                  <span className="sr-only">Đáp án đúng</span>
+                </span>
+              )}
               {isMine && !isRight && (
-                <span className="text-destructive shrink-0 text-sm font-medium">bạn chọn</span>
+                <span className="text-destructive flex shrink-0 items-center gap-1 text-sm font-medium">
+                  <CircleX className="size-5" aria-hidden />
+                  bạn chọn
+                </span>
               )}
             </div>
           )
         })}
       </div>
 
-      {q.explanation && (
-        <p className="bg-muted/50 rounded-lg p-2.5 text-sm leading-relaxed whitespace-pre-line">
-          <strong className="mr-1">Giải thích:</strong>
-          <span {...vocabBlockProps}>{q.explanation}</span>
-        </p>
-      )}
+      <ExplanationBox lines={expl.lines} evidence={expl.evidence} />
+      {expl.questionTranslation && <TranslationBlock items={[{ text: expl.questionTranslation }]} />}
     </div>
   )
 }
-

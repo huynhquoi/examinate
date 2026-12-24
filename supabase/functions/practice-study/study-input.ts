@@ -26,8 +26,8 @@ export function parseAnswers(raw: unknown): Record<string, string> | null {
     : null
 }
 
-// Display-only seconds measured by the client; the RPC clamps to [0, 900].
+// Display-only seconds measured by the client; clamped here too so a huge value cannot overflow the integer param.
 export function parseElapsed(raw: unknown): number | null | 'invalid' {
   if (raw === undefined || raw === null) return null
-  return typeof raw === 'number' && Number.isFinite(raw) ? Math.round(raw) : 'invalid'
+  return typeof raw === 'number' && Number.isFinite(raw) ? Math.min(900, Math.max(0, Math.round(raw))) : 'invalid'
 }

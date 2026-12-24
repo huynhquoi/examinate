@@ -24,6 +24,22 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Kết quả' },
     ],
   },
+  {
+    pattern: '/practice/:examId/study',
+    crumbs: [
+      { kind: 'static', label: 'Luyện tập thi', to: '/practice' },
+      { kind: 'dynamic' },
+      { kind: 'static', label: 'Luyện tập' },
+    ],
+  },
+  {
+    pattern: '/practice/:examId/wrong',
+    crumbs: [
+      { kind: 'static', label: 'Luyện tập thi', to: '/practice' },
+      { kind: 'dynamic' },
+      { kind: 'static', label: 'Câu sai' },
+    ],
+  },
   { pattern: '/dictation', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
   // Must stay before /dictation/:examId or the sequential match treats "parts"/"history" as an examId.
   { pattern: '/dictation/parts', crumbs: [{ kind: 'static', label: 'Luyện nghe điền từ' }] },
@@ -54,6 +70,8 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
   },
   { pattern: '/history', crumbs: [{ kind: 'static', label: 'Lịch sử' }] },
   { pattern: '/vocab', crumbs: [{ kind: 'static', label: 'Sổ từ vựng' }] },
+  { pattern: '/vocab/flashcard', crumbs: [{ kind: 'static', label: 'Sổ từ vựng' }] },
+  { pattern: '/vocab/stats', crumbs: [{ kind: 'static', label: 'Sổ từ vựng' }] },
   {
     pattern: '/vocab/review',
     crumbs: [{ kind: 'static', label: 'Sổ từ vựng', to: '/vocab' }, { kind: 'static', label: 'Ôn tập' }],

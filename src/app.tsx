@@ -21,9 +21,14 @@ import { PracticeExamIndex } from './routes/practice-exam-index'
 import { StudentHome } from './routes/student-home'
 import { PracticeExamResult } from './routes/practice-exam-result'
 import { PracticeExamSetup } from './routes/practice-exam-setup'
+import { PracticeExamStudy } from './routes/practice-exam-study'
+import { PracticeExamWrong } from './routes/practice-exam-wrong'
 import { PracticeShell } from './routes/practice-shell'
 import { VocabPage } from './routes/vocab'
+import { VocabFlashcardPage } from './routes/vocab-flashcard'
+import { VocabLayout } from './routes/vocab-layout'
 import { VocabReviewPage } from './routes/vocab-review'
+import { VocabStatsPage } from './routes/vocab-stats'
 
 // Lazy boundary keeps TanStack Query and all teacher screens out of the student bundle.
 const TeacherApp = lazy(() => import('./routes/teacher/teacher-app'))
@@ -53,6 +58,8 @@ function AppRoot() {
               <Route path="setup" element={<PracticeExamSetup />} />
               <Route path="do" element={<PracticeExamDo />} />
               <Route path="result" element={<PracticeExamResult />} />
+              <Route path="study" element={<PracticeExamStudy />} />
+              <Route path="wrong" element={<PracticeExamWrong />} />
             </Route>
 
             <Route element={<DictationSectionLayout />}>
@@ -70,8 +77,12 @@ function AppRoot() {
             <Route path="/history" element={<PracticeHistoryPage />} />
             <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />
 
-            <Route path="/vocab" element={<VocabPage />} />
-            <Route path="/vocab/review" element={<VocabReviewPage />} />
+            <Route path="/vocab" element={<VocabLayout />}>
+              <Route index element={<VocabPage />} />
+              <Route path="flashcard" element={<VocabFlashcardPage />} />
+              <Route path="stats" element={<VocabStatsPage />} />
+              <Route path="review" element={<VocabReviewPage />} />
+            </Route>
           </Route>
 
           <Route

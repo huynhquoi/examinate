@@ -8,8 +8,10 @@ type Pair = { fn: string; client: string }
 
 const PAIRS: Pair[] = [
   { fn: 'practice-exam', client: 'src/features/practice/practice-exam-api.ts' },
+  { fn: 'practice-study', client: 'src/features/practice/practice-study-api.ts' },
   { fn: 'practice-history', client: 'src/features/practice/practice-history-api.ts' },
   { fn: 'dictation-history', client: 'src/features/dictation/dictation-history-api.ts' },
+  { fn: 'dictation-segments', client: 'src/features/dictation/dictation-exam-progress-api.ts' },
   { fn: 'vocab', client: 'src/features/vocab/vocab-api.ts' },
 ]
 

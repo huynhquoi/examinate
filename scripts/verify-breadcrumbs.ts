@@ -116,6 +116,18 @@ const CASES: {
   },
   { path: '/practice/e1/do', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: [] },
   {
+    path: '/practice/e1/study',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'TOEIC Test 1',
+    expected: ['Luyện tập thi', 'TOEIC Test 1', 'Luyện tập'],
+  },
+  {
+    path: '/practice/e1/wrong',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'TOEIC Test 1',
+    expected: ['Luyện tập thi', 'TOEIC Test 1', 'Câu sai'],
+  },
+  {
     path: '/practice/e1/result',
     routes: STUDENT_BREADCRUMBS,
     dynamicLabel: 'TOEIC Test 1',
@@ -166,6 +178,8 @@ const CASES: {
   },
   { path: '/history', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Lịch sử'] },
   { path: '/vocab', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
+  { path: '/vocab/flashcard', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
+  { path: '/vocab/stats', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
   { path: '/vocab/review', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng', 'Ôn tập'] },
   {
     path: '/history/a1',
@@ -191,8 +205,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 34,
-  'ĐỐI CHỨNG: đủ 34 ca (14 route GV + 20 route HS, gồm /dictation/parts + /vocab + /vocab/review — phase 03 thêm ' +
+  CASES.length === 38,
+  'ĐỐI CHỨNG: đủ 38 ca (14 route GV + 24 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',
