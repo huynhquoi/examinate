@@ -1,7 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSessionUserId } from '@/features/auth/use-session'
 import type { useListeningPlayback } from './use-listening-playback'
 
 type Phase = 'listening' | 'reading'
+
+// Fires once at zero. While signed out it waits, then fires again after the login, because that submit could not succeed.
+export function useTimeUp(remaining: number | null, onTimeUp: () => void) {
+  const signedIn = useSessionUserId() !== null
+  const firedRef = useRef(false)
+  useEffect(() => {
+    if (!signedIn) {
+      firedRef.current = false
+      return
+    }
+    if (remaining === null || remaining > 0 || firedRef.current) return
+    firedRef.current = true
+    onTimeUp()
+  }, [remaining, onTimeUp, signedIn])
+}
 
 export function useTwoPhaseSession(
   listeningCeilingSeconds: number,
@@ -67,12 +83,7 @@ export function useTwoPhaseSession(
 
   const remaining = totalLimitSeconds !== null ? totalRemaining : readingOnlyRemaining
 
-  const timeUpFiredRef = useRef(false)
-  useEffect(() => {
-    if (remaining === null || remaining > 0 || timeUpFiredRef.current) return
-    timeUpFiredRef.current = true
-    onTimeUp()
-  }, [remaining, onTimeUp])
+  useTimeUp(remaining, onTimeUp)
 
   return { phase, remaining }
 }

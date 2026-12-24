@@ -93,6 +93,8 @@ export async function signOut(): Promise<void> {
 
 // The server no longer accepts this account: back to the login form, with the reason.
 export async function expireSession(): Promise<void> {
+  // Already signed out: a second sign-out event would drop the attempt kept under the login form.
+  if (session.status !== 'signed-in') return
   ending = 'rejected'
   await supabase.auth.signOut({ scope: 'local' })
   ending = null

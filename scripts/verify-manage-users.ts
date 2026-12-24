@@ -118,6 +118,9 @@ try {
   want(oks === 'true,true,false,false', 'dòng sai không chặn dòng đúng', oks)
   const again = await manage('bulk-create', { rows: [{ fullName: ' bulk  1 ', email: mail('bulk1') }] })
   want(((again.json?.results ?? []) as { ok: boolean }[])[0]?.ok === false, 'dán lại học viên đã có → từ chối, không sinh học viên thứ hai')
+  const { data: secondClass } = await admin.from('classes').insert({ name: `Lớp 2 ${RUN}`, teacher_id: boss.id }).select('id').single()
+  const namesake = await manage('bulk-create', { classId: secondClass?.id, rows: [{ fullName: 'Bulk 1' }] })
+  want(((namesake.json?.results ?? []) as { ok: boolean }[])[0]?.ok === true, 'trùng tên nhưng ở lớp khác → thêm được')
   want((await manage('bulk-create', { rows: Array.from({ length: 51 }, () => ({ fullName: 'Y' })) })).status === 400, '51 dòng → 400')
 
   console.log('\n══ danh sách ══')

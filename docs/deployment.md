@@ -267,6 +267,42 @@ rollback riêng `vocab`.
 migration chỉ thêm bảng/RPC nên để lại vô hại (bỏ hẳn = migration drop riêng, mất dữ liệu Luyện tập đã lưu); frontend cũ
 chạy bình thường với schema mới.
 
+## Thứ tự deploy đợt phân quyền (3 đợt, đọc trước 6 mục bên dưới)
+
+`supabase db push` đẩy MỌI migration đang chờ trong thư mục, không riêng migration của mục đang đọc. Đứng ở bản mới nhất mà làm
+mục đầu tiên là xoá luôn đường đăng nhập bằng tên khi học viên chưa có tài khoản, và không quay lại được. Vì vậy mỗi đợt
+**checkout đúng commit** thay cho dòng `git pull` trong từng mục:
+
+| Đợt | Checkout | Mục cần làm | Điều kiện sang đợt sau |
+|---|---|---|---|
+| 1 | `git checkout 7030fc9` | "Role và khoá quyền", rồi "Tài khoản học viên" | Smoke Google (a), (b) đúng; đã điền email cho học viên; câu đếm trả 0 |
+| 2 | `git checkout 878b683` | "Đăng nhập bằng tài khoản" | Chạy ổn vài ngày, không em nào bị chặn; câu đếm vẫn 0 |
+| 3 | `git checkout main && git pull` | "Gỡ đăng nhập bằng tên" + "Lớp học" + "Khu admin và người dùng", MỘT lần | |
+
+- **Đọc file này trên GitHub (nhánh `main`):** checkout commit cũ thì bản trong máy cũng là bản cũ, không có mục này.
+- **Trước mỗi `db push`:** `supabase migration list` phải chỉ còn đúng migration của đợt đó đang chờ (đợt 1: `20261225090000`,
+  `20261226090000`; đợt 3: `20261227090000`, `20261228090000`, `20261229090000`). Khác thì DỪNG.
+- **Merge vào `main` bằng `--no-ff`, không squash/rebase:** mã commit ở bảng trên phải còn nguyên.
+- **Đợt 3 chạy liền một mạch, function trước** (trang quản lý lỗi vài phút giữa chừng, trang học viên không ảnh hưởng):
+
+```bash
+npm ci
+supabase functions deploy
+supabase db push
+supabase functions delete practice-join
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote
+```
+
+- **Đợt 3, kiểm số học viên theo lớp:** chạy câu đầu TRƯỚC `db push`, câu sau SAU; hai kết quả phải khớp theo từng tên lớp.
+
+```sql
+select created_by, lower(btrim(class_label)) as lop, count(*) from students
+ where btrim(coalesce(class_label, '')) <> '' group by 1, 2 order by 1, 2;
+select c.teacher_id, lower(btrim(c.name)) as lop, count(s.id) from classes c left join students s on s.class_id = c.id
+ group by 1, 2 order by 1, 2;
+```
+
 ## Role và khoá quyền (migration `20261225090000_user_roles.sql`)
 
 Phase 1 của `plans/261224-1908-phan-quyen-admin-teacher-student/`. Thêm bảng `profiles`, hàm `app_role()`/`is_admin()`, siết

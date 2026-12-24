@@ -145,7 +145,7 @@ export function PracticeTwoPhaseSession({
             </p>
           )}
 
-          {phase === "reading" && (
+          {(phase === "reading" || remaining === 0) && (
             <Button
               type="button"
               onClick={() => void guard.run(doSubmit)}

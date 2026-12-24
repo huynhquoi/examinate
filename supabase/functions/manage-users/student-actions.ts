@@ -102,7 +102,7 @@ export async function bulkCreate(caller: Caller, body: Body) {
     throw new ActionError(400, 'bad_request', `Cần 1–${MAX_BULK} dòng mỗi lần.`)
   }
   const classId = await loadClassId(caller, body)
-  const { data: existing, error } = await caller.asUser.from('students').select('full_name').limit(1000)
+  const { data: existing, error } = await caller.asUser.from('students').select('full_name').eq('class_id', classId).limit(1000)
   if (error) throw serverError('đọc students', error.code)
   const known = new Set(existing.map((s) => nameKey(s.full_name)))
 
@@ -113,7 +113,7 @@ export async function bulkCreate(caller: Caller, body: Body) {
       const input = parseStudent((raw ?? {}) as Body)
       // Pasting the roster again must not give a known student a second, empty history.
       if (known.has(nameKey(input.fullName))) {
-        throw new ActionError(409, 'student_exists', 'Đã có học viên tên này. Cấp email ở nút "Cấp tài khoản" trong danh sách.')
+        throw new ActionError(409, 'student_exists', 'Lớp đã có học viên tên này. Cùng một em: dùng nút "Cấp tài khoản". Em khác trùng tên: thêm chữ phân biệt vào tên.')
       }
       await insertStudent(caller, classId, input)
       known.add(nameKey(input.fullName))
