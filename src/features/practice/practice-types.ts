@@ -26,6 +26,9 @@ export type PracticeHub = {
   page: number
   pageSize: number
   total: number
+  // Unfiltered count/ids of visible exams; absent on an older function deploy.
+  totalAll?: number
+  visibleExamIds?: string[]
 }
 
 export type PracticeQuestion = {

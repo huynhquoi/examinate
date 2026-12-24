@@ -6,6 +6,7 @@ const PAGE_SIZE = 20
 // Page cap keeps the offset bounded.
 const MAX_PAGE = 1000
 const MAX_QUERY_LEN = 100
+const VISIBLE_IDS_CAP = 1000
 
 type Body = {
   identityToken?: unknown
@@ -84,7 +85,7 @@ Deno.serve(async (req) => {
     listeningOnly = body.listeningOnly
   }
 
-  const [tagsRes, pageRes] = await Promise.all([
+  const [tagsRes, pageRes, visibleRes] = await Promise.all([
     admin.rpc('practice_hub_tags', { p_listening_only: listeningOnly }),
     admin.rpc('practice_hub_page', {
       p_tag_id: tagId,
@@ -93,6 +94,8 @@ Deno.serve(async (req) => {
       p_limit: PAGE_SIZE,
       p_offset: (page - 1) * PAGE_SIZE,
     }),
+    // Unfiltered visible ids: lets the client count overview stats without hidden exams.
+    admin.from('exams').select('id').eq('is_disabled', false).limit(VISIBLE_IDS_CAP),
   ])
 
   // Chip counts are decoration: on RPC failure fall back to plain tags without examCount.
@@ -113,6 +116,14 @@ Deno.serve(async (req) => {
     return json({ error: 'server_error' }, 500)
   }
 
+  // Overview is decoration like the chip counts: a failed read hides it instead of failing the page.
+  let visibleExamIds: string[] = []
+  if (visibleRes.error) {
+    console.error(`practice-hub: doc id de hien loi ${visibleRes.error.code ?? '?'}`)
+  } else {
+    visibleExamIds = ((visibleRes.data ?? []) as { id: string }[]).map((r) => r.id)
+  }
+
   const rows = (pageRes.data ?? []) as PageRow[]
 
   return json({
@@ -129,5 +140,7 @@ Deno.serve(async (req) => {
     page,
     pageSize: PAGE_SIZE,
     total: rows[0]?.total_count ?? 0,
+    totalAll: visibleExamIds.length,
+    visibleExamIds,
   })
 })

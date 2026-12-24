@@ -37,7 +37,7 @@ const readJson = (res: Response) =>
 
 async function fetchExam(
   identityToken: string,
-  action: 'detail' | 'answers',
+  action: 'detail' | 'answers' | 'wrong',
   examId: string,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-exam')}`, {
@@ -90,6 +90,17 @@ export async function practiceExamAnswers(
   const body = await fetchExam(identityToken, 'answers', examId)
   if (!Array.isArray(body.groups) || !Array.isArray(body.questions)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng đáp án.')
+  }
+  return body as unknown as PracticeExamAnswers
+}
+
+export async function practiceExamWrong(
+  identityToken: string,
+  examId: string,
+): Promise<PracticeExamAnswers> {
+  const body = await fetchExam(identityToken, 'wrong', examId)
+  if (!Array.isArray(body.groups) || !Array.isArray(body.questions)) {
+    throw new MalformedPayloadError('Máy chủ không trả đúng danh sách câu sai.')
   }
   return body as unknown as PracticeExamAnswers
 }

@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { buildPartAccuracy, type PartAccuracyRow } from '../part-accuracy'
 import type { ExamPartStatsState } from '../use-exam-part-stats'
 
-const BAR_TONE = { listening: 'bg-primary', reading: 'bg-accent-pink' } as const
+const BAR_TONE = { listening: 'bg-primary-ink', reading: 'bg-accent-pink' } as const
 
 function PartRow({ row }: { row: PartAccuracyRow }) {
   return (

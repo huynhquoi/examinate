@@ -1,35 +1,50 @@
-import { Play } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProgressRing } from '@/components/progress-ring'
-import { describeLatest, type ExamActivity } from '../exam-activity'
+import { cn } from '@/lib/utils'
+import { describeCardProgress } from '../exam-card-progress'
+import type { ExamActivity } from '../exam-activity'
 
 type Props = { examId: string; activity: ExamActivity | null }
 
-const PANEL_CLASS = 'bg-muted flex min-h-[4.5rem] items-center gap-3 rounded-2xl p-3'
+const BOX_CLASS = 'flex min-h-[4.5rem] items-center gap-3 rounded-2xl p-3'
 
 export function ExamActivityPanel({ examId, activity }: Props) {
   // null = history not loaded yet; keep the slot so the card does not jump.
-  if (activity === null) return <div aria-hidden className={PANEL_CLASS} />
+  if (activity === null) return <div aria-hidden className={cn(BOX_CLASS, 'bg-muted')} />
 
-  const view = activity.latest === null ? null : describeLatest(activity.latest)
+  const progress = describeCardProgress(activity)
+  const tone = progress.done ? 'bg-success-soft' : activity.status === 'doing' ? 'bg-primary-soft/60' : 'bg-muted'
 
   return (
-    <Link to={`/practice/${examId}`} className={`${PANEL_CLASS} hover:bg-accent transition-colors`}>
-      {view === null ? (
-        <ProgressRing fraction={null} label="Chưa làm">
-          <Play aria-hidden className="text-muted-foreground size-4" />
-        </ProgressRing>
+    <Link
+      to={`/practice/${examId}`}
+      className={cn(BOX_CLASS, tone, 'hover:brightness-[0.98] transition-[filter]')}
+    >
+      {progress.done ? (
+        <span className="bg-success-soft-foreground flex size-14 shrink-0 items-center justify-center rounded-full text-white">
+          <Check aria-label="Hoàn thành" className="size-7" strokeWidth={3} />
+        </span>
       ) : (
-        <ProgressRing fraction={view.fraction} label={`${view.ringLabel} ${view.ringCaption}`}>
-          {view.ringLabel}
+        <ProgressRing
+          fraction={progress.fraction}
+          label={`${progress.ringText} đã làm`}
+          size={56}
+          trackClassName={activity.status === 'doing' ? 'stroke-primary-soft-border' : 'stroke-border'}
+        >
+          {progress.ringText}
         </ProgressRing>
       )}
-      <div className="min-w-0 text-sm">
-        <p className="truncate font-semibold">{view === null ? 'Bạn chưa làm đề này' : view.line1}</p>
-        <p className="text-muted-foreground truncate text-xs">
-          {view === null ? 'Thi thử để biết điểm hiện tại' : view.line2}
-        </p>
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="text-sm font-semibold wrap-break-word">{progress.line}</p>
+        <div aria-hidden className="bg-border/70 h-2 overflow-hidden rounded-full">
+          <div
+            className={cn('h-full rounded-full', progress.done ? 'bg-success-soft-foreground' : 'bg-primary-ink')}
+            style={{ width: `${Math.round((progress.done ? 1 : progress.fraction) * 100)}%` }}
+          />
+        </div>
       </div>
+      <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
     </Link>
   )
 }

@@ -58,7 +58,7 @@ export function StudentAccountBlock() {
           >
             {avatarInitial(studentName)}
           </div>
-          <span className="truncate text-sm font-medium">{studentName}</span>
+          <span className="hidden max-w-48 truncate text-sm font-medium sm:inline">{studentName}</span>
         </div>
       ) : (
         <span />

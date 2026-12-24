@@ -21,6 +21,7 @@ export type HubPageState =
       page: number
       pageSize: number
       total: number
+      visibleExamIds?: string[]
     }
   | { status: 'error'; message: string }
 

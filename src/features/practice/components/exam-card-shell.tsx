@@ -14,10 +14,10 @@ type Props = {
 }
 
 export function ExamCardShell({ exam, pill, linkTitle = true, children }: Props) {
-  const titleClass = 'line-clamp-2 min-w-0 text-base font-bold wrap-break-word'
+  const titleClass = 'min-w-0 text-base leading-snug font-bold wrap-break-word'
 
   return (
-    <Card className="hover:border-primary-soft-border h-full gap-4 rounded-[20px] p-5 transition-colors">
+    <Card className="hover:border-primary-soft-border h-full gap-3 rounded-2xl p-5 shadow-sm transition-colors">
       <div className="flex items-start justify-between gap-3">
         {linkTitle ? (
           <Link to={`/practice/${exam.id}`} className={`${titleClass} hover:underline`}>

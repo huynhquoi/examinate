@@ -4,8 +4,8 @@ export type ExamStatus = 'none' | 'doing' | 'done'
 
 export type ExamLatest =
   | { kind: 'study'; parts: number[]; done: number; total: number; at: string }
-  | { kind: 'full'; score: number | null; correct: number; total: number; at: string }
-  | { kind: 'part'; parts: number[]; correct: number; total: number; at: string }
+  | { kind: 'full'; score: number | null; correct: number; total: number; at: string; attemptId?: string }
+  | { kind: 'part'; parts: number[]; correct: number; total: number; at: string; attemptId?: string }
 
 export type ExamActivity = {
   status: ExamStatus
@@ -18,7 +18,7 @@ export type ExamActivity = {
 const MAX_SCORE = 990
 const DAY_MS = 86_400_000
 
-const isOpenSession = (s: StudySessionRow): boolean => s.closed_at === null && s.done_count < s.total_count
+export const isOpenSession = (s: StudySessionRow): boolean => s.closed_at === null && s.done_count < s.total_count
 const startOfDay = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 const pad2 = (n: number): string => String(n).padStart(2, '0')
 
@@ -35,8 +35,9 @@ export function relativeDayLabel(iso: string, now: Date = new Date()): string {
 function attemptLatest(a: PracticeAttemptRow & { submitted_at: string }): ExamLatest {
   const correct = a.raw_correct ?? 0
   const total = a.raw_total ?? 0
-  if (a.scope === 'full') return { kind: 'full', score: a.total_score, correct, total, at: a.submitted_at }
-  return { kind: 'part', parts: a.parts ?? [], correct, total, at: a.submitted_at }
+  const attemptId = a.attempt_id
+  if (a.scope === 'full') return { kind: 'full', score: a.total_score, correct, total, at: a.submitted_at, attemptId }
+  return { kind: 'part', parts: a.parts ?? [], correct, total, at: a.submitted_at, attemptId }
 }
 
 const timeOf = (latest: ExamLatest): number => new Date(latest.at).getTime()

@@ -122,6 +122,7 @@ export function Practice() {
         page={state.page}
         pageSize={state.pageSize}
         total={state.total}
+        visibleExamIds={state.visibleExamIds}
         onPageChange={setPage}
       />
     </div>
