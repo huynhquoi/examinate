@@ -1,3 +1,4 @@
+import { ListeningPlayer } from '@/components/listening-player/listening-player'
 import { MediaImage, MediaScrollPanel } from '@/components/media-scroll-panel'
 import { mediaUrl } from '@/features/exam/exam-api'
 import { vocabZoneProps } from '@/features/vocab/capture/vocab-zone'
@@ -23,7 +24,11 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
       )}
 
       {group.audio_path !== null && (
-        <audio src={mediaUrl(group.audio_path)} controls preload="none" className="w-full" />
+        <ListeningPlayer
+          src={mediaUrl(group.audio_path)}
+          preload="none"
+          durationHint={group.audio_duration_seconds ?? undefined}
+        />
       )}
 
       {group.passages.map((text, i) => (
