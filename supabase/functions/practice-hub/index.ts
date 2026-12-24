@@ -15,6 +15,8 @@ type Body = {
   listeningOnly?: unknown
 }
 
+type TagRow = { id: string; name: string; exam_count: number }
+
 type PageRow = {
   id: string
   title: string
@@ -83,7 +85,7 @@ Deno.serve(async (req) => {
   }
 
   const [tagsRes, pageRes] = await Promise.all([
-    admin.from('tags').select('id, name').order('name'),
+    admin.rpc('practice_hub_tags', { p_listening_only: listeningOnly }),
     admin.rpc('practice_hub_page', {
       p_tag_id: tagId,
       p_query: q,
@@ -94,7 +96,7 @@ Deno.serve(async (req) => {
   ])
 
   if (tagsRes.error) {
-    console.error(`practice-hub: doc tags loi ${tagsRes.error.code ?? '?'}`)
+    console.error(`practice-hub: goi practice_hub_tags loi ${tagsRes.error.code ?? '?'}`)
     return json({ error: 'server_error' }, 500)
   }
   if (pageRes.error) {
@@ -106,7 +108,11 @@ Deno.serve(async (req) => {
 
   return json({
     studentName: identity.fullName,
-    tags: tagsRes.data ?? [],
+    tags: ((tagsRes.data ?? []) as TagRow[]).map((t) => ({
+      id: t.id,
+      name: t.name,
+      examCount: t.exam_count,
+    })),
     exams: rows.map((r) => ({
       id: r.id,
       title: r.title,

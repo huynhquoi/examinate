@@ -8,6 +8,9 @@ type Props = {
 }
 
 export function TagFilterBar({ tags, activeTagId, onChange }: Props) {
+  // Tags with no visible exam are hidden, except the selected one so it can still be cleared.
+  const shown = tags.filter((tag) => tag.examCount !== 0 || tag.id === activeTagId)
+
   return (
     <div
       role="tablist"
@@ -17,9 +20,12 @@ export function TagFilterBar({ tags, activeTagId, onChange }: Props) {
       <FilterChip active={activeTagId === null} onClick={() => onChange(null)}>
         Tất cả
       </FilterChip>
-      {tags.map((tag) => (
+      {shown.map((tag) => (
         <FilterChip key={tag.id} active={activeTagId === tag.id} onClick={() => onChange(tag.id)}>
           {tag.name}
+          {tag.examCount !== undefined && (
+            <span className="ml-1 tabular-nums"> · {tag.examCount}</span>
+          )}
         </FilterChip>
       ))}
     </div>

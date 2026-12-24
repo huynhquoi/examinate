@@ -26,7 +26,11 @@ const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
 
 type JoinResponse = { identityToken?: string; studentName?: string; error?: string }
-type HubResponse = { studentName?: string; exams?: { id: string }[] }
+type HubResponse = {
+  studentName?: string
+  exams?: { id: string }[]
+  tags?: { id: string; name: string; examCount?: number }[]
+}
 type StartResponse = { practiceAttemptId?: string; questions?: { id: string; part: number }[]; error?: string }
 type SubmitScore = {
   rawCorrect: number | null
@@ -119,6 +123,17 @@ try {
     const ids = (r.json?.exams ?? []).map((e) => e.id)
     check(ids.includes(exam.examId), 'đề is_disabled=false → CÓ trong hub')
     check(!ids.includes(closedExam.examId), 'đề is_disabled=true → KHÔNG có trong hub')
+
+    const tags = r.json?.tags ?? []
+    check(
+      tags.length > 0 && tags.every((t) => typeof t.examCount === 'number' && t.examCount >= 0),
+      'mọi tag có examCount là số ≥ 0',
+    )
+    const visibleCount = (await hub({ identityToken: tokenA, tagId: tags[0]?.id })).json?.exams?.length ?? 0
+    check(
+      (tags[0]?.examCount ?? -1) >= visibleCount,
+      'examCount của tag ≥ số đề hiện trên trang đầu khi lọc tag đó (đề ẩn không làm tăng)',
+    )
   }
 
   console.log('\n══ 4-5) practice-start part=5: đúng 30 câu, không lộ đáp án ══')

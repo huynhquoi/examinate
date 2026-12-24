@@ -1,4 +1,5 @@
 import { Inbox } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { ExamCard, ExamCardGrid } from '@/features/practice/components/exam-card'
@@ -51,7 +52,15 @@ export function DictationExamPicker({
 
       <ExamCardGrid>
         {exams.map((exam) => (
-          <ExamCard key={exam.id} exam={exam} onOpen={() => onOpenExam(exam.id, exam.title)} />
+          <ExamCard
+            key={exam.id}
+            exam={exam}
+            actions={
+              <Button type="button" size="sm" onClick={() => onOpenExam(exam.id, exam.title)}>
+                Nghe điền từ
+              </Button>
+            }
+          />
         ))}
       </ExamCardGrid>
 

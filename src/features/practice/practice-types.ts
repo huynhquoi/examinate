@@ -6,6 +6,8 @@ export type { PracticeAttemptRow }
 export type PracticeTag = {
   id: string
   name: string
+  // Optional: an older function deploy omits it, which only hides the count on the chip.
+  examCount?: number
 }
 
 export type PracticeExamCard = {

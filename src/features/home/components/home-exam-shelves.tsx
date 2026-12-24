@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import type { ExamProgress } from '@/features/practice/exam-progress'
 import { ExamCard } from '@/features/practice/components/exam-card'
 import { TagFilterBar } from '@/features/practice/components/tag-filter-bar'
@@ -36,12 +37,16 @@ function ExamShelf({ shelf, progress, onOpenExam }: ShelfProps) {
       </div>
       <div className="flex snap-x gap-4 overflow-x-auto pb-3 max-sm:-mx-6 max-sm:px-6">
         {shelf.exams.map((exam) => (
-          <div key={exam.id} className="w-44 shrink-0 snap-start sm:w-52">
+          <div key={exam.id} className="w-72 shrink-0 snap-start sm:w-80">
             <ExamCard
               exam={exam}
               progress={progress?.get(exam.id)}
               showProgress={progress !== null}
-              onOpen={onOpenExam}
+              actions={
+                <Button type="button" size="sm" variant="outline" onClick={() => onOpenExam(exam.id)}>
+                  Mở đề
+                </Button>
+              }
             />
           </div>
         ))}

@@ -20,6 +20,9 @@ export function attemptScoreText({ scope, total_score, raw_correct, raw_total }:
     : `${raw_correct ?? 0}/${raw_total ?? 0} đúng`
 }
 
+export const attemptScopeLabel = (scope: string, parts: number[] | null): string =>
+  scope === 'full' ? 'Full test' : `Part ${(parts ?? []).join(', ')}`
+
 export function describeExamProgress(p: ExamProgress | undefined): { text: string; tone: 'done' | 'doing' | 'none' } {
   if (p?.last) return { text: `Gần nhất: ${attemptScoreText(p.last)}`, tone: 'done' }
   if (p?.inProgress) return { text: 'Đang làm dở', tone: 'doing' }

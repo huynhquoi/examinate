@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
+import { buildPracticeDoSearch } from '@/features/practice/practice-step-params'
 import { PracticeHubView } from '@/features/practice/components/practice-hub-view'
 import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
 
@@ -125,6 +126,7 @@ export function Practice() {
         total={state.total}
         onPageChange={setPage}
         onOpenExam={(examId) => navigate(`/practice/${examId}`)}
+        onStartFullTest={(examId) => navigate(`/practice/${examId}/do${buildPracticeDoSearch(null, null)}`)}
       />
     </div>
   )

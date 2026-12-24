@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatCountdown } from '@/features/exam/timer-math'
 import { cn } from '@/lib/utils'
+import { attemptScopeLabel } from '@/features/practice/exam-progress'
 import type { PracticeAttemptRow } from '@/features/practice/practice-history-types'
 
 function fmtDateTime(iso: string): string {
@@ -11,9 +12,6 @@ function fmtDateTime(iso: string): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
-
-const scopeLabel = (scope: string, parts: number[] | null) =>
-  scope === 'full' ? 'Full test' : `Part ${(parts ?? []).join(', ')}`
 
 type Props = {
   attempts: PracticeAttemptRow[]
@@ -71,7 +69,7 @@ export function PracticeHistoryTable({ attempts, onSelect }: Props) {
                   {isDraft && <span className="text-muted-foreground ml-1.5 text-xs">bỏ dở</span>}
                 </TableCell>
                 <TableCell className="whitespace-normal">{a.exam_title}</TableCell>
-                <TableCell className="text-muted-foreground">{scopeLabel(a.scope, a.parts)}</TableCell>
+                <TableCell className="text-muted-foreground">{attemptScopeLabel(a.scope, a.parts)}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {a.raw_correct !== null && a.raw_total !== null
                     ? `${a.raw_correct}/${a.raw_total}`
