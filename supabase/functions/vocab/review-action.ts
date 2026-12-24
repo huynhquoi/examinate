@@ -44,6 +44,12 @@ export async function handleReview(
   if (updateError) return serverError('review', updateError)
   if (!updated || updated.length === 0) return reviewConflict()
 
+  // Best-effort review log for home progress: a failed insert must never fail the review itself.
+  const { error: eventError } = await admin
+    .from('vocab_review_events')
+    .insert({ student_id: studentId, card_id: row.id, reviewed_at: now.toISOString() })
+  if (eventError) console.error(`vocab review: ghi nhat ky loi ${eventError.code ?? '?'}`)
+
   return json({
     card: { id: row.id, dueAt: next.dueAt.toISOString(), state: next.state, reps: next.reps, intervalSeconds },
   })

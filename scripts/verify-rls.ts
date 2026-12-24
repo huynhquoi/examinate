@@ -12,6 +12,7 @@ const DENIED_TABLES = [
   'study_sessions',
   'study_answers',
   'study_checks',
+  'vocab_review_events',
 ] as const
 
 const env = readLocalSupabaseEnv()
@@ -117,6 +118,11 @@ try {
     part: 5, question_count: 1, correct_count: 1, seconds: 5,
   })
   if (studyCheckErr) throw new Error(`Không insert được study_check: ${studyCheckErr.message}`)
+
+  const { error: reviewEvtErr } = await admin
+    .from('vocab_review_events')
+    .insert({ student_id: student.id })
+  if (reviewEvtErr) throw new Error(`Không insert được vocab_review_event: ${reviewEvtErr.message}`)
 
   const { data: rowExists } = await admin
     .from('score_conversion')

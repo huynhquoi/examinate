@@ -1,16 +1,14 @@
 import { useMemo } from 'react'
 import { Loader2 } from 'lucide-react'
-import { HomeExamShelves } from '@/features/home/components/home-exam-shelves'
-import { HomeHeroCard } from '@/features/home/components/home-hero-card'
-import { HomeQuickLinks } from '@/features/home/components/home-quick-links'
-import { HomeStatsCard } from '@/features/home/components/home-stats-card'
-import { HomeVocabReviewCard } from '@/features/home/components/home-vocab-review-card'
-import { HomeWelcomeCard } from '@/features/home/components/home-welcome-card'
-import { describeWelcomeAction } from '@/features/home/latest-practice'
+import { HomeContinueCards } from '@/features/home/components/home-continue-cards'
+import { HomeGreetingBanner } from '@/features/home/components/home-greeting-banner'
+import { HomeGoalsTodayCard } from '@/features/home/components/home-goals-today-card'
+import { HomeProgressCard, HomeProgressUnavailable } from '@/features/home/components/home-progress-card'
+import { HomeQuickStartTiles } from '@/features/home/components/home-quick-start-tiles'
+import { newestOpenSession, quickTargets } from '@/features/home/home-goals'
 import type { StudentHome as StudentHomeData } from '@/features/home/student-home-api'
 import { useStudentHome } from '@/features/home/use-student-home'
 import { IdentifyForm } from '@/features/practice/components/identify-form'
-import { summarizeExamActivity } from '@/features/practice/exam-activity'
 import { usePracticeHistoryList } from '@/features/practice/use-practice-history'
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -24,27 +22,25 @@ function Centered({ children }: { children: React.ReactNode }) {
 // Mounted only once the home payload loaded, so the history fetch always uses the current token.
 function HomeContent({ home }: { home: StudentHomeData }) {
   const history = usePracticeHistoryList(null)
-  const activities = useMemo(
-    () => (history.status === 'ready' ? summarizeExamActivity(history.attempts, history.studySessions) : null),
-    [history],
-  )
+  const sessions = useMemo(() => (history.status === 'ready' ? history.studySessions : []), [history])
+  const openSession = useMemo(() => newestOpenSession(sessions), [sessions])
+  const targets = useMemo(() => quickTargets(sessions, home.shelves), [sessions, home.shelves])
 
   return (
     <div className="w-full space-y-8">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <HomeWelcomeCard
-          studentName={home.studentName}
-          action={describeWelcomeAction(home.latestAttempt)}
-          className="md:col-span-2 xl:order-3 xl:col-span-1"
-        />
-        <HomeHeroCard />
-        <HomeStatsCard stats={home.stats} />
-        {typeof home.stats.vocabDue === 'number' && (
-          <HomeVocabReviewCard due={home.stats.vocabDue} className="md:col-span-2 xl:order-4 xl:col-span-3" />
+      <HomeGreetingBanner studentName={home.studentName} streak={home.progress?.streak ?? null} />
+      <HomeQuickStartTiles targets={targets} />
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        {home.progress ? (
+          <>
+            <HomeProgressCard progress={home.progress} />
+            <HomeGoalsTodayCard goals={home.progress.goalsToday} targets={targets} />
+          </>
+        ) : (
+          <HomeProgressUnavailable />
         )}
       </div>
-      <HomeQuickLinks />
-      <HomeExamShelves shelves={home.shelves} activities={activities} />
+      <HomeContinueCards session={openSession} vocabDue={home.stats.vocabDue} />
     </div>
   )
 }
