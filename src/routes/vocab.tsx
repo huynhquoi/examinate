@@ -1,25 +1,41 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Plus } from 'lucide-react'
+import { NumericPagination } from '@/components/numeric-pagination'
 import { Button } from '@/components/ui/button'
 import { VocabCardFormDialog, type VocabCardFormMode } from '@/features/vocab/components/vocab-card-form-dialog'
-import { VocabCardListItem } from '@/features/vocab/components/vocab-card-list-item'
+import { VocabCardTable } from '@/features/vocab/components/vocab-card-table'
 import { VocabConfirmDialog } from '@/features/vocab/components/vocab-confirm-dialog'
-import { VocabCountsBar } from '@/features/vocab/components/vocab-counts-bar'
-import { VocabDeckFilter } from '@/features/vocab/components/vocab-deck-filter'
 import { VocabDeckFormDialog, type VocabDeckFormMode } from '@/features/vocab/components/vocab-deck-form-dialog'
-import { VocabSearchBar } from '@/features/vocab/components/vocab-search-bar'
-import { useVocabDecks } from '@/features/vocab/use-vocab-decks'
+import { VocabDeckMobileActions } from '@/features/vocab/components/vocab-deck-mobile-actions'
+import { VocabDeckSidebar } from '@/features/vocab/components/vocab-deck-sidebar'
+import { VocabExamChip } from '@/features/vocab/components/vocab-exam-chip'
+import { VocabExportButton } from '@/features/vocab/components/vocab-export-button'
+import { VocabFiltersBar } from '@/features/vocab/components/vocab-filters-bar'
 import { useVocabList } from '@/features/vocab/use-vocab-list'
 import { vocabDeckDelete, vocabDelete } from '@/features/vocab/vocab-api'
-import { DECK_ALL, DECK_UNCATEGORIZED, type VocabCard, type VocabDeck } from '@/features/vocab/vocab-types'
+import { rangeLabel } from '@/features/vocab/vocab-format'
+import { useVocabLayout } from '@/features/vocab/vocab-layout-context'
+import {
+  DECK_ALL,
+  DECK_UNCATEGORIZED,
+  type VocabCard,
+  type VocabDeck,
+  type VocabSort,
+  type VocabStatus,
+} from '@/features/vocab/vocab-types'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const STATUSES: readonly string[] = ['due', 'learning', 'remembered']
+const SORTS: readonly string[] = ['due', 'recent', 'az']
 
 type Confirm = { kind: 'card'; card: VocabCard } | { kind: 'deck'; deck: VocabDeck }
+type ParamKey = 'deck' | 'q' | 'exam' | 'status' | 'sort' | 'page'
 
 export function VocabPage() {
   const [params, setParams] = useSearchParams()
-  const decks = useVocabDecks()
-  const summary = decks.state.status === 'ready' ? decks.state.summary : null
+  const { decks, reloadDecks, reloadStats } = useVocabLayout()
+  const summary = decks.status === 'ready' ? decks.summary : null
   const rawDeck = params.get('deck') || DECK_ALL
   // A deck deleted elsewhere (stale URL) falls back to "Tất cả" once the deck list is known.
   const stale =
@@ -29,7 +45,15 @@ export function VocabPage() {
     !summary.decks.some((d) => d.id === rawDeck)
   const deck = stale ? DECK_ALL : rawDeck
   const q = params.get('q') ?? ''
-  const list = useVocabList(deck, q)
+  const rawExam = params.get('exam') ?? ''
+  const examId = UUID_RE.test(rawExam) ? rawExam.toLowerCase() : null
+  const rawStatus = params.get('status') ?? ''
+  const status = STATUSES.includes(rawStatus) ? (rawStatus as VocabStatus) : null
+  const rawSort = params.get('sort') ?? ''
+  const sort = SORTS.includes(rawSort) ? (rawSort as VocabSort) : 'due'
+  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1)
+  const filter = { deck, q, examId, status, sort }
+  const list = useVocabList({ ...filter, page })
   const [cardForm, setCardForm] = useState<VocabCardFormMode | null>(null)
   const [deckForm, setDeckForm] = useState<VocabDeckFormMode | null>(null)
   // Kept after closing so the dialog text does not flip during its exit animation.
@@ -41,106 +65,131 @@ export function VocabPage() {
   }
 
   const setParam = useCallback(
-    (key: 'deck' | 'q', value: string) =>
+    (key: ParamKey, value: string) =>
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev)
-          if (value === '' || (key === 'deck' && value === DECK_ALL)) next.delete(key)
+          const isDefault = value === '' || (key === 'deck' && value === DECK_ALL) || (key === 'sort' && value === 'due') || (key === 'page' && value === '1')
+          if (isDefault) next.delete(key)
           else next.set(key, value)
+          // Any filter change restarts from page 1.
+          if (key !== 'page') next.delete('page')
           return next
         },
-        // Typing must not stack one history entry per keystroke; switching decks may.
-        { replace: key === 'q' },
+        // Typing must not stack one history entry per keystroke; switching filters may.
+        { replace: key === 'q' || key === 'page' },
       ),
     [setParams],
   )
-
   const setQuery = useCallback((value: string) => setParam('q', value), [setParam])
 
   const refreshAll = () => {
-    decks.reload()
+    reloadDecks()
+    reloadStats()
     list.reload()
   }
   const deckNameOf = (card: VocabCard) =>
-    card.deckId === null ? 'Chưa phân loại' : (summary?.decks.find((d) => d.id === card.deckId)?.name ?? null)
-  const counts =
-    summary === null
-      ? null
-      : deck === DECK_ALL
-        ? summary.total
-        : deck === DECK_UNCATEGORIZED
-          ? summary.uncategorized
-          : (summary.decks.find((d) => d.id === deck) ?? null)
+    deck !== DECK_ALL ? null : card.deckId === null ? 'Chưa phân loại' : (summary?.decks.find((d) => d.id === card.deckId)?.name ?? null)
+  const selectedDeck = summary?.decks.find((d) => d.id === deck) ?? null
+  const ready = list.state.status === 'ready' ? list.state : null
+  const filtered = q !== '' || status !== null || examId !== null || deck !== DECK_ALL
 
   return (
-    <div className="w-full space-y-4">
-      {decks.state.status === 'error' && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{decks.state.message}</p>
-      )}
+    <div className="grid items-start gap-4 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       {summary && (
-        <VocabDeckFilter
+        <div className="hidden lg:block">
+          <VocabDeckSidebar
+            summary={summary}
+            value={deck}
+            onChange={(d) => setParam('deck', d)}
+            onCreate={() => setDeckForm({ kind: 'create' })}
+            onRename={(d) => setDeckForm({ kind: 'rename', deck: d })}
+            onDelete={(d) => askConfirm({ kind: 'deck', deck: d })}
+          />
+        </div>
+      )}
+
+      <div className="min-w-0 space-y-3">
+        {decks.status === 'error' && (
+          <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{decks.message}</p>
+        )}
+        <VocabFiltersBar
+          query={q}
+          onQueryChange={setQuery}
           summary={summary}
-          value={deck}
-          onChange={(d) => setParam('deck', d)}
+          deck={deck}
+          onDeckChange={(d) => setParam('deck', d)}
+          status={status}
+          onStatusChange={(s) => setParam('status', s ?? '')}
+          sort={sort}
+          onSortChange={(s) => setParam('sort', s)}
+        />
+        <VocabDeckMobileActions
+          selected={selectedDeck}
           onCreate={() => setDeckForm({ kind: 'create' })}
           onRename={(d) => setDeckForm({ kind: 'rename', deck: d })}
           onDelete={(d) => askConfirm({ kind: 'deck', deck: d })}
         />
-      )}
+        {examId !== null && (
+          <VocabExamChip title={ready ? (ready.cards[0]?.examTitle ?? null) : null} onClear={() => setParam('exam', '')} />
+        )}
 
-      <VocabSearchBar
-        query={q}
-        onQueryChange={setQuery}
-        onAdd={() => setCardForm({ kind: 'manual', deckId: deck === DECK_ALL || deck === DECK_UNCATEGORIZED ? null : deck })}
-      />
-
-      {counts && <VocabCountsBar counts={counts} deck={deck} />}
-
-      {list.state.status === 'loading' && (
-        <div className="flex justify-center p-6">
-          <Loader2 className="text-muted-foreground size-6 animate-spin" />
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-muted-foreground pt-2 text-sm">{ready ? `${ready.total} từ` : ' '}</p>
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            <Button
+              type="button"
+              onClick={() => setCardForm({ kind: 'manual', deckId: deck === DECK_ALL || deck === DECK_UNCATEGORIZED ? null : deck })}
+            >
+              <Plus />
+              Thêm từ
+            </Button>
+            <VocabExportButton filter={filter} disabled={ready === null || ready.total === 0} />
+          </div>
         </div>
-      )}
-      {list.state.status === 'error' && (
-        <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{list.state.message}</p>
-      )}
-      {list.state.status === 'ready' && list.state.cards.length === 0 && (
-        <p className="border-border text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm">
-          {q !== '' ? `Không có từ nào khớp “${q}”.` : 'Bôi đen một từ ở màn xem đáp án hoặc lịch sử để lưu vào sổ.'}
-        </p>
-      )}
-      {list.state.status === 'ready' && list.state.cards.length > 0 && (
-        <>
-          <ul className="space-y-2">
-            {list.state.cards.map((card) => (
-              <VocabCardListItem
-                key={card.id}
-                card={card}
-                deckName={deck === DECK_ALL ? deckNameOf(card) : null}
-                onEdit={() => setCardForm({ kind: 'edit', card })}
-                onDelete={() => askConfirm({ kind: 'card', card })}
-              />
-            ))}
-          </ul>
-          {list.state.cards.length < list.state.total && (
-            <div className="flex flex-col items-center gap-1">
-              <Button type="button" variant="outline" onClick={list.loadMore} disabled={list.state.loadingMore}>
-                {list.state.loadingMore ? 'Đang tải…' : 'Tải thêm'}
-              </Button>
-              {list.state.moreFailed && <p className="text-destructive text-sm">Không tải thêm được. Thử lại.</p>}
+
+        <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
+          {list.state.status === 'loading' && (
+            <div className="flex justify-center p-10">
+              <Loader2 className="text-muted-foreground size-6 animate-spin" />
             </div>
           )}
-        </>
-      )}
+          {list.state.status === 'error' && (
+            <p className="bg-destructive/10 text-destructive m-3 rounded-lg p-3 text-sm">{list.state.message}</p>
+          )}
+          {ready && ready.cards.length === 0 && (
+            <p className="text-muted-foreground p-8 text-center text-sm">
+              {q !== ''
+                ? `Không có từ nào khớp “${q}”.`
+                : examId !== null
+                  ? 'Chưa có ghi chú nào từ đề này.'
+                  : filtered
+                    ? 'Không có từ nào khớp bộ lọc.'
+                    : 'Bôi đen một từ ở màn xem đáp án hoặc lịch sử để lưu vào sổ.'}
+            </p>
+          )}
+          {ready && ready.cards.length > 0 && (
+            <>
+              <VocabCardTable
+                cards={ready.cards}
+                deckNameOf={deckNameOf}
+                onEdit={(card) => setCardForm({ kind: 'edit', card })}
+                onDelete={(card) => askConfirm({ kind: 'card', card })}
+              />
+              <div className="border-border flex flex-col items-center justify-between gap-3 border-t p-3 sm:flex-row sm:px-4">
+                <p className="text-muted-foreground text-sm">{rangeLabel(page, ready.pageSize, ready.total)}</p>
+                <NumericPagination page={page} pageSize={ready.pageSize} total={ready.total} onPageChange={(p) => setParam('page', String(p))} />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
       <VocabCardFormDialog
         mode={cardForm}
         onClose={() => setCardForm(null)}
-        onSaved={(card) => {
-          if (cardForm?.kind === 'edit') {
-            list.replaceCard(card)
-            decks.reload()
-          } else refreshAll()
+        onSaved={() => {
+          refreshAll()
           setCardForm(null)
         }}
       />
@@ -149,7 +198,7 @@ export function VocabPage() {
         onClose={() => setDeckForm(null)}
         onSaved={(saved) => {
           if (deckForm?.kind === 'create') setParam('deck', saved.id)
-          decks.reload()
+          reloadDecks()
           setDeckForm(null)
         }}
       />
@@ -167,12 +216,10 @@ export function VocabPage() {
           if (confirm?.kind === 'deck') {
             await vocabDeckDelete(confirm.deck.id)
             if (deck === confirm.deck.id) setParam('deck', DECK_ALL)
-            refreshAll()
           } else if (confirm?.kind === 'card') {
             await vocabDelete(confirm.card.id)
-            list.removeCard(confirm.card.id)
-            decks.reload()
           }
+          refreshAll()
         }}
       />
     </div>

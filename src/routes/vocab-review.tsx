@@ -40,7 +40,7 @@ function VocabReviewSession({ deck }: { deck: VocabDeckFilter }) {
   return (
     <div className="mx-auto w-full max-w-xl space-y-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="min-w-0 truncate text-xl font-bold">Ôn tập · {deckLabel}</h1>
+        <h2 className="min-w-0 truncate text-xl font-bold">Ôn tập · {deckLabel}</h2>
         {phase.kind === 'card' && (
           <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
             {phase.position}/{phase.batchSize}
