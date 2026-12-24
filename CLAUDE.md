@@ -106,6 +106,13 @@ biết cơ chế thay thế.**
 10. **NEVER phí thời gian vào disable right-click / chặn DevTools / chống screenshot.**
     Vô dụng, và làm phiền học sinh thật.
 
+11. **NEVER coi "có tài khoản Auth" là "có quyền", và NEVER đọc role từ body, JWT hay `user_metadata`.**
+    `user_metadata` người dùng tự sửa được. Role CHỈ ở `profiles.role`, chỉ `service_role` ghi, đọc từ DB mỗi
+    request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
+    policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
+    `is_disabled = true` → không có quyền gì (ngoại lệ còn lại: 8 RPC dashboard/lịch sử chỉ gate `created_by`, chưa kiểm
+    role). Guard ở `/teacher` chỉ để hiển thị, không phải lớp bảo mật.
+
 ---
 
 ## 3. Hằng số TOEIC (bất biến — dùng làm validator)
@@ -183,6 +190,13 @@ questions
   option_a, option_b, option_c, option_d   -- option_d NULL với Part 2
   correct_answer, explanation              -- LỘ TỰ DO cho học viên đã định danh (A3) — vẫn cấm đọc thẳng bảng
                                             --   này (NEVER #2, §2); cơ chế lộ có kiểm soát ở §8
+
+profiles                                   -- role của tài khoản Auth (NEVER #11)
+  user_id PK → auth.users (cascade)
+  role: admin | teacher | student          -- tài khoản có từ trước migration 20261225090000 = admin
+  is_disabled boolean not null default false
+                                            -- RLS: đọc hàng của mình, admin đọc tất cả; KHÔNG grant ghi cho
+                                            --   authenticated. SQL kiểm bằng app_role() / is_admin()
 
 students                                   -- GV tạo tay, học sinh không tự đăng ký
   id, full_name, student_code, class_label   -- full_name LÀ thứ HS gõ để định danh
@@ -290,7 +304,7 @@ rác ở nhiều chỗ, mỗi chỗ là một cơ hội để logic của luồn
 
 **`practice_answers.is_correct` là `NOT NULL`** vì không có clamp theo deadline: mọi câu trong đúng phạm vi đều được chấm ngay lúc nộp, không có trạng thái trung gian nào cần `NULL` để mã hoá.
 
-**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `practice_identity_tokens`. Chỉ GV có tài khoản Auth.
+**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `practice_identity_tokens`. Chỉ GV có tài khoản Auth, và phải có hàng `profiles` role `admin` mới vào được khu quản lý (kế hoạch 3 role: `plans/261224-1908-phan-quyen-admin-teacher-student/plan.md`).
 
 **Đường vào của học sinh:** nhập họ tên khớp roster → `practice-join` → `identityToken`, dùng lại cho MỌI đề và MỌI route HS (khác hẳn cơ chế link-lớp/token-mỗi-đề đã xoá — không còn khái niệm "hết hạn vào cửa" hay "cap số lượt vào"). Quy tắc khớp tên đầy đủ ở §2 NEVER #6.
 
@@ -483,10 +497,10 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    `supabase/functions/practice-exam/answers-action.ts` nhắc lại điều này).
 2. **`edit-exam?action=read`** (GV sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
    của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
-   (`exams.created_by = auth.uid()`), kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
+   (`exams.created_by = auth.uid()`), sau `requireRole(['admin'])`, kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là quyền sở hữu HỌC SINH
-   (`students.created_by = auth.uid()`), khác gate của (2).
+   (`students.created_by = auth.uid()`), sau `requireRole(['admin'])`, khác gate của (2).
 
 4. **`practice-study`** (Luyện tập) — gate: `identityToken` + `is_disabled = false` cho MỌI action. `start` trả payload
    SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,

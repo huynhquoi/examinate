@@ -49,6 +49,10 @@ from (values
   ('bbbbbbbb-9000-4000-8000-00000000b001'::uuid, 'gv-b-hubtest@test.local')
 ) as u(id, email);
 
+insert into profiles (user_id, role) values
+  ('aaaaaaaa-9000-4000-8000-00000000a001', 'admin'),
+  ('bbbbbbbb-9000-4000-8000-00000000b001', 'admin');
+
 insert into exams (id, title, created_by) values
   ('a0000000-9000-4000-8000-00000000a001', '[HUBTEST] Đề của A', 'aaaaaaaa-9000-4000-8000-00000000a001'),
   ('b0000000-9000-4000-8000-00000000b001', '[HUBTEST] Đề của B', 'bbbbbbbb-9000-4000-8000-00000000b001');

@@ -34,6 +34,11 @@ insert into auth.identities (
   now(), now()
 ) on conflict (provider_id, provider) do nothing;
 
+-- The seed runs after migrations, so the user_roles backfill never sees these users
+insert into profiles (user_id, role) values
+  ('00000000-0000-4000-8000-000000000001', 'admin')
+on conflict (user_id) do nothing;
+
 insert into students (id, full_name, student_code, class_label, created_by) values
   ('00000000-0000-4000-8000-000000000011', 'Nguyễn Văn A', 'HS001', 'TOEIC-01',
    '00000000-0000-4000-8000-000000000001')
@@ -101,6 +106,10 @@ insert into auth.identities (
   '{"sub":"00000000-0000-4000-8000-000000000002","email":"test@gmail.com","email_verified":true}'::jsonb,
   now(), now()
 ) on conflict (provider_id, provider) do nothing;
+
+insert into profiles (user_id, role) values
+  ('00000000-0000-4000-8000-000000000002', 'admin')
+on conflict (user_id) do nothing;
 
 insert into students (id, full_name, student_code, class_label, created_by) values
   ('00000000-0000-4000-8000-000000000012', 'Phạm Thị D', 'HS101', 'TOEIC-TEST',

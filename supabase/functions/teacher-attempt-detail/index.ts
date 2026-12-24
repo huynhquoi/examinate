@@ -1,8 +1,8 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
 import { buildDictationReviewPayload, type DictationAttemptRow } from '../_shared/dictation-review-payload.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { buildPracticeReviewPayload, PracticeReviewDenied } from '../_shared/practice-review-payload.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
+import { requireRole } from '../_shared/require-role.ts'
 
 const KINDS = ['practice', 'dictation'] as const
 type Kind = (typeof KINDS)[number]
@@ -17,19 +17,9 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  const asTeacher = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-    {
-      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
-      auth: { persistSession: false },
-    },
-  )
-  const { data: userData } = await asTeacher.auth.getUser()
-  const teacherId = userData?.user?.id
-  if (!teacherId) {
-    return json({ error: 'unauthorized', message: 'Cần đăng nhập bằng tài khoản giáo viên.' }, 401)
-  }
+  const gate = await requireRole(req, ['admin'])
+  if (!gate.ok) return gate.response
+  const { admin, userId: teacherId } = gate
 
   let body: { kind?: unknown; attemptId?: unknown }
   try {
@@ -43,12 +33,6 @@ Deno.serve(async (req) => {
   if (!KINDS.includes(kind) || typeof attemptId !== 'string' || !UUID_RE.test(attemptId)) {
     return json({ error: 'bad_request', message: 'Thiếu kind hoặc attemptId hợp lệ.' }, 400)
   }
-
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    { auth: { persistSession: false } },
-  )
 
   const table: 'practice_attempts' | 'dictation_attempts' =
     kind === 'practice' ? 'practice_attempts' : 'dictation_attempts'

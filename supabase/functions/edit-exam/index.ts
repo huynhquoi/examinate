@@ -1,7 +1,7 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { MAX_XLSX_BYTES } from '../_shared/parse-exam-xlsx.ts'
 import { ownsExam } from '../_shared/owns-exam.ts'
+import { requireRole } from '../_shared/require-role.ts'
 import { handleRead } from './read-exam-action.ts'
 import { handleSaveGroup } from './save-group-action.ts'
 import { handleUploadMedia } from './upload-media-action.ts'
@@ -20,19 +20,9 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: `action không hợp lệ: ${action}` }, 400)
   }
 
-  const asTeacher = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-    {
-      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
-      auth: { persistSession: false },
-    },
-  )
-  const { data: userData } = await asTeacher.auth.getUser()
-  const teacherId = userData?.user?.id
-  if (!teacherId) {
-    return json({ error: 'unauthorized', message: 'Cần đăng nhập bằng tài khoản giáo viên.' }, 401)
-  }
+  const gate = await requireRole(req, ['admin'])
+  if (!gate.ok) return gate.response
+  const { admin, userId: teacherId } = gate
 
   const isXlsx = action === 'xlsx-preview' || action === 'xlsx-apply'
   // Reject before any body is buffered; slack covers multipart framing and the other form fields.
@@ -63,12 +53,6 @@ Deno.serve(async (req) => {
   if (!UUID_RE.test(examId)) {
     return json({ error: 'bad_request', message: 'Thiếu examId.' }, 400)
   }
-
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    { auth: { persistSession: false } },
-  )
 
   // Every action is gated on exam ownership (created_by = auth.uid()) before running.
   if (!(await ownsExam(admin, examId, teacherId))) {

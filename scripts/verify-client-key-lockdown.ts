@@ -10,7 +10,7 @@ const DENIED = [
   'vocab_cards',
   'vocab_decks',
 ] as const
-const TEACHER_ONLY = ['exams', 'students'] as const
+const TEACHER_ONLY = ['exams', 'students', 'profiles'] as const
 const PERMISSION_DENIED = '42501'
 
 const envFile = process.argv[2] ?? '.env'
@@ -62,7 +62,7 @@ console.log('\n══ anon GHI vào bảng cấm: phải bị từ chối ══
   check(error?.code === PERMISSION_DENIED, 'practice_answers INSERT', error ? error.code : 'GHI ĐƯỢC!')
 }
 
-console.log('\n══ anon trên 2 bảng GV: cũng phải 42501 (anon có 0 quyền) ══')
+console.log(`\n══ anon trên ${TEACHER_ONLY.length} bảng tài khoản: cũng phải 42501 (anon có 0 quyền) ══`)
 for (const table of TEACHER_ONLY) {
   const { data, error } = await anon.from(table).select('*').limit(1)
   check(

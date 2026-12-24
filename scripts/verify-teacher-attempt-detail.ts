@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { createUserWithRole, signInAs } from './lib/role-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -12,16 +13,10 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
 
-async function mkTeacher(email: string): Promise<{ id: string; token: string }> {
-  const password = 'verify-only-not-a-real-account'
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
-  if (error || !data.user) throw new Error(`tạo GV ${email} thất bại: ${error?.message}`)
-
-  const anon = createClient(env.apiUrl, env.anonKey, { auth: { persistSession: false } })
-  const { data: signIn, error: signInError } = await anon.auth.signInWithPassword({ email, password })
-  if (signInError || !signIn.session) throw new Error(`đăng nhập ${email} thất bại: ${signInError?.message}`)
-
-  return { id: data.user.id, token: signIn.session.access_token }
+async function mkTeacher(label: string) {
+  const user = await createUserWithRole(admin, 'admin', { label })
+  const { token } = await signInAs(env, user)
+  return { id: user.id, token, cleanup: user.cleanup }
 }
 
 async function callDetail(kind: unknown, attemptId: unknown, token?: string) {
@@ -43,8 +38,8 @@ async function callDetail(kind: unknown, attemptId: unknown, token?: string) {
   return { status: res.status, json }
 }
 
-const teacherA = await mkTeacher(`gv-a-attempt-detail-${Date.now()}@test.local`)
-const teacherB = await mkTeacher(`gv-b-attempt-detail-${Date.now()}@test.local`)
+const teacherA = await mkTeacher('gv-a-attempt-detail')
+const teacherB = await mkTeacher('gv-b-attempt-detail')
 
 const exam = await buildExam(admin, teacherA.id, '[TEACHER-ATTEMPT-DETAIL] De', 2)
 const q101 = exam.byNo.get(101) as string
@@ -156,8 +151,8 @@ await admin.from('practice_attempts').delete().in('id', [submittedId, draftId])
 await admin.from('dictation_attempts').delete().eq('id', dictationId)
 await admin.from('students').delete().eq('id', studentId)
 await cleanupExam(admin, exam.examId)
-await admin.auth.admin.deleteUser(teacherA.id)
-await admin.auth.admin.deleteUser(teacherB.id)
+await teacherA.cleanup()
+await teacherB.cleanup()
 
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')

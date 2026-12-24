@@ -38,6 +38,10 @@ values
   ('bbbbbbbb-0000-4000-8000-0000000000e2', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'gv-b-activity@test.local', 'x', now(), now(), now());
 
+insert into profiles (user_id, role) values
+  ('aaaaaaaa-0000-4000-8000-0000000000e1', 'admin'),
+  ('bbbbbbbb-0000-4000-8000-0000000000e2', 'admin');
+
 insert into students (id, full_name, created_by) values
   ('cccccccc-0000-4000-8000-0000000000e1', 'HS Hoat Dong', 'aaaaaaaa-0000-4000-8000-0000000000e1');
 

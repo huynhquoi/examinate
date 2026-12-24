@@ -281,6 +281,43 @@ rollback riêng `vocab`.
 migration chỉ thêm bảng/RPC nên để lại vô hại (bỏ hẳn = migration drop riêng, mất dữ liệu Luyện tập đã lưu); frontend cũ
 chạy bình thường với schema mới.
 
+## Role và khoá quyền (migration `20261225090000_user_roles.sql`)
+
+Phase 1 của `plans/261224-1908-phan-quyen-admin-teacher-student/`. Thêm bảng `profiles`, hàm `app_role()`/`is_admin()`, siết
+policy của `exams`, `students`, `tags`, `exam_tags`; 5 function quản lý gọi `requireRole(['admin'])`. Người dùng không thấy gì
+thay đổi. Phải lên prod TRƯỚC khi bật Google hay tạo bất kỳ tài khoản nào không phải admin.
+
+- **Trước `db push`: rà danh sách tài khoản.** Migration biến MỌI hàng `auth.users` thành admin. Chạy
+  `select id, email, created_at from auth.users;` trong SQL Editor; tài khoản thử hoặc lạ thì xoá trước ở dashboard.
+- **`db push` TRƯỚC function:** function mới đọc `profiles`, thiếu bảng là 500 ở mọi thao tác quản lý. Khoảng giữa an toàn:
+  function và frontend cũ không đọc `profiles`, policy mới vẫn cho admin.
+- **Frontend SAU `db push`:** guard mới đọc `profiles.role`.
+
+```bash
+git pull && npm ci
+supabase db push
+```
+
+Kiểm ngay: `select role, is_disabled, count(*) from public.profiles group by 1, 2;` phải có ít nhất 1 admin đang bật; đăng nhập
+`/teacher`, thấy đủ đề và học sinh. Không thấy thì DỪNG, chưa deploy function.
+
+```bash
+supabase functions deploy import-exam edit-exam delete-exam score-conversion teacher-attempt-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm user-roles
+```
+
+**Smoke prod:** mở một đề để sửa, mở bảng điểm, mở chi tiết một lượt của học viên.
+
+**Tài khoản tạo mới sau migration không có quyền gì** cho tới khi có hàng `profiles`. Cấp hoặc khôi phục admin (SQL Editor):
+
+```sql
+insert into public.profiles (user_id, role) select id, 'admin' from auth.users where email = '<email>'
+on conflict (user_id) do update set role = 'admin', is_disabled = false;
+```
+
+**Rollback:** `vercel rollback`, deploy lại bản trước của 5 function. Để nguyên migration: code cũ chạy bình thường với admin.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

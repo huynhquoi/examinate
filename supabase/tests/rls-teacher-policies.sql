@@ -49,6 +49,10 @@ from (values
   ('bbbbbbbb-0000-4000-8000-00000000000b'::uuid, 'gv-b-rlstest@test.local')
 ) as u(id, email);
 
+insert into profiles (user_id, role) values
+  ('aaaaaaaa-0000-4000-8000-00000000000a', 'admin'),
+  ('bbbbbbbb-0000-4000-8000-00000000000b', 'admin');
+
 insert into exams (id, title, created_by) values
   ('a0000000-0000-4000-8000-00000000000a', 'Đề của A', 'aaaaaaaa-0000-4000-8000-00000000000a'),
   ('b0000000-0000-4000-8000-00000000000b', 'Đề của B', 'bbbbbbbb-0000-4000-8000-00000000000b');

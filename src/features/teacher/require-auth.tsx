@@ -1,19 +1,51 @@
 import { Navigate } from 'react-router-dom'
-import { useTeacherSession } from './use-teacher-session'
+import { Button } from '@/components/ui/button'
+import { useAccountRole } from './use-account-role'
+import { signOut, useTeacherSession } from './use-teacher-session'
+
+function GateMessage({ message, children }: { message: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
+      <p className="text-sm text-muted-foreground">{message}</p>
+      {children}
+    </div>
+  )
+}
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const session = useTeacherSession()
-
-  if (session.status === 'loading') {
-    return (
-      <div className="flex min-h-svh items-center justify-center p-6">
-        <p className="text-sm text-muted-foreground">Đang kiểm tra đăng nhập…</p>
-      </div>
-    )
-  }
+  const account = useAccountRole(session.status === 'signed-in' ? session.userId : null)
 
   if (session.status === 'signed-out') {
     return <Navigate to="/teacher/login" replace />
+  }
+
+  if (session.status === 'loading' || account.status === 'loading') {
+    return <GateMessage message="Đang kiểm tra đăng nhập…" />
+  }
+
+  if (account.status === 'error') {
+    return (
+      <GateMessage message="Không kiểm tra được quyền của tài khoản. Kiểm tra mạng rồi thử lại.">
+        <div className="flex gap-2">
+          <Button onClick={() => window.location.reload()}>Thử lại</Button>
+          <Button variant="outline" onClick={() => void signOut()}>
+            Đăng xuất
+          </Button>
+        </div>
+      </GateMessage>
+    )
+  }
+
+  // Display gate only: RLS and requireRole() enforce the role on the server.
+  if (account.role !== 'admin') {
+    return (
+      <GateMessage message="Tài khoản không có quyền vào khu quản lý.">
+        <Button variant="outline" onClick={() => void signOut()}>
+          Đăng xuất
+        </Button>
+      </GateMessage>
+    )
   }
 
   return <>{children}</>

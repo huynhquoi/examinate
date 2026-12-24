@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { createUserWithRole } from './lib/role-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const DENIED_TABLES = [
@@ -27,15 +28,9 @@ const check = h.want
 const cleanups: Array<() => PromiseLike<unknown>> = []
 
 try {
-  const email = `gv-verify-${Date.now()}@examinate.local`
-  const { data: userRes, error: userErr } = await admin.auth.admin.createUser({
-    email,
-    password: 'verify-only-not-a-real-account',
-    email_confirm: true,
-  })
-  if (userErr) throw new Error(`Không tạo được user GV test: ${userErr.message}`)
-  const teacherId = userRes.user.id
-  cleanups.push(() => admin.auth.admin.deleteUser(teacherId))
+  const teacher = await createUserWithRole(admin, 'admin', { label: 'gv-verify' })
+  const teacherId = teacher.id
+  cleanups.push(teacher.cleanup)
 
   const { data: exam } = await admin
     .from('exams')
@@ -180,7 +175,7 @@ try {
   }
 
   console.log('\n══ anon với bảng GV: bị chặn khi chưa đăng nhập ══')
-  for (const table of ['exams', 'students'] as const) {
+  for (const table of ['exams', 'students', 'profiles'] as const) {
     const { data, error } = await anon.from(table).select('*').limit(5)
     const blocked = !!error || (data?.length ?? 0) === 0
     check(blocked, `anon → ${table.padEnd(17)}`, error ? `lỗi: ${error.code}` : `${data?.length ?? 0} dòng`)
