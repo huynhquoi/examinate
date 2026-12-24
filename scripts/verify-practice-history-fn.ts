@@ -44,7 +44,19 @@ type HistoryAttemptRow = {
   total_score: number | null
   duration_seconds: number | null
 }
-type ListResponse = { attempts?: HistoryAttemptRow[]; error?: string }
+type StudySessionRow = {
+  session_id: string
+  exam_id: string
+  exam_title: string
+  parts: number[]
+  total_count: number
+  done_count: number
+  correct_count: number
+  created_at: string
+  last_activity_at: string
+  closed_at: string | null
+}
+type ListResponse = { attempts?: HistoryAttemptRow[]; studySessions?: StudySessionRow[]; error?: string }
 type DetailQuestion = { id: string; part: number; correct_answer: string }
 type DetailResponse = {
   examId?: string
@@ -302,6 +314,60 @@ try {
 
     const rowB = (r.json?.attempts ?? []).find((a) => a.attempt_id === attemptOrderB)
     check(rowB?.duration_seconds === null, 'lượt B (chưa nộp) → duration_seconds NULL', String(rowB?.duration_seconds))
+  }
+
+  console.log('\n══ (j) studySessions: của chính em, kể cả đề ẩn, lọc examId ══')
+  {
+    const sessionRows = (examId: string, studentId: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        student_id: studentId, exam_id: examId, parts: [5], total_count: 30, done_count: i, correct_count: 0,
+        last_activity_at: new Date(Date.now() - i * 60_000).toISOString(),
+        closed_at: i === 0 ? null : new Date().toISOString(),
+      }))
+    const studentIdA = (await admin.from('practice_identity_tokens').select('student_id').eq('token', tokenA).single()).data!.student_id as string
+    const studentIdB = (await admin.from('practice_identity_tokens').select('student_id').eq('token', tokenB).single()).data!.student_id as string
+    const { data: mine, error: mineErr } = await admin.from('study_sessions').insert(sessionRows(examMain.examId, studentIdA, 3)).select('id')
+    if (mineErr) throw new Error(`seed study_sessions thất bại: ${mineErr.message}`)
+    const { data: other } = await admin.from('study_sessions').insert(sessionRows(examOther.examId, studentIdA, 1)).select('id')
+    const { data: theirs } = await admin.from('study_sessions').insert(sessionRows(examMain.examId, studentIdB, 1)).select('id')
+
+    const r = await list({ identityToken: tokenA })
+    const sessions = r.json?.studySessions ?? []
+    const ids = sessions.map((s) => s.session_id)
+    check(r.status === 200, 'HTTP 200', String(r.status))
+    check(mine!.every((m) => ids.includes(m.id)) && ids.includes(other![0].id), 'list em A có đủ 4 phiên của chính em (2 đề)')
+    check(!ids.includes(theirs![0].id), 'list em A KHÔNG chứa phiên của em B')
+    const s0 = sessions.find((s) => s.session_id === mine![0].id)
+    check(s0?.exam_title === '[HISTORY-TEST] Đề chính' && JSON.stringify(s0?.parts) === '[5]' && s0?.total_count === 30,
+      'phiên có exam_title, parts, total_count đúng shape StudySessionRow')
+    check(['session_id', 'exam_id', 'exam_title', 'parts', 'total_count', 'done_count', 'correct_count', 'created_at', 'last_activity_at', 'closed_at']
+      .every((k) => s0 !== undefined && k in s0), 'đủ 10 trường của StudySessionRow')
+    const times = sessions.map((s) => Date.parse(s.last_activity_at))
+    check(times.every((t, i) => i === 0 || times[i - 1] >= t), 'studySessions sắp last_activity_at DESC')
+
+    const filtered = await list({ identityToken: tokenA, examId: examMain.examId })
+    check((filtered.json?.studySessions ?? []).length === 3 && (filtered.json?.studySessions ?? []).every((s) => s.exam_id === examMain.examId),
+      'lọc examId: chỉ phiên của đề đó')
+
+    await admin.from('exams').update({ is_disabled: true }).eq('id', examMain.examId)
+    const hiddenList = await list({ identityToken: tokenA, examId: examMain.examId })
+    check(hiddenList.status === 200 && (hiddenList.json?.studySessions ?? []).length === 3,
+      'đề is_disabled=true: studySessions VẪN liệt kê (luật lịch sử)')
+    await admin.from('exams').update({ is_disabled: false }).eq('id', examMain.examId)
+
+    // Closed sessions: the partial unique index only covers open ones, so duplicates are fine here.
+    const bulkId = await mkStudent('HS History Study Cap')
+    const bulkJoin = await join({ name: 'HS History Study Cap' })
+    const { error: bulkErr } = await admin.from('study_sessions').insert(
+      Array.from({ length: 205 }, (_, i) => ({
+        student_id: bulkId, exam_id: examMain.examId, parts: [5], total_count: 1, done_count: 1, correct_count: 1,
+        last_activity_at: new Date(Date.now() - i * 1000).toISOString(), closed_at: new Date().toISOString(),
+      })),
+    )
+    if (bulkErr) throw new Error(`seed bulk study_sessions thất bại: ${bulkErr.message}`)
+    const capped = await list({ identityToken: String(bulkJoin.json?.identityToken ?? '') })
+    check((capped.json?.studySessions ?? []).length === 200, 'studySessions không vượt 200 dòng dù seed 205',
+      String((capped.json?.studySessions ?? []).length))
   }
 
   console.log('\n══ Không có student_id nào đọc từ body request ══')

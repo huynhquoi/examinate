@@ -42,7 +42,6 @@ export async function handleDetail(admin: SupabaseClient, examId: unknown): Prom
     ['question_groups', groupsRes],
     ['exam_tags', examTagsRes],
     ['questions count', countRes],
-    ['neighbors', neighborsRes],
   ] as const) {
     if (res.error) {
       console.error(`practice-exam/detail: doc ${what} loi ${res.error.code ?? '?'}`)
@@ -68,7 +67,9 @@ export async function handleDetail(admin: SupabaseClient, examId: unknown): Prom
     tags = ((tagRows ?? []) as TagRow[]).sort((a, b) => a.name.localeCompare(b.name))
   }
 
-  const nb = ((neighborsRes.data ?? []) as NeighborRow[])[0]
+  // Neighbors are decoration: a failed RPC must not take the whole page down.
+  if (neighborsRes.error) console.error(`practice-exam/detail: doc neighbors loi ${neighborsRes.error.code ?? '?'}`)
+  const nb = neighborsRes.error ? undefined : ((neighborsRes.data ?? []) as NeighborRow[])[0]
   const neighbors = {
     prev: nb?.prev_id ? { id: nb.prev_id, title: nb.prev_title ?? '' } : null,
     next: nb?.next_id ? { id: nb.next_id, title: nb.next_title ?? '' } : null,

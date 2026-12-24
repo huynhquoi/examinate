@@ -53,9 +53,10 @@ Deno.serve(async (req) => {
       .eq('exam_id', examId)
     return count ?? 0
   }
-  const [practiceAttempts, dictationAttempts, groups, questions] = await Promise.all([
+  const [practiceAttempts, dictationAttempts, studySessions, groups, questions] = await Promise.all([
     countFor('practice_attempts'),
     countFor('dictation_attempts'),
+    countFor('study_sessions'),
     countFor('question_groups'),
     countFor('questions'),
   ])
@@ -78,6 +79,18 @@ Deno.serve(async (req) => {
         error: 'has_dictation_attempts',
         message:
           `Đề này có ${dictationAttempts} lượt luyện nghe điền từ nên không xoá được. ` +
+          'Muốn ẩn đề khỏi học viên: bật "Ẩn đề" (is_disabled) ở trang sửa đề.',
+      },
+      409,
+    )
+  }
+
+  if (studySessions > 0) {
+    return json(
+      {
+        error: 'has_study_sessions',
+        message:
+          `Đề này có ${studySessions} phiên Luyện tập nên không xoá được. ` +
           'Muốn ẩn đề khỏi học viên: bật "Ẩn đề" (is_disabled) ở trang sửa đề.',
       },
       409,

@@ -95,9 +95,18 @@ Deno.serve(async (req) => {
     }),
   ])
 
+  // Chip counts are decoration: on RPC failure fall back to plain tags without examCount.
+  let tags: { id: string; name: string; examCount?: number }[]
   if (tagsRes.error) {
     console.error(`practice-hub: goi practice_hub_tags loi ${tagsRes.error.code ?? '?'}`)
-    return json({ error: 'server_error' }, 500)
+    const plain = await admin.from('tags').select('id, name').order('name')
+    if (plain.error) {
+      console.error(`practice-hub: doc tags loi ${plain.error.code ?? '?'}`)
+      return json({ error: 'server_error' }, 500)
+    }
+    tags = (plain.data ?? []) as { id: string; name: string }[]
+  } else {
+    tags = ((tagsRes.data ?? []) as TagRow[]).map((t) => ({ id: t.id, name: t.name, examCount: t.exam_count }))
   }
   if (pageRes.error) {
     console.error(`practice-hub: goi practice_hub_page loi ${pageRes.error.code ?? '?'}`)
@@ -108,11 +117,7 @@ Deno.serve(async (req) => {
 
   return json({
     studentName: identity.fullName,
-    tags: ((tagsRes.data ?? []) as TagRow[]).map((t) => ({
-      id: t.id,
-      name: t.name,
-      examCount: t.exam_count,
-    })),
+    tags,
     exams: rows.map((r) => ({
       id: r.id,
       title: r.title,

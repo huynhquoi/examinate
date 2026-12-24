@@ -116,6 +116,23 @@ try {
   check((await fx.call(A.token, 'delete', { cardId: card!.id })).status === 200, 'xoá thẻ của mình → 200')
   check((await fx.call(A.token, 'delete', { cardId: card!.id })).status === 403, 'xoá lại → 403')
 
+  console.log('\n══ exam-counts + list lọc theo examId ══')
+  const countsA = await fx.call<{ counts: Array<{ examId: string; count: number }> }>(A.token, 'exam-counts')
+  check(countsA.status === 200 && countsA.json?.counts.length === 1
+    && countsA.json.counts[0].examId === examId && countsA.json.counts[0].count === 2,
+    'exam-counts em A: đúng 1 đề, 2 thẻ (không tính thẻ thủ công); không lọc is_disabled', JSON.stringify(countsA.json))
+  const countsB = await fx.call<{ counts: unknown[] }>(B.token, 'exam-counts')
+  check(countsB.status === 200 && countsB.json?.counts.length === 0, 'exam-counts em B rỗng (không thấy thẻ em A)')
+  check((await fx.call('', 'exam-counts')).status === 403, 'exam-counts thiếu token → 403')
+  const byExam = await fx.call<{ cards: Card[]; total: number }>(A.token, 'list', { examId })
+  check(byExam.status === 200 && byExam.json?.total === 2
+    && byExam.json.cards.every((c) => ['revenue', 'invoice'].includes(c.word)), 'list examId chỉ trả thẻ của đề đó', String(byExam.json?.total))
+  const byExamB = await fx.call<{ total: number }>(B.token, 'list', { examId })
+  check(byExamB.json?.total === 0, 'list examId của em B không thấy thẻ em A')
+  const byOther = await fx.call<{ total: number }>(A.token, 'list', { examId: crypto.randomUUID() })
+  check(byOther.status === 200 && byOther.json?.total === 0, 'list examId của đề khác → 0 thẻ')
+  check((await fx.call(A.token, 'list', { examId: 'khong-phai-uuid' })).status === 400, 'list examId sai dạng → 400')
+
   console.log('\n══ Tĩnh: không đọc bảng đề, không lấy studentId từ body ══')
   const dir = new URL('../supabase/functions/vocab/', import.meta.url)
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {

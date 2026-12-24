@@ -9,6 +9,9 @@ const DENIED_TABLES = [
   'score_conversion',
   'vocab_cards',
   'vocab_decks',
+  'study_sessions',
+  'study_answers',
+  'study_checks',
 ] as const
 
 const env = readLocalSupabaseEnv()
@@ -98,6 +101,22 @@ try {
     .from('vocab_cards')
     .insert({ student_id: student.id, deck_id: deck.id, word: 'verify', source_kind: 'manual' })
   if (cardErr) throw new Error(`Không insert được vocab_card: ${cardErr.message}`)
+
+  const { data: studySession, error: sessErr } = await admin
+    .from('study_sessions')
+    .insert({ student_id: student.id, exam_id: exam.id, parts: [5], total_count: 1, done_count: 1, correct_count: 1 })
+    .select('id')
+    .single()
+  if (sessErr || !studySession) throw new Error(`Không insert được study_session: ${sessErr?.message}`)
+  const { error: studyAnsErr } = await admin
+    .from('study_answers')
+    .insert({ student_id: student.id, question_id: question.id, selected: 'B', is_correct: true })
+  if (studyAnsErr) throw new Error(`Không insert được study_answer: ${studyAnsErr.message}`)
+  const { error: studyCheckErr } = await admin.from('study_checks').insert({
+    student_id: student.id, session_id: studySession.id, exam_id: exam.id, group_id: group.id,
+    part: 5, question_count: 1, correct_count: 1, seconds: 5,
+  })
+  if (studyCheckErr) throw new Error(`Không insert được study_check: ${studyCheckErr.message}`)
 
   const { data: rowExists } = await admin
     .from('score_conversion')

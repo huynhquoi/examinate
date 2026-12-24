@@ -208,6 +208,9 @@ verify_jwt = false
 [functions.vocab]
 verify_jwt = false
 
+[functions.practice-study]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

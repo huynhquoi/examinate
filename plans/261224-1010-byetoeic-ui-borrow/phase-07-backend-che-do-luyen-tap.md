@@ -10,7 +10,7 @@
   `supabase/functions/delete-exam/index.ts` (đếm lượt trước khi xoá), `scripts/verify-delete-exam.ts`
 
 ## Overview
-- Priority P1 · Pending · 8h · phụ thuộc 01–05 đã commit · song song 06 · phase 08/09/10 chờ phase này.
+- Priority P1 · Done 2026-12-24 (chưa commit) · 8h · phụ thuộc 01–05 đã commit · song song 06 · phase 08/09/10 chờ phase này.
 - 3 bảng + 6 RPC (migration `20261224120000_study_mode.sql`), function MỚI `practice-study` (start/check/progress/reset),
   `practice-history` list thêm `studySessions`, `practice-exam` action `wrong`, `vocab` action `exam-counts` + lọc
   `examId` ở `list`, `delete-exam` chặn khi có phiên Luyện tập. Test SQL + e2e.
@@ -116,11 +116,11 @@ check-action,progress-action,study-input}.ts` · `supabase/functions/practice-ex
 6. Commit `feat: backend chế độ luyện tập, câu sai và đếm ghi chú theo đề`.
 
 ## Todo List
-- [ ] Từ review đợt 1: `practice-exam/detail-action.ts` lỗi RPC neighbors → log + `{prev:null,next:null}` (không 500); `practice-hub` lỗi RPC `practice_hub_tags` → log + trả tags không `examCount` (frontend đã xử lý thiếu examCount)
-- [ ] Migration 3 bảng + 6 RPC + test SQL xanh
-- [ ] Function `practice-study` + config + e2e xanh
-- [ ] `practice-exam wrong`, history `studySessions`, vocab `exam-counts`/lọc, delete-exam + e2e
-- [ ] verify-rls, schema-invariants, deno check/lint
+- [x] Từ review đợt 1: `practice-exam/detail-action.ts` lỗi RPC neighbors → log + `{prev:null,next:null}` (không 500); `practice-hub` lỗi RPC `practice_hub_tags` → log + trả tags không `examCount` (frontend đã xử lý thiếu examCount)
+- [x] Migration 3 bảng + 6 RPC + test SQL xanh
+- [x] Function `practice-study` + config + e2e xanh
+- [x] `practice-exam wrong`, history `studySessions`, vocab `exam-counts`/lọc, delete-exam + e2e
+- [x] verify-rls, schema-invariants, deno check/lint
 
 ## Success Criteria (study-context)
 - Chấm server-side; đáp án/giải thích/transcript chỉ về qua `check` của đúng nhóm và `wrong`; payload `start` sạch.
@@ -144,4 +144,16 @@ check-action,progress-action,study-input}.ts` · `supabase/functions/practice-ex
 - Deploy lại 4 function bản trước; `supabase functions delete practice-study`; bảng/RPC để lại vô hại (drop = migration riêng).
 
 ## Kết quả
-- (điền sau khi làm)
+- Migration `20261224120000_study_mode.sql` áp local sạch (`migration up --include-all`). Thêm 1 helper nội bộ `study_recount_sessions`
+  (revoke cả service_role) dùng chung cho start/check — ngoài 6 RPC của spec.
+- `practice-study` (start/check/progress/reset) gate `is_disabled` ở dispatch cho MỌI action; `[functions.practice-study] verify_jwt=false`.
+- Hợp đồng: `start` → `{session:{id,parts,totalCount,doneCount}|null, allDone, exam:{id,title}, groups[image_path,audio_path], questions}`;
+  `check` → `{questions:[{id,selected,is_correct,correct_answer,explanation}], transcript, session:{done,total,correct}}`;
+  `progress` → `{parts:[{part,done,total}]}`; `reset` → `{deleted, parts}`. `practice-exam wrong` → `{groups, questions[+selected,isCorrect:false]}`.
+  `practice-history list` thêm `studySessions[]` (snake_case đúng `StudySessionRow` của phase 06). `vocab exam-counts` → `{counts:[{examId,count}]}`;
+  `vocab list` nhận `examId?`. `delete-exam` → 409 `has_study_sessions`.
+- Từ review đợt 1: `practice-exam detail` lỗi RPC neighbors → log + `{prev:null,next:null}`; `practice-hub` lỗi RPC tags → log + tags thường không `examCount`.
+- Test: `study-mode.sql` 51/51, `schema-invariants` 35/35 (13 bảng deny-all), 3 SQL test đợt 1 vẫn xanh; e2e `verify-practice-study-fn` 57,
+  `verify-wrong-questions-fn` 18, `verify-practice-history-fn` 68, `verify-vocab-fn` 74, `verify-delete-exam` 34, `verify-rls` 29; deno check/lint sạch.
+- Chưa làm (ngoài quyền sở hữu): `scripts/delete-exam.ts` (CLI) chưa đếm `study_sessions` → xoá đề chỉ có phiên Luyện tập sẽ xoá media rồi lỗi FK ở bước DB.
+  Cần sửa ở phase 10 (hoặc giao phase 07 thêm file này).

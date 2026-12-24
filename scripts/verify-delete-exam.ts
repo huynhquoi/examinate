@@ -234,6 +234,34 @@ console.log('\n══ Edge Function delete-exam: 409 has_dictation_attempts ═�
   await cleanupExam(admin, dictationBlockedExam.examId)
 }
 
+console.log('\n══ Edge Function delete-exam: 409 has_study_sessions ══')
+{
+  const token = await signIn('gv@examinate.local', 'examinate-dev')
+
+  const studyBlockedExam = await buildExam(admin, teacherId, '[DELETE-FN] De co phien luyen tap', 2)
+  const { data: student, error: studentError } = await admin
+    .from('students')
+    .insert({ full_name: 'HS fixture verify-delete-exam study', created_by: teacherId })
+    .select('id')
+    .single()
+  if (studentError || !student) throw new Error(`tạo học sinh thất bại: ${studentError?.message}`)
+  const { data: session, error: sessionError } = await admin
+    .from('study_sessions')
+    .insert({ student_id: student.id, exam_id: studyBlockedExam.examId, parts: [5], total_count: 2, done_count: 0, correct_count: 0 })
+    .select('id')
+    .single()
+  if (sessionError || !session) throw new Error(`tạo study_session thất bại: ${sessionError?.message}`)
+
+  const rBlocked = await callDelete(studyBlockedExam.examId, token)
+  want(rBlocked.status === 409, 'đề có study_sessions → 409', `status ${rBlocked.status}`)
+  want(rBlocked.json?.error === 'has_study_sessions', 'error = has_study_sessions', String(rBlocked.json?.error))
+  want((await rowCount('exams', studyBlockedExam.examId)) === 1, 'đề bị chặn (study) VẪN còn nguyên')
+
+  await admin.from('study_sessions').delete().eq('id', session.id)
+  await admin.from('students').delete().eq('id', student.id)
+  await cleanupExam(admin, studyBlockedExam.examId)
+}
+
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 
