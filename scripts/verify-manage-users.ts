@@ -32,12 +32,14 @@ const studentRow = async (id: string) =>
   (await admin.from('students').select('id, full_name, user_id, created_by').eq('id', id).maybeSingle()).data
 
 const boss = await createUserWithRole(admin, 'admin')
-const otherBoss = await createUserWithRole(admin, 'admin')
+const otherTeacher = await createUserWithRole(admin, 'teacher')
+const { data: cls } = await admin.from('classes').insert({ name: `Lớp ${RUN}`, teacher_id: boss.id }).select('id').single()
+const classId = String(cls?.id)
 
 try {
   const { client: bossClient, token } = await signInAs(env, boss)
   const manage = (action: string, body: Record<string, unknown> = {}, as = token) =>
-    post('manage-users', { action, ...body }, as)
+    post('manage-users', { action, classId, ...body }, as)
 
   console.log('\n══ tạo học viên ══')
   const plain = await manage('create-student', { fullName: '  Học  viên A ', studentCode: 'HS1' })
@@ -126,17 +128,26 @@ try {
   want((studentList ?? []).length === 0, 'học viên gọi admin_list_students → 0 hàng')
 
   console.log('\n══ quyền ══')
-  const teacher = await createUserWithRole(admin, 'teacher')
-  const { token: teacherToken } = await signInAs(env, teacher)
-  want((await manage('create-student', { fullName: 'Z' }, teacherToken)).status === 403, 'teacher → 403')
-  await teacher.cleanup()
+  want((await manage('create-student', { fullName: 'Z', classId: undefined })).status === 400, 'thiếu classId → 400')
   const { token: studentToken } = await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' })
   want((await manage('delete-student', { studentId: fullId }, studentToken)).status === 403, 'student → 403')
-  const { token: otherToken } = await signInAs(env, otherBoss)
-  for (const action of ['update-student', 'set-account', 'reset-password', 'delete-student']) {
-    const r = await manage(action, { studentId: fullId, fullName: 'Chiếm', email: mail('steal'), password: PASSWORD }, otherToken)
-    want(r.status === 403, `admin khác ${action} học viên không phải của mình → 403`, `status ${r.status}`)
+  const { token: otherToken } = await signInAs(env, otherTeacher)
+  for (const action of ['create-student', 'bulk-create', 'move-student', 'update-student', 'set-account', 'reset-password', 'delete-student']) {
+    const r = await manage(action, { studentId: fullId, fullName: 'Chiếm', email: mail('steal'), password: PASSWORD, rows: [{ fullName: 'Chiếm' }] }, otherToken)
+    want(r.status === 403, `giáo viên khác ${action} vào lớp không phải của mình → 403`, `status ${r.status}`)
   }
+
+  console.log('\n══ giáo viên với lớp của mình ══')
+  const { data: ownClass } = await admin.from('classes').insert({ name: `Lớp GV ${RUN}`, teacher_id: otherTeacher.id }).select('id').single()
+  const byTeacher = await manage('create-student', { fullName: 'Của GV', email: mail('gv-hs'), classId: ownClass?.id }, otherToken)
+  const theirs = String(byTeacher.json?.studentId)
+  want(byTeacher.status === 200, 'tạo học viên trong lớp mình → 200', JSON.stringify(byTeacher.json))
+  want((await manage('move-student', { studentId: theirs, classId }, otherToken)).status === 403, 'đẩy học viên sang lớp người khác → 403')
+  want((await manage('move-student', { studentId: fullId, classId: ownClass?.id }, otherToken)).status === 403, 'kéo học viên lớp khác về lớp mình → 403')
+  want((await manage('update-student', { studentId: theirs, fullName: 'Của GV 2' }, otherToken)).status === 200, 'sửa học viên lớp mình → 200')
+  want((await manage('move-student', { studentId: theirs })).status === 200, 'admin chuyển sang lớp khác → 200')
+  want((await manage('update-student', { studentId: theirs, fullName: 'X' }, otherToken)).status === 403, 'giáo viên cũ mất quyền ngay sau khi chuyển lớp')
+  await admin.from('classes').delete().eq('id', ownClass?.id)
 
   const { data: own } = await admin.from('students')
     .insert({ full_name: 'Chính admin', created_by: boss.id, user_id: boss.id }).select('id').single()
@@ -157,9 +168,10 @@ try {
   want((await studentRow(fullId)) === null, 'hàng students mất')
   want((await admin.auth.admin.getUserById(accountId)).data.user === null, 'tài khoản Auth mất theo')
 } finally {
-  await admin.from('students').delete().in('created_by', [boss.id, otherBoss.id])
+  await admin.from('students').delete().in('created_by', [boss.id, otherTeacher.id])
+  await admin.from('classes').delete().eq('teacher_id', boss.id)
   for (const u of await authUsersOf(RUN)) await admin.auth.admin.deleteUser(u.id)
-  for (const u of [boss, otherBoss]) {
+  for (const u of [boss, otherTeacher]) {
     const { error } = await u.cleanup()
     if (error) console.warn(`  ⚠ dọn thất bại: ${error.message}`)
   }

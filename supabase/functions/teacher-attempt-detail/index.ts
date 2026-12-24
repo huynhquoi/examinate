@@ -17,9 +17,9 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  const gate = await requireRole(req, ['admin'])
+  const gate = await requireRole(req, ['admin', 'teacher'])
   if (!gate.ok) return gate.response
-  const { admin, userId: teacherId } = gate
+  const { admin, asUser } = gate
 
   let body: { kind?: unknown; attemptId?: unknown }
   try {
@@ -48,18 +48,12 @@ Deno.serve(async (req) => {
   }
   if (!row) return DENIED()
 
-  const { data: student, error: studentError } = await admin
-    .from('students')
-    .select('id')
-    .eq('id', row.student_id)
-    // Teachers may only open attempts of students they created.
-    .eq('created_by', teacherId)
-    .maybeSingle()
-  if (studentError) {
-    console.error(`teacher-attempt-detail: doc students loi ${studentError.code ?? '?'}`)
+  const { data: canView, error: viewError } = await asUser.rpc('can_view_student', { p_student_id: row.student_id })
+  if (viewError) {
+    console.error(`teacher-attempt-detail: can_view_student loi ${viewError.code ?? '?'}`)
     return json({ error: 'server_error' }, 500)
   }
-  if (!student) return DENIED()
+  if (canView !== true) return DENIED()
 
   if (kind === 'practice') {
     try {

@@ -39,42 +39,44 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Đề thi', 'TOEIC Test 1', 'Sửa đề'],
   },
-  { path: '/teacher/students', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Học sinh'] },
+  { path: '/teacher/classes', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Lớp học'] },
+  { path: '/teacher/classes/c1', routes: TEACHER_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
+  { path: '/teacher/students', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Học viên'] },
   {
     path: '/teacher/students/s1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Học sinh', '…'],
+    expected: ['Lớp học', '…'],
   },
   {
     path: '/teacher/students/s1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
-    expected: ['Học sinh', 'Nguyễn Văn An'],
+    expected: ['Lớp học', 'Nguyễn Văn An'],
   },
   {
     path: '/teacher/students/s1/practice/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Học sinh', '…', 'Lượt luyện tập'],
+    expected: ['Lớp học', '…', 'Lượt luyện tập'],
   },
   {
     path: '/teacher/students/s1/practice/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
-    expected: ['Học sinh', 'Nguyễn Văn An', 'Lượt luyện tập'],
+    expected: ['Lớp học', 'Nguyễn Văn An', 'Lượt luyện tập'],
   },
   {
     path: '/teacher/students/s1/dictation/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Học sinh', '…', 'Lượt nghe điền từ'],
+    expected: ['Lớp học', '…', 'Lượt nghe điền từ'],
   },
   {
     path: '/teacher/students/s1/dictation/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
-    expected: ['Học sinh', 'Nguyễn Văn An', 'Lượt nghe điền từ'],
+    expected: ['Lớp học', 'Nguyễn Văn An', 'Lượt nghe điền từ'],
   },
   { path: '/teacher/practice', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Luyện tập'] },
   {
@@ -205,8 +207,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 38,
-  'ĐỐI CHỨNG: đủ 38 ca (14 route GV + 24 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review} — phase 03 thêm ' +
+  CASES.length === 40,
+  'ĐỐI CHỨNG: đủ 40 ca (16 route GV + 24 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',

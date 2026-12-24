@@ -21,8 +21,7 @@ const MANAGE_ITEM: AppShellNavItem = { to: '/teacher', label: 'Quản lý', icon
 export function PracticeShell() {
   const session = useSession()
   const account = useAccountRole(session.status === 'signed-in' ? session.userId : null)
-  // Phase 5 opens the management area to teachers; until then only admins get past its gate.
-  const isStaff = account.status === 'ready' && account.role === 'admin'
+  const isStaff = account.status === 'ready' && (account.role === 'admin' || account.role === 'teacher')
 
   return (
     <AppShellLayout

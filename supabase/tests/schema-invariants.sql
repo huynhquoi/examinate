@@ -161,9 +161,9 @@ select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated'
-      and table_name not in ('exams', 'students', 'tags', 'exam_tags', 'profiles')
+      and table_name not in ('exams', 'students', 'classes', 'tags', 'exam_tags', 'profiles')
   ),
-  'GRANT: authenticated chỉ chạm exams, students, tags, exam_tags, profiles');
+  'GRANT: authenticated chỉ chạm exams, students, classes, tags, exam_tags, profiles');
 
 select pg_temp.expect_true(
   (select array_agg(privilege_type::text) from information_schema.role_table_grants
@@ -232,9 +232,10 @@ select pg_temp.expect_true(
                                 'practice_exam_weak_questions', 'practice_dashboard_overview',
                                 'practice_top_wrong_questions', 'practice_history_page',
                                 'practice_student_exams', 'dictation_history_page',
-                                'app_role', 'is_admin', 'admin_list_students')
+                                'app_role', 'is_admin', 'admin_list_students',
+                                'can_view_student', 'class_progress')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 11 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 13 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (

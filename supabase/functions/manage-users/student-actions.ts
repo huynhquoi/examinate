@@ -9,12 +9,11 @@ const MAX_BULK = 50
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi')
 
-export type Caller = { admin: SupabaseClient; userId: string }
+export type Caller = { admin: SupabaseClient; asUser: SupabaseClient; userId: string }
 
 type StudentInput = {
   fullName: string
   studentCode: string | null
-  classLabel: string | null
   email: string | null
   password: string | null
 }
@@ -22,12 +21,20 @@ type StudentInput = {
 const parseStudent = (raw: Body): StudentInput => ({
   fullName: parseName(raw.fullName),
   studentCode: parseLabel(raw.studentCode, 'Mã học sinh'),
-  classLabel: parseLabel(raw.classLabel, 'Lớp'),
   email: parseOptionalEmail(raw.email),
   password: parseOptionalPassword(raw.password),
 })
 
-async function insertStudent({ admin, userId }: Caller, input: StudentInput): Promise<string> {
+// RLS on classes answers for the caller: a teacher only finds their own classes.
+async function loadClassId({ asUser }: Caller, body: Body): Promise<string> {
+  const classId = parseId(body.classId, 'classId')
+  const { data, error } = await asUser.from('classes').select('id').eq('id', classId).maybeSingle()
+  if (error) throw serverError('đọc classes', error.code)
+  if (!data) throw new ActionError(403, 'forbidden', 'Lớp không tồn tại hoặc không phải lớp của bạn.')
+  return data.id
+}
+
+async function insertStudent({ admin, userId }: Caller, classId: string, input: StudentInput): Promise<string> {
   if (input.password !== null && input.email === null) {
     throw new ActionError(400, 'bad_request', 'Có mật khẩu thì phải có email.')
   }
@@ -36,7 +43,7 @@ async function insertStudent({ admin, userId }: Caller, input: StudentInput): Pr
     .insert({
       full_name: input.fullName,
       student_code: input.studentCode,
-      class_label: input.classLabel,
+      class_id: classId,
       created_by: userId,
     })
     .select('id')
@@ -55,17 +62,20 @@ async function insertStudent({ admin, userId }: Caller, input: StudentInput): Pr
   return data.id
 }
 
-// The student must belong to the caller and must not be the practice row of a staff account.
-async function loadStudent({ admin, userId }: Caller, body: Body): Promise<{ id: string; accountId: string | null }> {
+// The caller must be allowed to see the student, who must not be the practice row of a staff account.
+async function loadStudent({ admin, asUser }: Caller, body: Body): Promise<{ id: string; accountId: string | null }> {
   const studentId = parseId(body.studentId, 'studentId')
   const denied = () =>
-    new ActionError(403, 'forbidden', 'Học viên không tồn tại hoặc không thuộc tài khoản này.')
+    new ActionError(403, 'forbidden', 'Học viên không tồn tại hoặc không thuộc lớp của bạn.')
+
+  const { data: canView, error: viewError } = await asUser.rpc('can_view_student', { p_student_id: studentId })
+  if (viewError) throw serverError('can_view_student', viewError.code)
+  if (canView !== true) throw denied()
 
   const { data, error } = await admin
     .from('students')
     .select('id, user_id')
     .eq('id', studentId)
-    .eq('created_by', userId)
     .maybeSingle()
   if (error) throw serverError('đọc students', error.code)
   if (!data) throw denied()
@@ -83,15 +93,16 @@ async function loadStudent({ admin, userId }: Caller, body: Body): Promise<{ id:
 }
 
 export async function createStudent(caller: Caller, body: Body) {
-  return { studentId: await insertStudent(caller, parseStudent(body)) }
+  const input = parseStudent(body)
+  return { studentId: await insertStudent(caller, await loadClassId(caller, body), input) }
 }
 
 export async function bulkCreate(caller: Caller, body: Body) {
   if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > MAX_BULK) {
     throw new ActionError(400, 'bad_request', `Cần 1–${MAX_BULK} dòng mỗi lần.`)
   }
-  const { data: existing, error } = await caller.admin
-    .from('students').select('full_name').eq('created_by', caller.userId).limit(1000)
+  const classId = await loadClassId(caller, body)
+  const { data: existing, error } = await caller.asUser.from('students').select('full_name').limit(1000)
   if (error) throw serverError('đọc students', error.code)
   const known = new Set(existing.map((s) => nameKey(s.full_name)))
 
@@ -104,7 +115,7 @@ export async function bulkCreate(caller: Caller, body: Body) {
       if (known.has(nameKey(input.fullName))) {
         throw new ActionError(409, 'student_exists', 'Đã có học viên tên này. Cấp email ở nút "Cấp tài khoản" trong danh sách.')
       }
-      await insertStudent(caller, input)
+      await insertStudent(caller, classId, input)
       known.add(nameKey(input.fullName))
       results.push({ ok: true })
     } catch (err) {
@@ -120,11 +131,18 @@ export async function updateStudent(caller: Caller, body: Body) {
   const patch: Record<string, string | null> = {}
   if (body.fullName !== undefined) patch.full_name = parseName(body.fullName)
   if (body.studentCode !== undefined) patch.student_code = parseLabel(body.studentCode, 'Mã học sinh')
-  if (body.classLabel !== undefined) patch.class_label = parseLabel(body.classLabel, 'Lớp')
   if (Object.keys(patch).length === 0) throw new ActionError(400, 'bad_request', 'Không có gì để sửa.')
 
   const { error } = await caller.admin.from('students').update(patch).eq('id', student.id)
   if (error) throw serverError('sửa students', error.code)
+  return {}
+}
+
+export async function moveStudent(caller: Caller, body: Body) {
+  const student = await loadStudent(caller, body)
+  const classId = await loadClassId(caller, body)
+  const { error } = await caller.admin.from('students').update({ class_id: classId }).eq('id', student.id)
+  if (error) throw serverError('chuyển lớp', error.code)
   return {}
 }
 

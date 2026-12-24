@@ -91,7 +91,7 @@ values
 
 insert into profiles (user_id, role) values
   ('99990000-0000-4000-8000-0000000000a1', 'admin'),
-  ('99990000-0000-4000-8000-0000000000a2', 'admin');
+  ('99990000-0000-4000-8000-0000000000a2', 'teacher');
 
 insert into students (id, full_name, created_by) values
   ('99990000-1111-4000-8000-000000000001', 'Nguyen Van A',    '99990000-0000-4000-8000-0000000000a1'),

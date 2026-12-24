@@ -1,7 +1,6 @@
 export type ParsedStudent = {
   fullName: string
   studentCode: string | null
-  classLabel: string | null
   email: string | null
   line: number
 }
@@ -59,10 +58,10 @@ export function parseStudentLines(text: string): ParseResult {
       issues.push({ line, message: 'Email không hợp lệ', raw: trimmed })
       return
     }
-    if (parts.length > 3) {
+    if (parts.length > 2) {
       issues.push({
         line,
-        message: `Quá 3 cột (không kể email). Định dạng: Họ tên, mã HS, lớp, email`,
+        message: 'Quá 2 cột (không kể email). Định dạng: Họ tên, mã HS, email',
         raw: trimmed,
       })
       return
@@ -89,7 +88,6 @@ export function parseStudentLines(text: string): ParseResult {
     students.push({
       fullName,
       studentCode: parts[1] ? parts[1] : null,
-      classLabel: parts[2] ? parts[2] : null,
       email,
       line,
     })

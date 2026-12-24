@@ -99,8 +99,8 @@ biết cơ chế thay thế.**
     `user_metadata` người dùng tự sửa được. Role CHỈ ở `profiles.role`, chỉ `service_role` ghi, đọc từ DB mỗi
     request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
     policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
-    `is_disabled = true` → không có quyền gì (ngoại lệ còn lại: 8 RPC dashboard/lịch sử chỉ gate `created_by`, chưa kiểm
-    role). Guard ở `/teacher` chỉ để hiển thị, không phải lớp bảo mật.
+    `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()` hoặc
+    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/teacher` chỉ để hiển thị, không phải lớp bảo mật.
 
 ---
 
@@ -187,13 +187,18 @@ profiles                                   -- role của tài khoản Auth (NEVE
                                             -- RLS: đọc hàng của mình, admin đọc tất cả; KHÔNG grant ghi cho
                                             --   authenticated. SQL kiểm bằng app_role() / is_admin()
 
+classes                                    -- mỗi lớp một giáo viên, mỗi học viên tối đa một lớp
+  id, name, teacher_id → auth.users (restrict)  -- unique (teacher_id, lower(btrim(name))); client KHÔNG ghi được teacher_id
+                                            -- RLS: admin, hoặc role teacher + teacher_id = mình. Còn học viên → không xoá được
+
 students                                   -- hồ sơ học viên; admin cấp, học sinh không tự đăng ký
-  id, full_name, student_code, class_label   -- full_name chỉ để hiển thị
+  id, full_name, student_code   -- full_name chỉ để hiển thị
+  class_id → classes (restrict)              -- NULL = chưa xếp lớp, chỉ admin thấy; hàng của GV/admin luôn NULL
   user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
-  created_by, created_at
+  created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
                                             -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Danh sách kèm
-                                            --   email: RPC admin_list_students()
+                                            --   email: RPC admin_list_students(); tiến độ một lớp: RPC class_progress(class)
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
@@ -480,8 +485,10 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
    (`exams.created_by = auth.uid()`), sau `requireRole(['admin'])`, kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
-3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là quyền sở hữu HỌC SINH
-   (`students.created_by = auth.uid()`), sau `requireRole(['admin'])`, khác gate của (2).
+3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
+   JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử và `manage-users`
+   đều gọi nó — đừng viết lại điều kiện ở chỗ khác.
 
 4. **`practice-study`** (Luyện tập) — gate: `resolveIdentity` + `is_disabled = false` cho MỌI action. `start` trả payload
    SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,

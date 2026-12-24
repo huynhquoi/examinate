@@ -5,7 +5,7 @@ import { getRequestUser } from './request-user.ts'
 export type AppRole = 'admin' | 'teacher' | 'student'
 
 export type RoleGate =
-  | { ok: true; userId: string; role: AppRole; admin: SupabaseClient }
+  | { ok: true; userId: string; role: AppRole; admin: SupabaseClient; asUser: SupabaseClient }
   | { ok: false; response: Response }
 
 export async function requireRole(req: Request, allowed: readonly AppRole[]): Promise<RoleGate> {
@@ -40,5 +40,10 @@ export async function requireRole(req: Request, allowed: readonly AppRole[]): Pr
     }
   }
 
-  return { ok: true, userId, role: data.role as AppRole, admin }
+  // Runs as the caller, so RLS and can_view_student() decide what they may see.
+  const asUser = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+  })
+  return { ok: true, userId, role: data.role as AppRole, admin, asUser }
 }

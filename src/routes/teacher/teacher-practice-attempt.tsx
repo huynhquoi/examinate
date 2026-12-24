@@ -4,19 +4,19 @@ import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-cont
 import { PageHeader } from '@/components/page-header'
 import { PracticeResultView } from '@/features/result/practice-result/practice-result-view'
 import { useTeacherPracticeAttemptDetail } from '@/features/teacher/use-teacher-attempt-detail'
-import { useStudents } from '@/features/teacher/use-students'
+import { useStudent } from '@/features/teacher/use-students'
 
 export function TeacherPracticeAttemptPage() {
   const { studentId, attemptId } = useParams<{ studentId: string; attemptId: string }>()
   const detail = useTeacherPracticeAttemptDetail(attemptId)
-  const student = useStudents().data?.find((s) => s.id === studentId)
+  const student = useStudent(studentId).data
   useBreadcrumbLabel(student?.full_name)
 
   return (
     <div className="w-full space-y-4">
       <PageHeader
         title="Chi tiết lượt luyện tập"
-        back={{ label: 'Học sinh', to: `/teacher/students/${studentId}` }}
+        back={{ label: 'Học viên', to: `/teacher/students/${studentId}` }}
       />
 
       {detail.isPending && (

@@ -40,7 +40,7 @@ values
 
 insert into profiles (user_id, role) values
   ('aaaaaaaa-0000-4000-8000-0000000000e1', 'admin'),
-  ('bbbbbbbb-0000-4000-8000-0000000000e2', 'admin');
+  ('bbbbbbbb-0000-4000-8000-0000000000e2', 'teacher');
 
 insert into students (id, full_name, created_by) values
   ('cccccccc-0000-4000-8000-0000000000e1', 'HS Hoat Dong', 'aaaaaaaa-0000-4000-8000-0000000000e1');
@@ -218,17 +218,17 @@ select pg_temp.want(
 
 \o /dev/null
 set local role authenticated;
-set local "request.jwt.claims" = '{"sub":"aaaaaaaa-0000-4000-8000-0000000000e1","role":"authenticated"}';
+set local "request.jwt.claims" = '{"sub":"bbbbbbbb-0000-4000-8000-0000000000e2","role":"authenticated"}';
 
 select pg_temp.want_error(
   $$ select * from public.practice_history_page('00000000-0000-4000-8000-00000000dead', null, 20, 0) $$,
-  'GV A gọi practice_history_page trên học sinh KHÔNG TỒN TẠI -> 42501 (gộp lý do)', '42501');
+  'GV B gọi practice_history_page trên học sinh KHÔNG TỒN TẠI -> 42501 (gộp lý do)', '42501');
 select pg_temp.want_error(
   $$ select * from public.practice_student_exams('00000000-0000-4000-8000-00000000dead') $$,
-  'GV A gọi practice_student_exams trên học sinh KHÔNG TỒN TẠI -> 42501', '42501');
+  'GV B gọi practice_student_exams trên học sinh KHÔNG TỒN TẠI -> 42501', '42501');
 select pg_temp.want_error(
   $$ select * from public.dictation_history_page('00000000-0000-4000-8000-00000000dead', 20, 0) $$,
-  'GV A gọi dictation_history_page trên học sinh KHÔNG TỒN TẠI -> 42501', '42501');
+  'GV B gọi dictation_history_page trên học sinh KHÔNG TỒN TẠI -> 42501', '42501');
 
 reset role;
 \o

@@ -6,6 +6,7 @@ import { NumericPagination } from '@/components/numeric-pagination'
 import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from './practice-weak-questions-table'
 import { usePracticeHistoryPage, usePracticeStudentExams } from '@/features/teacher/use-student-activity'
+import { useIsAdmin } from '@/features/teacher/staff-role'
 import { usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { usePracticeDashboardOverview } from '@/features/teacher/use-practice-dashboard'
 
@@ -23,7 +24,9 @@ export function StudentPracticeTab({ studentId }: Props) {
 
   const practicedExams = usePracticeStudentExams(studentId)
   const overview = usePracticeDashboardOverview()
-  const noVisibleExam = overview.data !== undefined && overview.data.every((r) => r.is_disabled)
+  const isAdmin = useIsAdmin()
+  // Teachers get no exam rows back, so the hint would always show for them.
+  const noVisibleExam = isAdmin && overview.data !== undefined && overview.data.every((r) => r.is_disabled)
   const history = usePracticeHistoryPage(
     studentId,
     historyFilter === 'all' ? null : historyFilter,

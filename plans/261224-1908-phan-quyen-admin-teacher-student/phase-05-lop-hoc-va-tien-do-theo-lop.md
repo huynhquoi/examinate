@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Lớp học và tiến độ theo lớp"
-status: pending
+status: code-done
 effort: "14h"
 ---
 
@@ -75,14 +75,14 @@ class_progress(p_class_id) → mỗi học viên một dòng
 
 ## Todo List
 
-- [ ] Migration `classes` + backfill từ `class_label`
-- [ ] `can_view_student` + 4 hàm lịch sử + policy `students`
-- [ ] `is_admin()` cho 4 hàm dashboard; bỏ ngoại lệ "8 RPC" ở CLAUDE.md NEVER #11
-- [ ] `class_progress`
-- [ ] `teacher-attempt-detail`, `manage-users` cho teacher
-- [ ] Trang lớp, chi tiết lớp, NAV và route theo role
-- [ ] Ma trận quyền 2 teacher
-- [ ] CLAUDE.md §4, §8
+- [x] Migration `classes` + backfill từ `class_label`
+- [x] `can_view_student` + 4 hàm lịch sử + policy `students`
+- [x] `is_admin()` cho 4 hàm dashboard; bỏ ngoại lệ "8 RPC" ở CLAUDE.md NEVER #11
+- [x] `class_progress`
+- [x] `teacher-attempt-detail`, `manage-users` cho teacher
+- [x] Trang lớp, chi tiết lớp, NAV và route theo role
+- [x] Ma trận quyền 2 teacher
+- [x] CLAUDE.md §4, §8
 - [ ] Deploy (chủ dự án): `db push` → 2 function → Vercel
 
 ## Success Criteria

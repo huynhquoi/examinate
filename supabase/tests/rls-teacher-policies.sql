@@ -77,10 +77,9 @@ select pg_temp.want((select count(*) from exams) = 1, 'A thấy ĐÚNG 1 đề (
 select pg_temp.want(
   (select count(*) from exams where id = 'b0000000-0000-4000-8000-00000000000b') = 0,
   'A KHÔNG thấy đề của B');
-select pg_temp.want((select count(*) from students) = 1, 'A thấy ĐÚNG 1 học sinh');
 select pg_temp.want(
-  (select count(*) from students where id = 'b1000000-0000-4000-8000-00000000000b') = 0,
-  'A KHÔNG thấy học sinh của B');
+  (select count(*) from students where id in ('a1000000-0000-4000-8000-00000000000a', 'b1000000-0000-4000-8000-00000000000b')) = 2,
+  'admin thấy học viên do người khác tạo');
 
 update exams set title = 'BỊ CHIẾM' where id = 'b0000000-0000-4000-8000-00000000000b';
 

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { PageHeader } from '@/components/page-header'
 import { TabBar } from '@/components/tab-bar'
 import { StudentDictationTab } from '@/features/teacher/components/student-dictation-tab'
 import { StudentPracticeTab } from '@/features/teacher/components/student-practice-tab'
-import { useStudents } from '@/features/teacher/use-students'
+import { useStudent } from '@/features/teacher/use-students'
 
 const TABS = ['practice', 'dictation'] as const
 type Tab = (typeof TABS)[number]
@@ -14,27 +14,33 @@ const TAB_LABELS = ['Luyện tập', 'Nghe điền từ']
 
 export function TeacherStudentDetail() {
   const { studentId } = useParams<{ studentId: string }>()
-  const students = useStudents()
   const [tab, setTab] = useState<Tab>('practice')
 
-  const student = students.data?.find((s) => s.id === studentId)
+  const student = useStudent(studentId).data
   useBreadcrumbLabel(student?.full_name)
 
   return (
     <div className="w-full space-y-4">
       <PageHeader
-        title={student?.full_name ?? 'Học sinh'}
+        title={student?.full_name ?? 'Học viên'}
         meta={
           student && (
             <>
-              {student.student_code ?? '—'} · {student.class_label ?? '—'}
+              {student.student_code ?? '—'} ·{' '}
+              {student.class ? (
+                <Link to={`/teacher/classes/${student.class.id}`} className="hover:underline">
+                  {student.class.name}
+                </Link>
+              ) : (
+                'Chưa xếp lớp'
+              )}
             </>
           )
         }
       />
 
       <TabBar
-        label="Hoạt động của học sinh"
+        label="Hoạt động của học viên"
         tabs={TAB_LABELS}
         active={TABS.indexOf(tab)}
         onChange={(i) => setTab(TABS[i])}

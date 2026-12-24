@@ -378,6 +378,23 @@ npm run verify:all:remote
 
 **Smoke prod:** học viên đang đăng nhập mở lại trang vẫn vào được; `practice-join` trả 404.
 
+## Lớp học (migration `20261228090000_classes.sql`)
+
+Thêm bảng `classes`, `students.class_id`; quyền xem học viên chuyển từ "người tạo" sang "giáo viên của lớp".
+
+- `class_label` cũ tự thành lớp thật do người tạo học viên làm chủ; em không có `class_label` nằm ở "Chưa xếp lớp", chỉ admin thấy.
+- **Chạy liền một mạch:** giữa lúc deploy function và Vercel, trang Học sinh cũ không thêm được học viên (thiếu `classId`).
+
+```bash
+git pull && npm ci
+supabase db push
+supabase functions deploy manage-users teacher-attempt-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm classes
+```
+
+**Smoke prod:** Quản lý → Lớp học: đủ lớp cũ, đúng số học viên; mở một lớp, bấm vào một em xem được lịch sử.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

@@ -2,9 +2,11 @@ import { useMemo } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useSession } from '@/features/auth/use-session'
-import { RequireAuth } from '@/features/teacher/require-auth'
+import { RequireAdmin, RequireStaff } from '@/features/teacher/require-role'
 import { TeacherShell } from './teacher-shell'
 import { TeacherLogin } from './login'
+import { TeacherClassDetail } from './class-detail'
+import { TeacherClasses } from './classes'
 import { TeacherStudents } from './students'
 import { TeacherStudentDetail } from './student-detail'
 import { TeacherPracticeAttemptPage } from './teacher-practice-attempt'
@@ -39,24 +41,28 @@ export default function TeacherApp() {
 
         <Route
           element={
-            <RequireAuth>
+            <RequireStaff>
               <TeacherShell />
-            </RequireAuth>
+            </RequireStaff>
           }
         >
-          <Route path="students" element={<TeacherStudents />} />
+          <Route path="classes" element={<TeacherClasses />} />
+          <Route path="classes/:classId" element={<TeacherClassDetail />} />
           <Route path="students/:studentId" element={<TeacherStudentDetail />} />
           <Route path="students/:studentId/practice/:attemptId" element={<TeacherPracticeAttemptPage />} />
           <Route path="students/:studentId/dictation/:attemptId" element={<TeacherDictationAttemptPage />} />
-          <Route path="exams" element={<TeacherExams />} />
-          <Route path="exams/new" element={<TeacherImportExam />} />
-          <Route path="exams/:examId/edit" element={<TeacherEditExam />} />
-          <Route path="practice" element={<TeacherPracticeDashboard />} />
-          <Route path="scores" element={<TeacherScores />} />
-          <Route path="tools/pdf-cutter" element={<TeacherToolsPdfCutter />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="students" element={<TeacherStudents />} />
+            <Route path="exams" element={<TeacherExams />} />
+            <Route path="exams/new" element={<TeacherImportExam />} />
+            <Route path="exams/:examId/edit" element={<TeacherEditExam />} />
+            <Route path="practice" element={<TeacherPracticeDashboard />} />
+            <Route path="scores" element={<TeacherScores />} />
+            <Route path="tools/pdf-cutter" element={<TeacherToolsPdfCutter />} />
+          </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/teacher/exams" replace />} />
+        <Route path="*" element={<Navigate to="/teacher/classes" replace />} />
       </Routes>
     </QueryClientProvider>
   )

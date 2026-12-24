@@ -5,7 +5,6 @@ import { unwrapFunctionResponse } from './unwrap-function-response'
 export type StudentFields = {
   fullName: string
   studentCode: string | null
-  classLabel: string | null
 }
 export type NewStudent = StudentFields & { email: string | null }
 export type BulkRowResult = { ok: boolean; message?: string }
@@ -18,10 +17,10 @@ function call<T>(action: string, body: Record<string, unknown>): Promise<T> {
   )
 }
 
-export const createStudent = (student: NewStudent) => call<{ studentId: string }>('create-student', student)
-
 export const updateStudent = (studentId: string, fields: Partial<StudentFields>) =>
   call('update-student', { studentId, ...fields })
+
+export const moveStudent = (studentId: string, classId: string) => call('move-student', { studentId, classId })
 
 export const setAccount = (studentId: string, email: string, password: string | null) =>
   call('set-account', { studentId, email, password })
@@ -31,12 +30,12 @@ export const resetPassword = (studentId: string, password: string) =>
 
 export const deleteStudent = (studentId: string) => call('delete-student', { studentId })
 
-export async function bulkCreateStudents(rows: NewStudent[]): Promise<BulkRowResult[]> {
+export async function bulkCreateStudents(classId: string, rows: NewStudent[]): Promise<BulkRowResult[]> {
   const results: BulkRowResult[] = []
   for (let i = 0; i < rows.length; i += BULK_CHUNK) {
     const chunk = rows.slice(i, i + BULK_CHUNK)
     try {
-      results.push(...(await call<{ results: BulkRowResult[] }>('bulk-create', { rows: chunk })).results)
+      results.push(...(await call<{ results: BulkRowResult[] }>('bulk-create', { classId, rows: chunk })).results)
     } catch (err) {
       // Earlier chunks are already saved, so report the rest per row instead of failing the whole paste.
       const message = err instanceof Error ? err.message : 'Ghi thất bại.'

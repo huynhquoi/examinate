@@ -1,143 +1,74 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { StudentBulkImport } from '@/features/teacher/components/student-bulk-import'
-import { StudentRow } from '@/features/teacher/components/student-row'
-import {
-  useAddStudent,
-  useDeleteStudent,
-  useStudents,
-  useUpdateStudent,
-} from '@/features/teacher/use-students'
-
-const EMPTY_FORM = { fullName: '', studentCode: '', classLabel: '', email: '' }
+import { Link } from 'react-router-dom'
+import { FilterChip } from '@/components/filter-chip'
+import { PageHeader } from '@/components/page-header'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ErrorNote } from '@/features/teacher/components/error-note'
+import { StudentActions } from '@/features/teacher/components/student-actions'
+import { useStudents } from '@/features/teacher/use-students'
 
 export function TeacherStudents() {
   const students = useStudents()
-  const addStudent = useAddStudent()
-  const updateStudent = useUpdateStudent()
-  const deleteStudent = useDeleteStudent()
-  const [form, setForm] = useState(EMPTY_FORM)
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (form.fullName.trim() === '') return
-    addStudent.mutate(
-      {
-        fullName: form.fullName.trim(),
-        studentCode: form.studentCode.trim() || null,
-        classLabel: form.classLabel.trim() || null,
-        email: form.email.trim() || null,
-      },
-      { onSuccess: () => setForm(EMPTY_FORM) },
-    )
-  }
+  const [onlyUnassigned, setOnlyUnassigned] = useState(false)
+  const all = students.data ?? []
+  const unassigned = all.filter((s) => s.class_id === null)
+  const shown = onlyUnassigned ? unassigned : all
 
   return (
-    <div className="w-full space-y-6">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">Học sinh</h1>
-        {students.data && (
-          <p className="text-xs text-muted-foreground">{students.data.length} em</p>
-        )}
-      </div>
+    <div className="w-full space-y-4">
+      <PageHeader title="Học viên" meta="Thêm học viên mới ở trang của từng lớp." />
+      <ErrorNote error={students.error} fallback="Không tải được danh sách. Tải lại trang." />
+      {students.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
 
-      <StudentBulkImport />
-
-      <form
-        onSubmit={submit}
-        className="flex flex-wrap items-end gap-2 rounded-xl border-[1.5px] border-border bg-card p-4"
-      >
-        {(
-          [
-            ['fullName', 'Họ tên', true],
-            ['studentCode', 'Mã HS', false],
-            ['classLabel', 'Lớp', false],
-            ['email', 'Email Google', false],
-          ] as const
-        ).map(([key, label, required]) => (
-          <div key={key} className="min-w-32 flex-1 space-y-1">
-            <Label htmlFor={`new-student-${key}`} className="text-sm">
-              {label}
-            </Label>
-            <Input
-              id={`new-student-${key}`}
-              type={key === 'email' ? 'email' : 'text'}
-              required={required}
-              value={form[key]}
-              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-            />
+      {students.data && (
+        <>
+          <div role="tablist" aria-label="Lọc học viên" className="flex gap-2">
+            <FilterChip active={!onlyUnassigned} onClick={() => setOnlyUnassigned(false)}>
+              Tất cả ({all.length})
+            </FilterChip>
+            <FilterChip active={onlyUnassigned} onClick={() => setOnlyUnassigned(true)}>
+              Chưa xếp lớp ({unassigned.length})
+            </FilterChip>
           </div>
-        ))}
-        <Button type="submit" disabled={addStudent.isPending}>
-          <Plus />
-          Thêm
-        </Button>
-      </form>
 
-      {addStudent.isError && (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
-          {addStudent.error instanceof Error ? addStudent.error.message : 'Thêm thất bại.'}
-        </p>
-      )}
-      {deleteStudent.isError && (
-        <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
-          {deleteStudent.error instanceof Error ? deleteStudent.error.message : 'Xoá thất bại.'}
-        </p>
-      )}
-      {updateStudent.isError && (
-        <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
-          {updateStudent.error instanceof Error ? updateStudent.error.message : 'Sửa thất bại.'}
-        </p>
-      )}
-
-      {students.isPending && <p className="text-sm text-muted-foreground">Đang tải…</p>}
-      {students.isError && (
-        <p className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
-          Không tải được danh sách. Tải lại trang.
-        </p>
-      )}
-
-      {students.data && students.data.length === 0 && (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          Chưa có học sinh nào. Dán danh sách lớp ở trên.
-        </p>
-      )}
-
-      {students.data && students.data.length > 0 && (
-        <div className="overflow-hidden rounded-xl border-[1.5px] border-border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Họ tên</TableHead>
-                <TableHead>Mã HS</TableHead>
-                <TableHead>Lớp</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {students.data.map((s) => (
-                <StudentRow
-                  key={s.id}
-                  student={s}
-                  busy={updateStudent.isPending}
-                  onSave={(edit) => updateStudent.mutate({ id: s.id, ...edit })}
-                  onDelete={() => deleteStudent.mutate(s.id)}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+          {shown.length === 0 ? (
+            <p className="text-muted-foreground py-6 text-center text-sm">Không có học viên nào.</p>
+          ) : (
+            <div className="border-border overflow-x-auto rounded-xl border-[1.5px]">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Họ tên</TableHead>
+                    <TableHead>Mã HV</TableHead>
+                    <TableHead>Lớp</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shown.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell>
+                        <Link
+                          to={`/teacher/students/${s.id}`}
+                          className="text-primary -my-1.5 inline-block py-1.5 text-sm font-medium hover:underline"
+                        >
+                          {s.full_name}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{s.student_code ?? '—'}</TableCell>
+                      <TableCell className="text-muted-foreground">{s.class_name ?? 'Chưa xếp lớp'}</TableCell>
+                      <TableCell className="text-muted-foreground">{s.email ?? '—'}</TableCell>
+                      <TableCell>
+                        <StudentActions student={s} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

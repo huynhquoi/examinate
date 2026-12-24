@@ -17,18 +17,26 @@ export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Sửa đề' },
     ],
   },
-  { pattern: '/teacher/students', crumbs: [{ kind: 'static', label: 'Học sinh' }] },
+  { pattern: '/teacher/classes', crumbs: [{ kind: 'static', label: 'Lớp học' }] },
+  {
+    pattern: '/teacher/classes/:classId',
+    crumbs: [
+      { kind: 'static', label: 'Lớp học', to: '/teacher/classes' },
+      { kind: 'dynamic' },
+    ],
+  },
+  { pattern: '/teacher/students', crumbs: [{ kind: 'static', label: 'Học viên' }] },
   {
     pattern: '/teacher/students/:studentId',
     crumbs: [
-      { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
+      { kind: 'static', label: 'Lớp học', to: '/teacher/classes' },
       { kind: 'dynamic' },
     ],
   },
   {
     pattern: '/teacher/students/:studentId/practice/:attemptId',
     crumbs: [
-      { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
+      { kind: 'static', label: 'Lớp học', to: '/teacher/classes' },
       { kind: 'dynamic' },
       { kind: 'static', label: 'Lượt luyện tập' },
     ],
@@ -36,7 +44,7 @@ export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
   {
     pattern: '/teacher/students/:studentId/dictation/:attemptId',
     crumbs: [
-      { kind: 'static', label: 'Học sinh', to: '/teacher/students' },
+      { kind: 'static', label: 'Lớp học', to: '/teacher/classes' },
       { kind: 'dynamic' },
       { kind: 'static', label: 'Lượt nghe điền từ' },
     ],

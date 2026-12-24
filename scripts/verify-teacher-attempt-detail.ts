@@ -14,7 +14,7 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
 })
 
 async function mkTeacher(label: string) {
-  const user = await createUserWithRole(admin, 'admin', { label })
+  const user = await createUserWithRole(admin, 'teacher', { label })
   const { token } = await signInAs(env, user)
   return { id: user.id, token, cleanup: user.cleanup }
 }
@@ -45,9 +45,13 @@ const exam = await buildExam(admin, teacherA.id, '[TEACHER-ATTEMPT-DETAIL] De', 
 const q101 = exam.byNo.get(101) as string
 const answer101 = exam.answerByNo.get(101) as string
 
+const { data: cls, error: classError } = await admin
+  .from('classes').insert({ name: 'verify-teacher-attempt-detail', teacher_id: teacherA.id }).select('id').single()
+if (classError || !cls) throw new Error(`tạo lớp thất bại: ${classError?.message}`)
+
 const { data: student, error: studentError } = await admin
   .from('students')
-  .insert({ full_name: 'HS fixture verify-teacher-attempt-detail', created_by: teacherA.id })
+  .insert({ full_name: 'HS fixture verify-teacher-attempt-detail', created_by: teacherA.id, class_id: cls.id })
   .select('id')
   .single()
 if (studentError || !student) throw new Error(`tạo học sinh thất bại: ${studentError?.message}`)
@@ -122,6 +126,16 @@ console.log('\n══ GV B KHÔNG sở hữu HS → 403 gộp ══')
   want(rd.status === 403, 'GV B đọc lượt dictation của HS GV A → 403', `status ${rd.status}`)
 }
 
+console.log('\n══ chuyển HS sang lớp GV B → quyền đi theo lớp, ngay lập tức ══')
+{
+  const { data: other } = await admin.from('classes').insert({ name: 'lop-b', teacher_id: teacherB.id }).select('id').single()
+  await admin.from('students').update({ class_id: other?.id }).eq('id', studentId)
+  want((await callDetail('practice', submittedId, teacherB.token)).status === 200, 'GV B (lớp mới) → 200')
+  want((await callDetail('practice', submittedId, teacherA.token)).status === 403, 'GV A (người tạo, lớp cũ) → 403')
+  await admin.from('students').update({ class_id: cls.id }).eq('id', studentId)
+  await admin.from('classes').delete().eq('id', other?.id)
+}
+
 console.log('\n══ Lượt luyện tập bỏ dở → 403 ══')
 {
   const r = await callDetail('practice', draftId, teacherA.token)
@@ -150,6 +164,7 @@ await admin.from('practice_answers').delete().eq('attempt_id', submittedId)
 await admin.from('practice_attempts').delete().in('id', [submittedId, draftId])
 await admin.from('dictation_attempts').delete().eq('id', dictationId)
 await admin.from('students').delete().eq('id', studentId)
+await admin.from('classes').delete().eq('id', cls.id)
 await cleanupExam(admin, exam.examId)
 await teacherA.cleanup()
 await teacherB.cleanup()

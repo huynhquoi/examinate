@@ -12,6 +12,8 @@ const FUNCTIONS = [
   'teacher-attempt-detail',
   'manage-users',
 ] as const
+// A teacher gets through the role gate here; class ownership is checked in classes.sql and verify-manage-users.
+const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'manage-users']
 const PERMISSION_DENIED = '42501'
 
 const env = readLocalSupabaseEnv()
@@ -145,6 +147,10 @@ try {
 
     for (const fn of FUNCTIONS) {
       const r = await callFn(fn, token)
+      if (caller.role === 'teacher' && TEACHER_FUNCTIONS.includes(fn)) {
+        want(r.status === 400, `${fn} qua cổng role, body rỗng → 400`, `status ${r.status}`)
+        continue
+      }
       want(r.status === 403 && r.error === 'forbidden', `${fn} → 403`, `status ${r.status} ${r.error ?? ''}`)
     }
   }

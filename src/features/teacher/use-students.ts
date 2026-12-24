@@ -2,24 +2,41 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 import * as api from './manage-users-api'
 
-export type Student = {
+export type StudentSummary = {
   id: string
   full_name: string
   student_code: string | null
-  class_label: string | null
   email: string | null
-  created_at: string
+  class_id: string | null
 }
+export type Student = StudentSummary & { class_name: string | null }
 
-const STUDENTS_KEY = ['teacher', 'students'] as const
+// Shared prefix: a change to a student or a class refreshes every list that shows it.
+export const ROSTER_KEY = ['teacher', 'roster'] as const
 
 export function useStudents() {
   return useQuery({
-    queryKey: STUDENTS_KEY,
+    queryKey: [...ROSTER_KEY, 'students'],
     queryFn: async (): Promise<Student[]> => {
       const { data, error } = await supabase.rpc('admin_list_students')
       if (error) throw new Error(error.message)
       return (data ?? []) as Student[]
+    },
+  })
+}
+
+export function useStudent(studentId: string | undefined) {
+  return useQuery({
+    queryKey: [...ROSTER_KEY, 'student', studentId ?? ''],
+    enabled: studentId !== undefined,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('students')
+        .select('full_name, student_code, class:classes(id, name)')
+        .eq('id', studentId ?? '')
+        .maybeSingle<{ full_name: string; student_code: string | null; class: { id: string; name: string } | null }>()
+      if (error) throw new Error(error.message)
+      return data
     },
   })
 }
@@ -29,16 +46,22 @@ function useStudentMutation<TInput, TResult>(mutationFn: (input: TInput) => Prom
   return useMutation({
     mutationFn,
     // Settled, not success: a bulk or two-step write can fail after part of it was saved.
-    onSettled: () => qc.invalidateQueries({ queryKey: STUDENTS_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ROSTER_KEY }),
   })
 }
 
-export const useAddStudent = () => useStudentMutation(api.createStudent)
+export const useBulkAddStudents = () =>
+  useStudentMutation(({ classId, rows }: { classId: string; rows: api.NewStudent[] }) =>
+    api.bulkCreateStudents(classId, rows),
+  )
 
-export const useBulkAddStudents = () => useStudentMutation(api.bulkCreateStudents)
+type StudentEdit = { studentId: string; fields: api.StudentFields; moveToClassId: string | null }
 
-export const useUpdateStudent = () =>
-  useStudentMutation(({ id, ...fields }: api.StudentFields & { id: string }) => api.updateStudent(id, fields))
+export const useEditStudent = () =>
+  useStudentMutation(async ({ studentId, fields, moveToClassId }: StudentEdit) => {
+    await api.updateStudent(studentId, fields)
+    if (moveToClassId !== null) await api.moveStudent(studentId, moveToClassId)
+  })
 
 export const useDeleteStudent = () => useStudentMutation(api.deleteStudent)
 

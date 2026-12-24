@@ -84,9 +84,9 @@ select pg_temp.want(
 
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"d0000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
-select pg_temp.want((select count(*) from students) = 2, 'admin SELECT được students của mình');
+select pg_temp.want((select count(*) from students where created_by = 'd0000000-0000-4000-8000-0000000000a1') = 2, 'admin SELECT được students');
 select pg_temp.want(
-  (select array_agg(email) from admin_list_students()) = array['moi-acctest@test.local'],
+  (select array_agg(email) from admin_list_students() where id::text like 'd1000000-%') = array['moi-acctest@test.local'],
   'admin_list_students: có email, không có hàng của admin');
 select pg_temp.want_error($$ insert into students (full_name, created_by) values ('x', 'd0000000-0000-4000-8000-0000000000a1') $$,
   'admin KHÔNG INSERT thẳng students', '42501');
