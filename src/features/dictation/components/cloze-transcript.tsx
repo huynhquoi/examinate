@@ -58,7 +58,7 @@ export function ClozeTranscript({ markedText, answers, onAnswerChange, correctBy
                 autoCorrect="off"
                 spellCheck={false}
                 className={cn(
-                  'w-28 rounded border bg-card px-1 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:h-11 pointer-coarse:text-base',
+                  'w-28 rounded border bg-card dark:bg-background px-1 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:h-11 pointer-coarse:text-base',
                   !isResult && 'border-border',
                   isResult && 'border-destructive/40 bg-destructive/10 text-destructive',
                 )}

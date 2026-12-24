@@ -17,8 +17,8 @@ export function DictationSegmentCard({ segment, onOpen }: Props) {
       type="button"
       onClick={() => onOpen(segment)}
       className={cn(
-        'border-border bg-card hover:border-primary flex min-h-14 w-full flex-col gap-2 rounded-xl border-[1.5px] px-4 py-3 text-left transition-colors',
-        done && 'border-success-soft-border',
+        'border-border bg-card hover:border-primary-soft-border flex min-h-14 w-full flex-col gap-2 rounded-2xl border-[1.5px] p-4 text-left shadow-sm transition-colors',
+        done && 'border-success-soft-border bg-success-soft/40',
       )}
     >
       <span className="flex items-center justify-between gap-2">

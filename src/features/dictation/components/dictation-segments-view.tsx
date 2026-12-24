@@ -67,7 +67,7 @@ export function DictationSegmentsView({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {segments.map((s) => (
             <DictationSegmentCard key={s.groupId} segment={s} onOpen={onOpen} />
           ))}

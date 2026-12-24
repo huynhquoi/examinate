@@ -27,6 +27,8 @@ type Segment = {
   attempts: number
   best: { correct: number; total: number } | null
 }
+type ProgressRow = { examId: string; done: number; total: number; nextGroupId: string | null }
+type ProgressResponse = { progress?: ProgressRow[]; error?: string }
 type SegmentsResponse = { segments?: Segment[]; page?: number; pageSize?: number; total?: number; error?: string }
 
 async function typedPost<T>(url: string, body: unknown) {
@@ -34,6 +36,9 @@ async function typedPost<T>(url: string, body: unknown) {
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
 const segments = (body: unknown) => typedPost<SegmentsResponse>(SEGMENTS, body)
+
+const progressOf = (body: unknown) => typedPost<ProgressResponse>(SEGMENTS, { action: 'exam-progress', ...(body as object) })
+const PROGRESS_KEYS = new Set(['examId', 'done', 'total', 'nextGroupId'])
 
 const ALLOWED_KEYS = new Set([
   'groupId', 'examId', 'examTitle', 'part', 'seq', 'audioDurationSeconds', 'attempts', 'best',
@@ -170,6 +175,47 @@ try {
     const todo = await findMine(token, { unattemptedOnly: true })
     check(!todo.some((x) => x.groupId === p1Group), 'unattemptedOnly loại đoạn đã làm')
     check(todo.some((x) => x.groupId === p3Group), 'unattemptedOnly vẫn giữ đoạn chưa làm')
+  }
+
+  console.log('\n══ action exam-progress ══')
+  {
+    await mkStudent('Tran Thi Progress Khac')
+    const other = await typedPost<{ identityToken?: string }>(JOIN, { name: 'Tran Thi Progress Khac' })
+    const otherToken = String(other.json?.identityToken ?? '')
+    const ids = [exam.examId, closedExam.examId]
+
+    const r = await progressOf({ identityToken: token, examIds: ids })
+    check(r.status === 200, 'exam-progress 200', `${r.status} ${r.text}`)
+    for (const row of r.json?.progress ?? []) {
+      const extra = Object.keys(row).filter((k) => !PROGRESS_KEYS.has(k))
+      check(extra.length === 0, 'mỗi hàng tiến độ chỉ có khoá trong allowlist', extra.join(','))
+    }
+    for (const key of ['transcript', 'dictation_template', 'correct_answer', 'explanation']) {
+      check(!new RegExp(`"${key}"`).test(r.text), `payload tiến độ KHÔNG có khoá "${key}"`)
+    }
+    const mine = r.json?.progress?.find((p) => p.examId === exam.examId)
+    check(r.json?.progress?.length === 1, 'đề ẩn bị loại khỏi tiến độ (NEVER #8)', r.text)
+    check(mine?.total === 2 && mine?.done === 1, 'đề test: done 1 / total 2 sau lượt nộp Part 1', JSON.stringify(mine))
+    check(mine?.nextGroupId === p3Group, 'nextGroupId = đoạn chưa làm kế tiếp (Part 3)', String(mine?.nextGroupId))
+
+    const o = await progressOf({ identityToken: otherToken, examIds: ids })
+    const om = o.json?.progress?.find((p) => p.examId === exam.examId)
+    check(om?.done === 0 && om?.total === 2, 'em khác không thấy lượt của em này: done 0', JSON.stringify(om))
+    check(om?.nextGroupId === p1Group, 'em khác: nextGroupId = đoạn đầu (Part 1)', String(om?.nextGroupId))
+
+    const spoof = await progressOf({ identityToken: otherToken, examIds: ids, studentId: studentIds[0] })
+    const sm = spoof.json?.progress?.find((p) => p.examId === exam.examId)
+    check(sm?.done === 0, 'studentId trong body bị bỏ qua (suy từ token)', JSON.stringify(sm))
+
+    check((await progressOf({ identityToken: 'khong-phai-uuid', examIds: ids })).status === 403, 'exam-progress: token rác → 403')
+    check((await progressOf({ examIds: ids })).status === 403, 'exam-progress: thiếu token → 403')
+    check((await progressOf({ identityToken: token })).status === 400, 'thiếu examIds → 400')
+    check((await progressOf({ identityToken: token, examIds: ['x'] })).status === 400, 'examIds không phải uuid → 400')
+    check((await progressOf({ identityToken: token, examIds: 'x' })).status === 400, 'examIds không phải mảng → 400')
+    const tooMany = Array.from({ length: 51 }, () => exam.examId)
+    check((await progressOf({ identityToken: token, examIds: tooMany })).status === 400, '51 examIds → 400')
+    check((await progressOf({ identityToken: token, examIds: [] })).json?.progress?.length === 0, 'examIds rỗng → mảng rỗng')
+    check((await segments({ identityToken: token, action: 'bogus' })).status === 400, 'action lạ → 400')
   }
 
   console.log('\n══ 403 / 400 / method ══')

@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { TabBar } from '@/components/tab-bar'
+import { DictationSectionHeader } from '@/features/dictation/components/dictation-section-header'
 
 const TABS = [
   { label: 'Theo đề', path: '/dictation' },
@@ -17,13 +17,7 @@ export function DictationSectionLayout() {
 
   return (
     <div className="w-full space-y-4">
-      <h1 className="text-xl font-bold">Luyện nghe điền từ</h1>
-      <TabBar
-        label="Khu luyện nghe"
-        tabs={TABS.map((t) => t.label)}
-        active={active}
-        onChange={(i) => navigate(TABS[i].path)}
-      />
+      <DictationSectionHeader tabs={TABS} active={active} onChange={(path) => navigate(path)} />
       <Outlet />
     </div>
   )

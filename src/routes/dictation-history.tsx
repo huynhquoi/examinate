@@ -38,51 +38,75 @@ export function DictationHistoryPage() {
       {state.status === 'ready' && (
         <>
           {state.attempts.length === 0 ? (
-            <Card className="py-4">
+            <Card className="rounded-2xl py-4 shadow-sm">
               <CardContent className="text-muted-foreground px-4 text-center text-sm">
                 Chưa có lượt luyện nghe điền từ nào.
               </CardContent>
             </Card>
           ) : (
-            <div className="border-border overflow-hidden rounded-xl border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Ngày</TableHead>
-                    <TableHead>Đề</TableHead>
-                    <TableHead>Part</TableHead>
-                    <TableHead className="text-right">Đúng/Tổng ô</TableHead>
-                    <TableHead className="text-right">Thời gian</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {state.attempts.map((a) => (
-                    <TableRow
-                      key={a.id}
-                      className="hover:bg-accent cursor-pointer"
-                      role="button"
-                      tabIndex={0}
+            <>
+              <ul className="space-y-2 sm:hidden">
+                {state.attempts.map((a) => (
+                  <li key={a.id}>
+                    <button
+                      type="button"
                       onClick={() => navigate(`/dictation/history/${a.id}`)}
-                      onKeyDown={(e) => {
-                        if (e.key !== 'Enter' && e.key !== ' ') return
-                        e.preventDefault()
-                        navigate(`/dictation/history/${a.id}`)
-                      }}
+                      className="border-border bg-card hover:border-primary-soft-border flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-[1.5px] p-3 text-left shadow-sm"
                     >
-                      <TableCell>{fmtDateTime(a.submittedAt)}</TableCell>
-                      <TableCell className="whitespace-normal">{a.examTitle}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        Part {a.part} · đoạn {a.orderIndex + 1}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <span className="min-w-0 space-y-0.5">
+                        <span className="block text-sm font-semibold wrap-break-word">{a.examTitle}</span>
+                        <span className="text-muted-foreground block text-xs">
+                          Part {a.part} · đoạn {a.orderIndex + 1} · {fmtDateTime(a.submittedAt)} ·{' '}
+                          {fmtDuration(a.durationSeconds)}
+                        </span>
+                      </span>
+                      <span className="bg-primary-soft text-primary-soft-foreground shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">
                         {a.correctCount}/{a.blanksTotal}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{fmtDuration(a.durationSeconds)}</TableCell>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="border-border bg-card hidden overflow-x-auto rounded-2xl border-[1.5px] shadow-sm sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ngày</TableHead>
+                      <TableHead>Đề</TableHead>
+                      <TableHead>Part</TableHead>
+                      <TableHead className="text-right">Đúng/Tổng ô</TableHead>
+                      <TableHead className="text-right">Thời gian</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {state.attempts.map((a) => (
+                      <TableRow
+                        key={a.id}
+                        className="hover:bg-accent cursor-pointer"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/dictation/history/${a.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return
+                          e.preventDefault()
+                          navigate(`/dictation/history/${a.id}`)
+                        }}
+                      >
+                        <TableCell>{fmtDateTime(a.submittedAt)}</TableCell>
+                        <TableCell className="whitespace-normal">{a.examTitle}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          Part {a.part} · đoạn {a.orderIndex + 1}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {a.correctCount}/{a.blanksTotal}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{fmtDuration(a.durationSeconds)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
           <NumericPagination page={state.page} pageSize={state.pageSize} total={state.total} onPageChange={setPage} />
         </>

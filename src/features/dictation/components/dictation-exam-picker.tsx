@@ -1,12 +1,11 @@
 import { Inbox } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { NumericPagination } from '@/components/numeric-pagination'
-import { ExamCardGrid } from '@/features/practice/components/exam-card'
-import { ExamCardShell } from '@/features/practice/components/exam-card-shell'
 import { ExamSearchInput } from '@/features/practice/components/exam-search-input'
 import { TagFilterBar } from '@/features/practice/components/tag-filter-bar'
 import type { PracticeExamCard, PracticeTag } from '@/features/practice/practice-types'
+import { useDictationExamListProgress } from '../use-dictation-exam-list-progress'
+import { DictationExamCard } from './dictation-exam-card'
 
 type Props = {
   tags: PracticeTag[]
@@ -19,7 +18,7 @@ type Props = {
   pageSize: number
   total: number
   onPageChange: (page: number) => void
-  onOpenExam: (examId: string, examTitle: string) => void
+  onOpen: (path: string) => void
 }
 
 export function DictationExamPicker({
@@ -33,15 +32,15 @@ export function DictationExamPicker({
   pageSize,
   total,
   onPageChange,
-  onOpenExam,
+  onOpen,
 }: Props) {
+  const progress = useDictationExamListProgress(exams.map((e) => e.id))
+
   return (
     <div className="w-full space-y-4">
-      <p className="text-muted-foreground text-sm">Chọn đề để luyện nghe điền từ.</p>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <TagFilterBar tags={tags} activeTagId={activeTagId} onChange={onTagChange} />
-        <ExamSearchInput value={query} onChange={onQueryChange} />
+        <ExamSearchInput value={query} onChange={onQueryChange} className="lg:shrink-0" />
       </div>
 
       {exams.length === 0 && (
@@ -51,15 +50,18 @@ export function DictationExamPicker({
         </Card>
       )}
 
-      <ExamCardGrid>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {exams.map((exam) => (
-          <ExamCardShell key={exam.id} exam={exam} linkTitle={false}>
-            <Button type="button" size="sm" className="mt-auto w-full" onClick={() => onOpenExam(exam.id, exam.title)}>
-              Nghe điền từ
-            </Button>
-          </ExamCardShell>
+          <DictationExamCard
+            key={exam.id}
+            examId={exam.id}
+            title={exam.title}
+            progress={progress.status === 'ready' ? (progress.byExam.get(exam.id) ?? null) : null}
+            loading={progress.status === 'loading'}
+            onOpen={onOpen}
+          />
         ))}
-      </ExamCardGrid>
+      </div>
 
       <NumericPagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} />
     </div>

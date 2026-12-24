@@ -1,6 +1,6 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { assertPayloadKeysSubset } from '../_shared/dictation-payload.ts'
-import { handlePreflight, json } from '../_shared/http.ts'
+import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
 
 const PAGE_SIZE = 20
@@ -12,7 +12,20 @@ const SEGMENT_KEYS = [
   'groupId', 'examId', 'examTitle', 'part', 'seq', 'audioDurationSeconds', 'attempts', 'best',
 ]
 
-type Body = { identityToken?: unknown; part?: unknown; unattemptedOnly?: unknown; page?: unknown }
+// Matches the hub page size (a handful of exams per page); the cap bounds the RPC input.
+const MAX_PROGRESS_EXAMS = 50
+const PROGRESS_KEYS = ['examId', 'done', 'total', 'nextGroupId']
+
+type Body = {
+  identityToken?: unknown
+  action?: unknown
+  examIds?: unknown
+  part?: unknown
+  unattemptedOnly?: unknown
+  page?: unknown
+}
+
+type ProgressRow = { exam_id: string; done_count: number; total_count: number; next_group_id: string | null }
 
 type SegmentRow = {
   group_id: string
@@ -28,6 +41,29 @@ type SegmentRow = {
 }
 
 const bad = (message: string) => json({ error: 'bad_request', message }, 400)
+
+async function examProgress(admin: SupabaseClient, studentId: string, rawIds: unknown) {
+  if (!Array.isArray(rawIds) || rawIds.length > MAX_PROGRESS_EXAMS) return bad('examIds không hợp lệ.')
+  if (!rawIds.every((id) => typeof id === 'string' && UUID_RE.test(id))) return bad('examIds không hợp lệ.')
+  const examIds = [...new Set(rawIds as string[])]
+
+  // The RPC drops is_disabled exams, so a hidden exam never appears in the result.
+  const { data, error } = await admin.rpc('dictation_exam_progress', {
+    p_student_id: studentId,
+    p_exam_ids: examIds,
+  })
+  if (error) {
+    console.error(`dictation-segments: progress rpc loi ${error.code ?? '?'}`)
+    return json({ error: 'server_error' }, 500)
+  }
+
+  const progress = ((data ?? []) as ProgressRow[]).map((r) => {
+    const row = { examId: r.exam_id, done: r.done_count, total: r.total_count, nextGroupId: r.next_group_id }
+    assertPayloadKeysSubset(row, PROGRESS_KEYS)
+    return row
+  })
+  return json({ progress })
+}
 
 Deno.serve(async (req) => {
   const early = handlePreflight(req)
@@ -48,6 +84,9 @@ Deno.serve(async (req) => {
 
   const identity = await resolveIdentity(admin, body.identityToken)
   if (!identity.ok) return rejectIdentity()
+
+  if (body.action === 'exam-progress') return examProgress(admin, identity.studentId, body.examIds)
+  if (body.action !== undefined && body.action !== 'page') return bad('action không hợp lệ.')
 
   let part: number | null = null
   if (body.part !== undefined && body.part !== null) {
