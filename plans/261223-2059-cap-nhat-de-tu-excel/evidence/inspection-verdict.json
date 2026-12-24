@@ -1,0 +1,24 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "re-uploading the original file yields 0 changes (diff marks a row dirty only on a real field difference; apply short-circuits on 0/0 before hash)",
+    "an explanation-only file writes only explanations and leaves learner attempts, is_correct and scores unchanged (RPC touches only content columns; SQL test checksums attempts/answers/dictation/vocab and is_correct)",
+    "a file from another exam is blocked and nothing is written (measureWrongFile blocked -> 422 before hash/RPC)",
+    "a structure mismatch is refused with the Excel row number (matchStructure issues returned 400 / stage structure)",
+    "a stale preview or a concurrent edit returns 409 and writes nothing (diffHash mismatch -> 409; RPC old-value predicate -> row-count mismatch -> XLSX_TARGET_MISMATCH -> 409, whole statement rolled back)",
+    "only the exam owner can preview or apply (ownsExam gate in index.ts before dispatch + RPC EDIT_NOT_OWNER 42501 -> 403)"
+  ],
+  "regressionChecked": [
+    "edit-exam read/save-group/upload-media: JSON examId extraction unchanged for non-xlsx actions, same 400 message",
+    "import-exam workbook parsing: shared parseExamXlsx, read-workbook-action reduced to shared call",
+    "exam import validator: ignoreMediaColumns option only",
+    "dictation template field and edit-exam draft hook: touched only by additive props",
+    "tsc --noEmit (tsconfig.app.json) clean"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

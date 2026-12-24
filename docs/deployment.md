@@ -160,6 +160,55 @@ loại", lịch ôn giữ nguyên; GV mở lượt của học viên → bôi đ
 trường nên giữ bản mới cũng được); `supabase functions delete vocab`. Hai bảng sổ từ GIỮ NGUYÊN (vô hại, chứa dữ
 liệu học viên); bỏ hẳn tính năng = migration mới drop bảng — quyết định riêng.
 
+## Cập nhật đề từ Excel (migration `20261223090000_apply_exam_content_update.sql`)
+
+Một RPC `apply_exam_content_update(jsonb)` (chỉ `service_role`, ghi đè nội dung `questions`/`question_groups` trong MỘT
+transaction) và hai action mới của `edit-exam`: `xlsx-preview` / `xlsx-apply` (plan
+`plans/261223-2059-cap-nhat-de-tu-excel/`). Không có function hay bảng mới → danh sách 16 function giữ nguyên. Giới
+hạn: file ≤ 5 MB (413), chặn khi > 10% ô tiếng Anh khác (422 `wrong_file`), preview cũ (409 `stale_preview`). Panel
+khoá khi còn nhóm đang sửa chưa lưu; chỉ phải tick xác nhận khi có đổi đáp án đúng / transcript / xoá trắng.
+
+- **Điều kiện tiên quyết:** mục "Sổ từ" ở trên đã deploy ổn định; `main` đã merge `feat/xlsx-content-update`, CI xanh.
+- **`db push` TRƯỚC `edit-exam`:** preview vẫn chạy khi thiếu RPC, nhưng apply 500. **Frontend SAU function:** panel
+  mới gọi action chưa có trên function cũ sẽ nhận 400 "action không hợp lệ".
+- **`import-exam` deploy cùng:** bước đọc xlsx chuyển sang `_shared/parse-exam-xlsx.ts`, dùng chung với `edit-exam`.
+- `edit-exam` giờ import `exceljs` + `scripts/lib/exam-import/**`: cold start nặng hơn, và local gặp `BOOT_ERROR` như
+  mục Ghi chú (`docker restart supabase_edge_runtime_examinate`).
+
+```bash
+git pull && npm ci
+supabase db push                                         # 20261223090000 — TRƯỚC edit-exam
+supabase functions deploy edit-exam import-exam
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau function
+npm run verify:all:remote                                # gồm test:xlsx-update:remote
+```
+
+**Sao lưu trước lần chạy hàng loạt ĐẦU TIÊN** (apply là ghi đè, app không có undo). File chứa nội dung đề có bản quyền →
+để NGOÀI repo (repo PUBLIC, NEVER #4), xoá khi không cần nữa:
+
+```bash
+mkdir -p ~/examinate-backups
+pg_dump "$SUPABASE_DB_URL" --data-only --table=public.questions --table=public.question_groups \
+  -f ~/examinate-backups/exam-content-<yymmdd-hhmm>.sql
+```
+
+**Smoke prod** (trước khi chạy hàng loạt):
+1. Mở trang sửa đề: tải không chậm rõ rệt so với trước (cold start có `exceljs`).
+2. Một đề đã nhập: nạp lại FILE GỐC dùng để nhập → phải ra "không có gì thay đổi". Khác 0 thì DỪNG, báo lại (chuẩn hoá
+   diff lệch với dữ liệu prod), chưa ghi gì.
+3. Cùng đề: nạp file đã làm giàu → preview chỉ có dòng Giải thích (~200 câu), guard ~0%, không bắt tick → ghi → xem tab
+   Đáp án bằng một tên học viên test; `/history/:id` của lượt cũ giữ nguyên điểm và Đúng/Sai.
+
+**Chạy hàng loạt (30 đề, từng đề một qua web):** chọn file đã làm giàu của đề đó → đọc preview: chỉ có Giải thích, không
+có thay đổi nội dung tiếng Anh, không cảnh báo đáp án/transcript, guard 0% → ghi. Có gì lạ (đổi đáp án, đổi transcript,
+guard > 0%, đề không đúng) → KHÔNG ghi, xem lại file. Ghi lại số đề và số câu mỗi đề đã cập nhật (không ghi tên học
+viên). Kiểm ngẫu nhiên vài `/history` sau mỗi đợt.
+
+**Rollback:** `vercel rollback`; deploy lại bản trước của `edit-exam` + `import-exam`; migration mới `drop function
+apply_exam_content_update(jsonb)` nếu muốn bỏ hẳn (để lại vô hại). Dữ liệu MỘT đề: nạp lại file trước đó (gói nhập
+gốc) qua chính tính năng này. Toàn bộ: khôi phục hai bảng từ `pg_dump` — đè lên mọi sửa tay sau lúc dump, nên hỏi chủ dự
+án trước.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

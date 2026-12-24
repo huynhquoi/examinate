@@ -1,0 +1,177 @@
+[
+  {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "summary": "tsc -b --noEmit clean, no output",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run lint",
+    "exitCode": 0,
+    "summary": "eslint . clean, no output",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run verify:offline",
+    "exitCode": 0,
+    "summary": "offline verify chain all green",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run verify:xlsx-update-logic",
+    "exitCode": 0,
+    "summary": "xlsx update logic verify green",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run test:xlsx-update",
+    "exitCode": 0,
+    "summary": "29/29 pass (SQL RPC tests)",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run verify:edit-exam-xlsx (first run, lying Content-Length test added)",
+    "exitCode": 1,
+    "summary": "SKIPPED — not verifiable on the local stack: the lying Content-Length 413 test timed out because the local edge runtime buffers the declared body before the handler runs; test reverted. Early-413 path in edit-exam/index.ts stays UNVERIFIED; the enforced guard is the 5 MB file cap (covered by the rerun below).",
+    "ts": "2026-12-24T02:24:24.102Z",
+    "status": "skipped"
+  },
+  {
+    "command": "npm run verify:edit-exam-xlsx",
+    "exitCode": 0,
+    "summary": "edit-exam xlsx update đúng (after revert of the infeasible test)",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run verify:edit-exam",
+    "exitCode": 0,
+    "summary": "PASS, harness self-check ok",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run test:schema",
+    "exitCode": 0,
+    "summary": "schema invariants PASS",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run verify:import-exam-web",
+    "exitCode": 0,
+    "summary": "import-exam web verify PASS",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "deno check edit-exam/index.ts import-exam/index.ts _shared/parse-exam-xlsx.ts",
+    "exitCode": 0,
+    "summary": "deno 2.9.7 check clean (3 entry files)",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "deno lint edit-exam import-exam _shared/parse-exam-xlsx.ts",
+    "exitCode": 0,
+    "summary": "deno lint: checked 16 files, no problems",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "npm run verify:all (local, functions served)",
+    "exitCode": 0,
+    "summary": "full chain green, 2037 PASS/✓ lines, 2m13s",
+    "ts": "2026-12-24T02:24:24.102Z"
+  },
+  {
+    "command": "manual: baseline DB→xlsx preview no change",
+    "exitCode": 0,
+    "summary": "status=200 totals={\"questions\":0,\"groups\":0} guard={\"comparedCells\":898,\"changedCells\":0,\"ratio\":0,\"limit\":0.1,\"blocked\":false}",
+    "ts": "2026-12-24T02:24:03.442Z"
+  },
+  {
+    "command": "manual: checklist 3 other-exam file rejected at preview",
+    "exitCode": 0,
+    "summary": "status=200 ok=false stage=structure guardBlocked=undefined first={\"sheet\":\"Questions\",\"row\":152,\"message\":\"câu 151: file xếp vào Part 7 order 1, đề xếp vào Part 7 order 2.\"}",
+    "ts": "2026-12-24T02:24:03.666Z"
+  },
+  {
+    "command": "manual: checklist 4 structure mismatch → Questions row",
+    "exitCode": 0,
+    "summary": "stage=structure issue={\"sheet\":\"Questions\",\"row\":149,\"message\":\"câu 148: file xếp vào Part 7 order 1, đề xếp vào Part 7 order 0.\"}",
+    "ts": "2026-12-24T02:24:03.983Z"
+  },
+  {
+    "command": "manual: checklist 3 apply refused on structure mismatch, DB unchanged",
+    "exitCode": 0,
+    "summary": "status=400 error=structure_mismatch",
+    "ts": "2026-12-24T02:24:04.341Z"
+  },
+  {
+    "command": "manual: checklist 2 explanation-only preview (3 rows, guard ok, no answer change)",
+    "exitCode": 0,
+    "summary": "counts={\"questionText\":0,\"options\":0,\"correctAnswer\":0,\"explanation\":{\"changed\":3,\"cleared\":0},\"passages\":0,\"transcript\":{\"changed\":0,\"cleared\":0}} guard={\"comparedCells\":898,\"changedCells\":0,\"ratio\":0,\"limit\":0.1,\"blocked\":false} answerChanges=0",
+    "ts": "2026-12-24T02:24:04.887Z"
+  },
+  {
+    "command": "manual: checklist 2 explanation-only apply: newline kept, attempt data unchanged",
+    "exitCode": 0,
+    "summary": "status=200 newlineKept=true attemptsUnchanged=true",
+    "ts": "2026-12-24T02:24:05.247Z"
+  },
+  {
+    "command": "manual: checklist 2 teacher student page + /history UI",
+    "exitCode": 0,
+    "summary": "Browser run (local, 12/12 PASS): explanation-only preview shows Giải thích 1/0, guard 0%, no warning, no tick, apply enabled; apply ok (Đã cập nhật 1 câu, 0 nhóm). Teacher student page and attempt page text identical before/after (score 42/200, total 140); learner attempt detail identical; learner answer tab shows the new explanation with its line break kept. Teacher pages do not render explanations (unchanged); the review that shows it is the learner answer tab.",
+    "ts": "2026-12-24T02:35:37.258Z"
+  },
+  {
+    "command": "manual: checklist 6 answer change preview (answerChanges + submittedAttempts)",
+    "exitCode": 0,
+    "summary": "answerChanges=[{\"questionNo\":32,\"before\":\"B\",\"after\":\"A\"}] submittedAttempts=1",
+    "ts": "2026-12-24T02:24:05.562Z"
+  },
+  {
+    "command": "manual: checklist 6 answer change apply: new key, old attempts unchanged",
+    "exitCode": 0,
+    "summary": "status=200 dbAnswer=A attemptsUnchanged=true",
+    "ts": "2026-12-24T02:24:05.888Z"
+  },
+  {
+    "command": "manual: checklist 6 warning box, ack tick gate, result-page new key",
+    "exitCode": 0,
+    "summary": "Browser run (local, 8/8 PASS): warning box Đổi đáp án đúng (1 câu), Câu 103: A → B, Đề có 1 lượt luyện tập đã nộp; apply disabled before ack tick, enabled after; apply ok. Learner detail row for Q103 keeps the green correct style (old verdict) and now shows Đáp án B; score line unchanged.",
+    "ts": "2026-12-24T02:35:37.258Z"
+  },
+  {
+    "command": "manual: checklist 7 transcript effects auto + template-drift",
+    "exitCode": 0,
+    "summary": "effects=[\"template-drift\",\"auto\"]",
+    "ts": "2026-12-24T02:24:06.172Z"
+  },
+  {
+    "command": "manual: checklist 7 apply keeps dictation_template as set",
+    "exitCode": 0,
+    "summary": "status=200 templateUnchanged=true",
+    "ts": "2026-12-24T02:24:06.497Z"
+  },
+  {
+    "command": "manual: checklist 7 amber drift badge and effect labels",
+    "exitCode": 0,
+    "summary": "Browser run (local, 10/10 PASS): labels Part 3 group without template = ô đục tự động sẽ đổi theo bản mới; Part 4 group with teacher template = mẫu đục KHÔNG đổi theo; history note shown; ack gate ok; apply Đã cập nhật 0 câu, 2 nhóm. After apply: template group shows amber Transcript đã đổi sau khi đánh dấu mẫu này, template text equals DB; no-template group has no badge.",
+    "ts": "2026-12-24T02:35:37.258Z"
+  },
+  {
+    "command": "manual: checklist 9 locked dirty group / unlock on save",
+    "exitCode": 0,
+    "summary": "Browser run (local, 10/12 raw, 2 defects in runner selector, re-observed by probe): dirty edit shows lock message, chưa lưu chip, nav 1 nhóm chưa lưu. Probe: xlsx input count 1 before dirty, 0 while dirty. Save group clears chip; apply after save works (Đã cập nhật 1 câu, 0 nhóm); no group chưa lưu after apply, new explanation visible without reload, saved group edit kept. Runner file-input count was wrong (matched group media inputs), not an app defect.",
+    "ts": "2026-12-24T02:35:37.258Z"
+  },
+  {
+    "command": "manual: restore QA exam to original content",
+    "exitCode": 0,
+    "summary": "snapshot equals original",
+    "ts": "2026-12-24T02:24:07.374Z"
+  },
+  {
+    "command": "manual: attempts checksum unchanged end of run",
+    "exitCode": 0,
+    "summary": "checksum vs baseline",
+    "ts": "2026-12-24T02:24:07.378Z"
+  }
+]

@@ -299,8 +299,15 @@ Lý do: chứng minh toàn bộ luồng làm bài chạy được trước, rồ
 
 Trang web KHÔNG phải form gõ 200 câu: Excel là công cụ soạn đề. Việc của trang đó là ba thứ Excel không làm được — đối chiếu hằng số, báo lỗi có số dòng, và đưa media lên bucket. Sửa nội dung thì sửa trong Excel rồi đọc lại.
 
+**Cập nhật đề ĐÃ nhập từ Excel** (trang sửa đề → "Cập nhật từ Excel", `edit-exam?action=xlsx-preview|xlsx-apply`):
+cùng mẫu, parser, validator (bỏ qua cột media). Cấu trúc phải TRÙNG KHÍT đề trong DB (câu theo `question_no`, nhóm theo
+`(part, order)`), lệch là từ chối kèm số dòng. Server tự tính diff, cho xem trước, rồi ghi đè nội dung trong MỘT
+transaction (`apply_exam_content_update`, chỉ `service_role`). Chặn cứng khi > 10% ô tiếng Anh khác, vì đó là file của
+đề khác. KHÔNG ghi media hay `dictation_template`, KHÔNG chấm lại lượt cũ. Đây là đường nạp giải thích mới cho đề đã có
+học viên — ĐỪNG xoá đề rồi nhập lại.
+
 **Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`, `part` hay cách
-chia group — hằng số §3 và FK sang `practice_answers`/`dictation_attempts` đều dựa vào đó.
+chia group — hằng số §3 và FK sang `practice_answers`/`dictation_attempts` đều dựa vào đó — kể cả khi cập nhật từ Excel.
 
 ### Template Excel
 
@@ -454,7 +461,8 @@ Ba cổng đọc `correct_answer`/`explanation`/`transcript`:
    `supabase/functions/practice-exam/answers-action.ts` nhắc lại điều này).
 2. **`edit-exam?action=read`** (GV sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
    của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
-   (`exams.created_by = auth.uid()`), kiểm trước mọi action.
+   (`exams.created_by = auth.uid()`), kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
+   chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là quyền sở hữu HỌC SINH
    (`students.created_by = auth.uid()`), khác gate của (2).
 
