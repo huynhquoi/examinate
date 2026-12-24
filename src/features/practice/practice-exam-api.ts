@@ -14,6 +14,24 @@ const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
 
 export class ExamUnavailableError extends Error {}
 
+export type ExamNeighborRef = { id: string; title: string }
+export type ExamNeighbors = { prev: ExamNeighborRef | null; next: ExamNeighborRef | null }
+// neighbors is optional: an older practice-exam function does not send it
+export type PracticeExamDetailData = PracticeExamCard & { neighbors?: ExamNeighbors }
+
+function parseNeighborRef(value: unknown): ExamNeighborRef | null {
+  const ref = value as Record<string, unknown> | null | undefined
+  return typeof ref?.id === 'string' && typeof ref.title === 'string'
+    ? { id: ref.id, title: ref.title }
+    : null
+}
+
+function parseNeighbors(value: unknown): ExamNeighbors | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const n = value as Record<string, unknown>
+  return { prev: parseNeighborRef(n.prev), next: parseNeighborRef(n.next) }
+}
+
 const readJson = (res: Response) =>
   res.json().catch(() => null) as Promise<Record<string, unknown> | null>
 
@@ -46,7 +64,7 @@ async function fetchExam(
 export async function practiceExamDetail(
   identityToken: string,
   examId: string,
-): Promise<PracticeExamCard> {
+): Promise<PracticeExamDetailData> {
   const body = await fetchExam(identityToken, 'detail', examId)
   const exam = body.exam as Record<string, unknown> | undefined
   if (
@@ -57,7 +75,7 @@ export async function practiceExamDetail(
   ) {
     throw new MalformedPayloadError('Máy chủ không trả đúng thông tin đề.')
   }
-  return exam as unknown as PracticeExamCard
+  return { ...(exam as unknown as PracticeExamCard), neighbors: parseNeighbors(body.neighbors) }
 }
 
 export type PracticeExamAnswers = {

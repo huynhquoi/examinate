@@ -1,5 +1,6 @@
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from './practice-api'
+import type { ExamPartStats } from './practice-history-types'
 import type { PracticeHistoryList, PracticeResult } from './practice-types'
 import { withFunctionRegion } from '@/lib/edge-function-region'
 
@@ -16,7 +17,7 @@ const readJson = (res: Response) =>
 
 async function fetchHistory(
   identityToken: string,
-  action: 'list' | 'detail',
+  action: 'list' | 'detail' | 'part-stats',
   extra: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-history')}`, {
@@ -30,9 +31,9 @@ async function fetchHistory(
     throw new PracticeRejectedError(
       typeof body?.message === 'string'
         ? body.message
-        : action === 'list'
-          ? 'Không tải được lịch sử luyện tập.'
-          : 'Không xem được lượt này.',
+        : action === 'detail'
+          ? 'Không xem được lượt này.'
+          : 'Không tải được lịch sử luyện tập.',
     )
   }
   if (!res.ok) throw new Error(`practice-history lỗi ${res.status}`)
@@ -67,4 +68,15 @@ export async function practiceHistoryDetail(
     throw new MalformedPayloadError('Máy chủ không trả đúng dữ liệu xem lại.')
   }
   return body as unknown as PracticeResult
+}
+
+export async function practiceHistoryPartStats(
+  identityToken: string,
+  examId: string,
+): Promise<ExamPartStats> {
+  const body = await fetchHistory(identityToken, 'part-stats', { examId })
+  if (typeof body.submittedAttempts !== 'number' || !Array.isArray(body.parts)) {
+    throw new MalformedPayloadError('Máy chủ không trả đúng thống kê theo Part.')
+  }
+  return body as unknown as ExamPartStats
 }

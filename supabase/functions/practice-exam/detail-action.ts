@@ -6,6 +6,12 @@ const examUnavailable = () =>
 
 type ExamRow = { id: string; title: string }
 type GroupRow = { part: number; audio_url: string | null }
+type NeighborRow = {
+  prev_id: string | null
+  prev_title: string | null
+  next_id: string | null
+  next_title: string | null
+}
 type TagRow = { id: string; name: string }
 
 export async function handleDetail(admin: SupabaseClient, examId: unknown): Promise<Response> {
@@ -25,16 +31,18 @@ export async function handleDetail(admin: SupabaseClient, examId: unknown): Prom
   }
   if (!examRow) return examUnavailable()
 
-  const [groupsRes, examTagsRes, countRes] = await Promise.all([
+  const [groupsRes, examTagsRes, countRes, neighborsRes] = await Promise.all([
     admin.from('question_groups').select('part, audio_url').eq('exam_id', examId),
     admin.from('exam_tags').select('tag_id').eq('exam_id', examId),
     admin.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId),
+    admin.rpc('practice_exam_neighbors', { p_exam_id: examId }),
   ])
 
   for (const [what, res] of [
     ['question_groups', groupsRes],
     ['exam_tags', examTagsRes],
     ['questions count', countRes],
+    ['neighbors', neighborsRes],
   ] as const) {
     if (res.error) {
       console.error(`practice-exam/detail: doc ${what} loi ${res.error.code ?? '?'}`)
@@ -60,6 +68,12 @@ export async function handleDetail(admin: SupabaseClient, examId: unknown): Prom
     tags = ((tagRows ?? []) as TagRow[]).sort((a, b) => a.name.localeCompare(b.name))
   }
 
+  const nb = ((neighborsRes.data ?? []) as NeighborRow[])[0]
+  const neighbors = {
+    prev: nb?.prev_id ? { id: nb.prev_id, title: nb.prev_title ?? '' } : null,
+    next: nb?.next_id ? { id: nb.next_id, title: nb.next_title ?? '' } : null,
+  }
+
   const exam = examRow as ExamRow
   return json({
     exam: {
@@ -70,5 +84,6 @@ export async function handleDetail(admin: SupabaseClient, examId: unknown): Prom
       hasListening,
       questionCount: countRes.count ?? 0,
     },
+    neighbors,
   })
 }

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { IdentityExpiredError, PracticeRejectedError } from './practice-api'
-import { ExamUnavailableError, practiceExamDetail } from './practice-exam-api'
-import type { PracticeExamCard } from './practice-types'
+import { ExamUnavailableError, practiceExamDetail, type PracticeExamDetailData } from './practice-exam-api'
 import { useIdentityExpiry } from './use-identity-expiry'
 
 export type ExamPageState =
   | { status: 'loading' }
   | { status: 'need-identify' }
-  | { status: 'ready'; exam: PracticeExamCard }
+  | { status: 'ready'; exam: PracticeExamDetailData }
   | { status: 'unavailable' }
   | { status: 'error'; message: string }
 

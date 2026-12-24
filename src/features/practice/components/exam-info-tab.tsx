@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { LISTENING_PARTS, READING_PARTS } from '@/lib/toeic-constants'
 import { cn } from '@/lib/utils'
+import { canStartFullTest } from '../exam-capabilities'
 import type { PracticeExamCard } from '../practice-types'
+import type { ExamPartStatsState } from '../use-exam-part-stats'
+import { ExamPartAccuracy } from './exam-part-accuracy'
 import { ExamPracticeHistory } from './exam-practice-history'
 
 const LISTENING = new Set<number>(LISTENING_PARTS)
@@ -56,14 +59,15 @@ type Props = {
   exam: PracticeExamCard
   onPracticeParts: (parts: number[]) => void
   onPracticeFullTest: () => void
+  partStats: ExamPartStatsState
 }
 
-export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props) {
+export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest, partStats }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set())
 
   const readingParts = exam.parts.filter((p) => READING.has(p))
   const listeningParts = exam.hasListening ? exam.parts.filter((p) => LISTENING.has(p)) : []
-  const showFullTest = exam.hasListening && readingParts.length > 0
+  const showFullTest = canStartFullTest(exam)
 
   const toggle = (part: number) =>
     setSelected((prev) => {
@@ -151,6 +155,8 @@ export function ExamInfoTab({ exam, onPracticeParts, onPracticeFullTest }: Props
           </CardContent>
         </Card>
       </div>
+
+      <ExamPartAccuracy parts={exam.parts} state={partStats} />
 
       <div>
         <h2 className="mb-2 text-sm font-semibold">Kết quả làm bài của bạn</h2>

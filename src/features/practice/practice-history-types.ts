@@ -11,3 +11,7 @@ export type PracticeAttemptRow = {
   total_score: number | null
   duration_seconds?: number | null
 }
+
+export type ExamPartStat = { part: number; correct: number; total: number }
+
+export type ExamPartStats = { submittedAttempts: number; parts: ExamPartStat[] }

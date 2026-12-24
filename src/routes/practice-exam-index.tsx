@@ -8,6 +8,7 @@ export function PracticeExamIndex() {
 
   return (
     <PracticeExamDetail
+      key={exam.id}
       exam={exam}
       identityToken={identityToken}
       onPracticeParts={(parts) => navigate(`/practice/${exam.id}/setup?parts=${parts.join(',')}`)}
