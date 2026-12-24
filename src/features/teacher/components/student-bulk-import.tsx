@@ -33,7 +33,7 @@ export function StudentBulkImport() {
         <div>
           <h2 className="text-sm font-semibold">Dán danh sách</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Mỗi dòng một em: <code>Họ tên</code>, hoặc <code>Họ tên, mã HS</code>, hoặc{' '}
+            Dành cho học viên <strong>mới</strong>, mỗi dòng một em: <code>Họ tên</code>, hoặc <code>Họ tên, mã HS</code>, hoặc{' '}
             <code>Họ tên, mã HS, lớp</code>. Thêm email ở cột nào cũng được để cấp luôn tài khoản Google. Dán trực tiếp
             từ Excel cũng được.
           </p>
@@ -130,7 +130,9 @@ export function StudentBulkImport() {
                     .filter(({ r }) => !r?.ok)
                     .map(({ s, r }) => ({ name: s.fullName, message: r?.message ?? 'Ghi thất bại.' })),
                 })
-                setText('')
+                // Keep the failed lines so they can be fixed and sent again.
+                const lines = text.split(/\r?\n/)
+                setText(rows.filter(({ r }) => !r?.ok).map(({ s }) => lines[s.line - 1]).join('\n'))
               },
             })
           }}

@@ -40,7 +40,7 @@ export async function bulkCreateStudents(rows: NewStudent[]): Promise<BulkRowRes
     } catch (err) {
       // Earlier chunks are already saved, so report the rest per row instead of failing the whole paste.
       const message = err instanceof Error ? err.message : 'Ghi thất bại.'
-      results.push(...rows.slice(i).map(() => ({ ok: false, message })))
+      results.push(...rows.slice(i).map(() => ({ ok: false, message: `${message} Xem lại danh sách trước khi gửi lại.` })))
       break
     }
   }

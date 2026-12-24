@@ -22,6 +22,9 @@ export function StudentAccountDialog({ student, onClose }: Props) {
   const emailChanged = nextEmail !== (student.email ?? '')
   const canSave = nextEmail !== '' && (emailChanged || withPassword) && !save.isPending
 
+  // The password shows only once: Escape or a stray click must not lose it.
+  const locked = save.isPending || (saved !== null && saved.password !== null)
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSave) return
@@ -33,7 +36,7 @@ export function StudentAccountDialog({ student, onClose }: Props) {
   }
 
   return (
-    <DialogFrame open onOpenChange={(open) => !open && onClose()} title={`Tài khoản: ${student.full_name}`}>
+    <DialogFrame open onOpenChange={(open) => !open && !locked && onClose()} title={`Tài khoản: ${student.full_name}`}>
       {saved !== null ? (
         <div className="space-y-4 text-sm">
           <p>

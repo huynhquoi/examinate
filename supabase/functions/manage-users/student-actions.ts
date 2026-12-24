@@ -7,6 +7,8 @@ import {
 
 const MAX_BULK = 50
 
+const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi')
+
 export type Caller = { admin: SupabaseClient; userId: string }
 
 type StudentInput = {
@@ -88,11 +90,22 @@ export async function bulkCreate(caller: Caller, body: Body) {
   if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > MAX_BULK) {
     throw new ActionError(400, 'bad_request', `Cần 1–${MAX_BULK} dòng mỗi lần.`)
   }
+  const { data: existing, error } = await caller.admin
+    .from('students').select('full_name').eq('created_by', caller.userId).limit(1000)
+  if (error) throw serverError('đọc students', error.code)
+  const known = new Set(existing.map((s) => nameKey(s.full_name)))
+
   // Rows are independent: one bad row is reported and the rest still go in.
   const results: { ok: boolean; message?: string }[] = []
   for (const raw of body.rows) {
     try {
-      await insertStudent(caller, parseStudent((raw ?? {}) as Body))
+      const input = parseStudent((raw ?? {}) as Body)
+      // Pasting the roster again must not give a known student a second, empty history.
+      if (known.has(nameKey(input.fullName))) {
+        throw new ActionError(409, 'student_exists', 'Đã có học viên tên này. Cấp email ở nút "Cấp tài khoản" trong danh sách.')
+      }
+      await insertStudent(caller, input)
+      known.add(nameKey(input.fullName))
       results.push({ ok: true })
     } catch (err) {
       if (!(err instanceof ActionError)) throw err

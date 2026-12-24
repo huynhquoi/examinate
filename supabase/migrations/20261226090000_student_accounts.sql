@@ -60,18 +60,27 @@ grant execute on function public.admin_list_students() to authenticated;
 
 -- Changing a mistyped email must also lock out whoever already signed in with the old one:
 -- a linked Google identity is matched by its own id, not by the account's current email.
-create function public.revoke_account_logins(p_user_id uuid)
-returns void
-language sql
+-- A trigger keeps this in the same transaction as the email change.
+create function public.revoke_logins_on_email_change()
+returns trigger
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  delete from auth.identities where user_id = p_user_id and provider <> 'email';
-  delete from auth.sessions where user_id = p_user_id;
+begin
+  delete from auth.identities where user_id = new.id and provider <> 'email';
+  delete from auth.sessions where user_id = new.id;
+  return null;
+end;
 $$;
 
-revoke all on function public.revoke_account_logins(uuid) from public, anon, authenticated, service_role;
-grant execute on function public.revoke_account_logins(uuid) to service_role;
+revoke all on function public.revoke_logins_on_email_change() from public, anon, authenticated, service_role;
+
+create trigger revoke_logins_on_email_change
+  after update of email on auth.users
+  for each row
+  when (old.email is not null and old.email is distinct from new.email)
+  execute function public.revoke_logins_on_email_change();
 
 create or replace function public.practice_identify(p_name text)
 returns jsonb

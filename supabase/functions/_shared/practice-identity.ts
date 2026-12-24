@@ -7,7 +7,7 @@ export type IdentityResult = { ok: true; studentId: string; fullName: string } |
 // Generic 403 for foreign or invalid identity; never delete the token or reveal why.
 export const rejectIdentity = () =>
   json(
-    { error: 'invalid_identity', message: 'Không xác định được học sinh. Vào lại bằng tên.' },
+    { error: 'invalid_identity', message: 'Không xác định được học sinh. Vào lại để tiếp tục.' },
     403,
   )
 
@@ -32,7 +32,8 @@ export async function resolveIdentity(
 ): Promise<IdentityResult> {
   // A signed-in account never falls back to the legacy token, or a disabled account could still get in.
   const userId = await getRequestUserId(supabase, req)
-  return userId !== null ? identityOfAccount(supabase, userId) : identityOfLegacyToken(supabase, legacyToken)
+  if (userId === undefined) return identityOfLegacyToken(supabase, legacyToken)
+  return userId === null ? { ok: false } : identityOfAccount(supabase, userId)
 }
 
 async function identityOfLegacyToken(supabase: SupabaseClient, token: unknown): Promise<IdentityResult> {

@@ -77,7 +77,7 @@ resolveIdentity(admin, req, legacyToken)
 ## Todo List
 
 - [ ] Thử Google trên prod (local ĐÃ chạy với Auth v2.193 + nhà cung cấp OAuth giả: user tạo sẵn → đúng user, mật khẩu còn dùng được; email lạ → `signup_disabled`, không sinh hàng)
-- [x] Phát sinh: đổi email phải gỡ identity Google cũ (`revoke_account_logins`), nếu không chủ email cũ vẫn vào được
+- [x] Phát sinh: đổi email phải gỡ identity Google cũ (trigger `revoke_logins_on_email_change` trên `auth.users`), nếu không chủ email cũ vẫn vào được
 - [x] Migration `student_accounts`
 - [x] `manage-users` (action học viên)
 - [x] `resolveIdentity` hai chế độ + 12 function

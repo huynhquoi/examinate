@@ -314,6 +314,10 @@ npm run verify:all:remote                                           # gồm user
 ```sql
 insert into public.profiles (user_id, role) select id, 'admin' from auth.users where email = '<email>'
 on conflict (user_id) do update set role = 'admin', is_disabled = false;
+-- hàng luyện tập của chính người đó (cần từ migration 20261226090000 trở đi)
+insert into public.students (full_name, created_by, user_id)
+select split_part(email, '@', 1), id, id from auth.users where email = '<email>'
+on conflict (user_id) do nothing;
 ```
 
 **Rollback:** `vercel rollback`, deploy lại bản trước của 5 function. Để nguyên migration: code cũ chạy bình thường với admin.

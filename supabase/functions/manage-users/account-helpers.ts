@@ -49,7 +49,8 @@ export async function createAccount(
       throw new ActionError(409, 'account_exists', 'Học viên này vừa được cấp tài khoản. Tải lại trang.')
     }
   } catch (err) {
-    await deleteAccount(admin, userId)
+    const { error: undoError } = await admin.auth.admin.deleteUser(userId)
+    if (undoError) console.error(`manage-users: tài khoản mồ côi ${userId} — ${undoError.code ?? undoError.message}`)
     throw err
   }
   return userId
@@ -70,10 +71,8 @@ export async function changeEmail(admin: SupabaseClient, userId: string, email: 
   if (taken) throw EMAIL_TAKEN()
 
   const { error } = await admin.auth.admin.updateUserById(userId, { email, email_confirm: true })
+  // A trigger on auth.users drops the old Google link and sessions in the same transaction.
   if (error) throw authError('đổi email', error)
-
-  const { error: revokeError } = await admin.rpc('revoke_account_logins', { p_user_id: userId })
-  if (revokeError) throw serverError('revoke_account_logins', revokeError.code)
 }
 
 export async function changePassword(admin: SupabaseClient, userId: string, password: string): Promise<void> {

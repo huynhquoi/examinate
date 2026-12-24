@@ -76,6 +76,7 @@ manage-users (admin)
 
 ## Todo List
 
+- [ ] Trang tài khoản hiện cả tài khoản mồ côi (không có hàng `profiles`/`students`, sinh ra khi hoàn tác lỗi ở `manage-users`) và xoá được
 - [ ] Migration `admin_list_users` + drop `class_label`
 - [ ] 5 action admin trong `manage-users`
 - [ ] `StaffApp` + `/admin/*` + chuyển hướng link cũ

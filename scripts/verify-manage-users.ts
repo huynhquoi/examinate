@@ -89,6 +89,7 @@ try {
   const race = await Promise.all([1, 2, 3, 4].map((i) => manage('set-account', { studentId: plainId, email: mail(`race${i}`) })))
   const raced = (await authUsersOf(RUN)).filter((u) => u.email?.startsWith('race'))
   want(raced.length === 1, 'không còn tài khoản mồ côi', `${race.map((r) => r.status).join()} → ${raced.length} user`)
+  want(race.some((r) => r.status === 409), 'có request thật sự đua (409) → nhánh hoàn tác đã chạy', race.map((r) => r.status).join())
   want((await studentRow(plainId))?.user_id === raced[0]?.id, 'học viên trỏ đúng tài khoản còn lại')
 
   console.log('\n══ đổi email, đặt lại mật khẩu ══')
@@ -113,6 +114,8 @@ try {
   ] })
   const oks = ((bulk.json?.results ?? []) as { ok: boolean }[]).map((r) => r.ok).join()
   want(oks === 'true,true,false,false', 'dòng sai không chặn dòng đúng', oks)
+  const again = await manage('bulk-create', { rows: [{ fullName: ' bulk  1 ', email: mail('bulk1') }] })
+  want(((again.json?.results ?? []) as { ok: boolean }[])[0]?.ok === false, 'dán lại học viên đã có → từ chối, không sinh học viên thứ hai')
   want((await manage('bulk-create', { rows: Array.from({ length: 51 }, () => ({ fullName: 'Y' })) })).status === 400, '51 dòng → 400')
 
   console.log('\n══ danh sách ══')
@@ -146,6 +149,8 @@ try {
   await admin.from('profiles').update({ is_disabled: true }).eq('user_id', accountId)
   want((await post('practice-hub', { identityToken: legacy?.token }, studentToken)).status === 403, 'tài khoản bị vô hiệu + identityToken cũ → 403')
   await admin.from('profiles').update({ is_disabled: false }).eq('user_id', accountId)
+  const badSignature = `${studentToken.slice(0, studentToken.lastIndexOf('.'))}.AAAA`
+  want((await post('practice-hub', { identityToken: legacy?.token }, badSignature)).status === 403, 'JWT không hợp lệ + identityToken cũ → 403')
 
   console.log('\n══ xoá học viên ══')
   want((await manage('delete-student', { studentId: fullId })).status === 200, 'xoá → 200')

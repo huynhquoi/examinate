@@ -71,16 +71,19 @@ select pg_temp.want_error($$ select practice_identify('Acctest Trung Ten') $$,
   'gõ đúng tên hàng của admin → NAME_NOT_IN_ROSTER', 'P0002');
 
 select pg_temp.want(
-  not has_function_privilege('authenticated', 'public.revoke_account_logins(uuid)', 'execute')
+  not has_function_privilege('authenticated', 'public.revoke_logins_on_email_change()', 'execute')
   and not has_function_privilege('authenticated', 'public.account_email_taken(text, uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.is_staff_student(uuid)', 'execute'),
   'authenticated KHÔNG gọi được 3 hàm nội bộ');
 
-select revoke_account_logins('d0000000-0000-4000-8000-0000000000a3');
+update auth.users set updated_at = now() where id = 'd0000000-0000-4000-8000-0000000000a3';
+select pg_temp.want((select count(*) from auth.identities where user_id = 'd0000000-0000-4000-8000-0000000000a3') = 2,
+  'sửa cột khác của auth.users → KHÔNG gỡ gì');
+update auth.users set email = 'moi-acctest@test.local' where id = 'd0000000-0000-4000-8000-0000000000a3';
 select pg_temp.want(
   (select array_agg(provider) from auth.identities where user_id = 'd0000000-0000-4000-8000-0000000000a3') = array['email']
   and not exists (select 1 from auth.sessions where user_id = 'd0000000-0000-4000-8000-0000000000a3'),
-  'revoke_account_logins: gỡ Google + mọi phiên, giữ identity mật khẩu');
+  'đổi email → gỡ Google + mọi phiên, giữ identity mật khẩu');
 
 \o /dev/null
 
@@ -88,7 +91,7 @@ set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"d0000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select pg_temp.want((select count(*) from students) = 2, 'admin SELECT được students của mình');
 select pg_temp.want(
-  (select array_agg(email) from admin_list_students()) = array['student-acctest@test.local'],
+  (select array_agg(email) from admin_list_students()) = array['moi-acctest@test.local'],
   'admin_list_students: có email, không có hàng của admin');
 select pg_temp.want_error($$ insert into students (full_name, created_by) values ('x', 'd0000000-0000-4000-8000-0000000000a1') $$,
   'admin KHÔNG INSERT thẳng students', '42501');
