@@ -10,10 +10,12 @@ export function ImportIssueList({
   issues,
   issueCount,
   issuesText,
+  title,
 }: {
   issues: ValidationIssue[]
   issueCount: number
   issuesText: string
+  title?: string
 }) {
   const [copied, setCopied] = useState(false)
   if (issues.length === 0) return null
@@ -34,7 +36,7 @@ export function ImportIssueList({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-destructive flex items-center gap-2 text-sm font-semibold">
           <AlertCircle className="size-4" />
-          {issueCount} lỗi — chưa nhập được
+          {title ?? `${issueCount} lỗi — chưa nhập được`}
         </h2>
         <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
           {copied ? 'Đã copy!' : 'Copy danh sách'}

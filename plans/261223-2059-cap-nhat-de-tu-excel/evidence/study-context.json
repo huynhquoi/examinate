@@ -1,0 +1,39 @@
+{
+  "task": "Teacher updates the content of an already-imported exam from an .xlsx in the import template: exact structure match, server-side diff + preview, wrong-exam guard, one-transaction write that never touches learner attempts",
+  "mode": "interactive",
+  "acceptanceCriteria": [
+    "re-uploading the original file yields 0 changes",
+    "an explanation-only file writes only explanations and leaves learner attempts, is_correct and scores unchanged",
+    "a file from another exam is blocked and nothing is written",
+    "a structure mismatch is refused with the Excel row number",
+    "a stale preview or a concurrent edit returns 409 and writes nothing",
+    "only the exam owner can preview or apply"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20261223090000_apply_exam_content_update.sql",
+    "supabase/tests/apply-exam-content-update.sql",
+    "supabase/functions/_shared/parse-exam-xlsx.ts",
+    "supabase/functions/edit-exam/index.ts",
+    "supabase/functions/edit-exam/xlsx-update-action.ts",
+    "supabase/functions/edit-exam/xlsx-update-diff.ts",
+    "supabase/functions/edit-exam/xlsx-update-guard.ts",
+    "supabase/functions/edit-exam/xlsx-update-match.ts",
+    "supabase/functions/import-exam/read-workbook-action.ts",
+    "scripts/lib/exam-import/validate-exam.ts",
+    "src/features/teacher/edit/use-xlsx-update.ts",
+    "src/features/teacher/edit/components/xlsx-update-panel.tsx",
+    "src/routes/teacher/edit-exam.tsx"
+  ],
+  "blastRadius": [
+    "edit-exam read/save-group/upload-media actions",
+    "import-exam workbook parsing (shared parser)",
+    "exam import validator",
+    "dictation template field",
+    "teacher edit page drafts"
+  ],
+  "contracts": [
+    "edit-exam?action=xlsx-preview|xlsx-apply multipart (examId, file, diffHash)",
+    "rpc apply_exam_content_update(payload jsonb) service_role only",
+    "edit-exam existing actions JSON body unchanged"
+  ]
+}

@@ -1,11 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
+import { MAX_XLSX_BYTES } from '../_shared/parse-exam-xlsx.ts'
 import { ownsExam } from '../_shared/owns-exam.ts'
 import { handleRead } from './read-exam-action.ts'
 import { handleSaveGroup } from './save-group-action.ts'
 import { handleUploadMedia } from './upload-media-action.ts'
+import { handleXlsxUpdate } from './xlsx-update-action.ts'
 
-const ACTIONS = ['read', 'save-group', 'upload-media'] as const
+const ACTIONS = ['read', 'save-group', 'upload-media', 'xlsx-preview', 'xlsx-apply'] as const
+const XLSX_FORM_SLACK_BYTES = 64 * 1024
 type Action = (typeof ACTIONS)[number]
 
 Deno.serve(async (req) => {
@@ -31,13 +34,32 @@ Deno.serve(async (req) => {
     return json({ error: 'unauthorized', message: 'Cần đăng nhập bằng tài khoản giáo viên.' }, 401)
   }
 
-  let raw: unknown
-  try {
-    raw = await req.clone().json()
-  } catch {
-    return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
+  const isXlsx = action === 'xlsx-preview' || action === 'xlsx-apply'
+  // Reject before any body is buffered; slack covers multipart framing and the other form fields.
+  const declared = Number(req.headers.get('content-length') ?? 0)
+  if (isXlsx && declared > MAX_XLSX_BYTES + XLSX_FORM_SLACK_BYTES) {
+    return json(
+      {
+        error: 'too_large',
+        message: `File vượt mức ${MAX_XLSX_BYTES / 1024 / 1024} MB. Đề 200 câu chỉ khoảng 100 KB — kiểm lại xem có nhúng ảnh vào Excel không.`,
+      },
+      413,
+    )
   }
-  const examId = String((raw as { examId?: unknown })?.examId ?? '')
+
+  let rawExamId: unknown
+  try {
+    // Xlsx actions are multipart; the rest are JSON.
+    rawExamId = isXlsx
+      ? (await req.clone().formData()).get('examId')
+      : ((await req.clone().json()) as { examId?: unknown })?.examId
+  } catch {
+    return json(
+      { error: 'bad_request', message: isXlsx ? 'Body phải là form-data.' : 'Body phải là JSON.' },
+      400,
+    )
+  }
+  const examId = String(rawExamId ?? '')
   if (!UUID_RE.test(examId)) {
     return json({ error: 'bad_request', message: 'Thiếu examId.' }, 400)
   }
@@ -58,5 +80,6 @@ Deno.serve(async (req) => {
 
   if (action === 'read') return handleRead(admin, examId)
   if (action === 'upload-media') return handleUploadMedia(req, examId)
+  if (isXlsx) return handleXlsxUpdate(req, admin, teacherId, examId, action === 'xlsx-apply')
   return handleSaveGroup(req, admin, teacherId, examId)
 })

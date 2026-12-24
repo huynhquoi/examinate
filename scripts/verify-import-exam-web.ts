@@ -1,7 +1,7 @@
-import ExcelJS from 'exceljs'
 import { createClient } from '@supabase/supabase-js'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
-import { GROUPS_HEADER, QUESTIONS_HEADER } from './lib/exam-import/parse-workbook.ts'
+import { fixtureToXlsx } from './lib/exam-import/fixture-to-xlsx.ts'
+import { GROUPS_HEADER } from './lib/exam-import/parse-workbook.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { isPresignedUrlFor, openMediaStorage } from './lib/media-storage.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
@@ -26,26 +26,7 @@ async function signIn(email: string, password: string): Promise<string> {
 type Rows = ReturnType<typeof buildValidExamFixture>
 type Fixture = Pick<Rows, 'groups' | 'questions'>
 
-async function toXlsx(fx: Fixture, groupsHeader: readonly string[] = GROUPS_HEADER) {
-  const wb = new ExcelJS.Workbook()
-  const gs = wb.addWorksheet('Groups')
-  gs.getRow(1).values = [...groupsHeader]
-  for (const g of fx.groups) {
-    gs.getRow(g.excelRow).values = [
-      g.groupKey, g.part, g.order, g.audioFile, g.imageFile,
-      g.passageCells[0], g.passageCells[1], g.passageCells[2], g.transcript,
-    ]
-  }
-  const qs = wb.addWorksheet('Questions')
-  qs.getRow(1).values = [...QUESTIONS_HEADER]
-  for (const q of fx.questions) {
-    qs.getRow(q.excelRow).values = [
-      q.groupKey, q.questionNo, q.questionText,
-      q.optA, q.optB, q.optC, q.optD, q.answer, q.answerCheck, q.explanation,
-    ]
-  }
-  return new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer)
-}
+const toXlsx = fixtureToXlsx
 
 type Res = { status: number; text: string; json: Record<string, unknown> | null }
 

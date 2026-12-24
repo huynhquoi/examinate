@@ -134,7 +134,10 @@ export function checkAudioUniquePerGroup(groups: GroupRow[]): ValidationIssue[] 
   return issues
 }
 
-export function checkPassages(groups: GroupRow[]): ValidationIssue[] {
+export function checkPassages(
+  groups: GroupRow[],
+  { requireContentForReading = true }: { requireContentForReading?: boolean } = {},
+): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const g of groups) {
     const cells = g.passageCells
@@ -148,7 +151,8 @@ export function checkPassages(groups: GroupRow[]): ValidationIssue[] {
         })
       }
     }
-    if ((g.part === 6 || g.part === 7) && lastFilled === -1 && g.imageFile === null) {
+    const needsContent = requireContentForReading && (g.part === 6 || g.part === 7)
+    if (needsContent && lastFilled === -1 && g.imageFile === null) {
       issues.push({
         sheet: 'Groups',
         row: g.excelRow,
