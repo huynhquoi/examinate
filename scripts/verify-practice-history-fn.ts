@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import {
@@ -16,12 +17,10 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
 const h = makeHarness()
 const check = h.want
 
-const JOIN = `${env.apiUrl}/functions/v1/practice-join`
 const START = `${env.apiUrl}/functions/v1/practice-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/practice-submit`
 const HISTORY = `${env.apiUrl}/functions/v1/practice-history`
 
-type JoinResponse = { identityToken?: string; studentName?: string }
 type StartResponse = { practiceAttemptId?: string; error?: string }
 type SubmitScore = {
   rawCorrect: number | null
@@ -71,30 +70,19 @@ type DetailResponse = {
   message?: string
 }
 
-async function typedPost<T>(url: string, body: unknown) {
-  const r = await postFunction(url, body)
+async function typedPost<T>(url: string, body: unknown, token?: string) {
+  const r = await postFunction(url, body, token)
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
 
-const join = (body: unknown) => typedPost<JoinResponse>(JOIN, body)
-const start = (body: unknown) => typedPost<StartResponse>(START, body)
-const submit = (body: unknown) => typedPost<SubmitResponse>(SUBMIT, body)
-const list = (body: unknown) => typedPost<ListResponse>(HISTORY, { action: 'list', ...(body as object) })
-const detail = (body: unknown) => typedPost<DetailResponse>(HISTORY, { action: 'detail', ...(body as object) })
+const start = (body: unknown, token?: string) => typedPost<StartResponse>(START, body, token)
+const submit = (body: unknown, token?: string) => typedPost<SubmitResponse>(SUBMIT, body, token)
+const list = (body: unknown, token?: string) => typedPost<ListResponse>(HISTORY, { action: 'list', ...(body as object) }, token)
+const detail = (body: unknown, token?: string) => typedPost<DetailResponse>(HISTORY, { action: 'detail', ...(body as object) }, token)
 
 const teacherId = await getTeacherId(admin)
-const studentIds: string[] = []
 
-async function mkStudent(fullName: string): Promise<string> {
-  const { data, error } = await admin
-    .from('students')
-    .insert({ full_name: fullName, created_by: teacherId })
-    .select('id')
-    .single()
-  if (error) throw new Error(`tạo học sinh thất bại: ${error.message}`)
-  studentIds.push(data!.id)
-  return data!.id as string
-}
+const accounts = makeStudentAccounts(admin, env, teacherId)
 
 const examMain = await buildExam(admin, teacherId, '[HISTORY-TEST] Đề chính', 30)
 
@@ -105,43 +93,35 @@ const scoresBefore = await snapshotScoreConversion(admin)
 try {
   await seedScoreConversion(admin)
 
-  await mkStudent('Nguyen Van History A')
-  await mkStudent('Tran Thi History B')
+  const { token: tokenA, id: studentIdA } = await accounts.mk('Nguyen Van History A')
+  const { token: tokenB, id: studentIdB } = await accounts.mk('Tran Thi History B')
 
-  const joinA = await join({ name: 'Nguyen Van History A' })
-  const tokenA = String(joinA.json?.identityToken ?? '')
-  check(tokenA.length > 0, 'em A có identityToken')
-
-  const joinB = await join({ name: 'Tran Thi History B' })
-  const tokenB = String(joinB.json?.identityToken ?? '')
-  check(tokenB.length > 0, 'em B có identityToken')
-
-  const startA1 = await start({ identityToken: tokenA, examId: examMain.examId, scope: 'part', parts: [5] })
+  const startA1 = await start({ examId: examMain.examId, scope: 'part', parts: [5] }, tokenA)
   const attemptA1 = String(startA1.json?.practiceAttemptId ?? '')
   const answersA1: Record<string, string> = {}
   for (let i = 0; i < 30; i++) answersA1[examMain.byNo.get(101 + i)!] = examMain.answerByNo.get(101 + i)!
-  const submitA1 = await submit({ identityToken: tokenA, practiceAttemptId: attemptA1, answers: answersA1 })
+  const submitA1 = await submit({ practiceAttemptId: attemptA1, answers: answersA1 }, tokenA)
   check(submitA1.status === 200, 'fixture: em A nộp examMain thành công', String(submitA1.status))
 
-  const startA2 = await start({ identityToken: tokenA, examId: examOther.examId, scope: 'full' })
+  const startA2 = await start({ examId: examOther.examId, scope: 'full' }, tokenA)
   const attemptA2 = String(startA2.json?.practiceAttemptId ?? '')
-  const submitA2 = await submit({ identityToken: tokenA, practiceAttemptId: attemptA2, answers: {} })
+  const submitA2 = await submit({ practiceAttemptId: attemptA2, answers: {} }, tokenA)
   check(submitA2.status === 200, 'fixture: em A nộp examOther thành công', String(submitA2.status))
 
-  const startB1 = await start({ identityToken: tokenB, examId: examMain.examId, scope: 'part', parts: [5] })
+  const startB1 = await start({ examId: examMain.examId, scope: 'part', parts: [5] }, tokenB)
   const attemptB1 = String(startB1.json?.practiceAttemptId ?? '')
-  const submitB1 = await submit({ identityToken: tokenB, practiceAttemptId: attemptB1, answers: {} })
+  const submitB1 = await submit({ practiceAttemptId: attemptB1, answers: {} }, tokenB)
   check(submitB1.status === 200, 'fixture: em B nộp examMain thành công', String(submitB1.status))
 
   const startBUnsubmitted = await start({
-    identityToken: tokenB, examId: examOther.examId, scope: 'full',
-  })
+    examId: examOther.examId, scope: 'full',
+  }, tokenB)
   const attemptBUnsubmitted = String(startBUnsubmitted.json?.practiceAttemptId ?? '')
   check(attemptBUnsubmitted.length > 0, 'fixture: em B có lượt CHƯA NỘP trên examOther')
 
   console.log('\n══ (a) list của em A KHÔNG chứa attempt_id của em B ══')
   {
-    const r = await list({ identityToken: tokenA })
+    const r = await list({}, tokenA)
     check(r.status === 200, 'HTTP 200', String(r.status))
     const ids = (r.json?.attempts ?? []).map((a) => a.attempt_id)
     check(ids.includes(attemptA1), 'list em A CÓ attempt_id của chính em A (examMain)')
@@ -153,7 +133,7 @@ try {
   console.log('\n══ (b) detail lượt em B bằng token em A → 403 ══')
   let garbageDetailText = ''
   {
-    const r = await detail({ identityToken: tokenA, practiceAttemptId: attemptB1 })
+    const r = await detail({ practiceAttemptId: attemptB1 }, tokenA)
     check(r.status === 403, 'HTTP 403', String(r.status))
     check(r.json?.error === 'invalid_identity', 'error = invalid_identity', String(r.json?.error))
     garbageDetailText = r.text
@@ -161,7 +141,7 @@ try {
 
   console.log('\n══ (c) payload detail CÓ correct_answer, ĐÚNG phạm vi đã luyện ══')
   {
-    const r = await detail({ identityToken: tokenA, practiceAttemptId: attemptA1 })
+    const r = await detail({ practiceAttemptId: attemptA1 }, tokenA)
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(r.json?.scope === 'part', 'scope = "part"', String(r.json?.scope))
     check(JSON.stringify(r.json?.parts) === JSON.stringify([5]), 'parts = [5]', JSON.stringify(r.json?.parts))
@@ -176,31 +156,31 @@ try {
 
   console.log('\n══ (d) list kèm examId chỉ trả lượt của đề đó ══')
   {
-    const r = await list({ identityToken: tokenA, examId: examMain.examId })
+    const r = await list({ examId: examMain.examId }, tokenA)
     check(r.status === 200, 'HTTP 200', String(r.status))
     const attempts = r.json?.attempts ?? []
     check(attempts.length > 0, 'có ít nhất 1 lượt trả về')
     check(attempts.every((a) => a.exam_id === examMain.examId), 'MỌI lượt đều thuộc examMain')
     check(!attempts.some((a) => a.attempt_id === attemptA2), 'lượt của examOther KHÔNG lọt vào (dù cùng em A)')
 
-    const badExamId = await list({ identityToken: tokenA, examId: 'khong-phai-uuid' })
+    const badExamId = await list({ examId: 'khong-phai-uuid' }, tokenA)
     check(badExamId.status === 400, 'examId sai dạng → 400', String(badExamId.status))
   }
 
   console.log('\n══ (e) token rác → 403 ══')
   {
-    const listGarbage = await list({ identityToken: 'khong-phai-uuid' })
+    const listGarbage = await list({}, 'khong-phai-uuid')
     check(listGarbage.status === 403, 'list: token rác → 403', String(listGarbage.status))
     check(listGarbage.json?.error === 'invalid_identity', 'list: error = invalid_identity')
 
-    const detailGarbage = await detail({ identityToken: 'khong-phai-uuid', practiceAttemptId: attemptA1 })
+    const detailGarbage = await detail({ practiceAttemptId: attemptA1 }, 'khong-phai-uuid')
     check(detailGarbage.status === 403, 'detail: token rác → 403', String(detailGarbage.status))
     check(detailGarbage.json?.error === 'invalid_identity', 'detail: error = invalid_identity')
 
     const missingToken = await list({})
-    check(missingToken.status === 403, 'thiếu identityToken → 403', String(missingToken.status))
+    check(missingToken.status === 403, 'thiếu token → 403', String(missingToken.status))
 
-    const detailUnsubmitted = await detail({ identityToken: tokenB, practiceAttemptId: attemptBUnsubmitted })
+    const detailUnsubmitted = await detail({ practiceAttemptId: attemptBUnsubmitted }, tokenB)
     check(detailUnsubmitted.status === 403, 'detail lượt CHƯA NỘP → 403', String(detailUnsubmitted.status))
     check(detailUnsubmitted.text === garbageDetailText, 'CÙNG message với các lý do từ chối khác (gộp làm một)')
   }
@@ -208,11 +188,11 @@ try {
   console.log('\n══ (f) bật is_disabled KHÔNG chặn detail của lượt ĐÃ NỘP ══')
   {
     await admin.from('exams').update({ is_disabled: true }).eq('id', examMain.examId)
-    const r = await detail({ identityToken: tokenA, practiceAttemptId: attemptA1 })
+    const r = await detail({ practiceAttemptId: attemptA1 }, tokenA)
     check(r.status === 200, 'detail VẪN 200 sau khi bật is_disabled (quyết định đã chốt)', String(r.status))
     check((r.json?.questions ?? []).length === 30, 'payload vẫn nguyên vẹn 30 câu')
 
-    const listAfterToggle = await list({ identityToken: tokenA, examId: examMain.examId })
+    const listAfterToggle = await list({ examId: examMain.examId }, tokenA)
     check(listAfterToggle.status === 200, 'list VẪN 200 sau khi bật is_disabled', String(listAfterToggle.status))
 
     await admin.from('exams').update({ is_disabled: false }).eq('id', examMain.examId)
@@ -221,7 +201,7 @@ try {
   console.log('\n══ (g) detail.score KHỚP TỪNG field với score lúc practice-submit ══')
   {
     const fromSubmit = submitA1.json?.score
-    const r = await detail({ identityToken: tokenA, practiceAttemptId: attemptA1 })
+    const r = await detail({ practiceAttemptId: attemptA1 }, tokenA)
     const fromDetail = r.json?.score
     check(typeof fromSubmit === 'object' && fromSubmit !== null, 'submit trả có score')
     check(typeof fromDetail === 'object' && fromDetail !== null, 'detail trả có score')
@@ -247,9 +227,7 @@ try {
 
   console.log('\n══ (h) list KHÔNG vượt 200 dòng khi seed > 200 lượt, sắp started_at desc ══')
   {
-    const studentBulkId = await mkStudent('HS History Bulk Limit')
-    const joinBulk = await join({ name: 'HS History Bulk Limit' })
-    const tokenBulk = String(joinBulk.json?.identityToken ?? '')
+    const { id: studentBulkId, token: tokenBulk } = await accounts.mk('HS History Bulk Limit')
 
     const BULK_COUNT = 205
     const now = Date.now()
@@ -266,7 +244,7 @@ try {
     const { error: bulkError } = await admin.from('practice_attempts').insert(bulkRows)
     if (bulkError) throw new Error(`seed bulk practice_attempts thất bại: ${bulkError.message}`)
 
-    const r = await list({ identityToken: tokenBulk })
+    const r = await list({}, tokenBulk)
     check(r.status === 200, 'HTTP 200', String(r.status))
     const attempts = r.json?.attempts ?? []
     check(attempts.length === 200, 'list KHÔNG vượt 200 dòng dù seed 205 lượt', String(attempts.length))
@@ -282,25 +260,23 @@ try {
 
   console.log('\n══ (i) list sắp theo submitted_at desc (nulls last), không còn theo started_at ══')
   {
-    await mkStudent('HS History KI6 Order')
-    const joinOrder = await join({ name: 'HS History KI6 Order' })
-    const tokenOrder = String(joinOrder.json?.identityToken ?? '')
+    const { token: tokenOrder } = await accounts.mk('HS History KI6 Order')
 
-    const startA = await start({ identityToken: tokenOrder, examId: examMain.examId, scope: 'part', parts: [5] })
+    const startA = await start({ examId: examMain.examId, scope: 'part', parts: [5] }, tokenOrder)
     const attemptOrderA = String(startA.json?.practiceAttemptId ?? '')
     const { error: backdateError } = await admin
       .from('practice_attempts')
       .update({ started_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() })
       .eq('id', attemptOrderA)
     if (backdateError) throw new Error(`backdate started_at thất bại: ${backdateError.message}`)
-    const submitA = await submit({ identityToken: tokenOrder, practiceAttemptId: attemptOrderA, answers: {} })
+    const submitA = await submit({ practiceAttemptId: attemptOrderA, answers: {} }, tokenOrder)
     check(submitA.status === 200, 'fixture (i): lượt A (mở 10 ngày trước) nộp thành công', String(submitA.status))
 
-    const startB = await start({ identityToken: tokenOrder, examId: examMain.examId, scope: 'full' })
+    const startB = await start({ examId: examMain.examId, scope: 'full' }, tokenOrder)
     const attemptOrderB = String(startB.json?.practiceAttemptId ?? '')
     check(attemptOrderB.length > 0, 'fixture (i): lượt B mở, còn dở (không nộp)')
 
-    const r = await list({ identityToken: tokenOrder })
+    const r = await list({}, tokenOrder)
     check(r.status === 200, 'HTTP 200', String(r.status))
     const ids = (r.json?.attempts ?? []).map((a) => a.attempt_id)
     const idxA = ids.indexOf(attemptOrderA)
@@ -324,14 +300,12 @@ try {
         last_activity_at: new Date(Date.now() - i * 60_000).toISOString(),
         closed_at: i === 0 ? null : new Date().toISOString(),
       }))
-    const studentIdA = (await admin.from('practice_identity_tokens').select('student_id').eq('token', tokenA).single()).data!.student_id as string
-    const studentIdB = (await admin.from('practice_identity_tokens').select('student_id').eq('token', tokenB).single()).data!.student_id as string
     const { data: mine, error: mineErr } = await admin.from('study_sessions').insert(sessionRows(examMain.examId, studentIdA, 3)).select('id')
     if (mineErr) throw new Error(`seed study_sessions thất bại: ${mineErr.message}`)
     const { data: other } = await admin.from('study_sessions').insert(sessionRows(examOther.examId, studentIdA, 1)).select('id')
     const { data: theirs } = await admin.from('study_sessions').insert(sessionRows(examMain.examId, studentIdB, 1)).select('id')
 
-    const r = await list({ identityToken: tokenA })
+    const r = await list({}, tokenA)
     const sessions = r.json?.studySessions ?? []
     const ids = sessions.map((s) => s.session_id)
     check(r.status === 200, 'HTTP 200', String(r.status))
@@ -345,19 +319,18 @@ try {
     const times = sessions.map((s) => Date.parse(s.last_activity_at))
     check(times.every((t, i) => i === 0 || times[i - 1] >= t), 'studySessions sắp last_activity_at DESC')
 
-    const filtered = await list({ identityToken: tokenA, examId: examMain.examId })
+    const filtered = await list({ examId: examMain.examId }, tokenA)
     check((filtered.json?.studySessions ?? []).length === 3 && (filtered.json?.studySessions ?? []).every((s) => s.exam_id === examMain.examId),
       'lọc examId: chỉ phiên của đề đó')
 
     await admin.from('exams').update({ is_disabled: true }).eq('id', examMain.examId)
-    const hiddenList = await list({ identityToken: tokenA, examId: examMain.examId })
+    const hiddenList = await list({ examId: examMain.examId }, tokenA)
     check(hiddenList.status === 200 && (hiddenList.json?.studySessions ?? []).length === 3,
       'đề is_disabled=true: studySessions VẪN liệt kê (luật lịch sử)')
     await admin.from('exams').update({ is_disabled: false }).eq('id', examMain.examId)
 
     // Closed sessions: the partial unique index only covers open ones, so duplicates are fine here.
-    const bulkId = await mkStudent('HS History Study Cap')
-    const bulkJoin = await join({ name: 'HS History Study Cap' })
+    const { id: bulkId, token: bulkToken } = await accounts.mk('HS History Study Cap')
     const { error: bulkErr } = await admin.from('study_sessions').insert(
       Array.from({ length: 205 }, (_, i) => ({
         student_id: bulkId, exam_id: examMain.examId, parts: [5], total_count: 1, done_count: 1, correct_count: 1,
@@ -365,7 +338,7 @@ try {
       })),
     )
     if (bulkErr) throw new Error(`seed bulk study_sessions thất bại: ${bulkErr.message}`)
-    const capped = await list({ identityToken: String(bulkJoin.json?.identityToken ?? '') })
+    const capped = await list({}, bulkToken)
     check((capped.json?.studySessions ?? []).length === 200, 'studySessions không vượt 200 dòng dù seed 205',
       String((capped.json?.studySessions ?? []).length))
   }
@@ -390,7 +363,7 @@ try {
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   await cleanupScoreConversion(admin, scoresBefore)
-  for (const id of studentIds) await admin.from('students').delete().eq('id', id)
+  await accounts.cleanup()
   await cleanupExam(admin, examMain.examId)
   await cleanupExam(admin, examOther.examId)
 }

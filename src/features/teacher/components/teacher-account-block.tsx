@@ -10,10 +10,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { cn } from '@/lib/utils'
-import { signOut, useTeacherSession } from '@/features/teacher/use-teacher-session'
+import { signOut, useSession } from '@/features/auth/use-session'
 
 export function TeacherAccountBlock() {
-  const session = useTeacherSession()
+  const session = useSession()
   const email = session.status === 'signed-in' ? session.email : null
 
   return (

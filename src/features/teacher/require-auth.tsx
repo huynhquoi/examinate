@@ -1,7 +1,8 @@
 import { Navigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { useAccountRole } from './use-account-role'
-import { signOut, useTeacherSession } from './use-teacher-session'
+import { useAccountRole } from '@/features/auth/use-account-role'
+import { OfflineNotice } from '@/features/auth/require-session'
+import { signOut, useSession } from '@/features/auth/use-session'
 
 function GateMessage({ message, children }: { message: string; children?: React.ReactNode }) {
   return (
@@ -13,12 +14,14 @@ function GateMessage({ message, children }: { message: string; children?: React.
 }
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
-  const session = useTeacherSession()
+  const session = useSession()
   const account = useAccountRole(session.status === 'signed-in' ? session.userId : null)
 
   if (session.status === 'signed-out') {
     return <Navigate to="/teacher/login" replace />
   }
+
+  if (session.status === 'offline') return <OfflineNotice />
 
   if (session.status === 'loading' || account.status === 'loading') {
     return <GateMessage message="Đang kiểm tra đăng nhập…" />

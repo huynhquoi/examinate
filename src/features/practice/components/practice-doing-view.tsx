@@ -13,12 +13,11 @@ const READING = new Set<number>(READING_PARTS)
 const MIXED_LISTENING_BUFFER_SECONDS = 60
 
 type Props = {
-  identityToken: string
   screen: PracticeDoingInput
   onSubmitted: (result: PracticeResult) => void
 }
 
-export function PracticeDoingView({ identityToken, screen, onSubmitted }: Props) {
+export function PracticeDoingView({ screen, onSubmitted }: Props) {
   const { examTitle, parts, session } = screen
 
   // Duration is measured on the client; the server only clamps it for display, it never affects scoring.
@@ -33,7 +32,6 @@ export function PracticeDoingView({ identityToken, screen, onSubmitted }: Props)
     const audioTotalSeconds = session.audioSegments.reduce((sum, s) => sum + s.durationSeconds, 0)
     return (
       <PracticeTwoPhaseSession
-        identityToken={identityToken}
         examTitle={examTitle}
         scopeLabel="Full test"
         listeningCeilingSeconds={Math.min(audioTotalSeconds, FULL_TEST_SECONDS)}
@@ -54,7 +52,6 @@ export function PracticeDoingView({ identityToken, screen, onSubmitted }: Props)
       session.audioSegments.reduce((sum, s) => sum + s.durationSeconds, 0) + MIXED_LISTENING_BUFFER_SECONDS
     return (
       <PracticeTwoPhaseSession
-        identityToken={identityToken}
         examTitle={examTitle}
         scopeLabel={`Part ${parts.join(', ')}`}
         listeningCeilingSeconds={listeningCeilingSeconds}
@@ -70,7 +67,6 @@ export function PracticeDoingView({ identityToken, screen, onSubmitted }: Props)
   if (hasListening) {
     return (
       <PracticeListening
-        identityToken={identityToken}
         examTitle={examTitle}
         parts={parts}
         session={session}
@@ -82,7 +78,6 @@ export function PracticeDoingView({ identityToken, screen, onSubmitted }: Props)
 
   return (
     <PracticeSessionView
-      identityToken={identityToken}
       examTitle={examTitle}
       parts={parts}
       session={session}

@@ -3,9 +3,6 @@ import { createUserWithRole, signInAs } from './role-fixtures.ts'
 
 export type StudentAccount = { id: string; userId: string; email: string; password: string; token: string }
 
-// Placeholder roster names with a per-run suffix so a crashed run never leaves a duplicate name behind.
-const RUN = Date.now().toString(36)
-
 // Students who sign in with a password; `token` is the access token to send as Bearer.
 export function makeStudentAccounts(
   admin: SupabaseClient,
@@ -15,12 +12,12 @@ export function makeStudentAccounts(
   const cleanups: Array<() => Promise<{ error: { message: string } | null }>> = []
 
   return {
-    async mk(label: string): Promise<StudentAccount> {
+    async mk(fullName: string): Promise<StudentAccount> {
       const user = await createUserWithRole(admin, 'student')
       cleanups.push(user.cleanup)
       const { data, error } = await admin
         .from('students')
-        .insert({ full_name: `Verify ${label} ${RUN}`, created_by: teacherId, user_id: user.id })
+        .insert({ full_name: fullName, created_by: teacherId, user_id: user.id })
         .select('id')
         .single()
       if (error || !data) throw new Error(`tạo học sinh thất bại: ${error?.message}`)

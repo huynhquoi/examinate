@@ -9,14 +9,13 @@ import {
   COUNTDOWN_WARNING_SECONDS,
   formatCountdown,
 } from "@/features/exam/timer-math";
-import { PracticeRejectedError, practiceSubmit } from "../practice-api";
+import { practiceSubmit, submitErrorMessage } from "../practice-api";
 import type {
   PracticeResult,
   PracticeSession as PracticeSessionData,
 } from "../practice-types";
 
 type Props = {
-  identityToken: string;
   examTitle: string;
   parts: number[];
   session: PracticeSessionData;
@@ -25,7 +24,6 @@ type Props = {
 };
 
 export function PracticeSessionView({
-  identityToken,
   examTitle,
   parts,
   session,
@@ -53,7 +51,6 @@ export function PracticeSessionView({
     setSubmitError(null);
     try {
       const result = await practiceSubmit(
-        identityToken,
         session.practiceAttemptId,
         answers,
         getDurationSeconds(),
@@ -61,15 +58,12 @@ export function PracticeSessionView({
       onSubmitted(result);
     } catch (err) {
       setSubmitError(
-        err instanceof PracticeRejectedError
-          ? err.message
-          : "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.",
+        submitErrorMessage(err, "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại."),
       );
     }
   }, [
     answers,
     getDurationSeconds,
-    identityToken,
     onSubmitted,
     session.practiceAttemptId,
   ]);

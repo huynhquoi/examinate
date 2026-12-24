@@ -13,7 +13,7 @@ const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
 const h = makeHarness()
 const check = h.want
-const fx = makeVocabFixtures(admin, env.apiUrl, await getTeacherId(admin))
+const fx = makeVocabFixtures(admin, env, await getTeacherId(admin))
 
 const PAST = () => new Date(Date.now() - 60_000).toISOString()
 const FUTURE = () => new Date(Date.now() + 86_400_000).toISOString()
@@ -130,7 +130,7 @@ try {
   check(bulk.json?.cards.length === 50 && bulk.json?.totalDue === 55, '55 thẻ đến hạn → cards 50, totalDue 55')
 
   console.log('\n══ student-home vocabDue ══')
-  const home = await postFunction(`${env.apiUrl}/functions/v1/student-home`, { identityToken: A.token })
+  const home = await postFunction(`${env.apiUrl}/functions/v1/student-home`, {}, A.token)
   const { count: expected } = await admin.from('vocab_cards').select('id', { count: 'exact', head: true })
     .eq('student_id', A.id).lte('due_at', new Date().toISOString())
   const vocabDue = (home.json?.stats as { vocabDue?: number } | undefined)?.vocabDue

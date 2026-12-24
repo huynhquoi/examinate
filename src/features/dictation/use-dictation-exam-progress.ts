@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { dictationHistoryList } from './dictation-history-api'
 
 export type GroupProgress = { attempts: number; bestCorrect: number; blanksTotal: number }
@@ -11,11 +10,9 @@ export function useDictationExamProgress(examId: string): Map<string, GroupProgr
 
   useEffect(() => {
     setProgress(null)
-    const token = readIdentityToken()
-    if (token === null) return
 
     let cancelled = false
-    dictationHistoryList(token, 1, examId)
+    dictationHistoryList(1, examId)
       .then((res) => {
         if (cancelled) return
         const map = new Map<string, GroupProgress>()

@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Check, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { VocabConfirmDialog } from '@/features/vocab/components/vocab-confirm-dialog'
 import { countQuestions } from '../exam-capabilities'
-import { readIdentityToken } from '../practice-identity-store'
 import type { StudyProgressPart } from '../practice-study-types'
 import type { PracticeExamCard } from '../practice-types'
 import { progressPercent } from '../study-session-logic'
@@ -34,8 +33,7 @@ function PartProgressRow({ row }: { row: StudyProgressPart }) {
 }
 
 export function StudyModeTab({ exam, selected, onSelectedChange, onStart }: Props) {
-  const identityToken = useMemo(() => readIdentityToken(), [])
-  const { state, reset } = useStudyProgress(identityToken, exam.id)
+  const { state, reset } = useStudyProgress(exam.id)
   const [confirming, setConfirming] = useState(false)
 
   const rows = state.status === 'ready' ? state.parts.filter((r) => exam.parts.includes(r.part)) : []

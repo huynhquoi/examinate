@@ -84,10 +84,11 @@ export async function cleanupExam(admin: SupabaseClient, examId: string): Promis
   if (error) console.warn(`  ⚠ dọn đề ${examId} thất bại: ${error.message}`)
 }
 
-export async function postFunction(url: string, body: unknown, contentType = 'application/json') {
+// `token` is a signed-in user's access token, sent as Bearer.
+export async function postFunction(url: string, body: unknown, token?: string) {
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': contentType },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   })
   const text = await res.text()

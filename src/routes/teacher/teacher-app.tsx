@@ -1,5 +1,7 @@
+import { useMemo } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { useSession } from '@/features/auth/use-session'
 import { RequireAuth } from '@/features/teacher/require-auth'
 import { TeacherShell } from './teacher-shell'
 import { TeacherLogin } from './login'
@@ -14,8 +16,7 @@ import { TeacherPracticeDashboard } from './practice-dashboard'
 import { TeacherScores } from './scores'
 import { TeacherToolsPdfCutter } from './tools-pdf-cutter'
 
-// Provider lives only in the /teacher subtree so student routes can never use TanStack Query.
-const queryClient = new QueryClient({
+const createQueryClient = () => new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -24,7 +25,13 @@ const queryClient = new QueryClient({
   },
 })
 
+// Provider lives only in the /teacher subtree so student routes can never use TanStack Query.
 export default function TeacherApp() {
+  const session = useSession()
+  const userId = session.status === 'signed-in' ? session.userId : null
+  // One cache per account: the next person on this tab must not see the previous one's data.
+  const queryClient = useMemo(createQueryClient, [userId])
+
   return (
     <QueryClientProvider client={queryClient}>
       <Routes>

@@ -3,6 +3,7 @@ import { maskMarkedText, parseMarkedText } from '../src/lib/dictation/marked-tex
 import { resolveMarkedText } from '../src/lib/dictation/resolve-dictation-cloze.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { isPresignedUrlFor, openMediaStorage } from './lib/media-storage.ts'
+import { makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
@@ -17,10 +18,8 @@ const storage = openMediaStorage('local')
 const h = makeHarness()
 const check = h.want
 
-const JOIN = `${env.apiUrl}/functions/v1/practice-join`
 const DICTATION = `${env.apiUrl}/functions/v1/dictation-start`
 
-type JoinResponse = { identityToken?: string; studentName?: string }
 type DictationGroupResponse = {
   id: string
   part: number
@@ -33,27 +32,16 @@ type DictationGroupResponse = {
 }
 type DictationResponse = { groups?: DictationGroupResponse[]; error?: string; message?: string }
 
-async function typedPost<T>(url: string, body: unknown) {
-  const r = await postFunction(url, body)
+async function typedPost<T>(url: string, body: unknown, token?: string) {
+  const r = await postFunction(url, body, token)
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
 
-const join = (body: unknown) => typedPost<JoinResponse>(JOIN, body)
-const dictationStart = (body: unknown) => typedPost<DictationResponse>(DICTATION, body)
+const dictationStart = (body: unknown, token?: string) => typedPost<DictationResponse>(DICTATION, body, token)
 
 const teacherId = await getTeacherId(admin)
-const studentIds: string[] = []
 
-async function mkStudent(fullName: string): Promise<string> {
-  const { data, error } = await admin
-    .from('students')
-    .insert({ full_name: fullName, created_by: teacherId })
-    .select('id')
-    .single()
-  if (error) throw new Error(`tạo học sinh thất bại: ${error.message}`)
-  studentIds.push(data!.id)
-  return data!.id as string
-}
+const accounts = makeStudentAccounts(admin, env, teacherId)
 
 const TRANSCRIPT_PART1 = 'A man is standing near the bus stop with a small suitcase.'
 const TRANSCRIPT_PART2 =
@@ -135,22 +123,13 @@ async function tableCounts() {
 }
 
 try {
-  await mkStudent('Nguyen Van Dictation')
-
-  console.log('\n══ practice-join: định danh để gọi dictation-start ══')
-  let token = ''
-  {
-    const r = await join({ name: 'Nguyen Van Dictation' })
-    check(r.status === 200, 'HTTP 200', String(r.status))
-    token = String(r.json?.identityToken ?? '')
-    check(token.length > 0, 'có identityToken')
-  }
+  const { token } = await accounts.mk('Nguyen Van Dictation')
 
   const countsBefore = await tableCounts()
 
   console.log('\n══ dictation-start: 200, đối chứng DƯƠNG + ÂM, thứ tự group ══')
   {
-    const r = await dictationStart({ identityToken: token, examId: exam.examId })
+    const r = await dictationStart({ examId: exam.examId }, token)
     check(r.status === 200, 'HTTP 200', String(r.status))
 
     const groups = r.json?.groups ?? []
@@ -194,7 +173,7 @@ try {
       check(g?.blankSource === 'auto', `group Part ${part}: blankSource = auto (chưa GV đánh dấu)`, g?.blankSource)
     }
     {
-      const r2 = await dictationStart({ identityToken: token, examId: exam.examId })
+      const r2 = await dictationStart({ examId: exam.examId }, token)
       const g1 = groups.find((x) => x.part === 1)
       const g2 = (r2.json?.groups ?? []).find((x) => x.part === 1)
       check(
@@ -247,7 +226,7 @@ try {
       .eq('id', part1GroupId)
     if (error) throw new Error(`gắn dictation_template thất bại: ${error.message}`)
 
-    const r = await dictationStart({ identityToken: token, examId: exam.examId })
+    const r = await dictationStart({ examId: exam.examId }, token)
     const g = (r.json?.groups ?? []).find((x) => x.part === 1)
     check(g?.blankSource === 'teacher', 'blankSource = teacher khi GV đã đánh dấu', g?.blankSource)
     check(
@@ -261,7 +240,7 @@ try {
 
   console.log('\n══ dictation-start: đề chỉ Part 5–7 → 200, groups: [] (KHÔNG phải lỗi) ══')
   {
-    const r = await dictationStart({ identityToken: token, examId: readingOnlyExam.examId })
+    const r = await dictationStart({ examId: readingOnlyExam.examId }, token)
     check(r.status === 200, 'HTTP 200, không phải 4xx', String(r.status))
     const groups = r.json?.groups ?? []
     check(Array.isArray(groups) && groups.length === 0, 'groups: []', JSON.stringify(groups))
@@ -269,8 +248,8 @@ try {
 
   console.log('\n══ dictation-start: PRACTICE_CLOSED gộp hai lý do, GIỐNG TỪNG BYTE ══')
   {
-    const notFound = await dictationStart({ identityToken: token, examId: crypto.randomUUID() })
-    const closed = await dictationStart({ identityToken: token, examId: closedExam.examId })
+    const notFound = await dictationStart({ examId: crypto.randomUUID() }, token)
+    const closed = await dictationStart({ examId: closedExam.examId }, token)
     check(notFound.status === 403, 'examId không tồn tại → 403', String(notFound.status))
     check(closed.status === 403, 'is_disabled=true → 403', String(closed.status))
     check(notFound.json?.error === 'practice_closed', 'error = practice_closed', String(notFound.json?.error))
@@ -278,25 +257,24 @@ try {
     check(notFound.text === closed.text, 'HAI lý do trả response GIỐNG NHAU TỪNG BYTE')
   }
 
-  console.log('\n══ dictation-start: identityToken rác/thiếu → 403 rejectIdentity, KHÔNG lộ oracle ══')
+  console.log('\n══ dictation-start: token rác/thiếu → 403 rejectIdentity, KHÔNG lộ oracle ══')
   {
-    const junk = await dictationStart({ identityToken: 'khong-phai-uuid', examId: exam.examId })
+    const junk = await dictationStart({ examId: exam.examId }, 'khong-phai-uuid')
     check(junk.status === 403, 'token rác → 403', String(junk.status))
     check(junk.json?.error === 'invalid_identity', 'error = invalid_identity', String(junk.json?.error))
 
     const missing = await dictationStart({ examId: exam.examId })
-    check(missing.status === 403, 'thiếu identityToken → 403', String(missing.status))
+    check(missing.status === 403, 'thiếu token → 403', String(missing.status))
 
     const junkOnClosed = await dictationStart({
-      identityToken: 'khong-phai-uuid',
       examId: closedExam.examId,
-    })
+    }, 'khong-phai-uuid')
     check(junkOnClosed.text === junk.text, 'token rác trên MỌI examId → CÙNG message (không lộ oracle)')
   }
 
   console.log('\n══ dictation-start: examId không phải UUID → 400 ══')
   {
-    const r = await dictationStart({ identityToken: token, examId: 'khong-phai-uuid' })
+    const r = await dictationStart({ examId: 'khong-phai-uuid' }, token)
     check(r.status === 400, 'HTTP 400', String(r.status))
 
     const raw = await fetch(DICTATION, {
@@ -337,7 +315,7 @@ try {
 
   console.log('\n══ log không chứa tên học sinh nào (kiểm qua response) ══')
   {
-    const r = await dictationStart({ identityToken: 'khong-phai-uuid', examId: exam.examId })
+    const r = await dictationStart({ examId: exam.examId }, 'khong-phai-uuid')
     check(!r.text.includes('Nguyen Van Dictation'), 'response lỗi KHÔNG chứa tên học sinh')
   }
 
@@ -345,7 +323,7 @@ try {
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   await storage.deleteObjects([...uploadedAudioPaths, uploadedImagePath])
-  for (const id of studentIds) await admin.from('students').delete().eq('id', id)
+  await accounts.cleanup()
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)
   await cleanupExam(admin, readingOnlyExam.examId)

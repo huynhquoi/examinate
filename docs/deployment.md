@@ -360,6 +360,19 @@ select count(distinct s.id) from students s join practice_attempts a on a.studen
 **Rollback:** `vercel rollback` và deploy lại function cũ; trang Học sinh cũ cần quyền ghi, cấp lại bằng `grant insert, update, delete
 on public.students to authenticated;` cùng policy cũ. Tài khoản đã cấp để lại vô hại.
 
+## Đăng nhập bằng tài khoản (phase 3, chỉ frontend)
+
+Không có migration, không deploy function. Form gõ tên biến mất: học viên chưa có email trong hệ thống là **bị chặn ngoài cửa**.
+
+- **Điều kiện tiên quyết:** "Tài khoản học viên" đã lên prod, đã smoke Google (a) và (b), và câu đếm ở mục đó trả **0** (hoặc
+  chỉ còn những em chấp nhận bị chặn).
+- Vercel → Environment Variables (Production): `VITE_GOOGLE_LOGIN_ENABLED=1`, rồi `vercel --prod`.
+- **Smoke prod:** Google đúng email → thấy đủ lịch sử, sổ từ, chuỗi ngày cũ; Google email lạ → "Email này chưa được cấp tài
+  khoản"; mật khẩu sai → một thông báo chung; mở link từ Zalo → thấy dòng nhắc dùng Chrome/Safari.
+- **Cả lớp chung một Wi-Fi** bị báo "Đăng nhập quá nhiều lần": Auth giới hạn 150 lần đăng nhập + làm mới token/5 phút/IP. Đợi 5
+  phút, hoặc nâng `token_refresh` trong `config.toml`.
+- **Rollback:** `vercel rollback`; server vẫn nhận đường gõ tên cho tới phase 4.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

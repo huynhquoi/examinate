@@ -5,7 +5,6 @@ export type DictationExamOutletContext = {
   examId: string
   examTitle: string
   groups: DictationGroup[]
-  identityToken: string
   refreshAudioUrls: (examId: string) => void
 }
 

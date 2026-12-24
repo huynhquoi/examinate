@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { forgetIdentityToken } from '../practice-identity-store'
+import { expireSession } from '@/features/auth/use-session'
 import type { StudyLoadError } from '../practice-study-types'
 
 type Props = {
@@ -10,12 +10,6 @@ type Props = {
 }
 
 export function StudyLoadErrorView({ error, onRetry, onBackToHub }: Props) {
-  // The exam layout does not expose its identity reset, so drop the token and reload into the name form.
-  const reidentify = () => {
-    forgetIdentityToken()
-    window.location.assign('/')
-  }
-
   return (
     <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
       <Card className="w-full max-w-md border-destructive/40">
@@ -29,8 +23,8 @@ export function StudyLoadErrorView({ error, onRetry, onBackToHub }: Props) {
             </Button>
           )}
           {error.kind === 'identity' && (
-            <Button type="button" onClick={reidentify}>
-              Nhập lại họ tên
+            <Button type="button" onClick={() => void expireSession()}>
+              Đăng nhập lại
             </Button>
           )}
           {error.kind === 'generic' && (

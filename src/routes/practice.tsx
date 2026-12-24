@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { PracticeHubView } from '@/features/practice/components/practice-hub-view'
 import { usePracticeHubPage } from '@/features/practice/use-practice-hub-page'
 
@@ -44,8 +43,7 @@ export function Practice() {
     return () => clearTimeout(timer)
   }, [queryInput])
 
-  const hubPage = usePracticeHubPage({ tagId, q: urlQuery, page })
-  const { state, identity } = hubPage
+  const state = usePracticeHubPage({ tagId, q: urlQuery, page })
 
   useEffect(() => {
     if (state.status === 'ready' && state.exams.length === 0 && page > 1) {
@@ -75,20 +73,6 @@ export function Practice() {
       next.set('page', String(nextPage))
       return next
     })
-
-  if (state.status === 'need-identify') {
-    return (
-      <Centered>
-        <IdentifyForm
-          onSubmit={identity.submitName}
-          submitting={identity.submitting}
-          rejected={identity.rejected}
-          failed={identity.failed}
-          onRetry={identity.retry}
-        />
-      </Centered>
-    )
-  }
 
   if (state.status === 'loading') {
     return (

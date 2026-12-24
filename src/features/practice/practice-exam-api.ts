@@ -1,16 +1,8 @@
+import { callFunction, readJson } from '@/features/auth/call-function'
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import type { ReviewGroup, ReviewQuestion } from '@/features/result/result-types'
 import { IdentityExpiredError, PracticeRejectedError } from './practice-api'
 import type { PracticeExamCard } from './practice-types'
-import { withFunctionRegion } from '@/lib/edge-function-region'
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-
-if (!SUPABASE_URL) {
-  throw new Error('Thiếu VITE_SUPABASE_URL. Xem .env.example.')
-}
-
-const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
 
 export class ExamUnavailableError extends Error {}
 
@@ -32,19 +24,11 @@ function parseNeighbors(value: unknown): ExamNeighbors | undefined {
   return { prev: parseNeighborRef(n.prev), next: parseNeighborRef(n.next) }
 }
 
-const readJson = (res: Response) =>
-  res.json().catch(() => null) as Promise<Record<string, unknown> | null>
-
 async function fetchExam(
-  identityToken: string,
   action: 'detail' | 'answers' | 'wrong',
   examId: string,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-exam')}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken, action, examId }),
-  })
+  const res = await callFunction('practice-exam', { action, examId })
 
   if (res.status === 403) throw new IdentityExpiredError('Không xác định được học sinh.')
   if (res.status === 404) throw new ExamUnavailableError('Đề không còn mở.')
@@ -61,11 +45,9 @@ async function fetchExam(
   return body
 }
 
-export async function practiceExamDetail(
-  identityToken: string,
-  examId: string,
+export async function practiceExamDetail(examId: string,
 ): Promise<PracticeExamDetailData> {
-  const body = await fetchExam(identityToken, 'detail', examId)
+  const body = await fetchExam('detail', examId)
   const exam = body.exam as Record<string, unknown> | undefined
   if (
     typeof exam?.id !== 'string' ||
@@ -83,22 +65,18 @@ export type PracticeExamAnswers = {
   questions: ReviewQuestion[]
 }
 
-export async function practiceExamAnswers(
-  identityToken: string,
-  examId: string,
+export async function practiceExamAnswers(examId: string,
 ): Promise<PracticeExamAnswers> {
-  const body = await fetchExam(identityToken, 'answers', examId)
+  const body = await fetchExam('answers', examId)
   if (!Array.isArray(body.groups) || !Array.isArray(body.questions)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng đáp án.')
   }
   return body as unknown as PracticeExamAnswers
 }
 
-export async function practiceExamWrong(
-  identityToken: string,
-  examId: string,
+export async function practiceExamWrong(examId: string,
 ): Promise<PracticeExamAnswers> {
-  const body = await fetchExam(identityToken, 'wrong', examId)
+  const body = await fetchExam('wrong', examId)
   if (!Array.isArray(body.groups) || !Array.isArray(body.questions)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng danh sách câu sai.')
   }

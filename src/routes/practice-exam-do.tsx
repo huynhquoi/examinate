@@ -23,8 +23,8 @@ export function PracticeExamDo() {
   const [searchParams] = useSearchParams()
   const search = searchParams.toString()
   const navigate = useNavigate()
-  const { exam, identityToken } = usePracticeExamOutlet()
-  const sessionState = usePracticeStartSession(identityToken, exam, search)
+  const { exam } = usePracticeExamOutlet()
+  const sessionState = usePracticeStartSession(exam, search)
   const { allowLeave, dialogProps } = useLeaveAttemptGuard(sessionState.status === 'ready')
 
   const onSubmitted = useCallback(
@@ -67,7 +67,6 @@ export function PracticeExamDo() {
     content = (
       <PracticeDoingView
         key={`${examId}:${search}`}
-        identityToken={identityToken}
         screen={sessionState.input}
         onSubmitted={onSubmitted}
       />

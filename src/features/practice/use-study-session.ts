@@ -9,7 +9,7 @@ type Load = { status: 'loading' } | { status: 'error'; error: StudyLoadError } |
 
 const CHECK_FAILED = 'Không kiểm tra được. Kết quả chọn của bạn vẫn còn, thử lại.'
 
-export function useStudySession(identityToken: string, examId: string, parts: number[]) {
+export function useStudySession(examId: string, parts: number[]) {
   const partsKey = parts.join(',')
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
@@ -30,7 +30,7 @@ export function useStudySession(identityToken: string, examId: string, parts: nu
     setTally(null)
     setCheckError(null)
 
-    studyStart(identityToken, examId, partsKey.split(',').map(Number))
+    studyStart(examId, partsKey.split(',').map(Number))
       .then((data) => {
         if (!cancelled) setLoad({ status: 'ready', data })
       })
@@ -41,7 +41,7 @@ export function useStudySession(identityToken: string, examId: string, parts: nu
     return () => {
       cancelled = true
     }
-  }, [identityToken, examId, partsKey, reloadKey])
+  }, [examId, partsKey, reloadKey])
 
   // The group-level timer restarts whenever a new group is shown.
   useEffect(() => {
@@ -65,7 +65,7 @@ export function useStudySession(identityToken: string, examId: string, parts: nu
     void guard.run(async () => {
       try {
         const elapsedSeconds = Math.max(0, Math.round((Date.now() - shownAtRef.current) / 1000))
-        const result = await studyCheck(identityToken, examId, { sessionId: session.id, groupId: group.id, answers, elapsedSeconds })
+        const result = await studyCheck(examId, { sessionId: session.id, groupId: group.id, answers, elapsedSeconds })
         setChecked(result)
         setTally(result.session)
       } catch (err) {
@@ -74,7 +74,7 @@ export function useStudySession(identityToken: string, examId: string, parts: nu
         else setLoad({ status: 'error', error })
       }
     })
-  }, [session, group, checked, questions, answers, guard, identityToken, examId])
+  }, [session, group, checked, questions, answers, guard, examId])
 
   const advance = useCallback(() => {
     setIndex((i) => nextIndex(i, groups.length))
@@ -87,9 +87,9 @@ export function useStudySession(identityToken: string, examId: string, parts: nu
 
   // Throws on failure so the confirm dialog can show the error in place.
   const reset = useCallback(async () => {
-    await studyReset(identityToken, examId, partsKey.split(',').map(Number))
+    await studyReset(examId, partsKey.split(',').map(Number))
     reload()
-  }, [identityToken, examId, partsKey, reload])
+  }, [examId, partsKey, reload])
 
   return {
     load,

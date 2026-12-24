@@ -13,17 +13,16 @@ import { useDictationGroupAttempt } from '@/features/dictation/use-dictation-gro
 type AttemptProps = {
   examId: string
   examTitle: string
-  identityToken: string
   group: DictationGroup
   onAudioError: () => void
 }
 
-function DictationGroupAttempt({ examId, examTitle, identityToken, group, onAudioError }: AttemptProps) {
+function DictationGroupAttempt({ examId, examTitle, group, onAudioError }: AttemptProps) {
   const navigate = useNavigate()
   const returnTo = readReturnTo(useLocation().state)
   const { allowLeave, dialogProps } = useLeaveAttemptGuard()
 
-  const attempt = useDictationGroupAttempt(identityToken, examId, group, (result: DictationResult) => {
+  const attempt = useDictationGroupAttempt(examId, group, (result: DictationResult) => {
     allowLeave()
     navigate(`/dictation/${examId}/${group.id}/result`, {
       replace: true,
@@ -51,7 +50,7 @@ function DictationGroupAttempt({ examId, examTitle, identityToken, group, onAudi
 
 export function DictationGroupDoing() {
   const { groupId = '' } = useParams()
-  const { examId, examTitle, groups, identityToken, refreshAudioUrls } = useDictationExamOutlet()
+  const { examId, examTitle, groups, refreshAudioUrls } = useDictationExamOutlet()
   const group = groups.find((g) => g.id === groupId)
 
   if (group === undefined) {
@@ -64,7 +63,6 @@ export function DictationGroupDoing() {
       key={groupId}
       examId={examId}
       examTitle={examTitle}
-      identityToken={identityToken}
       group={group}
       onAudioError={() => refreshAudioUrls(examId)}
     />

@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Đăng nhập Google và mật khẩu"
-status: pending
+status: in-progress
 effort: "12h"
 ---
 
@@ -16,7 +16,7 @@ effort: "12h"
 
 ## Overview
 
-- Priority: P1. Status: pending.
+- Priority: P1. Status: code xong, chờ deploy.
 - Chỉ sửa frontend và script verify. Thay form gõ tên bằng form đăng nhập (nút Google + email/mật khẩu), dùng chung cho học viên, GV, admin. Mọi lời gọi function học viên gửi Bearer thay cho `identityToken`.
 
 ## Key Insights
@@ -72,13 +72,14 @@ src/features/auth/
 
 ## Todo List
 
-- [ ] `features/auth` (5 file)
-- [ ] Chuyển 10 module API + caller sang `callFunction`
-- [ ] Gate mới + đăng xuất + mục "Quản lý"
-- [ ] Thông báo cho email chưa cấp tài khoản
-- [ ] 16 script verify dùng Bearer
-- [ ] Kiểm tay token hết hạn giữa bài
-- [ ] Ghi chú chuyển tiếp trong CLAUDE.md §2
+- [x] `features/auth` (5 file)
+- [x] Chuyển 10 module API + caller sang `callFunction`
+- [x] Gate mới + đăng xuất + mục "Quản lý"
+- [x] Thông báo cho email chưa cấp tài khoản
+- [x] 16 script verify dùng Bearer
+- [x] Kiểm tay token hết hạn giữa bài
+- [x] Ghi chú chuyển tiếp trong CLAUDE.md §2
+- [x] Phát sinh: supabase-js nhớ lỗi làm mới token 60 giây → thông báo nộp bài nói rõ đợi một phút (đã thử trên Chrome: token hết hạn + mất mạng, bài còn nguyên, nộp lại được)
 - [ ] Deploy (chủ dự án): chỉ Vercel, kèm `VITE_GOOGLE_LOGIN_ENABLED=1`, SAU khi đã điền email cho học viên
 
 ## Success Criteria

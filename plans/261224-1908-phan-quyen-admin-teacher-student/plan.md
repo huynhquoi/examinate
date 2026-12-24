@@ -31,7 +31,7 @@ Ngoài phạm vi: từ vựng hệ thống, thống kê mới, giao đề có h�
 |-------|------|--------|
 | 1 | [Role và khoá quyền](./phase-01-role-va-khoa-quyen.md) | Code xong, chờ deploy |
 | 2 | [Tài khoản học viên phía server](./phase-02-tai-khoan-hoc-vien-phia-server.md) | Code xong, chờ deploy |
-| 3 | [Đăng nhập Google và mật khẩu](./phase-03-dang-nhap-google-va-mat-khau.md) | Pending |
+| 3 | [Đăng nhập Google và mật khẩu](./phase-03-dang-nhap-google-va-mat-khau.md) | Code xong, chờ deploy |
 | 4 | [Gỡ đăng nhập bằng tên](./phase-04-go-dang-nhap-bang-ten.md) | Pending |
 | 5 | [Lớp học và tiến độ theo lớp](./phase-05-lop-hoc-va-tien-do-theo-lop.md) | Pending |
 | 6 | [Khu admin và quản lý người dùng](./phase-06-khu-admin-va-quan-ly-nguoi-dung.md) | Pending |

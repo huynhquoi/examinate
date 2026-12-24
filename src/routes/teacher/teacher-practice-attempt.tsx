@@ -29,7 +29,7 @@ export function TeacherPracticeAttemptPage() {
           {detail.error instanceof Error ? detail.error.message : 'Không xem được lượt này.'}
         </p>
       )}
-      {detail.data && <PracticeResultView result={detail.data} />}
+      {detail.data && <PracticeResultView result={detail.data} canSaveVocab={false} />}
     </div>
   )
 }

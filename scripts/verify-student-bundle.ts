@@ -70,10 +70,6 @@ want(
   [...external.keys()].filter((spec) => spec.includes('perfect-freehand')).join(', '),
 )
 want(
-  ![...visited].some((f) => f.endsWith('lib/supabase-client.ts')),
-  'NGUỒN: đóng bao TĨNH của main.tsx không kéo supabase-client (dò phiên GV bằng import động)',
-)
-want(
   ![...visited].some((f) => f.includes('/routes/teacher/') || f.includes('/features/teacher/')),
   'NGUỒN: đóng bao TĨNH không chứa file GV nào (React.lazy đứng)',
   [...visited].filter((f) => f.includes('teacher')).join(', '),

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
-import { RequireIdentity } from './features/practice/require-identity'
+import { RequireSession } from './features/auth/require-session'
 import { ThemeClassSync } from './lib/theme/theme-class-sync'
 import { DictationHub } from './routes/dictation'
 import { DictationAttemptPage } from './routes/dictation-attempt'
@@ -49,7 +49,7 @@ function AppRoot() {
       <ThemeClassSync />
       <ErrorBoundary>
         <Routes>
-          <Route element={<RequireIdentity><PracticeShell /></RequireIdentity>}>
+          <Route element={<RequireSession><PracticeShell /></RequireSession>}>
             <Route path="/" element={<StudentHome />} />
 
             <Route path="/practice" element={<Practice />} />

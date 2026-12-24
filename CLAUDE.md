@@ -36,6 +36,9 @@ Dự án **đứng riêng**, DB riêng, không dùng chung với app điểm dan
 
 ## 2. NEVER — vi phạm là hỏng dự án
 
+**Đang chuyển tiếp (phân quyền phase 3):** frontend đã dùng tài khoản (`features/auth`, Bearer lấy bằng `callFunction`), server
+còn nhận `identityToken` cho tab cũ tới phase 4. Chỗ nào dưới đây nói học viên "gõ tên" là nói về đường cũ đó.
+
 Đọc kỹ mục này trước khi viết bất kỳ dòng code nào. **So với bản trước khi chuyển sang luyện tập: NEVER "không
 trả đáp án lúc đang thi", NEVER "không tin timer client", NEVER "không tin mốc thời gian client" cũ, cùng gate
 `review_unlocked_at` của §8 cũ, đã BỎ HẲN — không phải quên, mà là quyết định SẢN PHẨM có chủ đích (mã A3, xem
