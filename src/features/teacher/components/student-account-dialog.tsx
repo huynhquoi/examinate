@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { generatePassword } from '../generate-password'
 import { useSaveAccount } from '../use-students'
+import { PasswordOnce } from './password-once'
 
 type Props = {
   student: { id: string; full_name: string; email: string | null }
@@ -38,20 +39,7 @@ export function StudentAccountDialog({ student, onClose }: Props) {
   return (
     <DialogFrame open onOpenChange={(open) => !open && !locked && onClose()} title={`Tài khoản: ${student.full_name}`}>
       {saved !== null ? (
-        <div className="space-y-4 text-sm">
-          <p>
-            Đã lưu cho <strong>{student.full_name}</strong>: <strong>{saved.email}</strong>
-          </p>
-          {saved.password !== null && (
-            <div className="space-y-2 rounded-lg bg-muted p-4">
-              <p>Mật khẩu (chỉ hiện một lần, chép lại cho học viên):</p>
-              <p className="font-mono text-lg select-all">{saved.password}</p>
-            </div>
-          )}
-          <Button type="button" onClick={onClose}>
-            Xong
-          </Button>
-        </div>
+        <PasswordOnce name={student.full_name} email={saved.email} password={saved.password} onDone={onClose} />
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">

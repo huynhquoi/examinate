@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 import { ROSTER_KEY } from './use-students'
 
-export type ClassRow = { id: string; name: string; studentCount: number }
+export type ClassRow = { id: string; name: string; teacherId: string; studentCount: number }
 
 export type ClassProgressRow = {
   student_id: string
@@ -38,11 +38,11 @@ export function useClasses() {
     queryFn: async (): Promise<ClassRow[]> => {
       const { data, error } = await supabase
         .from('classes')
-        .select('id, name, students(count)')
+        .select('id, name, teacher_id, students(count)')
         .order('name')
-        .overrideTypes<{ id: string; name: string; students: { count: number }[] }[], { merge: false }>()
+        .overrideTypes<{ id: string; name: string; teacher_id: string; students: { count: number }[] }[], { merge: false }>()
       if (error) throw new Error(error.message)
-      return data.map((c) => ({ id: c.id, name: c.name, studentCount: c.students[0]?.count ?? 0 }))
+      return data.map((c) => ({ id: c.id, name: c.name, teacherId: c.teacher_id, studentCount: c.students[0]?.count ?? 0 }))
     },
   })
 }

@@ -1,17 +1,25 @@
 import { useState } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2, UserCog } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ClassNameDialog } from '@/features/teacher/components/class-name-dialog'
+import { ClassReassignDialog } from '@/features/teacher/components/class-reassign-dialog'
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { useClasses, useDeleteClass, type ClassRow } from '@/features/teacher/use-classes'
+import { useIsAdmin } from '@/features/teacher/staff-role'
+import { staffName, useStaffUsers } from '@/features/teacher/use-users'
 
 export function TeacherClasses() {
   const classes = useClasses()
   const remove = useDeleteClass()
   const [dialog, setDialog] = useState<{ target: ClassRow | null } | null>(null)
+
+  const [reassigning, setReassigning] = useState<ClassRow | null>(null)
+  const isAdmin = useIsAdmin()
+  const staff = useStaffUsers(isAdmin)
+  const teacherNames = new Map((staff.data ?? []).map((u) => [u.user_id, staffName(u)]))
 
   const confirmDelete = (c: ClassRow) => {
     if (window.confirm(`Xoá lớp ${c.name}?`)) remove.mutate(c.id)
@@ -44,8 +52,14 @@ export function TeacherClasses() {
                   {c.name}
                 </Link>
                 <p className="text-muted-foreground text-sm">{c.studentCount} học viên</p>
+                {isAdmin && <p className="text-muted-foreground truncate text-sm">GV: {teacherNames.get(c.teacherId) ?? '…'}</p>}
               </div>
               <div className="flex shrink-0">
+                {isAdmin && (
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Chuyển giáo viên lớp ${c.name}`} onClick={() => setReassigning(c)}>
+                    <UserCog />
+                  </Button>
+                )}
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={`Đổi tên lớp ${c.name}`} onClick={() => setDialog({ target: c })}>
                   <Pencil />
                 </Button>
@@ -66,6 +80,7 @@ export function TeacherClasses() {
         ))}
       </div>
 
+      {reassigning !== null && <ClassReassignDialog target={reassigning} onClose={() => setReassigning(null)} />}
       {dialog !== null && <ClassNameDialog target={dialog.target} onClose={() => setDialog(null)} />}
     </div>
   )

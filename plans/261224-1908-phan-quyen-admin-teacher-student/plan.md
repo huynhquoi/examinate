@@ -34,7 +34,7 @@ Ngoài phạm vi: từ vựng hệ thống, thống kê mới, giao đề có h�
 | 3 | [Đăng nhập Google và mật khẩu](./phase-03-dang-nhap-google-va-mat-khau.md) | Code xong, chờ deploy |
 | 4 | [Gỡ đăng nhập bằng tên](./phase-04-go-dang-nhap-bang-ten.md) | Code xong, chờ deploy |
 | 5 | [Lớp học và tiến độ theo lớp](./phase-05-lop-hoc-va-tien-do-theo-lop.md) | Code xong, chờ deploy |
-| 6 | [Khu admin và quản lý người dùng](./phase-06-khu-admin-va-quan-ly-nguoi-dung.md) | Pending |
+| 6 | [Khu admin và quản lý người dùng](./phase-06-khu-admin-va-quan-ly-nguoi-dung.md) | Code xong, chờ deploy |
 
 ## Quyết định đã chốt
 

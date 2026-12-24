@@ -44,8 +44,12 @@ insert into students (id, full_name, created_by, user_id) values
    '00000000-0000-4000-8000-000000000001')
 on conflict do nothing;
 
-insert into students (id, full_name, student_code, class_label, created_by) values
-  ('00000000-0000-4000-8000-000000000011', 'Nguyễn Văn A', 'HS001', 'TOEIC-01',
+insert into classes (id, name, teacher_id) values
+  ('00000000-0000-4000-8000-000000000095', 'TOEIC-01', '00000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
+insert into students (id, full_name, student_code, class_id, created_by) values
+  ('00000000-0000-4000-8000-000000000011', 'Nguyễn Văn A', 'HS001', '00000000-0000-4000-8000-000000000095',
    '00000000-0000-4000-8000-000000000001')
 on conflict (id) do nothing;
 
@@ -121,8 +125,12 @@ insert into students (id, full_name, created_by, user_id) values
    '00000000-0000-4000-8000-000000000002')
 on conflict do nothing;
 
-insert into students (id, full_name, student_code, class_label, created_by) values
-  ('00000000-0000-4000-8000-000000000012', 'Phạm Thị D', 'HS101', 'TOEIC-TEST',
+insert into classes (id, name, teacher_id) values
+  ('00000000-0000-4000-8000-000000000096', 'TOEIC-TEST', '00000000-0000-4000-8000-000000000002')
+on conflict (id) do nothing;
+
+insert into students (id, full_name, student_code, class_id, created_by) values
+  ('00000000-0000-4000-8000-000000000012', 'Phạm Thị D', 'HS101', '00000000-0000-4000-8000-000000000096',
    '00000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 

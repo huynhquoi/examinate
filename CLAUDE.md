@@ -6,27 +6,27 @@ Hướng dẫn cho AI assistant làm việc trong repo này.
 
 ## 1. Bối cảnh
 
-Web app cho **một giáo viên** quản lý kho đề TOEIC full test (200 câu, có audio) để **học viên tự luyện tập**
-tại nhà. App không còn tổ chức thi thử có tính điểm chính thức — không hạn giờ vào cửa, không link lớp, không
+Web app quản lý kho đề TOEIC full test (200 câu, có audio) để **học viên tự luyện tập** tại nhà. Ba role lồng nhau:
+**admin** (một người: kho đề, tài khoản, mọi lớp) ⊃ **teacher** (lớp và học viên của mình) ⊃ **student** (tự luyện tập). App không còn tổ chức thi thử có tính điểm chính thức — không hạn giờ vào cửa, không link lớp, không
 "kỳ thi" nào để đóng lại sau khi xong.
 
 Luồng chính:
-1. GV import đề từ file Excel + upload media, gắn tag (TOEIC, ETS 2020…2026) để phân loại
+1. Admin import đề từ file Excel + upload media, gắn tag (TOEIC, ETS 2020…2026) để phân loại
 2. Học sinh đăng nhập bằng tài khoản ĐƯỢC CẤP (Google hoặc email + mật khẩu), phiên giữ trên máy, dùng cho mọi đề.
    Không ai tự đăng ký được
 3. Học sinh tự chọn: làm cả đề (đếm ngược cứng 120 phút) hoặc luyện theo Part (không giới hạn hoặc preset
    15/30/45/60 phút), hoặc luyện nghe điền từ (dictation) theo từng đoạn hội thoại
-4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; GV theo dõi lịch sử
-   từng học viên qua trang riêng của em đó
+4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; giáo viên theo dõi
+   tiến độ của lớp mình và lịch sử từng em. Admin tạo giáo viên, giáo viên tự tạo lớp và cấp tài khoản cho học viên
 
 **Không thương mại hoá. Không public. Không đăng ký tự do.**
 
 ### Tech stack
 - React 18 + Vite
 - Tailwind CSS + shadcn/ui
-- Supabase (Postgres + Edge Functions). **Mọi người dùng đều có tài khoản Auth do admin cấp**
+- Supabase (Postgres + Edge Functions). **Mọi người dùng đều có tài khoản Auth được cấp** (admin hoặc giáo viên)
 - Media (audio + ảnh đề): **Backblaze B2** qua S3 API; local dùng S3 protocol của Supabase local (§6)
-- **TanStack Query — CHỈ trong subtree `/teacher`.** `QueryClientProvider` đặt trong route GV, KHÔNG đặt ở app root. Xem §7 để biết lý do
+- **TanStack Query — CHỈ trong khu quản lý (`/teacher` + `/admin`).** `QueryClientProvider` đặt trong `routes/staff/staff-app.tsx`, KHÔNG đặt ở app root. Xem §7 để biết lý do
 - Deploy: **Vercel** (preview deploy tắt hẳn)
 - Font: Montserrat
 
@@ -65,7 +65,8 @@ biết cơ chế thay thế.**
 
 5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
    Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
-   **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; khu quản lý là `/teacher/*`.
+   **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; khu quản lý là `/teacher/*` (lớp học, học viên;
+   teacher + admin) và `/admin/*` (đề, người dùng, bảng điểm, dashboard; chỉ admin).
    Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
    function học viên, `requireRole()` cho function quản lý.
 
@@ -100,7 +101,8 @@ biết cơ chế thay thế.**
     request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
     policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
     `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()` hoặc
-    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/teacher` chỉ để hiển thị, không phải lớp bảo mật.
+    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/teacher`, `/admin` chỉ để hiển thị, không phải lớp bảo mật.
+    Không action nào tạo, hạ hay vô hiệu một admin (thêm admin = SQL trong `docs/deployment.md`). `is_disabled` chặn ở request kế tiếp.
 
 ---
 
@@ -198,7 +200,8 @@ students                                   -- hồ sơ học viên; admin cấp,
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
                                             -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Danh sách kèm
-                                            --   email: RPC admin_list_students(); tiến độ một lớp: RPC class_progress(class)
+                                            --   email: RPC admin_list_students(); tiến độ một lớp: RPC class_progress(class); mọi
+                                            --   tài khoản (chỉ admin): RPC admin_list_users(query, role, limit, offset)
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
@@ -311,7 +314,7 @@ PDF sách → AI extract từng trang → Excel (2 sheet) → validator → impo
 Lý do: chứng minh toàn bộ luồng làm bài chạy được trước, rồi mới tự động hoá phần tốn công (~3–6h người/đề). Đừng xây tool cho một quy trình chưa biết đúng hay sai. Phần "Quy tắc extract" bên dưới là ghi chú cho v2.
 
 **Hai đường nhập, cùng một parser + validator:**
-- **Trang web** `/teacher/exams/new` — tải file mẫu, chọn .xlsx + thư mục media, đối chiếu với hằng số §3, báo lỗi kèm số dòng Excel, rồi ghi. File Excel KHÔNG được lưu ở đâu cả; chỉ media lên bucket.
+- **Trang web** `/admin/exams/new` — tải file mẫu, chọn .xlsx + thư mục media, đối chiếu với hằng số §3, báo lỗi kèm số dòng Excel, rồi ghi. File Excel KHÔNG được lưu ở đâu cả; chỉ media lên bucket.
 - **Dòng lệnh** `npm run import:exam` — vẫn là đường đi cho remote (`--remote`), và là đường duy nhất chạy `ffprobe`. Trang web đo độ dài audio bằng bộ giải mã của trình duyệt, cùng phép làm tròn LÊN.
 
 Trang web KHÔNG phải form gõ 200 câu: Excel là công cụ soạn đề. Việc của trang đó là ba thứ Excel không làm được — đối chiếu hằng số, báo lỗi có số dòng, và đưa media lên bucket. Sửa nội dung thì sửa trong Excel rồi đọc lại.
@@ -455,12 +458,13 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
 (`createBrowserRouter([{ path: '*', element: <AppRoot/> }])` bọc `<Routes>` con cháu giữ NGUYÊN) CHỈ để có
 `useBlocker` — không đổi gì khác về cấu trúc route.
 
-### TanStack Query — CHỈ trong `/teacher`
+### TanStack Query — CHỈ trong khu quản lý
 
 - **KHÔNG dùng TanStack Query cho state làm bài của học sinh.** Đáp án đang làm là state phiên làm việc thuần
   (transient session state), không phải dữ liệu cache đồng bộ từ server — đúng thứ TanStack Query sinh ra để
   quản lý là một phạm trù khác. Đưa nó vào đây là lệch phạm trù.
-- Rào bằng cấu trúc, không rào bằng kỷ luật: `QueryClientProvider` đặt trong subtree `/teacher` → mọi route
+- Rào bằng cấu trúc, không rào bằng kỷ luật: `/teacher/*` và `/admin/*` dùng CHUNG một chunk lazy (`staff-app.tsx`) và một
+  `QueryClient` cho mỗi tài khoản; `QueryClientProvider` chỉ nằm ở đó → mọi route
   học sinh (`/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`) **không chạm được** TanStack Query, không ai ở phiên
   sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
 - Guard: `verify:student-bundle` — điểm neo `routes/practice-shell.tsx` (đổi từ `routes/take-exam.tsx` cũ khi
@@ -481,7 +485,7 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    Gate: `resolveIdentity` + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
    đáp án CHỦ ĐÍCH, gọi hàm đó vào sẽ tự làm sập chính response cần trả (comment một dòng ngay chỗ đó trong
    `supabase/functions/practice-exam/answers-action.ts` nhắc lại điều này).
-2. **`edit-exam?action=read`** (GV sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
+2. **`edit-exam?action=read`** (admin sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
    của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
    (`exams.created_by = auth.uid()`), sau `requireRole(['admin'])`, kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
@@ -554,6 +558,9 @@ Kế hoạch pivot đầy đủ (migration SQL, Edge Function, UI, verify script
 [`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`](plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md) —
 đọc phase file tương ứng trước khi sửa bất kỳ phần nào ở trên. Bảng dưới chỉ tóm tắt; trạng thái sống ở file
 plan, không phải ở đây.
+
+Kế hoạch 3 role + lớp học + khu `/admin`:
+[`plans/261224-1908-phan-quyen-admin-teacher-student/plan.md`](plans/261224-1908-phan-quyen-admin-teacher-student/plan.md).
 
 | # | Phase | Việc chính | Phụ thuộc | Trạng thái |
 |---|-------|-----------|-----------|-----------|

@@ -16,16 +16,20 @@ const NAV: AppShellNavItem[] = [
   { to: '/vocab', label: 'Sổ từ vựng', icon: BookMarked },
 ]
 
-const MANAGE_ITEM: AppShellNavItem = { to: '/teacher', label: 'Quản lý', icon: Settings2 }
+const MANAGE_HOME = { admin: '/admin/exams', teacher: '/teacher/classes' } as const
 
 export function PracticeShell() {
   const session = useSession()
   const account = useAccountRole(session.status === 'signed-in' ? session.userId : null)
-  const isStaff = account.status === 'ready' && (account.role === 'admin' || account.role === 'teacher')
+  const role = account.status === 'ready' ? account.role : null
+  const nav: AppShellNavItem[] =
+    role === 'admin' || role === 'teacher'
+      ? [...NAV, { to: MANAGE_HOME[role], label: 'Quản lý', icon: Settings2 }]
+      : NAV
 
   return (
     <AppShellLayout
-      nav={isStaff ? [...NAV, MANAGE_ITEM] : NAV}
+      nav={nav}
       breadcrumbRoutes={STUDENT_BREADCRUMBS}
       account={<StudentAccountBlock />}
     >

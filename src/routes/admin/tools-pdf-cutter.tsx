@@ -1,6 +1,6 @@
 import { PdfCutterPanel } from '@/features/teacher/tools/pdf-cutter/pdf-cutter-panel'
 
-export function TeacherToolsPdfCutter() {
+export function AdminToolsPdfCutter() {
   return (
     <div className="w-full space-y-4">
       <div>

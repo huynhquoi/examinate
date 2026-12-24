@@ -2,10 +2,15 @@ import { handlePreflight, json } from '../_shared/http.ts'
 import { requireRole } from '../_shared/require-role.ts'
 import { ActionError, type Body } from './input.ts'
 import {
+  createTeacher, deleteOrphan, reassignClass, setDisabled, setRole, setUserPassword,
+} from './staff-actions.ts'
+import {
   bulkCreate, type Caller, createStudent, deleteStudent, moveStudent, resetPassword, setAccount, updateStudent,
 } from './student-actions.ts'
 
-const ACTIONS: Record<string, (caller: Caller, body: Body) => Promise<Record<string, unknown>>> = {
+type Action = (caller: Caller, body: Body) => Promise<Record<string, unknown>>
+
+const STUDENT_ACTIONS: Record<string, Action> = {
   'create-student': createStudent,
   'bulk-create': bulkCreate,
   'update-student': updateStudent,
@@ -13,6 +18,15 @@ const ACTIONS: Record<string, (caller: Caller, body: Body) => Promise<Record<str
   'set-account': setAccount,
   'reset-password': resetPassword,
   'delete-student': deleteStudent,
+}
+
+const ADMIN_ACTIONS: Record<string, Action> = {
+  'create-teacher': createTeacher,
+  'set-role': setRole,
+  'set-disabled': setDisabled,
+  'set-user-password': setUserPassword,
+  'delete-orphan': deleteOrphan,
+  'reassign-class': reassignClass,
 }
 
 Deno.serve(async (req) => {
@@ -30,12 +44,17 @@ Deno.serve(async (req) => {
   }
 
   const action = String(body.action ?? '')
-  if (!Object.hasOwn(ACTIONS, action)) {
+  const isAdminAction = Object.hasOwn(ADMIN_ACTIONS, action)
+  if (!isAdminAction && !Object.hasOwn(STUDENT_ACTIONS, action)) {
     return json({ error: 'bad_request', message: 'action không hợp lệ.' }, 400)
   }
+  if (isAdminAction && gate.role !== 'admin') {
+    return json({ error: 'forbidden', message: 'Tài khoản không có quyền thực hiện việc này.' }, 403)
+  }
+  const run = isAdminAction ? ADMIN_ACTIONS[action] : STUDENT_ACTIONS[action]
 
   try {
-    return json({ ok: true, ...(await ACTIONS[action]({ admin: gate.admin, asUser: gate.asUser, userId: gate.userId }, body)) })
+    return json({ ok: true, ...(await run({ admin: gate.admin, asUser: gate.asUser, userId: gate.userId }, body)) })
   } catch (err) {
     if (err instanceof ActionError) return err.toResponse()
     console.error(`manage-users ${action}: ${err instanceof Error ? err.message : String(err)}`)

@@ -9,7 +9,7 @@ import {
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 
-export function TeacherPracticeDashboard() {
+export function AdminPracticeDashboard() {
   const overview = usePracticeDashboardOverview()
   const topWrong = usePracticeTopWrongQuestions(10)
   const wrongRows = topWrong.data?.filter((r) => r.times_wrong > 0)

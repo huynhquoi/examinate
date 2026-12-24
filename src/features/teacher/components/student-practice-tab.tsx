@@ -52,7 +52,7 @@ export function StudentPracticeTab({ studentId }: Props) {
             {noVisibleExam && (
               <p className="text-muted-foreground text-sm">
                 Chưa có đề nào đang hiện nên em ấy chưa luyện được.{' '}
-                <Link to="/teacher/exams" className="font-medium underline">
+                <Link to="/admin/exams" className="font-medium underline">
                   Hiện một đề
                 </Link>
               </p>

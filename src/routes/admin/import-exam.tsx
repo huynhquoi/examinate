@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/page-header'
 
 const TEMPLATE_URL = '/exam-template.xlsx'
 
-export function TeacherImportExam() {
+export function AdminImportExam() {
   const {
     title,
     setTitle,

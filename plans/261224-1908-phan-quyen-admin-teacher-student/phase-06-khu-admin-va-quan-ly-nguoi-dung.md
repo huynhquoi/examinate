@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Khu admin và quản lý người dùng"
-status: pending
+status: code-done
 effort: "11h"
 ---
 
@@ -15,7 +15,7 @@ effort: "11h"
 
 ## Overview
 
-- Priority: P2. Status: pending.
+- Priority: P2. Status: code xong, chờ deploy.
 - Chuyển các trang chỉ admin sang `/admin/*`, thêm trang Người dùng (tạo giáo viên, đổi teacher ↔ student, vô hiệu hoá, đặt lại mật khẩu, chuyển chủ lớp), và rà lại tài liệu lần cuối.
 
 ## Key Insights
@@ -76,13 +76,13 @@ manage-users (admin)
 
 ## Todo List
 
-- [ ] Trang tài khoản hiện cả tài khoản mồ côi (không có hàng `profiles`/`students`, sinh ra khi hoàn tác lỗi ở `manage-users`) và xoá được
-- [ ] Migration `admin_list_users` + drop `class_label`
-- [ ] 5 action admin trong `manage-users`
-- [ ] `StaffApp` + `/admin/*` + chuyển hướng link cũ
-- [ ] Trang Người dùng + chuyển chủ lớp
-- [ ] Test các chặn + vô hiệu hoá tức thì
-- [ ] Rà CLAUDE.md + runbook
+- [x] Trang tài khoản hiện cả tài khoản mồ côi (không có hàng `profiles`/`students`, sinh ra khi hoàn tác lỗi ở `manage-users`) và xoá được
+- [x] Migration `admin_list_users` + drop `class_label`
+- [x] 5 action admin trong `manage-users`
+- [x] `StaffApp` + `/admin/*` + chuyển hướng link cũ
+- [x] Trang Người dùng + chuyển chủ lớp
+- [x] Test các chặn + vô hiệu hoá tức thì
+- [x] Rà CLAUDE.md + runbook
 - [ ] Deploy (chủ dự án): `db push` → `manage-users` → Vercel
 
 ## Success Criteria

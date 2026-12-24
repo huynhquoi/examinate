@@ -14,6 +14,7 @@ const FUNCTIONS = [
 ] as const
 // A teacher gets through the role gate here; class ownership is checked in classes.sql and verify-manage-users.
 const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'manage-users']
+const ADMIN_ACTIONS = ['create-teacher', 'set-role', 'set-disabled', 'set-user-password', 'delete-orphan', 'reassign-class']
 const PERMISSION_DENIED = '42501'
 
 const env = readLocalSupabaseEnv()
@@ -24,11 +25,11 @@ const h = makeHarness()
 const want = h.want
 const cleanups: Array<() => PromiseLike<unknown>> = []
 
-async function callFn(fn: string, token: string) {
+async function callFn(fn: string, token: string, payload: Record<string, unknown> = {}) {
   const res = await fetch(`${env.apiUrl}/functions/v1/${fn}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: '{}',
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(20_000),
   })
   const body = (await res.json().catch(() => null)) as { error?: string } | null
@@ -153,6 +154,12 @@ try {
       }
       want(r.status === 403 && r.error === 'forbidden', `${fn} → 403`, `status ${r.status} ${r.error ?? ''}`)
     }
+    for (const action of ADMIN_ACTIONS) {
+      const r = await callFn('manage-users', token, { action, userId: user.id, role: 'teacher', disabled: false })
+      want(r.status === 403 && r.error === 'forbidden', `manage-users ${action} → 403`, `status ${r.status} ${r.error ?? ''}`)
+    }
+    const { data: users } = await client.rpc('admin_list_users', { p_query: null, p_role: null, p_limit: 50, p_offset: 0 })
+    want(users?.length === 0, 'admin_list_users → 0 hàng', `${users?.length} hàng`)
   }
 
   console.log('\n══ chưa đăng nhập (Bearer là anon key) → 401 ══')

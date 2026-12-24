@@ -11,7 +11,7 @@ import { XlsxUpdatePanel } from '@/features/teacher/edit/components/xlsx-update-
 import { useExamEditor } from '@/features/teacher/edit/use-exam-editor'
 import { PageHeader } from '@/components/page-header'
 
-export function TeacherEditExam() {
+export function AdminEditExam() {
   const { examId = '' } = useParams()
   const editor = useExamEditor(examId)
   const { payload, groupView, setGroupDraft, resetGroup, discardAllDrafts, dirtyGroupIds, save } = editor

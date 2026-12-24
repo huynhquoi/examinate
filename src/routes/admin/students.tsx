@@ -7,7 +7,7 @@ import { ErrorNote } from '@/features/teacher/components/error-note'
 import { StudentActions } from '@/features/teacher/components/student-actions'
 import { useStudents } from '@/features/teacher/use-students'
 
-export function TeacherStudents() {
+export function AdminStudents() {
   const students = useStudents()
   const [onlyUnassigned, setOnlyUnassigned] = useState(false)
   const all = students.data ?? []

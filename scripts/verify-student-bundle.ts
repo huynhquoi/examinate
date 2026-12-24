@@ -70,9 +70,9 @@ want(
   [...external.keys()].filter((spec) => spec.includes('perfect-freehand')).join(', '),
 )
 want(
-  ![...visited].some((f) => f.includes('/routes/teacher/') || f.includes('/features/teacher/')),
+  ![...visited].some((f) => /\/routes\/(teacher|admin|staff)\/|\/features\/teacher\//.test(f)),
   'NGUỒN: đóng bao TĨNH không chứa file GV nào (React.lazy đứng)',
-  [...visited].filter((f) => f.includes('teacher')).join(', '),
+  [...visited].filter((f) => /teacher|admin|staff/.test(f)).join(', '),
 )
 
 want(visited.size > 15, `ĐỐI CHỨNG: đọc được đồ thị (${visited.size} file)`, String(visited.size))
@@ -95,8 +95,8 @@ want(
   'ĐỐI CHỨNG: đi từ annotation-toolkit thì TẤT NHIÊN thấy perfect-freehand',
 )
 want(
-  walkStatic(join(SRC, 'routes/teacher/teacher-app.tsx')).external.has(BANNED),
-  `ĐỐI CHỨNG: đi từ teacher-app thì TẤT NHIÊN thấy ${BANNED}`,
+  walkStatic(join(SRC, 'routes/staff/staff-app.tsx')).external.has(BANNED),
+  `ĐỐI CHỨNG: đi từ staff-app thì TẤT NHIÊN thấy ${BANNED}`,
 )
 
 type ManifestEntry = { file: string; isEntry?: boolean; imports?: string[] }

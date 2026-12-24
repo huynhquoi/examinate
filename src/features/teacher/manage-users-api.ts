@@ -45,3 +45,17 @@ export async function bulkCreateStudents(classId: string, rows: NewStudent[]): P
   }
   return results
 }
+
+export const createTeacher = (teacher: { fullName: string; email: string; password: string | null }) =>
+  call('create-teacher', teacher)
+
+export type UserChange =
+  | { action: 'set-role'; role: 'teacher' | 'student' }
+  | { action: 'set-disabled'; disabled: boolean }
+  | { action: 'set-user-password'; password: string }
+  | { action: 'delete-orphan' }
+
+export const updateUser = ({ userId, change: { action, ...fields } }: { userId: string; change: UserChange }) =>
+  call(action, { userId, ...fields })
+
+export const reassignClass = (input: { classId: string; teacherId: string }) => call('reassign-class', input)

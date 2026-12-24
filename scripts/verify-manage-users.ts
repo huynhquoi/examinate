@@ -154,11 +154,62 @@ try {
   want((await manage('delete-student', { studentId: own?.id })).status === 403, 'hàng luyện tập của admin KHÔNG sửa/xoá được qua action học viên')
   want(!((await bossClient.rpc('admin_list_students')).data as { id: string }[]).some((s) => s.id === own?.id), 'và không hiện trong danh sách')
 
+  console.log('\n══ admin quản lý người dùng ══')
+  const roleOf = async (userId: string) => (await admin.from('profiles').select('role, is_disabled').eq('user_id', userId).maybeSingle()).data
+  const made = await manage('create-teacher', { fullName: 'GV mới', email: mail('gvm'), password: PASSWORD, role: 'admin' })
+  const newTeacher = String(made.json?.userId)
+  want(made.status === 200 && (await roleOf(newTeacher))?.role === 'teacher', 'create-teacher → teacher, bỏ qua role trong body', JSON.stringify(made.json))
+  want(!JSON.stringify(made.json).includes(PASSWORD), 'response KHÔNG chứa mật khẩu')
+  const { count: rowsBefore } = await admin.from('students').select('id', { count: 'exact', head: true }).eq('created_by', boss.id)
+  want((await manage('create-teacher', { fullName: 'Trùng', email: mail('gvm') })).status === 409, 'email trùng → 409')
+  const { count: rowsAfter } = await admin.from('students').select('id', { count: 'exact', head: true }).eq('created_by', boss.id)
+  want(rowsBefore === rowsAfter, 'hàng students của giáo viên lỗi đã hoàn tác')
+  const { client: gvClient, token: gvToken } = await signInAs(env, { email: mail('gvm'), password: PASSWORD })
+  want((await post('practice-hub', {}, gvToken)).status === 200, 'giáo viên mới tự luyện tập được')
+  want(!((await bossClient.rpc('admin_list_students')).data as { full_name: string }[]).some((s) => s.full_name === 'GV mới'), 'giáo viên không hiện trong danh sách học viên')
+
+  const { data: gvClass } = await gvClient.from('classes').insert({ name: `GVM ${RUN}` }).select('id').single()
+  const demote = await manage('set-role', { userId: newTeacher, role: 'student' })
+  want(demote.status === 409 && demote.json?.error === 'has_classes', 'hạ giáo viên còn lớp → 409 has_classes', JSON.stringify(demote.json))
+  want((await manage('reassign-class', { classId: gvClass?.id, teacherId: accountId })).status === 400, 'giao lớp cho học viên → 400')
+  const { data: sameName } = await admin.from('classes').insert({ name: `gvm ${RUN}`, teacher_id: otherTeacher.id }).select('id').single()
+  want((await manage('reassign-class', { classId: gvClass?.id, teacherId: otherTeacher.id })).json?.error === 'class_name_taken', 'trùng tên lớp → 409 class_name_taken')
+  await admin.from('classes').delete().eq('id', sameName?.id)
+  want((await manage('reassign-class', { classId: gvClass?.id, teacherId: otherTeacher.id })).status === 200, 'chuyển lớp cho giáo viên khác → 200')
+  want((await gvClient.from('classes').select('id')).data?.length === 0, 'giáo viên cũ không còn thấy lớp')
+  await admin.from('classes').delete().eq('id', gvClass?.id)
+  want((await manage('set-role', { userId: newTeacher, role: 'student' })).status === 200 && (await roleOf(newTeacher))?.role === 'student', 'hết lớp → hạ được')
+
+  want((await manage('set-role', { userId: accountId, role: 'teacher' })).status === 200, 'nâng học viên thành giáo viên → 200')
+  const { data: promoted } = await admin.from('students').select('class_id').eq('id', fullId).single()
+  want(promoted?.class_id === null, 'được nâng thì rời lớp')
+  want((await manage('set-role', { userId: accountId, role: 'student' })).status === 200, 'hạ lại → 200')
+  await admin.from('students').update({ class_id: classId }).eq('id', fullId)
+
+  want((await manage('set-role', { userId: accountId, role: 'admin' })).status === 400, "role 'admin' → 400")
+  for (const [action, extra] of [
+    ['set-role', { role: 'student' }], ['set-disabled', { disabled: true }], ['set-user-password', { password: PASSWORD }], ['delete-orphan', {}],
+  ] as const) {
+    want((await manage(action, { userId: boss.id, ...extra })).status === 409, `${action} lên chính mình/admin → 409`)
+  }
+  want((await roleOf(boss.id))?.role === 'admin' && (await roleOf(boss.id))?.is_disabled === false, 'admin còn nguyên')
+  want((await manage('set-disabled', { userId: accountId, disabled: 'true' })).status === 400, 'disabled không phải boolean → 400')
+
+  want((await manage('set-user-password', { userId: newTeacher, password: 'mat-khau-moi-3' })).status === 200, 'đặt mật khẩu mới → 200')
+  want(await signInAs(env, { email: mail('gvm'), password: 'mat-khau-moi-3' }).then(() => true, () => false), 'mật khẩu mới dùng được')
+
+  want((await manage('delete-orphan', { userId: accountId })).status === 409, 'xoá tài khoản đang có hồ sơ → 409')
+  for (const role of [null, 'student'] as const) {
+    const orphan = await createUserWithRole(admin, role)
+    want((await manage('delete-orphan', { userId: orphan.id })).status === 200, `xoá tài khoản thiếu hồ sơ (${role ?? 'không profile'}) → 200`)
+    want((await admin.auth.admin.getUserById(orphan.id)).data.user === null, 'tài khoản đã mất')
+  }
+
   console.log('\n══ tài khoản không hợp lệ ══')
   want((await post('practice-hub', {}, studentToken)).status === 200, 'ĐỐI CHỨNG: tài khoản đang hoạt động → 200')
-  await admin.from('profiles').update({ is_disabled: true }).eq('user_id', accountId)
+  want((await manage('set-disabled', { userId: accountId, disabled: true })).status === 200, 'admin vô hiệu hoá → 200')
   want((await post('practice-hub', {}, studentToken)).status === 403, 'tài khoản bị vô hiệu → 403 dù token còn hạn')
-  await admin.from('profiles').update({ is_disabled: false }).eq('user_id', accountId)
+  want((await manage('set-disabled', { userId: accountId, disabled: false })).status === 200, 'admin bật lại → 200')
   const badSignature = `${studentToken.slice(0, studentToken.lastIndexOf('.'))}.AAAA`
   want((await post('practice-hub', {}, badSignature)).status === 403, 'JWT sai chữ ký → 403')
   want((await post('practice-hub', { studentId: fullId }, env.anonKey)).status === 403, 'anon key + studentId trong body → 403')

@@ -304,6 +304,8 @@ on conflict (user_id) do update set role = 'admin', is_disabled = false;
 insert into public.students (full_name, created_by, user_id)
 select split_part(email, '@', 1), id, id from auth.users where email = '<email>'
 on conflict (user_id) do nothing;
+-- người đó từng là học viên thì phải rời lớp (cần từ migration 20261228090000 trở đi)
+update public.students set class_id = null where user_id = (select id from auth.users where email = '<email>');
 ```
 
 **Rollback:** `vercel rollback`, deploy lại bản trước của 5 function. Để nguyên migration: code cũ chạy bình thường với admin.
@@ -394,6 +396,27 @@ npm run verify:all:remote                                           # gồm clas
 ```
 
 **Smoke prod:** Quản lý → Lớp học: đủ lớp cũ, đúng số học viên; mở một lớp, bấm vào một em xem được lịch sử.
+
+## Khu admin và người dùng (migration `20261229090000_admin_users.sql`)
+
+Trang đề, bảng điểm, dashboard, công cụ, học viên chuyển sang `/admin/*` (link `/teacher/…` cũ tự chuyển). Thêm trang Người dùng.
+Migration xoá cột `students.class_label` (đã thành lớp thật ở mục trên).
+
+```bash
+git pull && npm ci
+supabase db push
+supabase functions deploy manage-users
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm admin-list-users
+```
+
+**Smoke prod:** mở link cũ `/teacher/exams` → sang `/admin/exams`; Người dùng → Tạo giáo viên thử, đăng nhập bằng tài khoản đó:
+chỉ thấy Lớp học, mở `/admin/exams` bị chặn.
+
+- **Giáo viên đầu tiên:** Người dùng → Tạo giáo viên (email Google, hoặc kèm mật khẩu hiện một lần). Giáo viên nhận lớp đang có:
+  Lớp học → nút Chuyển giáo viên trên thẻ lớp.
+- **Vô hiệu nhầm:** Người dùng → menu ⋯ → Bật lại. Nhầm chính admin (chỉ xảy ra khi sửa SQL): câu cấp admin ở mục "Role và khoá quyền".
+- **Tài khoản "Thiếu hồ sơ"** là phần sót lại khi tạo tài khoản bị lỗi giữa chừng; xoá ở menu ⋯ rồi tạo lại.
 
 ## Media (Backblaze B2)
 

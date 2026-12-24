@@ -9,7 +9,7 @@ import { ExamListToolbar } from '@/features/teacher/components/exam-list-toolbar
 import type { Tag } from '@/features/teacher/use-exam-tags'
 import { useExams } from '@/features/teacher/use-exams'
 
-export function TeacherExams() {
+export function AdminExams() {
   const exams = useExams()
   const [query, setQuery] = useState('')
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
@@ -34,7 +34,7 @@ export function TeacherExams() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-xl font-bold">Đề thi</h1>
         <Button asChild size="sm">
-          <Link to="/teacher/exams/new">
+          <Link to="/admin/exams/new">
             <Plus />
             Nhập đề
           </Link>

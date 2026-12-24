@@ -109,7 +109,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 flowchart LR
   subgraph Browser["React SPA (Vercel)"]
     S["Student routes<br/>/ · /practice · /dictation · /history · /vocab"]
-    T["Teacher routes /teacher/*<br/>Supabase Auth + TanStack Query"]
+    T["Staff routes /teacher/* and /admin/*<br/>Supabase Auth + TanStack Query"]
   end
   subgraph Supabase
     EF["Edge Functions (Deno)<br/>18 functions"]
@@ -129,7 +129,7 @@ flowchart LR
 
 ```
 src/
-  routes/          Route components: student pages and the /teacher subtree
+  routes/          Route components: student pages and the staff area (/teacher, /admin)
   features/        Feature modules: home, practice, exam, result, dictation, teacher
   components/      Shared UI (shadcn/ui primitives, app shell)
   lib/             Supabase client, PDF cutter, utilities
@@ -164,9 +164,9 @@ npm run dev                      # Vite dev server
 
 - **Teacher login:** a local teacher account is created by `supabase/seed.sql` (local fixtures only).
 - **Score conversion:** copy `templates/score-conversion-template.csv` to `seed/score-conversion.csv`, fill it
-  in, then run `npm run seed:scores`. The table can also be edited at `/teacher/scores`.
+  in, then run `npm run seed:scores`. The table can also be edited at `/admin/scores`.
 - **Import a test:** `npm run gen:template` generates the Excel template; the web importer at
-  `/teacher/exams/new` offers it for download too. Import through that page or the CLI:
+  `/admin/exams/new` offers it for download too. Import through that page or the CLI:
 
   ```bash
   npm run import:exam -- path/to/test.xlsx --media path/to/media-folder

@@ -24,6 +24,7 @@ export async function createAccount(
   studentId: string,
   email: string,
   password: string | null,
+  role: 'student' | 'teacher' = 'student',
 ): Promise<string> {
   // Pre-confirmed: linking Google to an unconfirmed account makes Auth drop its password identity.
   const { data, error } = await admin.auth.admin.createUser({
@@ -35,7 +36,7 @@ export async function createAccount(
   const userId = data.user.id
 
   try {
-    const { error: profileError } = await admin.from('profiles').insert({ user_id: userId, role: 'student' })
+    const { error: profileError } = await admin.from('profiles').insert({ user_id: userId, role })
     if (profileError) throw serverError('ghi profiles', profileError.code)
 
     const { data: linked, error: linkError } = await admin
@@ -46,7 +47,7 @@ export async function createAccount(
       .select('id')
     if (linkError) throw serverError('gắn user_id', linkError.code)
     if (linked.length !== 1) {
-      throw new ActionError(409, 'account_exists', 'Học viên này vừa được cấp tài khoản. Tải lại trang.')
+      throw new ActionError(409, 'account_exists', 'Người này vừa được cấp tài khoản. Tải lại trang.')
     }
   } catch (err) {
     const { error: undoError } = await admin.auth.admin.deleteUser(userId)

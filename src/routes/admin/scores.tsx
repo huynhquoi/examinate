@@ -8,7 +8,7 @@ import {
   useScoreConversion,
 } from '@/features/teacher/scores/use-score-conversion'
 
-export function TeacherScores() {
+export function AdminScores() {
   const query = useScoreConversion()
   const save = useSaveScoreConversion()
   const edit = useScoreEditState(query.data?.rows)

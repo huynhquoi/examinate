@@ -30,8 +30,22 @@ import { VocabLayout } from './routes/vocab-layout'
 import { VocabReviewPage } from './routes/vocab-review'
 import { VocabStatsPage } from './routes/vocab-stats'
 
-// Lazy boundary keeps TanStack Query and all teacher screens out of the student bundle.
-const TeacherApp = lazy(() => import('./routes/teacher/teacher-app'))
+// Lazy boundary keeps TanStack Query and all staff screens out of the student bundle.
+const StaffApp = lazy(() => import('./routes/staff/staff-app'))
+
+function StaffArea({ area }: { area: 'teacher' | 'admin' }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-svh items-center justify-center p-8">
+          <p className="text-muted-foreground text-sm">Đang tải…</p>
+        </div>
+      }
+    >
+      <StaffApp area={area} />
+    </Suspense>
+  )
+}
 
 function ExamNotFound() {
   return (
@@ -85,20 +99,8 @@ function AppRoot() {
             </Route>
           </Route>
 
-          <Route
-            path="/teacher/*"
-            element={
-              <Suspense
-                fallback={
-                  <div className="flex min-h-svh items-center justify-center p-8">
-                    <p className="text-muted-foreground text-sm">Đang tải…</p>
-                  </div>
-                }
-              >
-                <TeacherApp />
-              </Suspense>
-            }
-          />
+          <Route path="/teacher/*" element={<StaffArea area="teacher" />} />
+          <Route path="/admin/*" element={<StaffArea area="admin" />} />
 
           <Route path="*" element={<ExamNotFound />} />
         </Routes>
