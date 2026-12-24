@@ -6,6 +6,7 @@ import { TabBar } from '@/components/tab-bar'
 import { StudentDictationTab } from '@/features/teacher/components/student-dictation-tab'
 import { StudentPracticeTab } from '@/features/teacher/components/student-practice-tab'
 import { useStudent } from '@/features/teacher/use-students'
+import { useManageBase } from '@/features/teacher/staff-role'
 
 const TABS = ['practice', 'dictation'] as const
 type Tab = (typeof TABS)[number]
@@ -13,6 +14,7 @@ type Tab = (typeof TABS)[number]
 const TAB_LABELS = ['Luyện tập', 'Nghe điền từ']
 
 export function TeacherStudentDetail() {
+  const base = useManageBase()
   const { studentId } = useParams<{ studentId: string }>()
   const [tab, setTab] = useState<Tab>('practice')
 
@@ -28,7 +30,7 @@ export function TeacherStudentDetail() {
             <>
               {student.student_code ?? '—'} ·{' '}
               {student.class ? (
-                <Link to={`/teacher/classes/${student.class.id}`} className="hover:underline">
+                <Link to={`${base}/classes/${student.class.id}`} className="hover:underline">
                   {student.class.name}
                 </Link>
               ) : (

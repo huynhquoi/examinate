@@ -8,3 +8,6 @@ export const StaffRoleContext = createContext<StaffRole | null>(null)
 export function useIsAdmin(): boolean {
   return useContext(StaffRoleContext) === 'admin'
 }
+
+// Prefix of the class and student screens for the current role.
+export const useManageBase = () => (useIsAdmin() ? '/admin' : '')

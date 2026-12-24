@@ -12,7 +12,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { cn } from '@/lib/utils'
 import { signOut, useSession } from '@/features/auth/use-session'
 
-export function TeacherAccountBlock() {
+export function AdminAccountBlock() {
   const session = useSession()
   const email = session.status === 'signed-in' ? session.email : null
 

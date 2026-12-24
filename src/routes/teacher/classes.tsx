@@ -8,10 +8,11 @@ import { ClassNameDialog } from '@/features/teacher/components/class-name-dialog
 import { ClassReassignDialog } from '@/features/teacher/components/class-reassign-dialog'
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { useClasses, useDeleteClass, type ClassRow } from '@/features/teacher/use-classes'
-import { useIsAdmin } from '@/features/teacher/staff-role'
+import { useIsAdmin, useManageBase } from '@/features/teacher/staff-role'
 import { staffName, useStaffUsers } from '@/features/teacher/use-users'
 
 export function TeacherClasses() {
+  const base = useManageBase()
   const classes = useClasses()
   const remove = useDeleteClass()
   const [dialog, setDialog] = useState<{ target: ClassRow | null } | null>(null)
@@ -48,7 +49,7 @@ export function TeacherClasses() {
           <Card key={c.id}>
             <CardContent className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <Link to={`/teacher/classes/${c.id}`} className="text-primary block truncate font-semibold hover:underline">
+                <Link to={`${base}/classes/${c.id}`} className="text-primary block truncate font-semibold hover:underline">
                   {c.name}
                 </Link>
                 <p className="text-muted-foreground text-sm">{c.studentCount} học viên</p>

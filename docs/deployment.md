@@ -433,11 +433,12 @@ vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote                                           # gồm classes
 ```
 
-**Smoke prod:** Quản lý → Lớp học: đủ lớp cũ, đúng số học viên; mở một lớp, bấm vào một em xem được lịch sử.
+**Smoke prod:** `/admin/classes`: đủ lớp cũ, đúng số học viên; mở một lớp, bấm vào một em xem được lịch sử.
 
 ## Khu admin và người dùng (migration `20261229090000_admin_users.sql`)
 
-Trang đề, bảng điểm, dashboard, công cụ, học viên chuyển sang `/admin/*` (link `/teacher/…` cũ tự chuyển). Thêm trang Người dùng.
+Trang đề, bảng điểm, dashboard, công cụ, học viên, lớp chuyển sang `/admin/*` (link `/teacher/…` cũ tự chuyển). Giáo viên ở `/` như học
+sinh, thêm menu Quản lý lớp học. Thêm trang Người dùng.
 Migration xoá cột `students.class_label` (đã thành lớp thật ở mục trên).
 
 ```bash
@@ -449,7 +450,7 @@ npm run verify:all:remote                                           # gồm admi
 ```
 
 **Smoke prod:** mở link cũ `/teacher/exams` → sang `/admin/exams`; Người dùng → Tạo giáo viên thử, đăng nhập bằng tài khoản đó:
-chỉ thấy Lớp học, mở `/admin/exams` bị chặn.
+vào `/`, thấy thêm menu Quản lý lớp học, mở `/admin/exams` bị chặn. Đăng nhập Google bằng admin → vào thẳng `/admin`.
 
 - **Giáo viên đầu tiên:** Người dùng → Tạo giáo viên (email Google, hoặc kèm mật khẩu hiện một lần). Giáo viên nhận lớp đang có:
   Lớp học → nút Chuyển giáo viên trên thẻ lớp.

@@ -6,7 +6,7 @@ import { NumericPagination } from '@/components/numeric-pagination'
 import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from './practice-weak-questions-table'
 import { usePracticeHistoryPage, usePracticeStudentExams } from '@/features/teacher/use-student-activity'
-import { useIsAdmin } from '@/features/teacher/staff-role'
+import { useIsAdmin, useManageBase } from '@/features/teacher/staff-role'
 import { usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { usePracticeDashboardOverview } from '@/features/teacher/use-practice-dashboard'
 
@@ -17,6 +17,7 @@ const PAGE_SIZE = 20
 type Props = { studentId: string }
 
 export function StudentPracticeTab({ studentId }: Props) {
+  const base = useManageBase()
   const navigate = useNavigate()
   const [historyFilter, setHistoryFilter] = useState('all')
   const [page, setPage] = useState(1)
@@ -84,7 +85,7 @@ export function StudentPracticeTab({ studentId }: Props) {
 
           <PracticeHistoryTable
             attempts={history.data.attempts}
-            onSelect={(attemptId) => navigate(`/teacher/students/${studentId}/practice/${attemptId}`)}
+            onSelect={(attemptId) => navigate(`${base}/students/${studentId}/practice/${attemptId}`)}
           />
           <NumericPagination
             page={page}

@@ -50,7 +50,7 @@ export function AdminStudents() {
                     <TableRow key={s.id}>
                       <TableCell>
                         <Link
-                          to={`/teacher/students/${s.id}`}
+                          to={`/admin/students/${s.id}`}
                           className="text-primary -my-1.5 inline-block py-1.5 text-sm font-medium hover:underline"
                         >
                           {s.full_name}

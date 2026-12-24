@@ -26,7 +26,7 @@ Luồng chính:
 - Tailwind CSS + shadcn/ui
 - Supabase (Postgres + Edge Functions). **Mọi người dùng đều có tài khoản Auth được cấp** (admin hoặc giáo viên)
 - Media (audio + ảnh đề): **Backblaze B2** qua S3 API; local dùng S3 protocol của Supabase local (§6)
-- **TanStack Query — CHỈ trong khu quản lý (`/teacher` + `/admin`).** `QueryClientProvider` đặt trong `routes/staff/staff-app.tsx`, KHÔNG đặt ở app root. Xem §7 để biết lý do
+- **TanStack Query — CHỈ trong phần quản lý (`/admin`, `/classes`, `/students`).** `QueryClientProvider` đặt trong `routes/staff/staff-app.tsx`, KHÔNG đặt ở app root. Xem §7 để biết lý do
 - Deploy: **Vercel** (preview deploy tắt hẳn)
 - Font: Montserrat
 
@@ -65,8 +65,9 @@ biết cơ chế thay thế.**
 
 5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
    Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
-   **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; khu quản lý là `/teacher/*` (lớp học, học viên;
-   teacher + admin) và `/admin/*` (đề, người dùng, bảng điểm, dashboard; chỉ admin).
+   **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; giáo viên dùng CHÍNH khung đó, thêm
+   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (đề, người dùng, bảng điểm, dashboard, mọi lớp);
+   đăng nhập xong vào `/admin` nhưng vẫn mở được `/`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
    Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
    function học viên, `requireRole()` cho function quản lý.
 
@@ -101,7 +102,7 @@ biết cơ chế thay thế.**
     request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
     policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
     `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()` hoặc
-    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/teacher`, `/admin` chỉ để hiển thị, không phải lớp bảo mật.
+    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
     Không action nào tạo, hạ hay vô hiệu một admin (thêm admin = SQL trong `docs/deployment.md`). `is_disabled` chặn ở request kế tiếp.
 
 ---
@@ -458,12 +459,12 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
 (`createBrowserRouter([{ path: '*', element: <AppRoot/> }])` bọc `<Routes>` con cháu giữ NGUYÊN) CHỈ để có
 `useBlocker` — không đổi gì khác về cấu trúc route.
 
-### TanStack Query — CHỈ trong khu quản lý
+### TanStack Query — CHỈ trong phần quản lý
 
 - **KHÔNG dùng TanStack Query cho state làm bài của học sinh.** Đáp án đang làm là state phiên làm việc thuần
   (transient session state), không phải dữ liệu cache đồng bộ từ server — đúng thứ TanStack Query sinh ra để
   quản lý là một phạm trù khác. Đưa nó vào đây là lệch phạm trù.
-- Rào bằng cấu trúc, không rào bằng kỷ luật: `/teacher/*` và `/admin/*` dùng CHUNG một chunk lazy (`staff-app.tsx`) và một
+- Rào bằng cấu trúc, không rào bằng kỷ luật: `/admin/*`, `/classes/*`, `/students/*` dùng CHUNG một chunk lazy (`staff-app.tsx`) và một
   `QueryClient` cho mỗi tài khoản; `QueryClientProvider` chỉ nằm ở đó → mọi route
   học sinh (`/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`) **không chạm được** TanStack Query, không ai ở phiên
   sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
@@ -569,7 +570,7 @@ Kế hoạch 3 role + lớp học + khu `/admin`:
 | 02 | Tag + hub phân trang + trang đề + tab đáp án | `tags`/`exam_tags`; `/practice` lọc + tìm + 20/trang; `/practice/:examId` (tab Đáp án/transcript) | 01 | ✅ done — deploy remote 2026-09-25 |
 | 03 | Thời lượng + full test 120' + trang kết quả | `duration_seconds`; đồng hồ chung 7200s; trang kết quả Đúng/Sai/Bỏ qua theo Part | 02 | ✅ done — deploy remote 2026-09-25 |
 | 04 | Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử | `dictation_template`, `dictation_attempts`; nộp bài mới hiện đáp án; `/dictation/history` | 01 (+ sau khi 02 merge) | ✅ done — deploy remote 2026-09-25 |
-| 05 | Trang học viên cho GV | `/teacher/students/:studentId` — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ✅ done — deploy remote 2026-09-25 |
+| 05 | Trang học viên cho GV | `/students/:studentId` (admin: `/admin/students/:studentId`) — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ✅ done — deploy remote 2026-09-25 |
 
 Phase 00 đã deploy lên remote 2026-09-24. Phase 01–05 (cùng bản sửa sau review PR #2, migration
 `20260929090000`) deploy remote GỘP một đợt 2026-09-25: 6 migration, 14 Edge Function, xoá 8 function thi cũ,

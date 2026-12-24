@@ -6,8 +6,10 @@ import { DictationMediaCard, DictationPlayer } from '@/features/dictation/compon
 import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
 import { useTeacherDictationAttemptDetail } from '@/features/teacher/use-teacher-attempt-detail'
 import { useStudent } from '@/features/teacher/use-students'
+import { useManageBase } from '@/features/teacher/staff-role'
 
 export function TeacherDictationAttemptPage() {
+  const base = useManageBase()
   const { studentId, attemptId } = useParams<{ studentId: string; attemptId: string }>()
   const detail = useTeacherDictationAttemptDetail(attemptId)
   const student = useStudent(studentId).data
@@ -17,7 +19,7 @@ export function TeacherDictationAttemptPage() {
     <div className="w-full space-y-4">
       <PageHeader
         title={detail.data?.examTitle ?? 'Chi tiết lượt luyện nghe'}
-        back={{ label: 'Học viên', to: `/teacher/students/${studentId}` }}
+        back={{ label: 'Học viên', to: `${base}/students/${studentId}` }}
       />
 
       {detail.isPending && (

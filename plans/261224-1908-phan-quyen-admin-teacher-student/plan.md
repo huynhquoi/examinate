@@ -45,7 +45,7 @@ Ngoài phạm vi: từ vựng hệ thống, thống kê mới, giao đề có h�
 - `studentId` suy từ JWT, không bao giờ từ body. Đăng ký tự do vẫn tắt.
 - Mỗi học viên một lớp. Lớp còn học viên thì KHÔNG xoá được.
 - Kho đề chung, vẫn dùng `is_disabled`.
-- Admin ở `/admin/*`, giáo viên ở `/teacher/*`; cả hai dùng chung một chunk quản lý (nơi duy nhất có TanStack Query).
+- Admin ở `/admin/*`; giáo viên ở `/` như học sinh, thêm `/classes`, `/students` (đổi 2026-12-24, xem [báo cáo](../reports/brainstorm-261224-2117-tach-khu-admin-va-giao-vien.md)); dùng chung một chunk quản lý (nơi duy nhất có TanStack Query).
 - Chuyển tiếp: phase 2–3 `resolveIdentity` nhận cả JWT lẫn `identityToken`; phase 4 gỡ đường cũ.
 
 ## Ma trận quyền (đích sau phase 6)

@@ -93,7 +93,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 - Each attempt stores a snapshot of the marked text, so later edits never rewrite a student's history.
 
 ### Guardrails enforced by code, not by convention
-- TanStack Query is mounted only inside the teacher subtree. A bundle check (`verify:student-bundle`) fails
+- TanStack Query is mounted only inside the staff screens. A bundle check (`verify:student-bundle`) fails
   if it ever reaches the student routes, where attempt state is plain session state by design.
 - 40 TypeScript verification scripts and SQL invariant tests cover:
   - schema invariants and RLS policies;
@@ -109,7 +109,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 flowchart LR
   subgraph Browser["React SPA (Vercel)"]
     S["Student routes<br/>/ · /practice · /dictation · /history · /vocab"]
-    T["Staff routes /teacher/* and /admin/*<br/>Supabase Auth + TanStack Query"]
+    T["Staff routes /admin/*, /classes/*, /students/*<br/>Supabase Auth + TanStack Query"]
   end
   subgraph Supabase
     EF["Edge Functions (Deno)<br/>18 functions"]
@@ -129,7 +129,7 @@ flowchart LR
 
 ```
 src/
-  routes/          Route components: student pages and the staff area (/teacher, /admin)
+  routes/          Route components: student pages and the staff screens (/admin, /classes, /students)
   features/        Feature modules: home, practice, exam, result, dictation, teacher
   components/      Shared UI (shadcn/ui primitives, app shell)
   lib/             Supabase client, PDF cutter, utilities

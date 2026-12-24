@@ -1,4 +1,5 @@
 import type { BreadcrumbRoute } from '@/components/app-shell/resolve-breadcrumbs'
+import { ADMIN_CLASS_BREADCRUMBS } from '../class-breadcrumbs'
 
 export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
   { pattern: '/admin/exams', crumbs: [{ kind: 'static', label: 'Đề thi' }] },
@@ -28,4 +29,5 @@ export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
     ],
   },
   { pattern: '/admin/users', crumbs: [{ kind: 'static', label: 'Người dùng' }] },
+  ...ADMIN_CLASS_BREADCRUMBS,
 ]

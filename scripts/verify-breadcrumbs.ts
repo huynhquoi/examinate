@@ -1,6 +1,6 @@
 import { resolveBreadcrumbs, type Crumb } from '../src/components/app-shell/resolve-breadcrumbs.ts'
 import { ADMIN_BREADCRUMBS } from '../src/routes/admin/admin-breadcrumbs.ts'
-import { TEACHER_BREADCRUMBS } from '../src/routes/teacher/teacher-breadcrumbs.ts'
+import { TEACHER_BREADCRUMBS } from '../src/routes/class-breadcrumbs.ts'
 import { STUDENT_BREADCRUMBS } from '../src/routes/student-breadcrumbs.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -40,42 +40,49 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Đề thi', 'TOEIC Test 1', 'Sửa đề'],
   },
-  { path: '/teacher/classes', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Lớp học'] },
-  { path: '/teacher/classes/c1', routes: TEACHER_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
+  { path: '/classes', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Lớp học'] },
+  { path: '/classes/c1', routes: TEACHER_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
+  { path: '/admin/classes/c1', routes: ADMIN_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
+  {
+    path: '/admin/students/s1/practice/a1',
+    routes: ADMIN_BREADCRUMBS,
+    dynamicLabel: 'Nguyễn Văn An',
+    expected: ['Học viên', 'Nguyễn Văn An', 'Lượt luyện tập'],
+  },
   { path: '/admin/users', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Người dùng'] },
   { path: '/admin/students', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Học viên'] },
   {
-    path: '/teacher/students/s1',
+    path: '/students/s1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
     expected: ['Lớp học', '…'],
   },
   {
-    path: '/teacher/students/s1',
+    path: '/students/s1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
     expected: ['Lớp học', 'Nguyễn Văn An'],
   },
   {
-    path: '/teacher/students/s1/practice/a1',
+    path: '/students/s1/practice/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
     expected: ['Lớp học', '…', 'Lượt luyện tập'],
   },
   {
-    path: '/teacher/students/s1/practice/a1',
+    path: '/students/s1/practice/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
     expected: ['Lớp học', 'Nguyễn Văn An', 'Lượt luyện tập'],
   },
   {
-    path: '/teacher/students/s1/dictation/a1',
+    path: '/students/s1/dictation/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: null,
     expected: ['Lớp học', '…', 'Lượt nghe điền từ'],
   },
   {
-    path: '/teacher/students/s1/dictation/a1',
+    path: '/students/s1/dictation/a1',
     routes: TEACHER_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
     expected: ['Lớp học', 'Nguyễn Văn An', 'Lượt nghe điền từ'],
@@ -209,8 +216,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 41,
-  'ĐỐI CHỨNG: đủ 41 ca (17 route GV/admin + 24 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review} — phase 03 thêm ' +
+  CASES.length === 43,
+  'ĐỐI CHỨNG: đủ 43 ca (19 route GV/admin + 24 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',
@@ -266,7 +273,7 @@ want(
 )
 want(
   resolveBreadcrumbs('/admin/exams', ALL_ROUTES, null) !== null,
-  'ĐỐI CHỨNG: path thật (/teacher/exams) PHẢI khớp được, không phải null luôn luôn',
+  'ĐỐI CHỨNG: path thật (/admin/exams) PHẢI khớp được, không phải null luôn luôn',
 )
 
 const doResolved = resolveBreadcrumbs('/practice/e1/do', STUDENT_BREADCRUMBS, null)

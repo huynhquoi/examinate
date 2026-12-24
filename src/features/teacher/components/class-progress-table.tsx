@@ -2,12 +2,14 @@ import { Link } from 'react-router-dom'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ClassProgressRow } from '../use-classes'
 import { StudentActions } from './student-actions'
+import { useManageBase } from '../staff-role'
 
 const formatDay = (iso: string | null) => (iso === null ? 'Chưa học' : new Date(iso).toLocaleDateString('vi-VN'))
 
 type Props = { classId: string; rows: ClassProgressRow[] }
 
 export function ClassProgressTable({ classId, rows }: Props) {
+  const base = useManageBase()
   return (
     <div className="overflow-x-auto rounded-xl border-[1.5px] border-border">
       <Table>
@@ -29,7 +31,7 @@ export function ClassProgressTable({ classId, rows }: Props) {
             <TableRow key={r.student_id}>
               <TableCell>
                 <Link
-                  to={`/teacher/students/${r.student_id}`}
+                  to={`${base}/students/${r.student_id}`}
                   className="-my-1.5 inline-block py-1.5 text-sm font-medium text-primary hover:underline"
                 >
                   {r.full_name}

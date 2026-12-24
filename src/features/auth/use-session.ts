@@ -24,6 +24,8 @@ let session: Session = { status: 'loading' }
 let started = false
 // Read at import time, before supabase-js parses the URL.
 let notice = takeOAuthError()
+// A Google login comes back as a page load carrying ?code=.
+let freshLogin = new URLSearchParams(window.location.search).has('code')
 let ending: 'by-user' | 'rejected' | null = null
 const listeners = new Set<() => void>()
 
@@ -49,6 +51,7 @@ function apply(user: { id: string; email?: string } | undefined) {
   // Token refreshes fire the same event; keep the reference so screens do not re-render.
   if (session.status === 'signed-in' && session.userId === user.id && session.email === email) return
   notice = null
+  if (session.status === 'signed-out') freshLogin = true
   set({ status: 'signed-in', userId: user.id, email })
 }
 
@@ -79,6 +82,13 @@ export function useSession(): Session {
 export function useSessionUserId(): string | null {
   const current = useSession()
   return current.status === 'signed-in' ? current.userId : null
+}
+
+// True once after a login, so only that moment picks a landing page by role.
+export function takeFreshLogin(): boolean {
+  const fresh = freshLogin
+  freshLogin = false
+  return fresh
 }
 
 // Local scope: signing out here must not end the session on the user's other device.
