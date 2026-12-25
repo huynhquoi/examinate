@@ -276,15 +276,25 @@ mục đầu tiên là xoá luôn đường đăng nhập bằng tên khi học 
 | Đợt | Checkout | Mục cần làm | Điều kiện sang đợt sau |
 |---|---|---|---|
 | 1 | `git checkout 7030fc9` | "Role và khoá quyền", rồi "Tài khoản học viên" | Smoke Google (a), (b) đúng; đã điền email cho học viên; câu đếm trả 0 |
-| 2 | `git checkout 878b683` | "Đăng nhập bằng tài khoản" | Chạy ổn vài ngày, không em nào bị chặn; câu đếm vẫn 0 |
+| 2 | `git fetch origin && git checkout release/phan-quyen-dot-2` (phải là `971879c`) | "Đăng nhập bằng tài khoản" | Chạy ổn vài ngày, không em nào bị chặn; câu đếm vẫn 0 |
 | 3 | `git checkout main && git pull` | "Gỡ đăng nhập bằng tên" + "Lớp học" + "Khu admin và người dùng", MỘT lần | |
 
 - **Đọc file này trên GitHub (nhánh `main`):** checkout commit cũ thì bản trong máy cũng là bản cũ, không có mục này.
 - **Trước mỗi `db push`:** `supabase migration list` phải chỉ còn đúng migration của đợt đó đang chờ (đợt 1: `20261225090000`,
   `20261226090000`; đợt 3: `20261227090000`, `20261228090000`, `20261229090000`). Khác thì DỪNG.
+- **Đợt 2 KHÔNG dùng `878b683`:** bản đó mất phiên giữa bài là mất hết đáp án và có thể hiện kết quả cho người đăng nhập
+  sau. Nhánh `release/phan-quyen-dot-2` là `878b683` cộng các bản vá phiên của frontend, chưa gỡ đường gõ tên ở server. Nhánh
+  này chỉ để deploy, KHÔNG merge vào `main`, và giữ nguyên tới khi xong đợt 3.
+- **Từ khi có tài khoản không phải admin (sau đợt 1), KHÔNG deploy lại function quản lý bản trước PR** (`score-conversion`,
+  `import-exam`, `edit-exam`, `delete-exam`): hai cái đầu ở bản cũ chỉ kiểm "đã đăng nhập" rồi dùng `service_role`, nên học
+  viên nào cũng sửa được bảng quy đổi điểm và tạo được đề. Hỏng thì rollback frontend (`vercel rollback`) hoặc sửa tiến.
+  Buộc phải quay function về bản cũ thì khoá mọi tài khoản không phải admin trước (Authentication → Users → Ban).
 - **Đợt 1 đẩy cả hai migration một lần**, nên khi rollback phải làm cả phần cấp lại quyền ghi `students` ở mục "Tài khoản học
   viên"; dòng rollback của mục "Role và khoá quyền" một mình là chưa đủ.
 - **Merge vào `main` bằng `--no-ff`, không squash/rebase:** mã commit ở bảng trên phải còn nguyên.
+- **Đợt 3 xoá dữ liệu không dựng lại được** (`students.class_label`, `practice_identity_tokens`, `practice_join_failures`):
+  chỉ sửa tiến, không rollback. Sao lưu TRƯỚC `db push`, để file ngoài repo:
+  `pg_dump "$SUPABASE_DB_URL" --data-only --table=public.students > ~/students-truoc-dot-3.sql`
 - **Đợt 3 chạy liền một mạch, function trước** (trang quản lý lỗi vài phút giữa chừng, trang học viên không ảnh hưởng):
 
 ```bash
@@ -346,7 +356,9 @@ on conflict (user_id) do nothing;
 update public.students set class_id = null where user_id = (select id from auth.users where email = '<email>');
 ```
 
-**Rollback:** `vercel rollback`, deploy lại bản trước của 5 function. Để nguyên migration: code cũ chạy bình thường với admin.
+**Rollback:** chỉ khi CHƯA cấp tài khoản nào cho học viên: `vercel rollback`, deploy lại bản trước của 5 function, để nguyên
+migration (code cũ chạy bình thường với admin). Đã có tài khoản không phải admin thì xem cảnh báo ở "Thứ tự deploy đợt phân
+quyền": không quay function quản lý về bản cũ.
 
 ## Tài khoản học viên (migration `20261226090000_student_accounts.sql`)
 
@@ -376,15 +388,24 @@ npm run verify:all:remote                                           # gồm stud
 Authentication → Users không thêm hàng nào. Khác thì dừng, chưa sang phase 3. (Local đã thử hai ca này với cùng bản Auth và nhà
 cung cấp giả.)
 
-**Sau deploy:** điền email cho học viên hiện có ở trang Học sinh. Đếm em chưa có tài khoản mà còn hoạt động:
+**Sau deploy:** điền email cho học viên hiện có ở trang Học sinh. Liệt kê em chưa có tài khoản kèm lần hoạt động gần nhất ở
+MỌI chế độ (Thi thử, nghe điền từ, Luyện tập, ôn từ). "Câu đếm trả 0" = không còn dòng nào, hoặc chỉ còn những em chấp nhận
+bị chặn:
 
 ```sql
-select count(distinct s.id) from students s join practice_attempts a on a.student_id = s.id
- where s.user_id is null and a.started_at > now() - interval '30 days';
+select s.id, s.full_name, greatest(
+         (select max(started_at) from practice_attempts where student_id = s.id),
+         (select max(submitted_at) from dictation_attempts where student_id = s.id),
+         (select max(answered_at) from study_answers where student_id = s.id),
+         (select max(reviewed_at) from vocab_review_events where student_id = s.id)) as lan_cuoi
+  from students s
+ where s.user_id is null
+ order by lan_cuoi desc nulls last;
 ```
 
-**Rollback:** `vercel rollback` và deploy lại function cũ; trang Học sinh cũ cần quyền ghi, cấp lại bằng `grant insert, update, delete
-on public.students to authenticated;` cùng policy cũ. Tài khoản đã cấp để lại vô hại.
+**Rollback:** `vercel rollback` (frontend) rồi sửa tiến. KHÔNG deploy lại function quản lý bản cũ và KHÔNG cấp lại quyền ghi
+`students` cho `authenticated` khi còn tài khoản học viên: bản cũ coi mọi tài khoản đăng nhập được là giáo viên. Muốn quay hẳn
+về trước thì xoá hoặc khoá hết tài khoản không phải admin trước.
 
 ## Đăng nhập bằng tài khoản (phase 3, chỉ frontend)
 
