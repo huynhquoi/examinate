@@ -10,6 +10,7 @@ import {
   formatCountdown,
 } from "@/features/exam/timer-math";
 import { practiceSubmit, submitErrorMessage } from "../practice-api";
+import { useTimeUp } from "../use-two-phase-session";
 import type {
   PracticeResult,
   PracticeSession as PracticeSessionData,
@@ -82,12 +83,11 @@ export function PracticeSessionView({
       ? session.timeLimitSeconds - elapsedSeconds
       : null;
 
-  const autoSubmittedRef = useRef(false);
-  useEffect(() => {
-    if (remaining === null || remaining > 0 || autoSubmittedRef.current) return;
-    autoSubmittedRef.current = true;
-    void guard.run(doSubmit);
-  }, [remaining, doSubmit, guard.run]);
+  const onTimeUp = useCallback(
+    () => void guard.run(doSubmit),
+    [doSubmit, guard.run],
+  );
+  useTimeUp(remaining, onTimeUp);
 
   const onSelect = useCallback((questionId: string, option: AnswerOption) => {
     setAnswers((prev) => ({ ...prev, [questionId]: option }));

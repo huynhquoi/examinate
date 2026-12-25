@@ -13,7 +13,7 @@ const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_LOGIN_ENABLED === '1'
 
 const isRejectedLogin = (status: number | undefined) => status === 400 || status === 422
 
-export function LoginForm({ notice }: { notice: string | null }) {
+export function LoginForm({ notice, keepsWork = false }: { notice: string | null; keepsWork?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(notice)
@@ -55,7 +55,24 @@ export function LoginForm({ notice }: { notice: string | null }) {
           </div>
         )}
 
-        {GOOGLE_ENABLED && (
+        {keepsWork && (
+          <p className="bg-muted rounded-lg p-4 text-sm">
+            Bài đang làm vẫn còn, đừng tải lại trang này.
+            {GOOGLE_ENABLED && (
+              <>
+                {' '}
+                Dùng Google thì{' '}
+                <a href="/" target="_blank" rel="noreferrer" className="text-primary font-medium underline">
+                  đăng nhập ở tab mới
+                </a>{' '}
+                rồi quay lại đây.
+              </>
+            )}
+          </p>
+        )}
+
+        {/* Google leaves the page, which would drop the kept answers. */}
+        {GOOGLE_ENABLED && !keepsWork && (
           <>
             {embedded ? (
               <p className="bg-muted rounded-lg p-4 text-sm">

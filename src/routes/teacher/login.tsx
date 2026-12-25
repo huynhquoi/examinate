@@ -4,7 +4,7 @@ import { RequireSession } from '@/features/auth/require-session'
 export function TeacherLogin() {
   return (
     <RequireSession>
-      <Navigate to="/" replace />
+      <Navigate to="/teacher" replace />
     </RequireSession>
   )
 }
