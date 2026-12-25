@@ -12,13 +12,12 @@ const TOP_TABS = ['Thông tin đề', 'Đáp án/transcript']
 
 type Props = {
   exam: PracticeExamDetailData
-  identityToken: string
 }
 
-export function PracticeExamDetail({ exam, identityToken }: Props) {
+export function PracticeExamDetail({ exam }: Props) {
   const [tab, setTab] = useState(0)
   const { openMode, modeDialog } = useExamModeDialog()
-  const partStats = useExamPartStats(identityToken, exam.id)
+  const partStats = useExamPartStats(exam.id)
 
   return (
     <div className="w-full space-y-4">
@@ -35,7 +34,7 @@ export function PracticeExamDetail({ exam, identityToken }: Props) {
         />
       )}
 
-      {tab === 1 && <ExamAnswersTab identityToken={identityToken} examId={exam.id} />}
+      {tab === 1 && <ExamAnswersTab examId={exam.id} />}
 
       <ExamNeighborLinks neighbors={exam.neighbors} />
 

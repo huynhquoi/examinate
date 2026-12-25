@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IdentityExpiredError, PracticeRejectedError, practiceHub } from './practice-api'
 import type { PracticeExamCard, PracticeTag } from './practice-types'
-import { useIdentityExpiry } from './use-identity-expiry'
+import { expireSession } from '@/features/auth/use-session'
 
 export type HubPageParams = {
   tagId: string | null
@@ -12,7 +12,6 @@ export type HubPageParams = {
 
 export type HubPageState =
   | { status: 'loading' }
-  | { status: 'need-identify' }
   | {
       status: 'ready'
       studentName: string
@@ -30,20 +29,13 @@ function isAbortError(err: unknown): boolean {
 }
 
 export function usePracticeHubPage(params: HubPageParams) {
-  const identity = useIdentityExpiry()
   const [state, setState] = useState<HubPageState>({ status: 'loading' })
 
   useEffect(() => {
-    if (identity.token === null) {
-      setState({ status: 'need-identify' })
-      return
-    }
-
     const controller = new AbortController()
     setState({ status: 'loading' })
 
     practiceHub(
-      identity.token,
       { page: params.page, tagId: params.tagId, q: params.q, listeningOnly: params.listeningOnly },
       controller.signal,
     )
@@ -51,7 +43,7 @@ export function usePracticeHubPage(params: HubPageParams) {
       .catch((err: unknown) => {
         if (isAbortError(err)) return
         if (err instanceof IdentityExpiredError) {
-          identity.reportExpired()
+          void expireSession()
           return
         }
         setState({
@@ -62,7 +54,7 @@ export function usePracticeHubPage(params: HubPageParams) {
       })
 
     return () => controller.abort()
-  }, [identity.token, params.tagId, params.q, params.page, params.listeningOnly])
+  }, [params.tagId, params.q, params.page, params.listeningOnly])
 
-  return { state, identity }
+  return state
 }

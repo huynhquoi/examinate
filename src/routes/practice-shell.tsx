@@ -1,9 +1,13 @@
-import { BookMarked, GraduationCap, Headphones, History, House } from 'lucide-react'
-import { Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BookMarked, GraduationCap, Headphones, History, House, School, Settings2 } from 'lucide-react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AppShellLayout } from '@/components/app-shell/app-shell-layout'
 import type { AppShellNavItem } from '@/components/app-shell/app-shell-nav'
+import { useAccountRole } from '@/features/auth/use-account-role'
+import { takeFreshLogin, useSession } from '@/features/auth/use-session'
 import { StudentAccountBlock } from '@/features/practice/components/student-account-block'
 import { VocabCaptureProvider } from '@/features/vocab/capture/vocab-capture-provider'
+import { TEACHER_BREADCRUMBS } from './class-breadcrumbs'
 import { STUDENT_BREADCRUMBS } from './student-breadcrumbs'
 
 const NAV: AppShellNavItem[] = [
@@ -13,17 +17,38 @@ const NAV: AppShellNavItem[] = [
   { to: '/history', label: 'Lịch sử', icon: History },
   { to: '/vocab', label: 'Sổ từ vựng', icon: BookMarked },
 ]
+const NAV_BY_ROLE = {
+  student: NAV,
+  teacher: [...NAV, { to: '/classes', label: 'Quản lý lớp học', icon: School, startsGroup: true }],
+  admin: [...NAV, { to: '/admin', label: 'Khu quản trị', icon: Settings2, startsGroup: true }],
+}
+const BREADCRUMBS = [...STUDENT_BREADCRUMBS, ...TEACHER_BREADCRUMBS]
 
 export function PracticeShell() {
+  const session = useSession()
+  const account = useAccountRole(session.status === 'signed-in' ? session.userId : null)
+  const role = account.status === 'ready' ? account.role : null
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+
+  // The admin lands on /admin after a login, but can still open / on purpose.
+  useEffect(() => {
+    if (account.status !== 'ready' || !takeFreshLogin()) return
+    if (role === 'admin' && pathname === '/') navigate('/admin', { replace: true })
+  }, [account.status, role, pathname, navigate])
+
   return (
-    <AppShellLayout
-      nav={NAV}
-      breadcrumbRoutes={STUDENT_BREADCRUMBS}
-      account={<StudentAccountBlock />}
-    >
-      <VocabCaptureProvider>
-        <Outlet />
-      </VocabCaptureProvider>
+    <AppShellLayout nav={NAV_BY_ROLE[role ?? 'student']} breadcrumbRoutes={BREADCRUMBS} account={<StudentAccountBlock />}>
+      <Outlet />
     </AppShellLayout>
+  )
+}
+
+// Student screens only: a teacher reading a student's attempt must not save words from it.
+export function VocabCaptureLayout() {
+  return (
+    <VocabCaptureProvider>
+      <Outlet />
+    </VocabCaptureProvider>
   )
 }

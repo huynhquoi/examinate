@@ -1,0 +1,27 @@
+{
+  "task": "Phase 1: role admin/teacher/student trong profiles, dong moi cho coi tai khoan Auth la giao vien",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "teacher, student, no-profile and disabled accounts cannot write exams, students, tags, exam_tags",
+    "5 management functions return 403 for non-admin callers",
+    "admin flows keep working (verify:all green)",
+    "no client can change profiles.role through PostgREST"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20261225090000_user_roles.sql",
+    "supabase/functions/_shared/require-role.ts",
+    "src/features/teacher/require-auth.tsx",
+    "src/features/teacher/use-account-role.ts"
+  ],
+  "blastRadius": [
+    "teacher area sign-in and guard",
+    "5 management functions",
+    "RLS on exams, students, tags, exam_tags",
+    "student routes"
+  ],
+  "contracts": [
+    "requireRole(req, allowed)",
+    "public.app_role()",
+    "public.is_admin()"
+  ]
+}

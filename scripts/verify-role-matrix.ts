@@ -1,0 +1,184 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { createUserWithRole, signInAs, type AppRole } from './lib/role-fixtures.ts'
+import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
+
+const FUNCTIONS = [
+  'import-exam?action=upload',
+  'edit-exam?action=read',
+  'delete-exam',
+  'score-conversion?action=read',
+  'score-conversion?action=save',
+  'teacher-attempt-detail',
+  'manage-users',
+] as const
+// A teacher gets through the role gate here; class ownership is checked in classes.sql and verify-manage-users.
+const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'manage-users']
+const ADMIN_ACTIONS = ['create-teacher', 'set-role', 'set-disabled', 'set-user-password', 'delete-orphan', 'reassign-class']
+const PERMISSION_DENIED = '42501'
+
+const env = readLocalSupabaseEnv()
+const admin = createClient(env.apiUrl, env.serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+})
+const h = makeHarness()
+const want = h.want
+const cleanups: Array<() => PromiseLike<unknown>> = []
+
+async function callFn(fn: string, token: string, payload: Record<string, unknown> = {}) {
+  const res = await fetch(`${env.apiUrl}/functions/v1/${fn}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(20_000),
+  })
+  const body = (await res.json().catch(() => null)) as { error?: string } | null
+  return { status: res.status, error: body?.error }
+}
+
+const tagName = (label: string) => `[ROLE] ${label} ${crypto.randomUUID().slice(0, 8)}`
+
+async function insertExam(client: SupabaseClient, userId: string) {
+  return client.from('exams').insert({ title: '[ROLE-MATRIX] đề', created_by: userId }).select('id')
+}
+
+type Caller = { name: string; role: AppRole | null; isDisabled?: boolean }
+const DENIED_CALLERS: Caller[] = [
+  { name: 'teacher', role: 'teacher' },
+  { name: 'student', role: 'student' },
+  { name: 'không có profile', role: null },
+  { name: 'admin bị vô hiệu', role: 'admin', isDisabled: true },
+]
+
+try {
+  const { data: tag, error: tagError } = await admin.from('tags').insert({ name: tagName('fixture') }).select('id').single()
+  if (tagError || !tag) throw new Error(`tạo tag thất bại: ${tagError?.message}`)
+  cleanups.push(() => admin.from('tags').delete().eq('id', tag.id))
+
+  const { data: spareTag, error: spareError } = await admin.from('tags').insert({ name: tagName('spare') }).select('id').single()
+  if (spareError || !spareTag) throw new Error(`tạo tag thất bại: ${spareError?.message}`)
+  cleanups.push(() => admin.from('tags').delete().eq('id', spareTag.id))
+
+  console.log('\n══ admin: làm được mọi việc ══')
+  {
+    const user = await createUserWithRole(admin, 'admin')
+    cleanups.push(user.cleanup)
+    cleanups.push(() => admin.from('students').delete().eq('created_by', user.id))
+    cleanups.push(() => admin.from('exams').delete().eq('created_by', user.id))
+    const { client, token } = await signInAs(env, user)
+
+    const exam = await insertExam(client, user.id)
+    want(exam.data?.length === 1, 'admin INSERT exams', exam.error?.message)
+    const student = await client.from('students').insert({ full_name: 'HS role', created_by: user.id })
+    want(student.error?.code === PERMISSION_DENIED, 'admin cũng KHÔNG INSERT thẳng được students', student.error?.code ?? 'GHI ĐƯỢC!')
+    const name = tagName('admin')
+    cleanups.push(() => admin.from('tags').delete().eq('name', name))
+    const newTag = await client.from('tags').insert({ name })
+    want(!newTag.error, 'admin INSERT tags', newTag.error?.message)
+    const link = await client.from('exam_tags').insert({ exam_id: exam.data?.[0]?.id, tag_id: tag.id })
+    want(!link.error, 'admin INSERT exam_tags', link.error?.message)
+
+    const self = await client.from('profiles').update({ role: 'student' }).eq('user_id', user.id)
+    want(self.error?.code === PERMISSION_DENIED, 'admin cũng KHÔNG UPDATE được profiles qua PostgREST', self.error?.code ?? 'SỬA ĐƯỢC!')
+
+    for (const fn of FUNCTIONS) {
+      const r = await callFn(fn, token)
+      // teacher-attempt-detail and edit-exam reject the empty body with 400, which proves the role gate was passed.
+      want(r.status === 200 || r.status === 400, `admin → ${fn} qua được cổng role`, `status ${r.status}`)
+    }
+  }
+
+  for (const caller of DENIED_CALLERS) {
+    console.log(`\n══ ${caller.name}: PHẢI bị từ chối ══`)
+    const user = await createUserWithRole(admin, caller.role, { isDisabled: caller.isDisabled })
+    cleanups.push(user.cleanup)
+    cleanups.push(() => admin.from('students').delete().eq('created_by', user.id))
+    cleanups.push(() => admin.from('exams').delete().eq('created_by', user.id))
+    const { client, token } = await signInAs(env, user)
+
+    const { data: ownExam, error: ownExamError } = await insertExam(admin, user.id)
+    if (ownExamError || !ownExam?.[0]) throw new Error(`tạo đề mồi thất bại: ${ownExamError?.message}`)
+    const examId = ownExam[0].id as string
+    // Bait rows owned by the caller: without them 0 rows would pass even with no role check.
+    const { data: ownStudent, error: ownStudentError } = await admin
+      .from('students').insert({ full_name: 'HS mồi', created_by: user.id }).select('id').single()
+    if (ownStudentError || !ownStudent) throw new Error(`tạo HS mồi thất bại: ${ownStudentError?.message}`)
+    const { error: ownLinkError } = await admin.from('exam_tags').insert({ exam_id: examId, tag_id: tag.id })
+    if (ownLinkError) throw new Error(`gán tag mồi thất bại: ${ownLinkError.message}`)
+
+    const writes = {
+      'INSERT exams': () => insertExam(client, user.id),
+      'INSERT students': () => client.from('students').insert({ full_name: 'HS role', created_by: user.id }),
+      'INSERT tags': () => client.from('tags').insert({ name: tagName('denied') }),
+      'INSERT exam_tags vào đề mang tên mình': () =>
+        client.from('exam_tags').insert({ exam_id: examId, tag_id: spareTag.id }),
+      'INSERT profiles': () => client.from('profiles').insert({ user_id: user.id, role: 'admin' }),
+      'UPDATE profiles.role của mình': () => client.from('profiles').update({ role: 'admin' }).eq('user_id', user.id),
+      'DELETE profiles của mình': () => client.from('profiles').delete().eq('user_id', user.id),
+    }
+    for (const [label, run] of Object.entries(writes)) {
+      const { error } = await run()
+      want(error?.code === PERMISSION_DENIED, label, error?.code ?? 'GHI ĐƯỢC!')
+    }
+
+    await client.from('exams').update({ title: 'BỊ SỬA' }).eq('id', examId)
+    await client.from('students').update({ full_name: 'BỊ SỬA' }).eq('id', ownStudent.id)
+    await client.from('exam_tags').delete().eq('exam_id', examId)
+    const { data: links } = await admin.from('exam_tags').select('tag_id').eq('exam_id', examId)
+    want(links?.length === 1, 'DELETE exam_tags không có tác dụng', `${links?.length} hàng`)
+    await client.from('students').delete().eq('id', ownStudent.id)
+    await client.from('exams').delete().eq('id', examId)
+    const { data: examAfter } = await admin.from('exams').select('title').eq('id', examId).maybeSingle()
+    want(examAfter?.title === '[ROLE-MATRIX] đề', 'UPDATE/DELETE exams không có tác dụng', examAfter?.title ?? 'ĐÃ BỊ XOÁ')
+    const { data: studentAfter } = await admin.from('students').select('full_name').eq('id', ownStudent.id).maybeSingle()
+    want(studentAfter?.full_name === 'HS mồi', 'UPDATE/DELETE students không có tác dụng', studentAfter?.full_name ?? 'ĐÃ BỊ XOÁ')
+
+    for (const table of ['exams', 'students', 'tags', 'exam_tags'] as const) {
+      const { data, error } = await client.from(table).select('*').limit(5)
+      want(!error && data?.length === 0, `SELECT ${table} → 0 hàng`, error?.message ?? `${data?.length} hàng`)
+    }
+
+    const { data: profiles } = await client.from('profiles').select('user_id')
+    const others = (profiles ?? []).filter((p) => p.user_id !== user.id).length
+    want(others === 0, 'không thấy profile của người khác', `${others} hàng`)
+
+    // user_metadata is user-writable, so a forged role there must change nothing.
+    const { error: metaError } = await client.auth.updateUser({ data: { role: 'admin' } })
+    if (metaError) throw new Error(`updateUser thất bại: ${metaError.message}`)
+
+    for (const fn of FUNCTIONS) {
+      const r = await callFn(fn, token)
+      if (caller.role === 'teacher' && TEACHER_FUNCTIONS.includes(fn)) {
+        want(r.status === 400, `${fn} qua cổng role, body rỗng → 400`, `status ${r.status}`)
+        continue
+      }
+      want(r.status === 403 && r.error === 'forbidden', `${fn} → 403`, `status ${r.status} ${r.error ?? ''}`)
+    }
+    for (const action of ADMIN_ACTIONS) {
+      const r = await callFn('manage-users', token, { action, userId: user.id, role: 'teacher', disabled: false })
+      want(r.status === 403 && r.error === 'forbidden', `manage-users ${action} → 403`, `status ${r.status} ${r.error ?? ''}`)
+    }
+    const { data: users } = await client.rpc('admin_list_users', { p_query: null, p_role: null, p_limit: 50, p_offset: 0 })
+    want(users?.length === 0, 'admin_list_users → 0 hàng', `${users?.length} hàng`)
+  }
+
+  console.log('\n══ chưa đăng nhập (Bearer là anon key) → 401 ══')
+  for (const fn of FUNCTIONS) {
+    const r = await callFn(fn, env.anonKey)
+    want(r.status === 401, `${fn} → 401`, `status ${r.status}`)
+  }
+} finally {
+  for (const undo of cleanups.reverse()) {
+    try {
+      const result = (await undo()) as { error?: { message: string } | null }
+      if (result?.error) console.warn(`  ⚠ dọn thất bại: ${result.error.message}`)
+    } catch (err) {
+      console.warn(`  ⚠ dọn thất bại: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+}
+
+console.log('\n══ harness tự kiểm ══')
+want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
+
+process.exit(h.summary('ma trận quyền theo role đúng'))

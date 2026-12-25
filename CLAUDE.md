@@ -6,27 +6,27 @@ Hướng dẫn cho AI assistant làm việc trong repo này.
 
 ## 1. Bối cảnh
 
-Web app cho **một giáo viên** quản lý kho đề TOEIC full test (200 câu, có audio) để **học viên tự luyện tập**
-tại nhà. App không còn tổ chức thi thử có tính điểm chính thức — không hạn giờ vào cửa, không link lớp, không
+Web app quản lý kho đề TOEIC full test (200 câu, có audio) để **học viên tự luyện tập** tại nhà. Ba role lồng nhau:
+**admin** (một người: kho đề, tài khoản, mọi lớp) ⊃ **teacher** (lớp và học viên của mình) ⊃ **student** (tự luyện tập). App không còn tổ chức thi thử có tính điểm chính thức — không hạn giờ vào cửa, không link lớp, không
 "kỳ thi" nào để đóng lại sau khi xong.
 
 Luồng chính:
-1. GV import đề từ file Excel + upload media, gắn tag (TOEIC, ETS 2020…2026) để phân loại
-2. Học sinh vào trang chủ, gõ họ tên khớp danh sách lớp (roster) để định danh **một lần** — **không cần tài
-   khoản, không mật khẩu** — dùng lại cho mọi đề, mọi lần quay lại
+1. Admin import đề từ file Excel + upload media, gắn tag (TOEIC, ETS 2020…2026) để phân loại
+2. Học sinh đăng nhập bằng tài khoản ĐƯỢC CẤP (Google hoặc email + mật khẩu), phiên giữ trên máy, dùng cho mọi đề.
+   Không ai tự đăng ký được
 3. Học sinh tự chọn: làm cả đề (đếm ngược cứng 120 phút) hoặc luyện theo Part (không giới hạn hoặc preset
    15/30/45/60 phút), hoặc luyện nghe điền từ (dictation) theo từng đoạn hội thoại
-4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; GV theo dõi lịch sử
-   từng học viên qua trang riêng của em đó
+4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; giáo viên theo dõi
+   tiến độ của lớp mình và lịch sử từng em. Admin tạo giáo viên, giáo viên tự tạo lớp và cấp tài khoản cho học viên
 
 **Không thương mại hoá. Không public. Không đăng ký tự do.**
 
 ### Tech stack
 - React 18 + Vite
 - Tailwind CSS + shadcn/ui
-- Supabase (Postgres + Edge Functions). **Auth chỉ dùng cho tài khoản GV**, học sinh đi bằng token
+- Supabase (Postgres + Edge Functions). **Mọi người dùng đều có tài khoản Auth được cấp** (admin hoặc giáo viên)
 - Media (audio + ảnh đề): **Backblaze B2** qua S3 API; local dùng S3 protocol của Supabase local (§6)
-- **TanStack Query — CHỈ trong subtree `/teacher`.** `QueryClientProvider` đặt trong route GV, KHÔNG đặt ở app root. Xem §7 để biết lý do
+- **TanStack Query — CHỈ trong phần quản lý (`/admin`, `/classes`, `/students`).** `QueryClientProvider` đặt trong `routes/staff/staff-app.tsx`, KHÔNG đặt ở app root. Xem §7 để biết lý do
 - Deploy: **Vercel** (preview deploy tắt hẳn)
 - Font: Montserrat
 
@@ -52,7 +52,7 @@ biết cơ chế thay thế.**
 
 2. **NEVER cho client (`anon`/`authenticated`) query trực tiếp bảng `questions`/`question_groups`.**
    RLS: deny all. Mọi lần đọc đề — kể cả đọc để LỘ đáp án theo A3 — đều phải qua Edge Function có gate
-   (`identityToken` + `is_disabled`), KHÔNG BAO GIỜ qua PostgREST thẳng. A3 nới CÁI GÌ được trả về, không nới
+   (JWT của học viên + `is_disabled`), KHÔNG BAO GIỜ qua PostgREST thẳng. A3 nới CÁI GÌ được trả về, không nới
    AI hay BẰNG CÁCH NÀO được đọc.
 
 3. **NEVER để bucket media ở chế độ public.**
@@ -63,37 +63,28 @@ biết cơ chế thay thế.**
    `*.xlsx`, `/exam-source/`, `/seed/`, media files → `.gitignore` ngay từ commit đầu.
    Lộ vào history là lộ vĩnh viễn, xoá file sau cũng không cứu được.
 
-5. **NEVER tạo route public.**
-   Không landing page, không trang liệt kê đề công khai. Học sinh có **năm** nhóm route không yêu cầu tài
-   khoản — `/` (trang chủ học viên, sau form nhập tên), `/practice*`, `/dictation*`, `/history*`, `/vocab*` —
-   và KHÔNG route nào trong đó là public thật:
-   credential duy nhất là họ tên khớp roster, đổi ra `identityToken` qua `practice-join`, TÁI DÙNG cho MỌI đề
-   và MỌI route trong năm nhóm này (một token trong `localStorage`, gate ở `/` chia sẻ cho cả bốn route con).
-   GV đi qua `/teacher/*` — Supabase Auth, cơ chế khác hẳn.
+5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
+   Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
+   **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; giáo viên dùng CHÍNH khung đó, thêm
+   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (đề, người dùng, bảng điểm, dashboard, mọi lớp);
+   đăng nhập xong vào `/admin` nhưng vẫn mở được `/`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
+   Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
+   function học viên, `requireRole()` cho function quản lý.
 
-   Bốn thứ giữ nhóm route học sinh ở mức chấp nhận được: (1) form nhập tên KHÔNG liệt kê, gợi ý hay
-   autocomplete tên nào trong roster; (2) `noindex`; (3) `is_disabled = false` mới lộ diện đề đó ở `/practice`
-   VÀ `/dictation` — hai route dùng CHUNG một cờ, danh sách đề của `/dictation` luôn là tập con của
-   `/practice`. **`/history` và `/dictation/history` KHÔNG đi qua cờ `is_disabled`** — chúng liệt kê các lượt
-   ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem §8/§9). **`/vocab*` cũng
-   KHÔNG qua `is_disabled`** — sổ từ là ghi chú của chính học viên (câu ngữ cảnh là snapshot ≤ 300 ký tự chép
-   từ màn xem lại), ẩn đề chỉ ẩn link "Mở đề" của thẻ, không xoá thẻ; (4) `practice-join`
-   chặn dò tên: tên không khớp roster được đếm vào `practice_join_failures` (HMAC của IP, giữ 24h) — quá 8
-   lần/client/giờ HOẶC 20 lần toàn cục/giờ → 429 cho MỌI tên, kể cả tên đúng (nếu tên đúng lọt qua, 200 vs
-   429 lại lộ lượt đoán trúng). Mỗi lượt GHI hàng TRƯỚC rồi mới đếm (đếm cả hàng của chính nó) — đếm-rồi-ghi
-   thì 100 request song song cùng lọt. Ngưỡng theo client dựa trên `x-forwarded-for` nên giả mạo được;
-   **ngưỡng TOÀN CỤC mới là chặn cứng** — đừng bỏ nó vì "kẻ tấn công khoá được cả lớp": học viên đã có
-   `identityToken` không đi qua `practice-join`, khoá chỉ chặn định danh MỚI, và đó là cái giá có chủ ý.
+   Các cổng theo đề: `is_disabled = false` mới lộ diện đề đó ở `/practice` VÀ `/dictation` — hai route dùng CHUNG một cờ,
+   danh sách đề của `/dictation` luôn là tập con của `/practice`. **`/history` và `/dictation/history` KHÔNG đi qua cờ
+   `is_disabled`** — chúng liệt kê các lượt ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem
+   §8/§9). **`/vocab*` cũng KHÔNG qua `is_disabled`** — sổ từ là ghi chú của chính học viên (câu ngữ cảnh là snapshot ≤ 300
+   ký tự chép từ màn xem lại), ẩn đề chỉ ẩn link "Mở đề" của thẻ, không xoá thẻ.
 
-6. **NEVER liệt kê, gợi ý, hay autocomplete tên nào từ roster** ở form định danh, và **NEVER khớp tên bằng
-   `unaccent`.** Khớp tên là CHÍNH XÁC: hạ chữ thường + gộp khoảng trắng, GIỮ NGUYÊN dấu tiếng Việt. `unaccent`
-   làm "Hoà" khớp "Hoa", và ghép sai người là lỗi tệ nhất hệ thống này tạo ra được — lượt của em A tính vào sổ
-   em B, không ai phát hiện. Hai em cùng tên → **LỖI**, không đoán. Nhập lại đúng tên = định danh lại chính
-   mình, nên tên LÀ credential.
+6. **NEVER dùng họ tên làm credential, và NEVER để lộ danh sách tài khoản.** Đường "gõ tên để vào" đã gỡ hẳn, đừng khôi
+   phục. Form đăng nhập báo MỘT câu chung cho sai email lẫn sai mật khẩu. Chặn dò mật khẩu chỉ còn giới hạn của Supabase
+   Auth (150 lần/5 phút/IP) cộng mật khẩu do hệ thống sinh ngẫu nhiên — đừng cho đặt mật khẩu yếu. Mật khẩu vừa sinh hiện
+   MỘT lần cho admin, không lưu, không log.
 
 7. **NEVER lấy `studentId` từ body request.**
-   Luôn suy từ `identityToken` qua `resolveIdentity()`. Lượt/tab đáp án của em khác → 403 gộp
-   (`rejectIdentity()`), KHÔNG xoá token, KHÔNG đá về form nhập tên — chỉ thông báo tại chỗ.
+   Luôn suy từ JWT qua `resolveIdentity(admin, req)`. Lượt/tab đáp án của em khác → 403 gộp
+   (`rejectIdentity()`), KHÔNG đăng xuất — chỉ thông báo tại chỗ.
 
 8. **NEVER phục vụ đề `is_disabled = true` cho một lượt luyện tập MỚI hoặc tab Đáp án/transcript.**
    `is_disabled` là cổng DUY NHẤT ẩn đề khỏi luyện tập mới (`practice-hub`, `student-home`, `practice-exam` — kể cả `?action=wrong`, `practice-study` — MỌI action kể cả `reset`, `dictation-start`, `dictation-submit`,
@@ -105,6 +96,14 @@ biết cơ chế thay thế.**
 
 10. **NEVER phí thời gian vào disable right-click / chặn DevTools / chống screenshot.**
     Vô dụng, và làm phiền học sinh thật.
+
+11. **NEVER coi "có tài khoản Auth" là "có quyền", và NEVER đọc role từ body, JWT hay `user_metadata`.**
+    `user_metadata` người dùng tự sửa được. Role CHỈ ở `profiles.role`, chỉ `service_role` ghi, đọc từ DB mỗi
+    request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
+    policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
+    `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()` hoặc
+    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
+    Không action nào tạo, hạ hay vô hiệu một admin (thêm admin = SQL trong `docs/deployment.md`). `is_disabled` chặn ở request kế tiếp.
 
 ---
 
@@ -184,22 +183,29 @@ questions
   correct_answer, explanation              -- LỘ TỰ DO cho học viên đã định danh (A3) — vẫn cấm đọc thẳng bảng
                                             --   này (NEVER #2, §2); cơ chế lộ có kiểm soát ở §8
 
-students                                   -- GV tạo tay, học sinh không tự đăng ký
-  id, full_name, student_code, class_label   -- full_name LÀ thứ HS gõ để định danh
-  created_by, created_at
+profiles                                   -- role của tài khoản Auth (NEVER #11)
+  user_id PK → auth.users (cascade)
+  role: admin | teacher | student          -- tài khoản có từ trước migration 20261225090000 = admin
+  is_disabled boolean not null default false
+                                            -- RLS: đọc hàng của mình, admin đọc tất cả; KHÔNG grant ghi cho
+                                            --   authenticated. SQL kiểm bằng app_role() / is_admin()
+
+classes                                    -- mỗi lớp một giáo viên, mỗi học viên tối đa một lớp
+  id, name, teacher_id → auth.users (restrict)  -- unique (teacher_id, lower(btrim(name))); client KHÔNG ghi được teacher_id
+                                            -- RLS: admin, hoặc role teacher + teacher_id = mình. Còn học viên → không xoá được
+
+students                                   -- hồ sơ học viên; admin cấp, học sinh không tự đăng ký
+  id, full_name, student_code   -- full_name chỉ để hiển thị
+  class_id → classes (restrict)              -- NULL = chưa xếp lớp, chỉ admin thấy; hàng của GV/admin luôn NULL
+  user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
+                                            --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
+  created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
+                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Danh sách kèm
+                                            --   email: RPC admin_list_students(); tiến độ một lớp: RPC class_progress(class); mọi
+                                            --   tài khoản (chỉ admin): RPC admin_list_users(query, role, limit, offset)
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
-
-practice_identity_tokens                   -- đổi họ tên khớp roster lấy token, TÁI DÙNG cho mọi đề/mọi route HS
-  token UUID UNIQUE
-  student_id UNIQUE                        -- cái phanh: bảng không phình quá cỡ roster
-  created_at, last_seen_at
-
-practice_join_failures                     -- lần nhập tên KHÔNG khớp roster, để practice-join chặn dò tên (§2 #5)
-  id, client_key                           -- client_key = HMAC-SHA-256 của IP (khoá = service_role key) —
-                                            --   KHÔNG lưu IP thô, cũng không SHA-256 thuần (dò ngược được 2^32 IPv4)
-  created_at                               -- function tự xoá hàng quá 24h mỗi lần ghi; deny-all, chỉ service_role
 
 practice_attempts
   id, exam_id (restrict), student_id (cascade)
@@ -275,7 +281,7 @@ vocab_review_events                        -- nhật ký ôn từ (1 hàng/lần
 này bị NEVER "không trả đáp án lúc đang thi" cũ chặn tuyệt đối trong lúc thi, rồi mở dần theo
 `review_unlocked_at` per-attempt. Không còn "đang thi" để mà bảo vệ công bằng giữa các thí sinh — luyện tập
 không đồng bộ, mỗi em một lượt độc lập, không ai đang "thi cùng" để so sánh. Rủi ro còn lại thuần là bản quyền
-nội dung sách in (§12), chặn bằng roster + noindex (§2 NEVER #5/#6), không phải bằng che giấu dữ liệu.
+nội dung sách in (§12), chặn bằng tài khoản được cấp + noindex (§2 NEVER #5/#6), không phải bằng che giấu dữ liệu.
 
 **Lý do Luyện tập có bảng RIÊNG (`study_*`), không phải `scope='study'` của `practice_attempts`:** `practice_attempts`
 mang nghĩa "một lượt có điểm" (Thi thử: `scaled_*`/`total_score`, đồng hồ, nộp một lần). Luyện tập lưu từng nhóm ngay
@@ -290,9 +296,7 @@ rác ở nhiều chỗ, mỗi chỗ là một cơ hội để logic của luồn
 
 **`practice_answers.is_correct` là `NOT NULL`** vì không có clamp theo deadline: mọi câu trong đúng phạm vi đều được chấm ngay lúc nộp, không có trạng thái trung gian nào cần `NULL` để mã hoá.
 
-**Không có bảng `students` trong Supabase Auth.** Học sinh không có tài khoản. Định danh = hàng trong `students` + token trong `practice_identity_tokens`. Chỉ GV có tài khoản Auth.
-
-**Đường vào của học sinh:** nhập họ tên khớp roster → `practice-join` → `identityToken`, dùng lại cho MỌI đề và MỌI route HS (khác hẳn cơ chế link-lớp/token-mỗi-đề đã xoá — không còn khái niệm "hết hạn vào cửa" hay "cap số lượt vào"). Quy tắc khớp tên đầy đủ ở §2 NEVER #6.
+**`students` tách khỏi `auth.users`:** mọi dữ liệu luyện tập gắn `students.id`; `students.user_id` nối sang tài khoản. `resolveIdentity(admin, req)` đi từ JWT → `profiles` (còn bật) → hàng `students` của người đó. Xoá tài khoản thì `user_id` về NULL, lịch sử còn. Đổi email thì trigger `revoke_logins_on_email_change` trên `auth.users` gỡ liên kết Google và phiên cũ: Google nhận người theo mã riêng chứ không theo email hiện tại, không gỡ thì chủ email cũ vẫn vào được. Kế hoạch 3 role: `plans/261224-1908-phan-quyen-admin-teacher-student/plan.md`.
 
 **Làm lại:** học viên tự bấm "Luyện lại" bất cứ lúc nào, không giới hạn số lần, không cần GV can thiệp — khác hẳn chế độ thi cũ (thi lại phải GV tạo link mới, đã xoá cùng toàn bộ `exam_links`).
 
@@ -311,7 +315,7 @@ PDF sách → AI extract từng trang → Excel (2 sheet) → validator → impo
 Lý do: chứng minh toàn bộ luồng làm bài chạy được trước, rồi mới tự động hoá phần tốn công (~3–6h người/đề). Đừng xây tool cho một quy trình chưa biết đúng hay sai. Phần "Quy tắc extract" bên dưới là ghi chú cho v2.
 
 **Hai đường nhập, cùng một parser + validator:**
-- **Trang web** `/teacher/exams/new` — tải file mẫu, chọn .xlsx + thư mục media, đối chiếu với hằng số §3, báo lỗi kèm số dòng Excel, rồi ghi. File Excel KHÔNG được lưu ở đâu cả; chỉ media lên bucket.
+- **Trang web** `/admin/exams/new` — tải file mẫu, chọn .xlsx + thư mục media, đối chiếu với hằng số §3, báo lỗi kèm số dòng Excel, rồi ghi. File Excel KHÔNG được lưu ở đâu cả; chỉ media lên bucket.
 - **Dòng lệnh** `npm run import:exam` — vẫn là đường đi cho remote (`--remote`), và là đường duy nhất chạy `ffprobe`. Trang web đo độ dài audio bằng bộ giải mã của trình duyệt, cùng phép làm tròn LÊN.
 
 Trang web KHÔNG phải form gõ 200 câu: Excel là công cụ soạn đề. Việc của trang đó là ba thứ Excel không làm được — đối chiếu hằng số, báo lỗi có số dòng, và đưa media lên bucket. Sửa nội dung thì sửa trong Excel rồi đọc lại.
@@ -431,9 +435,9 @@ là tự luyện tập tự nguyện, không deadline nộp bài chung, không �
 phải mất trắng một buổi thi 2 tiếng như chế độ cũ (bộ máy `localStorage` + đồng bộ server liên tục của chế độ
 cũ tồn tại chính vì cái giá của việc mất bài ở đó cao hơn nhiều).
 
-`identityToken` (định danh học viên) VẪN bền qua reload — lưu bằng `safeLocalStorage`
-(`practice-identity-store`), tách biệt hoàn toàn với đáp án của một lượt. Mất định danh chỉ bắt gõ lại tên,
-không ảnh hưởng gì tới lượt đang làm (lượt đang làm mất theo cách khác, ở trên).
+Phiên đăng nhập VẪN bền qua reload (supabase-js giữ và tự làm mới), tách biệt với đáp án của một lượt. `callFunction`
+lấy token mới bằng `getSession()` ở MỖI lần gọi, nên token hết hạn giữa bài 120 phút không làm mất bài. Mất mạng đúng lúc
+làm mới token → `SessionUnavailableError`, đáp án còn nguyên, nộp lại được; đừng biến lỗi đó thành đăng xuất.
 
 ### Route lồng nhau — mỗi bước một URL, rời trang làm bài luôn qua xác nhận
 
@@ -455,12 +459,13 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
 (`createBrowserRouter([{ path: '*', element: <AppRoot/> }])` bọc `<Routes>` con cháu giữ NGUYÊN) CHỈ để có
 `useBlocker` — không đổi gì khác về cấu trúc route.
 
-### TanStack Query — CHỈ trong `/teacher`
+### TanStack Query — CHỈ trong phần quản lý
 
 - **KHÔNG dùng TanStack Query cho state làm bài của học sinh.** Đáp án đang làm là state phiên làm việc thuần
   (transient session state), không phải dữ liệu cache đồng bộ từ server — đúng thứ TanStack Query sinh ra để
   quản lý là một phạm trù khác. Đưa nó vào đây là lệch phạm trù.
-- Rào bằng cấu trúc, không rào bằng kỷ luật: `QueryClientProvider` đặt trong subtree `/teacher` → mọi route
+- Rào bằng cấu trúc, không rào bằng kỷ luật: `/admin/*`, `/classes/*`, `/students/*` dùng CHUNG một chunk lazy (`staff-app.tsx`) và một
+  `QueryClient` cho mỗi tài khoản; `QueryClientProvider` chỉ nằm ở đó → mọi route
   học sinh (`/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`) **không chạm được** TanStack Query, không ai ở phiên
   sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
 - Guard: `verify:student-bundle` — điểm neo `routes/practice-shell.tsx` (đổi từ `routes/take-exam.tsx` cũ khi
@@ -471,24 +476,26 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
 ## 8. Xem đáp án và transcript — tự do cho học viên đã định danh (A3)
 
 Khác hẳn chế độ thi cũ: KHÔNG còn khái niệm "nộp xong mới thấy điểm" / "GV mở review mới lộ đáp án". Một học
-viên đã định danh (`identityToken` hợp lệ) xem được đáp án đúng, giải thích, và transcript của một đề **BẤT CỨ
+viên đã đăng nhập (`resolveIdentity` qua) xem được đáp án đúng, giải thích, và transcript của một đề **BẤT CỨ
 LÚC NÀO** — kể cả trước khi làm bài — miễn đề đó `is_disabled = false`. Đây không phải một khe hở: là quyết
 định SẢN PHẨM có chủ đích (mã A3) — luyện tập không phải thi, không có "công bằng giữa các thí sinh" nào để bảo vệ.
 
 Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
 
 1. **Tab "Đáp án/transcript" trên trang đề** (`/practice/:examId`) — Edge Function `practice-exam?action=answers`.
-   Gate: `identityToken` hợp lệ + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
+   Gate: `resolveIdentity` + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
    đáp án CHỦ ĐÍCH, gọi hàm đó vào sẽ tự làm sập chính response cần trả (comment một dòng ngay chỗ đó trong
    `supabase/functions/practice-exam/answers-action.ts` nhắc lại điều này).
-2. **`edit-exam?action=read`** (GV sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
+2. **`edit-exam?action=read`** (admin sửa đề) — không đổi bản chất, chỉ bỏ cổng khoá "đề đang mở không sửa được"
    của chế độ thi cũ: giờ sửa được MỌI LÚC, kể cả khi đề đang hiện. Gate vẫn là quyền sở hữu ĐỀ
-   (`exams.created_by = auth.uid()`), kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
+   (`exams.created_by = auth.uid()`), sau `requireRole(['admin'])`, kiểm trước mọi action. Cùng cổng cho `xlsx-preview`/`xlsx-apply` (§5). Preview
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
-3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là quyền sở hữu HỌC SINH
-   (`students.created_by = auth.uid()`), khác gate của (2).
+3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
+   JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử và `manage-users`
+   đều gọi nó — đừng viết lại điều kiện ở chỗ khác.
 
-4. **`practice-study`** (Luyện tập) — gate: `identityToken` + `is_disabled = false` cho MỌI action. `start` trả payload
+4. **`practice-study`** (Luyện tập) — gate: `resolveIdentity` + `is_disabled = false` cho MỌI action. `start` trả payload
    SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,
    giải thích, transcript của NHÓM vừa kiểm (học viên phải chọn đủ câu của nhóm). Bổ sung: `practice-exam?action=wrong`
    (Câu sai) chấm LẠI theo đáp án hiện tại cho mọi câu có lần trả lời GẦN NHẤT sai (cả hai chế độ), cùng gate `is_disabled`
@@ -510,8 +517,8 @@ chưa) — không transcript, không template, không đọc `questions`; cùng 
 
 **Lịch sử đã nộp (`/history/:attemptId`, `/dictation/history/:attemptId`) xem lại VĨNH VIỄN, bất kể `is_disabled`.**
 `is_disabled` chỉ chặn LUYỆN MỚI (hub, tab đáp án, `dictation-start`) — không xoá quyền xem lại lượt đã hoàn
-thành. Gate còn lại là quyền SỞ HỮU lượt: `studentId` luôn suy từ `identityToken` (`resolveIdentity`), KHÔNG
-BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity()`), không xoá token, không đá về form nhập tên.
+thành. Gate còn lại là quyền SỞ HỮU lượt: `studentId` luôn suy từ JWT (`resolveIdentity`), KHÔNG
+BAO GIỜ từ body — lượt của em khác trả 403 gộp (`rejectIdentity()`), không đăng xuất.
 Phiên Luyện tập (`studySessions` của `practice-history list`) cũng hiện ở `/history` bất kể `is_disabled`; bấm "Tiếp tục" đề đã ẩn thì `practice-study` chặn (gate ở trên) — dòng lịch sử vẫn còn.
 
 ---
@@ -524,12 +531,13 @@ Phiên Luyện tập (`studySessions` của `practice-history list`) cũng hiệ
       thật, URL production, project ref, tên tài khoản hay email (giá trị thật để ở `.env`/dashboard)
 - [ ] `.gitignore` chặn `*.xlsx`, `*.pdf`, `/exam-source/`, `/seed/`, media, `.env*` — **từ commit #1**
 - [ ] `gitleaks` pre-commit hook
-- [ ] Supabase Auth: **tắt đăng ký tự do**. Chỉ có tài khoản GV. Học sinh không có tài khoản
+- [ ] Supabase Auth: **`enable_signup = false`** (chặn cả Google email lạ), `enable_confirmations = true`,
+      `minimum_password_length = 8`, Google provider bật. Tài khoản chỉ tạo qua `manage-users`
 - [ ] Bucket media B2: **Private**, lifecycle "Keep only the last version", CORS CHỈ origin prod (`npm run
       media:cors`, không `*`), application key giới hạn đúng 1 bucket, Caps & Alerts đặt $0. **Không có thẻ nên
       vượt free tier (lưu > 10 GB hoặc egress > 3 lần dung lượng/tháng) = media bị CHẶN (403) giữa chừng, không
       phải bị tính tiền** — theo dõi email cảnh báo, nhập đề mới ở mono 64 kbps
-- [ ] `robots.txt` + `noindex` — sau pivot này là lớp phòng thủ CHÍNH chống lộ đề ra ngoài roster (§12), không
+- [ ] `robots.txt` + `noindex` — sau pivot này là lớp phòng thủ CHÍNH chống lộ đề ra ngoài lớp (§12), không
       còn chỉ là lớp phụ như trước (khi còn "ẩn đáp án tới khi nộp" làm lớp đệm thứ hai)
 - [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public
 - [ ] `service_role` key chỉ nằm trong Supabase Edge Function secrets
@@ -552,6 +560,9 @@ Kế hoạch pivot đầy đủ (migration SQL, Edge Function, UI, verify script
 đọc phase file tương ứng trước khi sửa bất kỳ phần nào ở trên. Bảng dưới chỉ tóm tắt; trạng thái sống ở file
 plan, không phải ở đây.
 
+Kế hoạch 3 role + lớp học + khu `/admin`:
+[`plans/261224-1908-phan-quyen-admin-teacher-student/plan.md`](plans/261224-1908-phan-quyen-admin-teacher-student/plan.md).
+
 | # | Phase | Việc chính | Phụ thuộc | Trạng thái |
 |---|-------|-----------|-----------|-----------|
 | 00 | Deploy bản vá `practice-hub` | Row cap 1000 cho hub (đã code, chưa deploy) | token Supabase mới | ✅ done — deploy remote 2026-09-24 |
@@ -559,7 +570,7 @@ plan, không phải ở đây.
 | 02 | Tag + hub phân trang + trang đề + tab đáp án | `tags`/`exam_tags`; `/practice` lọc + tìm + 20/trang; `/practice/:examId` (tab Đáp án/transcript) | 01 | ✅ done — deploy remote 2026-09-25 |
 | 03 | Thời lượng + full test 120' + trang kết quả | `duration_seconds`; đồng hồ chung 7200s; trang kết quả Đúng/Sai/Bỏ qua theo Part | 02 | ✅ done — deploy remote 2026-09-25 |
 | 04 | Dictation: đục cố định, `[từ]`, nộp + lưu + lịch sử | `dictation_template`, `dictation_attempts`; nộp bài mới hiện đáp án; `/dictation/history` | 01 (+ sau khi 02 merge) | ✅ done — deploy remote 2026-09-25 |
-| 05 | Trang học viên cho GV | `/teacher/students/:studentId` — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ✅ done — deploy remote 2026-09-25 |
+| 05 | Trang học viên cho GV | `/students/:studentId` (admin: `/admin/students/:studentId`) — mọi lượt luyện tập + dictation của một em, xem chi tiết | 03 + 04 | ✅ done — deploy remote 2026-09-25 |
 
 Phase 00 đã deploy lên remote 2026-09-24. Phase 01–05 (cùng bản sửa sau review PR #2, migration
 `20260929090000`) deploy remote GỘP một đợt 2026-09-25: 6 migration, 14 Edge Function, xoá 8 function thi cũ,
@@ -598,11 +609,10 @@ học viên thấy ngay; `is_disabled` → biến khỏi hub/trang đề/dictati
 hoá** việc số hoá và phân phối lại. Rủi ro thực tế thấp *vì và chỉ vì* hệ thống đóng.
 
 Từ khi đáp án, giải thích và transcript xem tự do cho mọi học viên đã định danh (§8, A3), lớp phòng thủ DUY
-NHẤT còn lại chống lộ đề ra ngoài roster là: (1) tên trong roster là credential không liệt kê/gợi ý được (§2
-NEVER #6), (2) `noindex` (§9), (3) `is_disabled` ẩn hẳn đề khỏi luyện MỚI khi GV cần, (4) `practice-join` chặn
-dò tên (§2 NEVER #5). Không còn lớp "ẩn đáp án tới khi nộp bài / tới khi GV mở review" như chế độ thi cũ để
+NHẤT còn lại chống lộ đề ra ngoài lớp là: (1) tài khoản được cấp, không tự đăng ký được (§2 NEVER #5), (2) `noindex`
+(§9), (3) `is_disabled` ẩn hẳn đề khỏi luyện MỚI khi GV cần. Không còn lớp "ẩn đáp án tới khi nộp bài / tới khi GV mở review" như chế độ thi cũ để
 đệm thêm. Nghĩa là các cấu hình ở mục 9 **không phải tuỳ chọn**: bucket public, hay đề/media lọt vào repo
-(repo đang PUBLIC, §9), thì đây không còn là "roster đóng" nữa mà thành phát tán ra internet, dù không cố ý.
+(repo đang PUBLIC, §9), thì đây không còn là "lớp học đóng" nữa mà thành phát tán ra internet, dù không cố ý.
 Repo public cũng nghĩa là mô hình bảo mật ở trên ai cũng đọc được — nó phải đứng vững khi bị biết trước.
 
 Dài hạn: dần xây ngân hàng câu hỏi tự soạn, random hoá đề. Lộ 1 câu trong 1000 câu không sao; lộ nguyên đề 200 câu là hỏng.

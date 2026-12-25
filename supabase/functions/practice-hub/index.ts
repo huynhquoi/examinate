@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 
 const PAGE_SIZE = 20
 // Page cap keeps the offset bounded.
@@ -9,7 +9,6 @@ const MAX_QUERY_LEN = 100
 const VISIBLE_IDS_CAP = 1000
 
 type Body = {
-  identityToken?: unknown
   page?: unknown
   tagId?: unknown
   q?: unknown
@@ -45,8 +44,8 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, body.identityToken)
-  if (!identity.ok) return rejectIdentity()
+  const identity = await resolveIdentity(admin, req)
+  if (!identity.ok) return identity.response
 
   let page = 1
   if (body.page !== undefined) {

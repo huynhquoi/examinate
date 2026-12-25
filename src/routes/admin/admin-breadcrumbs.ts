@@ -1,0 +1,33 @@
+import type { BreadcrumbRoute } from '@/components/app-shell/resolve-breadcrumbs'
+import { ADMIN_CLASS_BREADCRUMBS } from '../class-breadcrumbs'
+
+export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
+  { pattern: '/admin/exams', crumbs: [{ kind: 'static', label: 'Đề thi' }] },
+  {
+    pattern: '/admin/exams/new',
+    crumbs: [
+      { kind: 'static', label: 'Đề thi', to: '/admin/exams' },
+      { kind: 'static', label: 'Nhập đề mới' },
+    ],
+  },
+  {
+    pattern: '/admin/exams/:examId/edit',
+    crumbs: [
+      { kind: 'static', label: 'Đề thi', to: '/admin/exams' },
+      { kind: 'dynamic' },
+      { kind: 'static', label: 'Sửa đề' },
+    ],
+  },
+  { pattern: '/admin/students', crumbs: [{ kind: 'static', label: 'Học viên' }] },
+  { pattern: '/admin/practice', crumbs: [{ kind: 'static', label: 'Luyện tập' }] },
+  { pattern: '/admin/scores', crumbs: [{ kind: 'static', label: 'Bảng quy đổi điểm' }] },
+  {
+    pattern: '/admin/tools/pdf-cutter',
+    crumbs: [
+      { kind: 'static', label: 'Công cụ' },
+      { kind: 'static', label: 'Cắt trang PDF' },
+    ],
+  },
+  { pattern: '/admin/users', crumbs: [{ kind: 'static', label: 'Người dùng' }] },
+  ...ADMIN_CLASS_BREADCRUMBS,
+]

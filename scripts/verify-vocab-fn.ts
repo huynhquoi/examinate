@@ -15,7 +15,7 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, { auth: { autoRefresh
 const h = makeHarness()
 const check = h.want
 const teacherId = await getTeacherId(admin)
-const fx = makeVocabFixtures(admin, env.apiUrl, teacherId)
+const fx = makeVocabFixtures(admin, env, teacherId)
 const exam = await buildExam(admin, teacherId, '[VOCAB-TEST] Đề nguồn', 1)
 
 try {
@@ -170,8 +170,8 @@ try {
 
   console.log('\n══ export xlsx ══')
   const exportXlsx = async (token: string, extra: Record<string, unknown> = {}) => {
-    const res = await fetch(fx.vocabUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identityToken: token, action: 'export', ...extra }) })
+    const res = await fetch(fx.vocabUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'export', ...extra }) })
     return { res, bytes: Buffer.from(await res.arrayBuffer()) }
   }
   const sheetRows = async (bytes: Buffer) => {

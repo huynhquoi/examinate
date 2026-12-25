@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { addAudioPart } from './lib/grading-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const env = readLocalSupabaseEnv()
@@ -12,7 +13,6 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
 const h = makeHarness()
 const check = h.want
 
-const JOIN = `${env.apiUrl}/functions/v1/practice-join`
 const SEGMENTS = `${env.apiUrl}/functions/v1/dictation-segments`
 const START = `${env.apiUrl}/functions/v1/dictation-start`
 const SUBMIT = `${env.apiUrl}/functions/v1/dictation-submit`
@@ -31,13 +31,13 @@ type ProgressRow = { examId: string; done: number; total: number; nextGroupId: s
 type ProgressResponse = { progress?: ProgressRow[]; error?: string }
 type SegmentsResponse = { segments?: Segment[]; page?: number; pageSize?: number; total?: number; error?: string }
 
-async function typedPost<T>(url: string, body: unknown) {
-  const r = await postFunction(url, body)
+async function typedPost<T>(url: string, body: unknown, token?: string) {
+  const r = await postFunction(url, body, token)
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
-const segments = (body: unknown) => typedPost<SegmentsResponse>(SEGMENTS, body)
+const segments = (body: unknown, token?: string) => typedPost<SegmentsResponse>(SEGMENTS, body, token)
 
-const progressOf = (body: unknown) => typedPost<ProgressResponse>(SEGMENTS, { action: 'exam-progress', ...(body as object) })
+const progressOf = (body: unknown, token?: string) => typedPost<ProgressResponse>(SEGMENTS, { action: 'exam-progress', ...(body as object) }, token)
 const PROGRESS_KEYS = new Set(['examId', 'done', 'total', 'nextGroupId'])
 
 const ALLOWED_KEYS = new Set([
@@ -47,19 +47,10 @@ const TRANSCRIPT_P1 = 'The technician replaced the broken projector before the a
 const TRANSCRIPT_P3 = 'M-Au  Zebra-unique-phrase for the part three conversation about quarterly budgets.'
 
 const teacherId = await getTeacherId(admin)
-const studentIds: string[] = []
 const exam = await buildExam(admin, teacherId, '[SEG-FN-TEST] Đề', 2)
 const closedExam = await buildExam(admin, teacherId, '[SEG-FN-TEST] Đã ẩn', 2)
 
-async function mkStudent(fullName: string): Promise<void> {
-  const { data, error } = await admin
-    .from('students')
-    .insert({ full_name: fullName, created_by: teacherId })
-    .select('id')
-    .single()
-  if (error) throw new Error(`tạo học sinh thất bại: ${error.message}`)
-  studentIds.push(data!.id as string)
-}
+const accounts = makeStudentAccounts(admin, env, teacherId)
 
 async function setTranscript(examId: string, part: number, transcript: string): Promise<string> {
   const { data, error } = await admin
@@ -91,7 +82,7 @@ const attemptCount = async () =>
 async function findMine(token: string, extra: Record<string, unknown> = {}): Promise<Segment[]> {
   const found: Segment[] = []
   for (let page = 1; page <= 60; page++) {
-    const r = await segments({ identityToken: token, page, ...extra })
+    const r = await segments({ page, ...extra }, token)
     if (r.status !== 200) throw new Error(`dictation-segments ${r.status}: ${r.text}`)
     for (const s of r.json?.segments ?? []) {
       if (s.examId === exam.examId || s.examId === closedExam.examId) found.push(s)
@@ -102,19 +93,12 @@ async function findMine(token: string, extra: Record<string, unknown> = {}): Pro
 }
 
 try {
-  await mkStudent('Nguyen Van Segments')
-
-  let token = ''
-  {
-    const r = await typedPost<{ identityToken?: string }>(JOIN, { name: 'Nguyen Van Segments' })
-    check(r.status === 200, 'practice-join 200', String(r.status))
-    token = String(r.json?.identityToken ?? '')
-  }
+  const { token, id: studentId } = await accounts.mk('Nguyen Van Segments')
 
   console.log('\n══ dictation-segments: shape + tập đoạn ══')
   const countBefore = await attemptCount()
   {
-    const r = await segments({ identityToken: token })
+    const r = await segments({}, token)
     check(r.status === 200, 'HTTP 200', String(r.status))
     check(r.json?.pageSize === 20, 'pageSize = 20', String(r.json?.pageSize))
     check(r.json?.page === 1 && typeof r.json?.total === 'number', 'có page + total')
@@ -134,13 +118,13 @@ try {
     check(p1?.audioDurationSeconds === 8, 'audioDurationSeconds đúng', String(p1?.audioDurationSeconds))
 
     console.log('\n══ KHÔNG lộ transcript (đối chứng ÂM + DƯƠNG) ══')
-    const wide = await segments({ identityToken: token, page: 1 })
+    const wide = await segments({ page: 1 }, token)
     for (const key of ['transcript', 'dictation_template', 'correct_answer', 'explanation']) {
       check(!new RegExp(`"${key}"`).test(wide.text), `payload KHÔNG có khoá "${key}"`)
     }
     const all = (await findMine(token)).map((s) => JSON.stringify(s)).join('')
     check(!all.includes('Zebra-unique-phrase') && !all.includes('technician'), 'JSON các đoạn test không chứa chuỗi transcript')
-    const start = await typedPost<{ groups?: unknown[] }>(START, { identityToken: token, examId: exam.examId })
+    const start = await typedPost<{ groups?: unknown[] }>(START, { examId: exam.examId }, token)
     check(
       ['technician', 'broken', 'projector', 'afternoon', 'seminar'].filter((w) => start.text.includes(w)).length >= 3,
       'ĐỐI CHỨNG DƯƠNG: dictation-start (cổng transcript duy nhất) có chứa chữ của transcript',
@@ -154,19 +138,17 @@ try {
     check(p3.length >= 1 && p3.every((s) => s.part === 3), 'part=3 chỉ trả Part 3')
 
     const start = await typedPost<{ groups?: { id: string; markedText: string }[] }>(START, {
-      identityToken: token,
       examId: exam.examId,
-    })
+    }, token)
     const g = (start.json?.groups ?? []).find((x) => x.id === p1Group)
     const blanks = (g?.markedText.match(/\[\]/g) ?? []).length
     const sub = await typedPost<{ correctCount?: number; blanksTotal?: number }>(SUBMIT, {
-      identityToken: token,
       examId: exam.examId,
       groupId: p1Group,
       answers: Array.from({ length: blanks }, () => 'sai'),
       blankCount: blanks,
       durationSeconds: 20,
-    })
+    }, token)
     check(sub.status === 200, 'dictation-submit 200', `${sub.status} ${sub.text}`)
 
     const after = await findMine(token)
@@ -179,12 +161,10 @@ try {
 
   console.log('\n══ action exam-progress ══')
   {
-    await mkStudent('Tran Thi Progress Khac')
-    const other = await typedPost<{ identityToken?: string }>(JOIN, { name: 'Tran Thi Progress Khac' })
-    const otherToken = String(other.json?.identityToken ?? '')
+    const { token: otherToken } = await accounts.mk('Tran Thi Progress Khac')
     const ids = [exam.examId, closedExam.examId]
 
-    const r = await progressOf({ identityToken: token, examIds: ids })
+    const r = await progressOf({ examIds: ids }, token)
     check(r.status === 200, 'exam-progress 200', `${r.status} ${r.text}`)
     for (const row of r.json?.progress ?? []) {
       const extra = Object.keys(row).filter((k) => !PROGRESS_KEYS.has(k))
@@ -198,38 +178,38 @@ try {
     check(mine?.total === 2 && mine?.done === 1, 'đề test: done 1 / total 2 sau lượt nộp Part 1', JSON.stringify(mine))
     check(mine?.nextGroupId === p3Group, 'nextGroupId = đoạn chưa làm kế tiếp (Part 3)', String(mine?.nextGroupId))
 
-    const o = await progressOf({ identityToken: otherToken, examIds: ids })
+    const o = await progressOf({ examIds: ids }, otherToken)
     const om = o.json?.progress?.find((p) => p.examId === exam.examId)
     check(om?.done === 0 && om?.total === 2, 'em khác không thấy lượt của em này: done 0', JSON.stringify(om))
     check(om?.nextGroupId === p1Group, 'em khác: nextGroupId = đoạn đầu (Part 1)', String(om?.nextGroupId))
 
-    const spoof = await progressOf({ identityToken: otherToken, examIds: ids, studentId: studentIds[0] })
+    const spoof = await progressOf({ examIds: ids, studentId }, otherToken)
     const sm = spoof.json?.progress?.find((p) => p.examId === exam.examId)
     check(sm?.done === 0, 'studentId trong body bị bỏ qua (suy từ token)', JSON.stringify(sm))
 
-    check((await progressOf({ identityToken: 'khong-phai-uuid', examIds: ids })).status === 403, 'exam-progress: token rác → 403')
+    check((await progressOf({ examIds: ids }, FORGED_TOKEN)).status === 403, 'exam-progress: token rác → 403')
     check((await progressOf({ examIds: ids })).status === 403, 'exam-progress: thiếu token → 403')
-    check((await progressOf({ identityToken: token })).status === 400, 'thiếu examIds → 400')
-    check((await progressOf({ identityToken: token, examIds: ['x'] })).status === 400, 'examIds không phải uuid → 400')
-    check((await progressOf({ identityToken: token, examIds: 'x' })).status === 400, 'examIds không phải mảng → 400')
+    check((await progressOf({}, token)).status === 400, 'thiếu examIds → 400')
+    check((await progressOf({ examIds: ['x'] }, token)).status === 400, 'examIds không phải uuid → 400')
+    check((await progressOf({ examIds: 'x' }, token)).status === 400, 'examIds không phải mảng → 400')
     const tooMany = Array.from({ length: 51 }, () => exam.examId)
-    check((await progressOf({ identityToken: token, examIds: tooMany })).status === 400, '51 examIds → 400')
-    check((await progressOf({ identityToken: token, examIds: [] })).json?.progress?.length === 0, 'examIds rỗng → mảng rỗng')
-    check((await segments({ identityToken: token, action: 'bogus' })).status === 400, 'action lạ → 400')
+    check((await progressOf({ examIds: tooMany }, token)).status === 400, '51 examIds → 400')
+    check((await progressOf({ examIds: [] }, token)).json?.progress?.length === 0, 'examIds rỗng → mảng rỗng')
+    check((await segments({ action: 'bogus' }, token)).status === 400, 'action lạ → 400')
   }
 
   console.log('\n══ 403 / 400 / method ══')
   {
-    const junk = await segments({ identityToken: 'khong-phai-uuid' })
+    const junk = await segments({}, FORGED_TOKEN)
     check(junk.status === 403, 'token rác → 403', String(junk.status))
     check(junk.json?.error === 'invalid_identity', 'error = invalid_identity')
     check((await segments({})).status === 403, 'thiếu token → 403')
 
-    check((await segments({ identityToken: token, part: 5 })).status === 400, 'part=5 → 400')
-    check((await segments({ identityToken: token, part: 0 })).status === 400, 'part=0 → 400')
-    check((await segments({ identityToken: token, page: 0 })).status === 400, 'page=0 → 400')
-    check((await segments({ identityToken: token, page: 1001 })).status === 400, 'page=1001 → 400')
-    check((await segments({ identityToken: token, unattemptedOnly: 'x' })).status === 400, "unattemptedOnly='x' → 400")
+    check((await segments({ part: 5 }, token)).status === 400, 'part=5 → 400')
+    check((await segments({ part: 0 }, token)).status === 400, 'part=0 → 400')
+    check((await segments({ page: 0 }, token)).status === 400, 'page=0 → 400')
+    check((await segments({ page: 1001 }, token)).status === 400, 'page=1001 → 400')
+    check((await segments({ unattemptedOnly: 'x' }, token)).status === 400, "unattemptedOnly='x' → 400")
 
     const raw = await fetch(SEGMENTS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'khong json' })
     check(raw.status === 400, 'body không JSON → 400', String(raw.status))
@@ -241,15 +221,15 @@ try {
   console.log('\n══ KHÔNG ghi gì (chỉ đọc) ══')
   {
     const before = await attemptCount()
-    await segments({ identityToken: token })
-    await segments({ identityToken: token, part: 1, unattemptedOnly: true })
+    await segments({}, token)
+    await segments({ part: 1, unattemptedOnly: true }, token)
     check((await attemptCount()) === before, 'gọi dictation-segments không đổi số hàng dictation_attempts')
     check(before === countBefore + 1, 'chỉ lượt nộp có chủ đích thêm một hàng', `${countBefore} → ${before}`)
   }
 
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
-  for (const id of studentIds) await admin.from('students').delete().eq('id', id)
+  await accounts.cleanup()
   await admin.from('dictation_attempts').delete().in('exam_id', [exam.examId, closedExam.examId])
   await cleanupExam(admin, exam.examId)
   await cleanupExam(admin, closedExam.examId)

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { DictationHistoryTable } from './dictation-history-table'
 import { useDictationHistoryPage } from '@/features/teacher/use-student-activity'
+import { useManageBase } from '../staff-role'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 const PAGE_SIZE = 20
@@ -10,6 +11,7 @@ const PAGE_SIZE = 20
 type Props = { studentId: string }
 
 export function StudentDictationTab({ studentId }: Props) {
+  const base = useManageBase()
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const history = useDictationHistoryPage(studentId, page)
@@ -27,7 +29,7 @@ export function StudentDictationTab({ studentId }: Props) {
         <>
           <DictationHistoryTable
             attempts={history.data.attempts}
-            onSelect={(attemptId) => navigate(`/teacher/students/${studentId}/dictation/${attemptId}`)}
+            onSelect={(attemptId) => navigate(`${base}/students/${studentId}/dictation/${attemptId}`)}
           />
           <NumericPagination
             page={page}

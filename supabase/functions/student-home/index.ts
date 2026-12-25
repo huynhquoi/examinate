@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { loadLatestAttempt } from './home-latest.ts'
 import { loadShelves } from './home-shelves.ts'
 import { loadHomeProgress } from './home-progress.ts'
@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let body: { identityToken?: unknown }
+  let body: Record<string, unknown>
   try {
     body = (await req.json()) ?? {}
   } catch {
@@ -23,8 +23,8 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, body.identityToken)
-  if (!identity.ok) return rejectIdentity()
+  const identity = await resolveIdentity(admin, req)
+  if (!identity.ok) return identity.response
 
   try {
     const [stats, latestAttempt, shelves, progress] = await Promise.all([

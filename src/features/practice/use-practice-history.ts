@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import { PracticeRejectedError } from './practice-api'
 import { practiceHistoryDetail, practiceHistoryList } from './practice-history-api'
-import { readIdentityToken } from './practice-identity-store'
 import type { PracticeAttemptRow, StudySessionRow } from './practice-history-types'
 import type { PracticeResult } from './practice-types'
-
-const NO_IDENTITY_MESSAGE = 'Không xác định được học sinh. Vào lại bằng tên.'
 
 type ListState =
   | { status: 'loading' }
@@ -18,14 +15,9 @@ export function usePracticeHistoryList(examId: string | null): ListState {
   useEffect(() => {
     setState({ status: 'loading' })
 
-    const token = readIdentityToken()
-    if (token === null) {
-      setState({ status: 'error', message: NO_IDENTITY_MESSAGE })
-      return
-    }
 
     let cancelled = false
-    practiceHistoryList(token, examId ?? undefined)
+    practiceHistoryList(examId ?? undefined)
       .then((res) => {
         if (!cancelled) setState({ status: 'ready', attempts: res.attempts, studySessions: res.studySessions })
       })
@@ -61,14 +53,9 @@ export function usePracticeAttemptDetail(attemptId: string | undefined): DetailS
       setState({ status: 'error', message: 'Thiếu mã lượt luyện tập.' })
       return
     }
-    const token = readIdentityToken()
-    if (token === null) {
-      setState({ status: 'error', message: NO_IDENTITY_MESSAGE })
-      return
-    }
 
     let cancelled = false
-    practiceHistoryDetail(token, attemptId)
+    practiceHistoryDetail(attemptId)
       .then((result) => {
         if (!cancelled) setState({ status: 'ready', result })
       })

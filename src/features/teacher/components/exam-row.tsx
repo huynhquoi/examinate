@@ -35,7 +35,7 @@ export function ExamRow({ exam }: Props) {
   const [visibilityConfirming, setVisibilityConfirming] = useState(false)
   const [deleteConfirming, setDeleteConfirming] = useState(false)
 
-  const editPath = `/teacher/exams/${exam.id}/edit`
+  const editPath = `/admin/exams/${exam.id}/edit`
 
   return (
     <Fragment>

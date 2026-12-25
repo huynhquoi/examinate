@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { parseMarkedText } from '@/lib/dictation/marked-text'
-import { PracticeRejectedError } from '@/features/practice/practice-api'
+import { submitErrorMessage } from '@/features/practice/practice-api'
 import { dictationSubmit } from './dictation-api'
 import type { DictationGroup, DictationResult } from './dictation-types'
 
 export function useDictationGroupAttempt(
-  identityToken: string,
   examId: string,
   group: DictationGroup,
   onSubmitted: (result: DictationResult) => void,
@@ -29,7 +28,7 @@ export function useDictationGroupAttempt(
       const durationSeconds = Math.max(0, Math.round((Date.now() - startedAt) / 1000))
 
       try {
-        const result = await dictationSubmit(identityToken, {
+        const result = await dictationSubmit({
           examId,
           groupId: group.id,
           answers: answerList,
@@ -38,12 +37,10 @@ export function useDictationGroupAttempt(
         })
         onSubmitted(result)
       } catch (err) {
-        setSubmitError(
-          err instanceof PracticeRejectedError ? err.message : 'Nộp bài thất bại. Kiểm tra mạng rồi thử lại.',
-        )
+        setSubmitError(submitErrorMessage(err, 'Nộp bài thất bại. Kiểm tra mạng rồi thử lại.'))
       }
     })
-  }, [guard.run, group, answers, startedAt, identityToken, examId, onSubmitted])
+  }, [guard.run, group, answers, startedAt, examId, onSubmitted])
 
   return { answers, setAnswer, submit, submitError, pending: guard.pending }
 }

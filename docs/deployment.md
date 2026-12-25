@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 18 functions (`practice-join`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 18 functions (`manage-users`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -105,20 +105,6 @@ vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 Sau phase 05, `supabase functions list --project-ref "$SUPABASE_PROJECT_REF"` phải khớp đủ 14 function ở mục
 Backend phía trên.
 
-### Chặn dò tên ở `practice-join` (migration `20261208090000_practice_join_throttle.sql`)
-
-Bảng `practice_join_failures` đếm lần nhập tên không khớp roster: quá 8 lần/client/giờ hoặc 20 lần toàn
-cục/giờ → 429. Học viên đã có token không bị ảnh hưởng — khoá chỉ chặn định danh mới.
-
-**`db push` TRƯỚC khi deploy function:** function mới ghi vào bảng này trước mọi lần định danh và fail-closed
-(500) nếu bảng chưa có — deploy ngược thứ tự là chặn MỌI học viên định danh.
-
-```bash
-supabase db push                                          # 20261208090000
-supabase functions deploy practice-join
-npm run test:schema:remote
-```
-
 ### Sổ từ (migration `20261216090000_vocab_cards.sql`)
 
 Hai bảng `vocab_decks` + `vocab_cards` (deny-all, chỉ `service_role`) và function `vocab` (plan
@@ -139,7 +125,7 @@ Ghi chú.
   `dictation-history`. Sót function nào thì thanh lưu vắng mặt lặng lẽ ở màn dùng function đó, không lỗi.
 - **Frontend SAU function:** payload mới chỉ THÊM trường; frontend mới chịu được function cũ (thiếu `examId` → ẩn
   thanh lưu, thiếu `stats.vocabDue` → ẩn ô "Ôn hôm nay"), nhưng `/vocab` cần `vocab` đã có trên remote.
-- `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (học viên đi bằng `identityToken`, không phải JWT).
+- `vocab` khai `verify_jwt = false` trong `supabase/config.toml` (`resolveIdentity()` tự kiểm JWT).
 - `npm:ts-fsrs` mới chỉ chạy thử trên edge runtime local: vì import `npm:ts-fsrs` (top-level await) chạy ở MỌI action `vocab`, lỗi tải thư viện làm hỏng cả sổ từ — chạy smoke bên dưới (ôn một thẻ) ngay sau deploy.
 
 ```bash
@@ -213,7 +199,7 @@ gốc) qua chính tính năng này. Toàn bộ: khôi phục hai bảng từ `pg
 
 Ba RPC mới (chỉ `service_role`): `practice_hub_tags` (đếm đề theo tag cho chip), thống kê Part + đề trước/sau cho trang
 đề, và `dictation_segments_page` (tab "Theo Part" của `/dictation`); một function mới `dictation-segments`
-(`verify_jwt = false`, học viên đi bằng `identityToken`) và ba function sửa: `practice-hub` (`examCount` cho chip),
+(`verify_jwt = false`, `resolveIdentity()` tự kiểm JWT) và ba function sửa: `practice-hub` (`examCount` cho chip),
 `practice-history` (action `part-stats`), `practice-exam` (detail thêm `neighbors`). Danh sách function: 16 → 17
 (plan `plans/261224-1010-byetoeic-ui-borrow/`).
 
@@ -280,6 +266,217 @@ rollback riêng `vocab`.
 **Rollback:** `vercel rollback`; deploy lại bản trước của 7 function sửa; `supabase functions delete practice-study`. Bốn
 migration chỉ thêm bảng/RPC nên để lại vô hại (bỏ hẳn = migration drop riêng, mất dữ liệu Luyện tập đã lưu); frontend cũ
 chạy bình thường với schema mới.
+
+## Thứ tự deploy đợt phân quyền (3 đợt, đọc trước 6 mục bên dưới)
+
+`supabase db push` đẩy MỌI migration đang chờ trong thư mục, không riêng migration của mục đang đọc. Đứng ở bản mới nhất mà làm
+mục đầu tiên là xoá luôn đường đăng nhập bằng tên khi học viên chưa có tài khoản, và không quay lại được. Vì vậy mỗi đợt
+**checkout đúng commit, rồi `npm ci`**, thay cho dòng `git pull && npm ci` trong từng mục:
+
+| Đợt | Checkout | Mục cần làm | Điều kiện sang đợt sau |
+|---|---|---|---|
+| 1 | `git checkout 7030fc9` | "Role và khoá quyền", rồi "Tài khoản học viên" | Smoke Google (a), (b) đúng; đã điền email cho học viên; câu đếm trả 0 |
+| 2 | `git fetch origin && git checkout release/phan-quyen-dot-2` (phải là `971879c`) | "Đăng nhập bằng tài khoản" | Chạy ổn vài ngày, không em nào bị chặn; câu đếm vẫn 0 |
+| 3 | `git checkout main && git pull` | "Gỡ đăng nhập bằng tên" + "Lớp học" + "Khu admin và người dùng", MỘT lần | |
+
+- **Đọc file này trên GitHub (nhánh `main`):** checkout commit cũ thì bản trong máy cũng là bản cũ, không có mục này.
+- **Trước mỗi `db push`:** `supabase migration list` phải chỉ còn đúng migration của đợt đó đang chờ (đợt 1: `20261225090000`,
+  `20261226090000`; đợt 3: `20261227090000`, `20261228090000`, `20261229090000`). Khác thì DỪNG.
+- **Đợt 2 KHÔNG dùng `878b683`:** bản đó mất phiên giữa bài là mất hết đáp án và có thể hiện kết quả cho người đăng nhập
+  sau. Nhánh `release/phan-quyen-dot-2` là `878b683` cộng các bản vá phiên của frontend, chưa gỡ đường gõ tên ở server. Nhánh
+  này chỉ để deploy, KHÔNG merge vào `main`, và giữ nguyên tới khi xong đợt 3.
+- **Từ khi có tài khoản không phải admin (sau đợt 1), KHÔNG deploy lại function quản lý bản trước PR** (`score-conversion`,
+  `import-exam`, `edit-exam`, `delete-exam`): hai cái đầu ở bản cũ chỉ kiểm "đã đăng nhập" rồi dùng `service_role`, nên học
+  viên nào cũng sửa được bảng quy đổi điểm và tạo được đề. Hỏng thì rollback frontend (`vercel rollback`) hoặc sửa tiến.
+  Buộc phải quay function về bản cũ thì khoá mọi tài khoản không phải admin trước (Authentication → Users → Ban).
+- **Đợt 1 đẩy cả hai migration một lần**, nên khi rollback phải làm cả phần cấp lại quyền ghi `students` ở mục "Tài khoản học
+  viên"; dòng rollback của mục "Role và khoá quyền" một mình là chưa đủ.
+- **Merge vào `main` bằng `--no-ff`, không squash/rebase:** mã commit ở bảng trên phải còn nguyên.
+- **Đợt 3 xoá dữ liệu không dựng lại được** (`students.class_label`, `practice_identity_tokens`, `practice_join_failures`):
+  chỉ sửa tiến, không rollback. Sao lưu TRƯỚC `db push`, để file ngoài repo:
+  `pg_dump "$SUPABASE_DB_URL" --data-only --table=public.students > ~/students-truoc-dot-3.sql`
+- **Đợt 3 chạy liền một mạch, function trước** (trang quản lý lỗi vài phút giữa chừng, trang học viên không ảnh hưởng):
+
+```bash
+npm ci
+supabase functions deploy
+supabase db push
+supabase functions delete practice-join
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote
+```
+
+- **Đợt 3, kiểm số học viên theo lớp:** chạy câu đầu TRƯỚC `db push`, câu sau SAU; hai kết quả phải khớp theo từng tên lớp.
+
+```sql
+select created_by, lower(btrim(class_label)) as lop, count(*) from students
+ where btrim(coalesce(class_label, '')) <> '' group by 1, 2 order by 1, 2;
+select c.teacher_id, lower(btrim(c.name)) as lop, count(s.id) from classes c left join students s on s.class_id = c.id
+ group by 1, 2 order by 1, 2;
+```
+
+## Role và khoá quyền (migration `20261225090000_user_roles.sql`)
+
+Phase 1 của `plans/261224-1908-phan-quyen-admin-teacher-student/`. Thêm bảng `profiles`, hàm `app_role()`/`is_admin()`, siết
+policy của `exams`, `students`, `tags`, `exam_tags`; 5 function quản lý gọi `requireRole(['admin'])`. Người dùng không thấy gì
+thay đổi. Phải lên prod TRƯỚC khi bật Google hay tạo bất kỳ tài khoản nào không phải admin.
+
+- **Trước `db push`: rà danh sách tài khoản.** Migration biến MỌI hàng `auth.users` thành admin. Chạy
+  `select id, email, created_at from auth.users;` trong SQL Editor; tài khoản thử hoặc lạ thì xoá trước ở dashboard.
+- **`db push` TRƯỚC function:** function mới đọc `profiles`, thiếu bảng là 500 ở mọi thao tác quản lý. Khoảng giữa an toàn:
+  function và frontend cũ không đọc `profiles`, policy mới vẫn cho admin.
+- **Frontend SAU `db push`:** guard mới đọc `profiles.role`.
+
+```bash
+git pull && npm ci
+supabase db push
+```
+
+Kiểm ngay: `select role, is_disabled, count(*) from public.profiles group by 1, 2;` phải có ít nhất 1 admin đang bật; đăng nhập
+`/teacher`, thấy đủ đề và học sinh. Không thấy thì DỪNG, chưa deploy function.
+
+```bash
+supabase functions deploy import-exam edit-exam delete-exam score-conversion teacher-attempt-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm user-roles
+```
+
+**Smoke prod:** mở một đề để sửa, mở bảng điểm, mở chi tiết một lượt của học viên.
+
+**Tài khoản tạo mới sau migration không có quyền gì** cho tới khi có hàng `profiles`. Cấp hoặc khôi phục admin (SQL Editor):
+
+```sql
+insert into public.profiles (user_id, role) select id, 'admin' from auth.users where email = '<email>'
+on conflict (user_id) do update set role = 'admin', is_disabled = false;
+-- hàng luyện tập của chính người đó (cần từ migration 20261226090000 trở đi)
+insert into public.students (full_name, created_by, user_id)
+select split_part(email, '@', 1), id, id from auth.users where email = '<email>'
+on conflict (user_id) do nothing;
+-- người đó từng là học viên thì phải rời lớp (cần từ migration 20261228090000 trở đi)
+update public.students set class_id = null where user_id = (select id from auth.users where email = '<email>');
+```
+
+**Rollback:** chỉ khi CHƯA cấp tài khoản nào cho học viên: `vercel rollback`, deploy lại bản trước của 5 function, để nguyên
+migration (code cũ chạy bình thường với admin). Đã có tài khoản không phải admin thì xem cảnh báo ở "Thứ tự deploy đợt phân
+quyền": không quay function quản lý về bản cũ.
+
+## Tài khoản học viên (migration `20261226090000_student_accounts.sql`)
+
+Phase 2 của kế hoạch phân quyền. Thêm `students.user_id`, function MỚI `manage-users` (`verify_jwt = false`, tự kiểm bằng
+`requireRole`), 12 function học viên nhận Bearer song song với `identityToken`. Học viên vẫn gõ tên như cũ. Danh sách function:
+18 → 19.
+
+- **Điều kiện tiên quyết:** "Role và khoá quyền" ở trên đã lên prod.
+- **Google Cloud (làm một lần):** tạo OAuth client loại Web, redirect `https://<project-ref>.supabase.co/auth/v1/callback`; màn
+  hình đồng ý External, trạng thái "In production", scope `openid email profile`. Ghi `GOOGLE_OAUTH_CLIENT_ID` và
+  `GOOGLE_OAUTH_CLIENT_SECRET` thật vào `.env` máy cá nhân (gitignore). `config push` đọc hai biến này; để giá trị giả là
+  Google hỏng trên prod.
+- **Chạy liền một mạch:** sau `db push`, frontend cũ không ghi được bảng `students` (trang Học sinh báo lỗi khi thêm/sửa/xoá)
+  cho tới khi Vercel lên bản mới.
+
+```bash
+git pull && npm ci
+supabase db push
+supabase functions deploy                                           # manage-users + 12 function học viên
+supabase config push                                                # XEM DIFF trước khi đồng ý: Google, enable_confirmations, minimum_password_length = 8
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm student-accounts
+```
+
+**Smoke prod:** cấp tài khoản cho một học viên thử, mở `https://<project-ref>.supabase.co/auth/v1/authorize?provider=google`:
+(a) đúng email đã cấp → quay về trang chủ kèm `access_token` trên URL; (b) email lạ → `error_code=signup_disabled` và
+Authentication → Users không thêm hàng nào. Khác thì dừng, chưa sang phase 3. (Local đã thử hai ca này với cùng bản Auth và nhà
+cung cấp giả.)
+
+**Sau deploy:** điền email cho học viên hiện có ở trang Học sinh. Liệt kê em chưa có tài khoản kèm lần hoạt động gần nhất ở
+MỌI chế độ (Thi thử, nghe điền từ, Luyện tập, ôn từ). "Câu đếm trả 0" = không còn dòng nào, hoặc chỉ còn những em chấp nhận
+bị chặn:
+
+```sql
+select s.id, s.full_name, greatest(
+         (select max(started_at) from practice_attempts where student_id = s.id),
+         (select max(submitted_at) from dictation_attempts where student_id = s.id),
+         (select max(answered_at) from study_answers where student_id = s.id),
+         (select max(reviewed_at) from vocab_review_events where student_id = s.id)) as lan_cuoi
+  from students s
+ where s.user_id is null
+ order by lan_cuoi desc nulls last;
+```
+
+**Rollback:** `vercel rollback` (frontend) rồi sửa tiến. KHÔNG deploy lại function quản lý bản cũ và KHÔNG cấp lại quyền ghi
+`students` cho `authenticated` khi còn tài khoản học viên: bản cũ coi mọi tài khoản đăng nhập được là giáo viên. Muốn quay hẳn
+về trước thì xoá hoặc khoá hết tài khoản không phải admin trước.
+
+## Đăng nhập bằng tài khoản (phase 3, chỉ frontend)
+
+Không có migration, không deploy function. Form gõ tên biến mất: học viên chưa có email trong hệ thống là **bị chặn ngoài cửa**.
+
+- **Điều kiện tiên quyết:** "Tài khoản học viên" đã lên prod, đã smoke Google (a) và (b), và câu đếm ở mục đó trả **0** (hoặc
+  chỉ còn những em chấp nhận bị chặn).
+- Vercel → Environment Variables (Production): `VITE_GOOGLE_LOGIN_ENABLED=1`, rồi `vercel --prod`.
+- **Smoke prod:** Google đúng email → thấy đủ lịch sử, sổ từ, chuỗi ngày cũ; Google email lạ → "Email này chưa được cấp tài
+  khoản"; mật khẩu sai → một thông báo chung; mở link từ Zalo → thấy dòng nhắc dùng Chrome/Safari.
+- **Cả lớp chung một Wi-Fi** bị báo "Đăng nhập quá nhiều lần": Auth giới hạn 150 lần đăng nhập + làm mới token/5 phút/IP. Đợi 5
+  phút, hoặc nâng `token_refresh` trong `config.toml`.
+- **Rollback:** `vercel rollback`; server vẫn nhận đường gõ tên cho tới phase 4.
+
+## Gỡ đăng nhập bằng tên (migration `20261227090000_remove_name_identity.sql`)
+
+Xoá `practice-join`, `practice_identify` và hai bảng token/chặn dò tên. 12 function học viên chỉ còn nhận JWT. Số function: 19 → 18.
+
+- **KHÔNG quay lại được bằng `vercel rollback`:** bảng token bị xoá. Chỉ làm khi phase 3 đã chạy ổn vài ngày.
+- **Điều kiện tiên quyết:** câu đếm ở mục "Tài khoản học viên" trả **0**. Khác 0 thì cấp tài khoản cho các em đó trước.
+- **Function TRƯỚC, `db push` SAU:** function cũ đọc `practice_identity_tokens`; xoá bảng trước là lỗi với tab cũ.
+
+```bash
+git pull && npm ci
+supabase functions deploy
+supabase db push
+supabase functions delete practice-join
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote
+```
+
+**Smoke prod:** học viên đang đăng nhập mở lại trang vẫn vào được; `practice-join` trả 404.
+
+## Lớp học (migration `20261228090000_classes.sql`)
+
+Thêm bảng `classes`, `students.class_id`; quyền xem học viên chuyển từ "người tạo" sang "giáo viên của lớp".
+
+- `class_label` cũ tự thành lớp thật do người tạo học viên làm chủ; em không có `class_label` nằm ở "Chưa xếp lớp", chỉ admin thấy.
+- **Chạy liền một mạch:** giữa lúc deploy function và Vercel, trang Học sinh cũ không thêm được học viên (thiếu `classId`).
+
+```bash
+git pull && npm ci
+supabase db push
+supabase functions deploy manage-users teacher-attempt-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm classes
+```
+
+**Smoke prod:** `/admin/classes`: đủ lớp cũ, đúng số học viên; mở một lớp, bấm vào một em xem được lịch sử.
+
+## Khu admin và người dùng (migration `20261229090000_admin_users.sql`)
+
+Trang đề, bảng điểm, dashboard, công cụ, học viên, lớp chuyển sang `/admin/*` (link `/teacher/…` cũ tự chuyển). Giáo viên ở `/` như học
+sinh, thêm menu Quản lý lớp học. Thêm trang Người dùng.
+Migration xoá cột `students.class_label` (đã thành lớp thật ở mục trên).
+
+```bash
+git pull && npm ci
+supabase db push
+supabase functions deploy manage-users
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm admin-list-users
+```
+
+**Smoke prod:** mở link cũ `/teacher/exams` → sang `/admin/exams`; Người dùng → Tạo giáo viên thử, đăng nhập bằng tài khoản đó:
+vào `/`, thấy thêm menu Quản lý lớp học, mở `/admin/exams` bị chặn. Đăng nhập Google bằng admin → vào thẳng `/admin`.
+
+- **Giáo viên đầu tiên:** Người dùng → Tạo giáo viên (email Google, hoặc kèm mật khẩu hiện một lần). Giáo viên nhận lớp đang có:
+  Lớp học → nút Chuyển giáo viên trên thẻ lớp.
+- **Vô hiệu nhầm:** Người dùng → menu ⋯ → Bật lại. Nhầm chính admin (chỉ xảy ra khi sửa SQL): câu cấp admin ở mục "Role và khoá quyền".
+- **Tài khoản "Thiếu hồ sơ"** là phần sót lại khi tạo tài khoản bị lỗi giữa chừng; xoá ở menu ⋯ rồi tạo lại.
 
 ## Media (Backblaze B2)
 

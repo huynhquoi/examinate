@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useBlocker } from 'react-router-dom'
+import { useSessionUserId } from '@/features/auth/use-session'
 import { shouldBlockLeave } from './should-block-leave-attempt'
 
 export type LeaveAttemptDialogProps = {
@@ -15,6 +16,7 @@ export type LeaveAttemptGuard = {
 
 export function useLeaveAttemptGuard(enabled = true): LeaveAttemptGuard {
   const allowRef = useRef(false)
+  const signedIn = useSessionUserId() !== null
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     shouldBlockLeave({ enabled, allowed: allowRef.current, currentLocation, nextLocation }),
@@ -29,6 +31,11 @@ export function useLeaveAttemptGuard(enabled = true): LeaveAttemptGuard {
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [enabled])
+
+  // The login form covers the attempt: stay put, a dialog under it could not be answered.
+  useEffect(() => {
+    if (!signedIn && blocker.state === 'blocked') blocker.reset()
+  }, [signedIn, blocker])
 
   const allowLeave = useCallback(() => {
     allowRef.current = true
@@ -45,6 +52,6 @@ export function useLeaveAttemptGuard(enabled = true): LeaveAttemptGuard {
 
   return {
     allowLeave,
-    dialogProps: { open: blocker.state === 'blocked', onStay, onLeave },
+    dialogProps: { open: signedIn && blocker.state === 'blocked', onStay, onLeave },
   }
 }

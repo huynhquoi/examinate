@@ -1,0 +1,515 @@
+{
+  "commands": [
+    {
+      "command": "npm run verify:client-key",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:student-bundle",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 8s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:dark-mode-isolation",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:action-contract",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:timer-math",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:exam-validator",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:xlsx-comment-strip",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:browser-audio-cut",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:dictation-blanks",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:edit-dirty-state",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:breadcrumbs",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-result-summary",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:leave-attempt-guard",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:part-accuracy",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:study-session-logic",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:history-feed",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:row-cap",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:listening-timeline",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:xlsx-update-logic",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:audio-cut",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 6s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:pdf-cutter",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:score-conversion",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:student-parse",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:vocab-text",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-step-params",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:listening-player",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:exam-activity",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:home-goals",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:annotation-logic",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 0s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:schema",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:rls-teacher",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:user-roles",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:practice-dashboard",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:import-atomicity",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:edit-exam-group",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:xlsx-update",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:practice",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:hub-page",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:dictation",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:student-activity",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:vocab",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:vocab-stats",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:exam-detail-stats",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:dictation-segments",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:dictation-exam-progress",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:study-mode",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run test:student-home-progress",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-join-throttle",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-history",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-flow",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:exam-detail-stats",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:dictation-segments",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-scope",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:dictation-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:dictation-submit",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:practice-study",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:wrong-questions",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:teacher-attempt-detail",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:vocab-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 4s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:vocab-deck-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:vocab-review-fn",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:rls",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:role-matrix",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:lockdown",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:exam-import",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 11s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:import-cleanup",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 8s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:import-exam-web",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 4s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:edit-exam",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 3s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:edit-exam-xlsx",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 7s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:delete-exam",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 18s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:score-conversion-page",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 1s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    },
+    {
+      "command": "npm run verify:media-private",
+      "exitCode": 0,
+      "status": "pass",
+      "summary": "exit 0, 2s",
+      "ts": "2026-12-24T12:55:42.149Z"
+    }
+  ]
+}

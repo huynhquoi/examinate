@@ -1,9 +1,9 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
   type ScoreRow,
   validateScoreRows,
 } from '../../../src/lib/validate-score-conversion.ts'
 import { handlePreflight, json } from '../_shared/http.ts'
+import { requireRole } from '../_shared/require-role.ts'
 
 const MAX_ROWS = 202
 
@@ -16,25 +16,9 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: `action không hợp lệ: ${action}` }, 400)
   }
 
-  const asTeacher = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-    {
-      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
-      auth: { persistSession: false },
-    },
-  )
-  const { data: userData } = await asTeacher.auth.getUser()
-  // Teacher auth is required for both read and save.
-  if (!userData?.user?.id) {
-    return json({ error: 'unauthorized', message: 'Cần đăng nhập bằng tài khoản giáo viên.' }, 401)
-  }
-
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    { auth: { persistSession: false } },
-  )
+  const gate = await requireRole(req, ['admin'])
+  if (!gate.ok) return gate.response
+  const { admin } = gate
 
   if (action === 'read') {
     const { data, error } = await admin

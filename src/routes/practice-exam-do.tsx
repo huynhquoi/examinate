@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { useSessionUserId } from '@/features/auth/use-session'
 import { useLeaveAttemptGuard } from '@/hooks/use-leave-attempt-guard'
 import { PracticeDoingView } from '@/features/practice/components/practice-doing-view'
 import { usePracticeExamOutlet } from '@/features/practice/practice-exam-outlet-context'
@@ -23,16 +24,17 @@ export function PracticeExamDo() {
   const [searchParams] = useSearchParams()
   const search = searchParams.toString()
   const navigate = useNavigate()
-  const { exam, identityToken } = usePracticeExamOutlet()
-  const sessionState = usePracticeStartSession(identityToken, exam, search)
+  const userId = useSessionUserId()
+  const { exam } = usePracticeExamOutlet()
+  const sessionState = usePracticeStartSession(exam, search)
   const { allowLeave, dialogProps } = useLeaveAttemptGuard(sessionState.status === 'ready')
 
   const onSubmitted = useCallback(
     (result: PracticeResult) => {
       allowLeave()
-      navigate(`/practice/${examId}/result`, { replace: true, state: { examId, result } })
+      navigate(`/practice/${examId}/result`, { replace: true, state: { examId, result, userId } })
     },
-    [allowLeave, navigate, examId],
+    [allowLeave, navigate, examId, userId],
   )
 
   let content: React.ReactNode = null
@@ -67,7 +69,6 @@ export function PracticeExamDo() {
     content = (
       <PracticeDoingView
         key={`${examId}:${search}`}
-        identityToken={identityToken}
         screen={sessionState.input}
         onSubmitted={onSubmitted}
       />

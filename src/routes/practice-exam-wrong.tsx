@@ -9,8 +9,8 @@ import { useWrongQuestions } from '@/features/practice/use-wrong-questions'
 export function PracticeExamWrong() {
   const { examId = '' } = useParams()
   const navigate = useNavigate()
-  const { exam, identityToken } = usePracticeExamOutlet()
-  const { state, retry } = useWrongQuestions(identityToken, examId)
+  const { exam } = usePracticeExamOutlet()
+  const { state, retry } = useWrongQuestions(examId)
   const { openMode, modeDialog } = useExamModeDialog()
 
   if (state.status === 'loading') {

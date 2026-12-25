@@ -10,7 +10,7 @@ import {
 } from "@/features/exam/timer-math";
 import { READING_PARTS } from "@/lib/toeic-constants";
 import { cn } from "@/lib/utils";
-import { PracticeRejectedError, practiceSubmit } from "../practice-api";
+import { practiceSubmit, submitErrorMessage } from "../practice-api";
 import type {
   PracticeResult,
   PracticeSession as PracticeSessionData,
@@ -22,7 +22,6 @@ import { ListeningPlaybackView } from "./listening-playback-view";
 const READING = new Set<number>(READING_PARTS);
 
 type Props = {
-  identityToken: string;
   examTitle: string;
   scopeLabel: string;
   listeningCeilingSeconds: number;
@@ -34,7 +33,6 @@ type Props = {
 };
 
 export function PracticeTwoPhaseSession({
-  identityToken,
   examTitle,
   scopeLabel,
   listeningCeilingSeconds,
@@ -66,7 +64,6 @@ export function PracticeTwoPhaseSession({
     setSubmitError(null);
     try {
       const result = await practiceSubmit(
-        identityToken,
         session.practiceAttemptId,
         answers,
         getDurationSeconds(),
@@ -74,15 +71,12 @@ export function PracticeTwoPhaseSession({
       onSubmitted(result);
     } catch (err) {
       setSubmitError(
-        err instanceof PracticeRejectedError
-          ? err.message
-          : "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.",
+        submitErrorMessage(err, "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại."),
       );
     }
   }, [
     answers,
     getDurationSeconds,
-    identityToken,
     onSubmitted,
     session.practiceAttemptId,
   ]);
@@ -151,7 +145,7 @@ export function PracticeTwoPhaseSession({
             </p>
           )}
 
-          {phase === "reading" && (
+          {(phase === "reading" || remaining === 0) && (
             <Button
               type="button"
               onClick={() => void guard.run(doSubmit)}

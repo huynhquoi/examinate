@@ -1,38 +1,23 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { makeStudentAccounts } from './account-fixtures.ts'
 import { postFunction } from './exam-fixtures.ts'
 
 export type VocabCall<T = Record<string, unknown>> = { status: number; json: (T & Record<string, unknown>) | null }
 
 export type VocabStudent = { id: string; token: string }
 
-// Placeholder roster names with a per-run suffix so a crashed run never leaves a duplicate name behind.
-const RUN = Date.now().toString(36)
+export function makeVocabFixtures(admin: SupabaseClient, env: { apiUrl: string; anonKey: string }, teacherId: string) {
+  const accounts = makeStudentAccounts(admin, env, teacherId)
+  const vocabUrl = `${env.apiUrl}/functions/v1/vocab`
 
-export function makeVocabFixtures(admin: SupabaseClient, apiUrl: string, teacherId: string) {
-  const studentIds: string[] = []
-  const vocabUrl = `${apiUrl}/functions/v1/vocab`
-
-  async function mkStudent(label: string): Promise<VocabStudent> {
-    const fullName = `Vocab Verify ${label} ${RUN}`
-    const { data, error } = await admin
-      .from('students')
-      .insert({ full_name: fullName, created_by: teacherId })
-      .select('id')
-      .single()
-    if (error || !data) throw new Error(`tạo học sinh thất bại: ${error?.message}`)
-    studentIds.push(data.id)
-    const join = await postFunction(`${apiUrl}/functions/v1/practice-join`, { name: fullName })
-    const token = String(join.json?.identityToken ?? '')
-    if (!token) throw new Error(`practice-join không trả token (${join.status})`)
-    return { id: data.id, token }
-  }
+  const mkStudent = (label: string): Promise<VocabStudent> => accounts.mk(`Vocab Verify ${label}`)
 
   async function call<T = Record<string, unknown>>(
     token: string,
     action: string,
     extra: Record<string, unknown> = {},
   ): Promise<VocabCall<T>> {
-    const r = await postFunction(vocabUrl, { identityToken: token, action, ...extra })
+    const r = await postFunction(vocabUrl, { action, ...extra }, token)
     return { status: r.status, json: r.json as VocabCall<T>['json'] }
   }
 
@@ -47,12 +32,5 @@ export function makeVocabFixtures(admin: SupabaseClient, apiUrl: string, teacher
     return count ?? -1
   }
 
-  async function cleanup() {
-    for (const id of studentIds) {
-      const { error } = await admin.from('students').delete().eq('id', id)
-      if (error) console.warn(`  ⚠ dọn học sinh ${id} thất bại: ${error.message}`)
-    }
-  }
-
-  return { vocabUrl, mkStudent, call, insertCards, countRows, cleanup }
+  return { vocabUrl, mkStudent, call, insertCards, countRows, cleanup: accounts.cleanup }
 }

@@ -61,10 +61,6 @@ begin
   end;
 end $f$ language plpgsql;
 
-create or replace function pg_temp.pid(p_name text) returns jsonb as $f$
-  select public.practice_identify(p_name)
-$f$ language sql;
-
 create or replace function pg_temp.start(
   p_student uuid, p_exam uuid, p_scope text, p_parts integer[], p_timer integer
 ) returns uuid as $f$
@@ -92,6 +88,10 @@ values
   ('99990000-0000-4000-8000-0000000000a2', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'gv-practice-b@test.local', 'x', now(), now(), now(),
    '', '', '', '', '', '', '', '');
+
+insert into profiles (user_id, role) values
+  ('99990000-0000-4000-8000-0000000000a1', 'admin'),
+  ('99990000-0000-4000-8000-0000000000a2', 'teacher');
 
 insert into students (id, full_name, created_by) values
   ('99990000-1111-4000-8000-000000000001', 'Nguyen Van A',    '99990000-0000-4000-8000-0000000000a1'),
@@ -188,68 +188,6 @@ insert into score_conversion (section, raw_correct, scaled) values
   ('listening', 0, 5), ('listening', 1, 50),
   ('reading',   0, 5), ('reading',   1, 70), ('reading', 2, 60), ('reading', 3, 90)
 on conflict (section, raw_correct) do update set scaled = excluded.scaled;
-
-create temp table _pi1 as select pg_temp.pid('Nguyen Van A') as r;
-
-select pg_temp.want((select (r->>'token') is not null from _pi1),
-  'A1: ten khop -> co token');
-select pg_temp.want(
-  (select (r->>'studentId')::uuid = '99990000-1111-4000-8000-000000000001' from _pi1),
-  'A1: studentId dung em');
-select pg_temp.want((select r->>'fullName' from _pi1) = 'Nguyen Van A',
-  'A1: fullName lay tu roster');
-select pg_temp.want(
-  (select count(*) = 1 from practice_identity_tokens
-    where student_id = '99990000-1111-4000-8000-000000000001'),
-  'A1: bang chi 1 hang cho em nay');
-
-update practice_identity_tokens set last_seen_at = now() - interval '1 hour'
- where student_id = '99990000-1111-4000-8000-000000000001';
-
-create temp table _pi2 as select pg_temp.pid('Nguyen Van A') as r;
-
-select pg_temp.want((select (select r->>'token' from _pi2) = (select r->>'token' from _pi1)),
-  'A2: goi lai cung ten -> CUNG token');
-select pg_temp.want(
-  (select count(*) = 1 from practice_identity_tokens
-    where student_id = '99990000-1111-4000-8000-000000000001'),
-  'A2: van 1 hang, khong sinh them');
-select pg_temp.want(
-  (select last_seen_at > now() - interval '10 minutes' from practice_identity_tokens
-    where student_id = '99990000-1111-4000-8000-000000000001'),
-  'A2: last_seen_at duoc lam moi lai ve now() (khong con la ban backdate 1 gio truoc)');
-
-create temp table _pi3 as select pg_temp.pid('  nguyen   VAN a  ') as r;
-
-select pg_temp.want((select (select r->>'token' from _pi3) = (select r->>'token' from _pi1)),
-  'A3: khac hoa/thuong + thua khoang trang -> CUNG token');
-
-select pg_temp.want_token_error(
-  $$ select pg_temp.pid('Nguyen Van Hoa') $$,
-  'A4: go khong dau -> NAME_NOT_IN_ROSTER', 'NAME_NOT_IN_ROSTER');
-
-create temp table _pi4b as select pg_temp.pid('Nguyễn Văn Hoà') as r;
-select pg_temp.want((select (r->>'token') is not null from _pi4b),
-  'A4b DOI CHUNG: go DUNG dau -> co token');
-
-select pg_temp.want_token_error(
-  $$ select pg_temp.pid('Pham Duy Trung') $$,
-  'A5: hai em cung ten chuan hoa -> NAME_AMBIGUOUS', 'NAME_AMBIGUOUS');
-select pg_temp.want(
-  (select count(*) = 0 from practice_identity_tokens
-    where student_id in ('99990000-1111-4000-8000-000000000002',
-                         '99990000-1111-4000-8000-000000000003')),
-  'A5: KHONG ghep bua - khong em nao trong hai em co token');
-
-select pg_temp.want(
-  (select bool_and(
-      public.normalize_student_name(n) = lower(regexp_replace(btrim(n), '\s+', ' ', 'g'))
-    )
-   from unnest(array[
-     '  Nguyễn  Văn   Hoà ', 'PHAM  duy Trung', ' tran THI b ',
-     'Le Van C', 'Nguyen Van A', E'\tTab   Space\n', ''
-   ]) as n),
-  'A6 DOI CHUNG: normalize_student_name khop dung bieu thuc inline cua join_exam_link');
 
 select pg_temp.want_token_error(
   format($$ select pg_temp.start('99990000-1111-4000-8000-000000000001', %L, 'full', null, null) $$,

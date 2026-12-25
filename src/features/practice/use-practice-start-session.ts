@@ -18,7 +18,6 @@ type SessionStatus =
 export type UsePracticeStartSessionResult = SessionStatus & { retry: () => void }
 
 export function usePracticeStartSession(
-  identityToken: string,
   exam: PracticeExamCard,
   search: string,
 ): UsePracticeStartSessionResult {
@@ -38,7 +37,6 @@ export function usePracticeStartSession(
     setStatus({ status: 'starting' })
 
     practiceStart(
-      identityToken,
       parts === null
         ? { examId: exam.id, scope: 'full' }
         : { examId: exam.id, scope: 'part', parts, ...(timer !== null ? { selfTimerSeconds: timer } : {}) },
@@ -59,7 +57,7 @@ export function usePracticeStartSession(
     return () => {
       cancelled = true
     }
-  }, [identityToken, exam, search, reloadKey])
+  }, [exam, search, reloadKey])
 
   const retry = useCallback(() => setReloadKey((k) => k + 1), [])
 

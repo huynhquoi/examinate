@@ -8,7 +8,7 @@ import { useDictationExam } from '@/features/dictation/use-dictation-exam'
 export function DictationExamLayout() {
   const { examId = '' } = useParams()
   const navigate = useNavigate()
-  const { state, examTitle, groups, identityToken, retry, refreshAudioUrls } = useDictationExam(examId)
+  const { state, examTitle, groups, retry, refreshAudioUrls } = useDictationExam(examId)
 
   useBreadcrumbLabel(state.status === 'ready' ? examTitle : undefined)
 
@@ -42,15 +42,10 @@ export function DictationExamLayout() {
     )
   }
 
-  if (identityToken === null) {
-    return null
-  }
-
   const outletContext: DictationExamOutletContext = {
     examId,
     examTitle,
     groups,
-    identityToken,
     refreshAudioUrls,
   }
 

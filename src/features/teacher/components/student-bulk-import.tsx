@@ -15,12 +15,12 @@ import { parseStudentLines } from '../parse-student-lines'
 import { useBulkAddStudents } from '../use-students'
 
 const PLACEHOLDER = `Nguyễn Văn A
-Trần Thị B, HS002
-Lê Văn C, HS003, TOEIC-01`
+Lê Văn C, c@gmail.com
+Phạm Thị D, HS004, d@gmail.com`
 
-export function StudentBulkImport() {
+export function StudentBulkImport({ classId }: { classId: string }) {
   const [text, setText] = useState('')
-  const [done, setDone] = useState<number | null>(null)
+  const [done, setDone] = useState<{ added: number; failed: { name: string; message: string }[] } | null>(null)
   const bulkAdd = useBulkAddStudents()
 
   const parsed = useMemo(() => parseStudentLines(text), [text])
@@ -30,10 +30,10 @@ export function StudentBulkImport() {
     <Card>
       <CardContent className="space-y-3">
         <div>
-          <h2 className="text-sm font-semibold">Dán danh sách</h2>
+          <h2 className="text-sm font-semibold">Thêm học viên</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Mỗi dòng một em: <code>Họ tên</code>, hoặc <code>Họ tên, mã HS</code>, hoặc{' '}
-            <code>Họ tên, mã HS, lớp</code>. Dán trực tiếp từ Excel cũng được.
+            Dành cho học viên <strong>mới</strong>, mỗi dòng một em: <code>Họ tên, email</code>. Có email là em đăng nhập được
+            bằng Google ngay; chưa có thì cấp sau. Dán thẳng từ Excel cũng được.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export function StudentBulkImport() {
           <div className="space-y-1.5">
             <p className="text-xs text-muted-foreground">
               Sẽ thêm <strong className="text-foreground">{parsed.students.length}</strong> học
-              sinh:
+              viên:
             </p>
             <div className="max-h-40 overflow-y-auto rounded-lg border-[1.5px] border-border">
               <Table>
@@ -72,7 +72,7 @@ export function StudentBulkImport() {
                   <TableRow>
                     <TableHead>Họ tên</TableHead>
                     <TableHead>Mã HS</TableHead>
-                    <TableHead>Lớp</TableHead>
+                    <TableHead>Email</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -82,9 +82,7 @@ export function StudentBulkImport() {
                       <TableCell className="text-muted-foreground">
                         {s.studentCode ?? '—'}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {s.classLabel ?? '—'}
-                      </TableCell>
+                      <TableCell className="text-muted-foreground">{s.email ?? '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -100,24 +98,43 @@ export function StudentBulkImport() {
         )}
         {done !== null && (
           <p className="rounded-lg bg-success-soft p-4 text-sm text-success-soft-foreground">
-            Đã thêm {done} học sinh.
+            Đã thêm {done.added} học viên.
           </p>
+        )}
+        {done !== null && done.failed.length > 0 && (
+          <ul role="alert" className="space-y-1 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
+            {done.failed.map((f, i) => (
+              <li key={i}>
+                <strong>{f.name}</strong>: {f.message}
+              </li>
+            ))}
+          </ul>
         )}
 
         <Button
           type="button"
           disabled={!canWrite}
           onClick={() => {
-            bulkAdd.mutate(parsed.students, {
-              onSuccess: (count) => {
-                setDone(count)
-                setText('')
+            bulkAdd.mutate({ classId, rows: parsed.students }, {
+              onSuccess: (results) => {
+                const rows = parsed.students.map((s, i) => ({ s, r: results[i] }))
+                setDone({
+                  added: rows.filter(({ r }) => r?.ok).length,
+                  failed: rows
+                    .filter(({ r }) => !r?.ok)
+                    .map(({ s, r }) => ({ name: s.fullName, message: r?.message ?? 'Ghi thất bại.' })),
+                })
+                // Keep what was not saved, lines the parser rejected included, so it can be fixed and sent again.
+                const lines = text.split(/\r?\n/)
+                const keep = new Set(rows.filter(({ r }) => !r?.ok).map(({ s }) => s.line))
+                for (const issue of parsed.issues) keep.add(issue.line)
+                setText(lines.filter((_, i) => keep.has(i + 1)).join('\n'))
               },
             })
           }}
         >
           <Upload />
-          {bulkAdd.isPending ? 'Đang thêm…' : `Thêm ${parsed.students.length || ''} học sinh`}
+          {bulkAdd.isPending ? 'Đang thêm…' : `Thêm ${parsed.students.length || ''} học viên`}
         </Button>
       </CardContent>
     </Card>

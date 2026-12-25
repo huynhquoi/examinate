@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from './components/error-boundary'
-import { RequireIdentity } from './features/practice/require-identity'
+import { RequireSession } from './features/auth/require-session'
 import { ThemeClassSync } from './lib/theme/theme-class-sync'
 import { DictationHub } from './routes/dictation'
 import { DictationAttemptPage } from './routes/dictation-attempt'
@@ -23,15 +23,35 @@ import { PracticeExamResult } from './routes/practice-exam-result'
 import { PracticeExamSetup } from './routes/practice-exam-setup'
 import { PracticeExamStudy } from './routes/practice-exam-study'
 import { PracticeExamWrong } from './routes/practice-exam-wrong'
-import { PracticeShell } from './routes/practice-shell'
+import { PracticeShell, VocabCaptureLayout } from './routes/practice-shell'
 import { VocabPage } from './routes/vocab'
 import { VocabFlashcardPage } from './routes/vocab-flashcard'
 import { VocabLayout } from './routes/vocab-layout'
 import { VocabReviewPage } from './routes/vocab-review'
 import { VocabStatsPage } from './routes/vocab-stats'
 
-// Lazy boundary keeps TanStack Query and all teacher screens out of the student bundle.
-const TeacherApp = lazy(() => import('./routes/teacher/teacher-app'))
+// Lazy boundary keeps TanStack Query and all staff screens out of the student bundle.
+const StaffApp = lazy(() => import('./routes/staff/staff-app'))
+
+function StaffArea({ area }: { area: 'admin' | 'classes' | 'students' }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] w-full items-center justify-center p-8">
+          <p className="text-muted-foreground text-sm">Đang tải…</p>
+        </div>
+      }
+    >
+      <StaffApp area={area} />
+    </Suspense>
+  )
+}
+
+// Old bookmarks: only the admin ever used /teacher.
+function MovedToAdmin() {
+  const { pathname } = useLocation()
+  return <Navigate to={pathname.replace('/teacher', '/admin')} replace />
+}
 
 function ExamNotFound() {
   return (
@@ -49,56 +69,49 @@ function AppRoot() {
       <ThemeClassSync />
       <ErrorBoundary>
         <Routes>
-          <Route element={<RequireIdentity><PracticeShell /></RequireIdentity>}>
-            <Route path="/" element={<StudentHome />} />
+          <Route element={<RequireSession><PracticeShell /></RequireSession>}>
+            <Route element={<VocabCaptureLayout />}>
+              <Route path="/" element={<StudentHome />} />
 
-            <Route path="/practice" element={<Practice />} />
-            <Route path="/practice/:examId" element={<PracticeExamPage />}>
-              <Route index element={<PracticeExamIndex />} />
-              <Route path="setup" element={<PracticeExamSetup />} />
-              <Route path="do" element={<PracticeExamDo />} />
-              <Route path="result" element={<PracticeExamResult />} />
-              <Route path="study" element={<PracticeExamStudy />} />
-              <Route path="wrong" element={<PracticeExamWrong />} />
+              <Route path="/practice" element={<Practice />} />
+              <Route path="/practice/:examId" element={<PracticeExamPage />}>
+                <Route index element={<PracticeExamIndex />} />
+                <Route path="setup" element={<PracticeExamSetup />} />
+                <Route path="do" element={<PracticeExamDo />} />
+                <Route path="result" element={<PracticeExamResult />} />
+                <Route path="study" element={<PracticeExamStudy />} />
+                <Route path="wrong" element={<PracticeExamWrong />} />
+              </Route>
+
+              <Route element={<DictationSectionLayout />}>
+                <Route path="/dictation" element={<DictationHub />} />
+                <Route path="/dictation/parts" element={<DictationPartsPage />} />
+                <Route path="/dictation/history" element={<DictationHistoryPage />} />
+              </Route>
+              <Route path="/dictation/history/:attemptId" element={<DictationAttemptPage />} />
+              <Route path="/dictation/:examId" element={<DictationExamLayout />}>
+                <Route index element={<DictationExamGroups />} />
+                <Route path=":groupId" element={<DictationGroupDoing />} />
+                <Route path=":groupId/result" element={<DictationGroupResult />} />
+              </Route>
+
+              <Route path="/history" element={<PracticeHistoryPage />} />
+              <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />
+
+              <Route path="/vocab" element={<VocabLayout />}>
+                <Route index element={<VocabPage />} />
+                <Route path="flashcard" element={<VocabFlashcardPage />} />
+                <Route path="stats" element={<VocabStatsPage />} />
+                <Route path="review" element={<VocabReviewPage />} />
+              </Route>
             </Route>
 
-            <Route element={<DictationSectionLayout />}>
-              <Route path="/dictation" element={<DictationHub />} />
-              <Route path="/dictation/parts" element={<DictationPartsPage />} />
-              <Route path="/dictation/history" element={<DictationHistoryPage />} />
-            </Route>
-            <Route path="/dictation/history/:attemptId" element={<DictationAttemptPage />} />
-            <Route path="/dictation/:examId" element={<DictationExamLayout />}>
-              <Route index element={<DictationExamGroups />} />
-              <Route path=":groupId" element={<DictationGroupDoing />} />
-              <Route path=":groupId/result" element={<DictationGroupResult />} />
-            </Route>
-
-            <Route path="/history" element={<PracticeHistoryPage />} />
-            <Route path="/history/:attemptId" element={<PracticeHistoryDetailPage />} />
-
-            <Route path="/vocab" element={<VocabLayout />}>
-              <Route index element={<VocabPage />} />
-              <Route path="flashcard" element={<VocabFlashcardPage />} />
-              <Route path="stats" element={<VocabStatsPage />} />
-              <Route path="review" element={<VocabReviewPage />} />
-            </Route>
+            <Route path="/classes/*" element={<StaffArea area="classes" />} />
+            <Route path="/students/*" element={<StaffArea area="students" />} />
           </Route>
 
-          <Route
-            path="/teacher/*"
-            element={
-              <Suspense
-                fallback={
-                  <div className="flex min-h-svh items-center justify-center p-8">
-                    <p className="text-muted-foreground text-sm">Đang tải…</p>
-                  </div>
-                }
-              >
-                <TeacherApp />
-              </Suspense>
-            }
-          />
+          <Route path="/admin/*" element={<StaffArea area="admin" />} />
+          <Route path="/teacher/*" element={<MovedToAdmin />} />
 
           <Route path="*" element={<ExamNotFound />} />
         </Routes>
