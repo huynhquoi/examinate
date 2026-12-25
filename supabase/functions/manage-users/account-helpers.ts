@@ -57,7 +57,10 @@ export async function createAccount(
   return userId
 }
 
-export async function deleteAccount(admin: SupabaseClient, userId: string): Promise<void> {
+export async function deleteAccount(admin: SupabaseClient, userId: string, heirId: string): Promise<void> {
+  // students.created_by restricts the delete; it is only a trace, so it moves to whoever removes the account.
+  const { error: heirError } = await admin.from('students').update({ created_by: heirId }).eq('created_by', userId)
+  if (heirError) throw serverError('chuyển created_by', heirError.code)
   const { error } = await admin.auth.admin.deleteUser(userId)
   if (error) throw serverError('deleteUser', error.code ?? error.message)
 }

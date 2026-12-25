@@ -12,11 +12,13 @@ export function TeacherClassDetail() {
   const name = useClasses().data?.find((c) => c.id === classId)?.name
   useBreadcrumbLabel(name)
 
-  if (progress.isError) return <ErrorNote error={progress.error} fallback="Không tải được lớp." />
+  // A failed background refetch keeps the page: unmounting would drop a pasted list or an open password dialog.
+  if (progress.isError && !progress.data) return <ErrorNote error={progress.error} fallback="Không tải được lớp." />
 
   return (
     <div className="w-full space-y-6">
       <PageHeader title={name ?? 'Lớp'} meta={progress.data && `${progress.data.length} học viên`} />
+      {progress.isError && <ErrorNote error={progress.error} fallback="Không tải lại được lớp." />}
       {progress.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
       {progress.data?.length === 0 && (
         <p className="text-muted-foreground py-6 text-center text-sm">Lớp chưa có học viên. Thêm ở bên dưới.</p>

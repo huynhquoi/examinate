@@ -30,13 +30,19 @@ export function UserActions({ user, onPassword }: Props) {
     )
   }
 
+  const promote = () => {
+    const next = generatePassword()
+    run(
+      `Chuyển ${name} thành giáo viên? Người này rời lớp đang học, được tự tạo lớp và cấp tài khoản học viên. Mật khẩu cũ hết dùng được, mật khẩu mới sẽ hiện một lần.`,
+      { action: 'set-role', role: 'teacher', password: next },
+      () => onPassword({ name, email: user.email, password: next }),
+    )
+  }
+
   const toggleRole = () =>
     user.role === 'teacher'
       ? run(`Chuyển ${name} thành học viên? Người này sẽ không vào được khu quản lý.`, { action: 'set-role', role: 'student' })
-      : run(
-          `Chuyển ${name} thành giáo viên? Người này rời lớp đang học và được tự tạo lớp, cấp tài khoản học viên. Giáo viên cũ có thể biết mật khẩu của người này: nên tạo mật khẩu mới ngay sau đó.`,
-          { action: 'set-role', role: 'teacher' },
-        )
+      : promote()
 
   const toggleDisabled = () =>
     user.is_disabled

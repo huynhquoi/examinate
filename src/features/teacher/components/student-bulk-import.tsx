@@ -124,9 +124,11 @@ export function StudentBulkImport({ classId }: { classId: string }) {
                     .filter(({ r }) => !r?.ok)
                     .map(({ s, r }) => ({ name: s.fullName, message: r?.message ?? 'Ghi thất bại.' })),
                 })
-                // Keep the failed lines so they can be fixed and sent again.
+                // Keep what was not saved, lines the parser rejected included, so it can be fixed and sent again.
                 const lines = text.split(/\r?\n/)
-                setText(rows.filter(({ r }) => !r?.ok).map(({ s }) => lines[s.line - 1]).join('\n'))
+                const keep = new Set(rows.filter(({ r }) => !r?.ok).map(({ s }) => s.line))
+                for (const issue of parsed.issues) keep.add(issue.line)
+                setText(lines.filter((_, i) => keep.has(i + 1)).join('\n'))
               },
             })
           }}

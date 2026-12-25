@@ -43,6 +43,8 @@ export async function setRole(caller: Caller, body: Body) {
   if (role !== 'teacher' && role !== 'student') {
     throw new ActionError(400, 'bad_request', 'Vai trò chỉ có thể là giáo viên hoặc học viên.')
   }
+  // Whoever issued the student account may know its password, so a promotion always replaces it.
+  const password = role === 'teacher' ? parsePassword(body.password) : null
   const target = await loadTarget(caller, body)
   if (target.role === null || target.studentId === null) {
     throw new ActionError(409, 'orphan', 'Tài khoản này thiếu hồ sơ. Xoá rồi tạo lại.')
@@ -59,6 +61,8 @@ export async function setRole(caller: Caller, body: Body) {
     // Out of the class first: a teacher must never show up as a student of someone else's class.
     const { error } = await caller.admin.from('students').update({ class_id: null }).eq('id', target.studentId)
     if (error) throw serverError('gỡ lớp', error.code)
+    // Before the role: if this fails nobody has been promoted with the old password.
+    if (target.role !== 'teacher' && password !== null) await changePassword(caller.admin, target.userId, password)
   }
 
   const { error } = await caller.admin.from('profiles').update({ role }).eq('user_id', target.userId).neq('role', 'admin')
@@ -88,7 +92,13 @@ export async function deleteOrphan(caller: Caller, body: Body) {
   if (target.studentId !== null) {
     throw new ActionError(409, 'not_orphan', 'Tài khoản này đang có hồ sơ nên không xoá ở đây được.')
   }
-  await deleteAccount(caller.admin, target.userId)
+  const { count, error } = await caller.admin
+    .from('classes').select('id', { count: 'exact', head: true }).eq('teacher_id', target.userId)
+  if (error) throw serverError('đếm lớp', error.code)
+  if ((count ?? 0) > 0) {
+    throw new ActionError(409, 'has_classes', 'Tài khoản này còn lớp. Chuyển lớp cho giáo viên khác trước.')
+  }
+  await deleteAccount(caller.admin, target.userId, caller.userId)
   return {}
 }
 

@@ -172,7 +172,7 @@ export async function resetPassword(caller: Caller, body: Body) {
 export async function deleteStudent(caller: Caller, body: Body) {
   const student = await loadStudent(caller, body)
   // Account first: if the second step fails the row is still listed and the delete can be retried.
-  if (student.accountId !== null) await deleteAccount(caller.admin, student.accountId)
+  if (student.accountId !== null) await deleteAccount(caller.admin, student.accountId, caller.userId)
   const { error } = await caller.admin.from('students').delete().eq('id', student.id)
   if (error) throw serverError('xoá students', error.code)
   return {}

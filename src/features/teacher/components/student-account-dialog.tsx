@@ -75,7 +75,7 @@ export function StudentAccountDialog({ student, onClose }: Props) {
           )}
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
               Huỷ
             </Button>
             <Button type="submit" disabled={!canSave}>

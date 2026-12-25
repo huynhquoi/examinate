@@ -132,7 +132,7 @@ try {
 
   console.log('\n══ quyền ══')
   want((await manage('create-student', { fullName: 'Z', classId: undefined })).status === 400, 'thiếu classId → 400')
-  const { token: studentToken } = await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' })
+  let { token: studentToken } = await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' })
   want((await manage('delete-student', { studentId: fullId }, studentToken)).status === 403, 'student → 403')
   const { token: otherToken } = await signInAs(env, otherTeacher)
   for (const action of ['create-student', 'bulk-create', 'move-student', 'update-student', 'set-account', 'reset-password', 'delete-student']) {
@@ -183,7 +183,13 @@ try {
   await admin.from('classes').delete().eq('id', gvClass?.id)
   want((await manage('set-role', { userId: newTeacher, role: 'student' })).status === 200 && (await roleOf(newTeacher))?.role === 'student', 'hết lớp → hạ được')
 
-  want((await manage('set-role', { userId: accountId, role: 'teacher' })).status === 200, 'nâng học viên thành giáo viên → 200')
+  want((await manage('set-role', { userId: accountId, role: 'teacher' })).status === 400, 'nâng không kèm mật khẩu mới → 400')
+  want((await roleOf(accountId))?.role === 'student', 'bị từ chối thì role chưa đổi')
+  want((await manage('set-role', { userId: accountId, role: 'teacher', password: 'mat-khau-nang-4' })).status === 200, 'nâng học viên thành giáo viên → 200')
+  want((await roleOf(accountId))?.role === 'teacher', 'role đã là teacher')
+  want(!(await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' }).then(() => true, () => false)), 'được nâng thì mật khẩu cũ hết dùng được')
+  want((await post('practice-hub', {}, studentToken)).status === 403, 'được nâng thì phiên cũ bị cắt')
+  studentToken = (await signInAs(env, { email: mail('b2'), password: 'mat-khau-nang-4' })).token
   const { data: promoted } = await admin.from('students').select('class_id').eq('id', fullId).single()
   want(promoted?.class_id === null, 'được nâng thì rời lớp')
   want((await manage('set-role', { userId: accountId, role: 'student' })).status === 200, 'hạ lại → 200')
@@ -216,6 +222,13 @@ try {
   const badSignature = `${studentToken.slice(0, studentToken.lastIndexOf('.'))}.AAAA`
   want((await post('practice-hub', {}, badSignature)).status === 403, 'JWT sai chữ ký → 403')
   want((await post('practice-hub', { studentId: fullId }, env.anonKey)).status === 403, 'anon key + studentId trong body → 403')
+
+  console.log('\n══ xoá giáo viên cũ từng tạo học viên ══')
+  const { data: exTeacherRow } = await admin.from('students').select('id').eq('user_id', newTeacher).single()
+  const { data: madeByEx } = await admin.from('students').insert({ full_name: 'Của GV cũ', created_by: newTeacher }).select('id').single()
+  want((await manage('delete-student', { studentId: exTeacherRow?.id })).status === 200, 'xoá → 200 dù còn học viên do người này tạo')
+  want((await admin.auth.admin.getUserById(newTeacher)).data.user === null, 'tài khoản giáo viên cũ đã mất')
+  want((await studentRow(String(madeByEx?.id)))?.created_by === boss.id, 'học viên họ tạo chuyển dấu vết sang người xoá')
 
   console.log('\n══ xoá học viên ══')
   want((await manage('delete-student', { studentId: fullId })).status === 200, 'xoá → 200')

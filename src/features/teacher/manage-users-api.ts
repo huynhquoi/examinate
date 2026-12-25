@@ -50,7 +50,8 @@ export const createTeacher = (teacher: { fullName: string; email: string; passwo
   call('create-teacher', teacher)
 
 export type UserChange =
-  | { action: 'set-role'; role: 'teacher' | 'student' }
+  | { action: 'set-role'; role: 'student' }
+  | { action: 'set-role'; role: 'teacher'; password: string }
   | { action: 'set-disabled'; disabled: boolean }
   | { action: 'set-user-password'; password: string }
   | { action: 'delete-orphan' }

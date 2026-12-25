@@ -46,7 +46,8 @@ function useStudentMutation<TInput, TResult>(mutationFn: (input: TInput) => Prom
   return useMutation({
     mutationFn,
     // Settled, not success: a bulk or two-step write can fail after part of it was saved.
-    onSettled: () => qc.invalidateQueries({ queryKey: ROSTER_KEY }),
+    // Not awaited: a one-time password must show as soon as the write is done, whatever the refetch does.
+    onSettled: () => void qc.invalidateQueries({ queryKey: ROSTER_KEY }),
   })
 }
 
