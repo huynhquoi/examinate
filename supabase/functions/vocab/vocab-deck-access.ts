@@ -34,10 +34,14 @@ export async function resolveDeckFilter(
   return access.ok ? { ok: true, filter: parsed.value, deckName: access.name } : access
 }
 
-type DeckFilterable<Q> = { eq(column: string, value: string): Q; is(column: string, value: null): Q }
+type DeckFilterable<Q> = {
+  eq(column: string, value: string): Q
+  neq(column: string, value: string): Q
+  is(column: string, value: null): Q
+}
 
 export function applyDeckFilter<Q extends DeckFilterable<Q>>(query: Q, filter: DeckFilter): Q {
   if (filter.kind === 'deck') return query.eq('deck_id', filter.deckId)
-  if (filter.kind === 'uncategorized') return query.is('deck_id', null)
+  if (filter.kind === 'uncategorized') return query.is('deck_id', null).neq('source_kind', 'book')
   return query
 }

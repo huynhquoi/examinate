@@ -1,4 +1,4 @@
-export type VocabSourceKind = 'practice' | 'dictation' | 'manual'
+export type VocabSourceKind = 'practice' | 'dictation' | 'manual' | 'book'
 
 export type VocabStatus = 'due' | 'learning' | 'remembered'
 export type VocabSort = 'due' | 'recent' | 'az'
@@ -26,6 +26,8 @@ export type VocabCard = {
 
 export type VocabCardPage = {
   cards: VocabCard[]
+  // False when every matching word belongs to a shared book: those never reach the Excel export.
+  exportable: boolean
   page: number
   pageSize: number
   total: number
@@ -61,6 +63,28 @@ export type VocabCardFields = {
 
 export type ReviewRating = 1 | 2 | 3 | 4
 
+export type RatingPreview = { rating: ReviewRating; intervalSeconds: number }
+
+// A shared-book word as the server sends it; only `meaning` is always there.
+export type VocabWordDetail = {
+  pos: string | null
+  level: string | null
+  ipaUs: string | null
+  ipaUk: string | null
+  meaning: string
+  example: string | null
+  exampleVi: string | null
+  collocations: string | null
+  synonyms: string | null
+  antonyms: string | null
+  family: string | null
+  tip: string | null
+  testsCount: number | null
+  tests: string | null
+  part: number | null
+  questionNo: number | null
+}
+
 export type DueCard = {
   id: string
   word: string
@@ -69,10 +93,11 @@ export type DueCard = {
   deckId: string | null
   state: number
   reps: number
-  previews: { rating: ReviewRating; intervalSeconds: number }[]
+  previews: RatingPreview[]
+  detail: VocabWordDetail | null
 }
 
-export type DueBatch = { cards: DueCard[]; totalDue: number; deckName: string | null }
+export type DueBatch = { cards: DueCard[]; totalDue: number; deckName: string | null; bookName: string | null }
 
 export type VocabExamCount = { examId: string; count: number }
 

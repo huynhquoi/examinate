@@ -28,6 +28,7 @@ export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Cắt trang PDF' },
     ],
   },
+  { pattern: '/admin/vocab-books', crumbs: [{ kind: 'static', label: 'Sổ từ vựng' }] },
   { pattern: '/admin/users', crumbs: [{ kind: 'static', label: 'Người dùng' }] },
   ...ADMIN_CLASS_BREADCRUMBS,
 ]

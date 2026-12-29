@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BarChart3, FileText, GraduationCap, School, Table2, UserCog, Users, Wrench } from 'lucide-react'
+import { BarChart3, BookA, FileText, GraduationCap, School, Table2, UserCog, Users, Wrench } from 'lucide-react'
 import { AppShellLayout } from '@/components/app-shell/app-shell-layout'
 import type { AppShellNavItem } from '@/components/app-shell/app-shell-nav'
 import { AdminAccountBlock } from '@/features/teacher/components/admin-account-block'
@@ -7,6 +7,7 @@ import { ADMIN_BREADCRUMBS } from '../admin/admin-breadcrumbs'
 
 const NAV: AppShellNavItem[] = [
   { to: '/admin/exams', label: 'Đề thi', icon: FileText },
+  { to: '/admin/vocab-books', label: 'Sổ từ vựng', icon: BookA },
   { to: '/admin/users', label: 'Người dùng', icon: UserCog },
   { to: '/admin/students', label: 'Học viên', icon: Users },
   { to: '/admin/classes', label: 'Lớp học', icon: School },

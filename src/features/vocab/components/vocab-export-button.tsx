@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { vocabExport } from '../vocab-api'
 import type { VocabListParams } from '../vocab-types'
 
-type Props = { filter: Omit<VocabListParams, 'page'>; disabled: boolean }
+type Props = { filter: Omit<VocabListParams, 'page'>; disabled: boolean; hint: string | null }
 
 // Local calendar date: the file name matches the day the student sees on their device.
 const todayStamp = () => {
@@ -14,7 +14,7 @@ const todayStamp = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-export function VocabExportButton({ filter, disabled }: Props) {
+export function VocabExportButton({ filter, disabled, hint }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -44,6 +44,7 @@ export function VocabExportButton({ filter, disabled }: Props) {
         {busy ? <Loader2 className="animate-spin" /> : <Download />}
         {busy ? 'Đang xuất…' : 'Xuất Excel'}
       </Button>
+      {hint && <p className="text-muted-foreground max-w-56 text-right text-xs">{hint}</p>}
       {error && (
         <p role="alert" className="text-destructive text-xs">
           {error}

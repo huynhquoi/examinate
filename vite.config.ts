@@ -4,32 +4,38 @@ import tailwindcss from '@tailwindcss/vite'
 import ExcelJS from 'exceljs'
 import path from 'node:path'
 import { buildTemplateWorkbook } from './scripts/lib/exam-import/build-template-workbook.ts'
+import { buildVocabBookTemplate } from './scripts/lib/vocab-book/build-vocab-book-template.ts'
 
-const TEMPLATE_FILE = 'exam-template.xlsx'
+const TEMPLATES = [
+  { fileName: 'exam-template.xlsx', build: buildTemplateWorkbook },
+  { fileName: 'vocab-book-template.xlsx', build: buildVocabBookTemplate },
+]
 
-// Template is built from the same header constants the parser checks (xlsx files are git-ignored).
-function examTemplatePlugin(): Plugin {
-  const render = async (): Promise<Buffer> => {
-    const wb = buildTemplateWorkbook(ExcelJS.Workbook)
-    return (await wb.xlsx.writeBuffer()) as Buffer
-  }
+// Templates are built from the same header constants the parsers check (xlsx files are git-ignored).
+function excelTemplatesPlugin(): Plugin {
+  const render = async ({ build }: (typeof TEMPLATES)[number]): Promise<Buffer> =>
+    (await build(ExcelJS.Workbook).xlsx.writeBuffer()) as Buffer
 
   return {
-    name: 'examinate-exam-template',
+    name: 'examinate-excel-templates',
     async generateBundle() {
-      this.emitFile({ type: 'asset', fileName: TEMPLATE_FILE, source: await render() })
+      for (const template of TEMPLATES) {
+        this.emitFile({ type: 'asset', fileName: template.fileName, source: await render(template) })
+      }
     },
     configureServer(server) {
-      server.middlewares.use(`/${TEMPLATE_FILE}`, (_req, res) => {
-        void render().then((buf) => {
-          res.setHeader(
-            'Content-Type',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          )
-          res.setHeader('Content-Disposition', `attachment; filename="${TEMPLATE_FILE}"`)
-          res.end(buf)
+      for (const template of TEMPLATES) {
+        server.middlewares.use(`/${template.fileName}`, (_req, res) => {
+          void render(template).then((buf) => {
+            res.setHeader(
+              'Content-Type',
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            )
+            res.setHeader('Content-Disposition', `attachment; filename="${template.fileName}"`)
+            res.end(buf)
+          })
         })
-      })
+      }
     },
   }
 }
@@ -87,7 +93,7 @@ function cspPlugin(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), cspPlugin(mode), examTemplatePlugin()],
+  plugins: [react(), tailwindcss(), cspPlugin(mode), excelTemplatesPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

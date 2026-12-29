@@ -77,6 +77,27 @@ export const STUDENT_BREADCRUMBS: BreadcrumbRoute[] = [
     crumbs: [{ kind: 'static', label: 'Sổ từ vựng', to: '/vocab' }, { kind: 'static', label: 'Ôn tập' }],
   },
   {
+    pattern: '/vocab/books',
+    crumbs: [{ kind: 'static', label: 'Sổ từ vựng', to: '/vocab' }, { kind: 'static', label: 'Sổ có sẵn' }],
+  },
+  {
+    pattern: '/vocab/books/:bookId',
+    crumbs: [
+      { kind: 'static', label: 'Sổ từ vựng', to: '/vocab' },
+      { kind: 'static', label: 'Sổ có sẵn', to: '/vocab/books' },
+      { kind: 'dynamic' },
+    ],
+  },
+  {
+    pattern: '/vocab/books/:bookId/learn',
+    crumbs: [
+      { kind: 'static', label: 'Sổ từ vựng', to: '/vocab' },
+      { kind: 'static', label: 'Sổ có sẵn', to: '/vocab/books' },
+      { kind: 'dynamic' },
+      { kind: 'static', label: 'Học từ mới' },
+    ],
+  },
+  {
     pattern: '/history/:attemptId',
     crumbs: [{ kind: 'static', label: 'Lịch sử', to: '/history' }, { kind: 'dynamic' }],
   },

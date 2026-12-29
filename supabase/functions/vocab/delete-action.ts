@@ -1,7 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
-import { rejectIdentity } from '../_shared/practice-identity.ts'
-import { badRequest, serverError } from './vocab-card-row.ts'
+import { badRequest, notEditable, serverError } from './vocab-card-row.ts'
 import { isUuid } from './vocab-input.ts'
 
 export async function handleDelete(
@@ -16,8 +15,9 @@ export async function handleDelete(
     .delete()
     .eq('id', body.cardId)
     .eq('student_id', studentId)
+    .neq('source_kind', 'book')
     .select('id')
   if (error) return serverError('delete', error)
-  if (!data || data.length === 0) return rejectIdentity()
+  if (!data || data.length === 0) return notEditable(admin, studentId, body.cardId)
   return json({ ok: true })
 }

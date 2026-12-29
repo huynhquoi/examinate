@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { makeStudentAccounts } from './account-fixtures.ts'
 import { postFunction } from './exam-fixtures.ts'
+import type { FixtureRow } from './vocab-book-fixture.ts'
 
 export type VocabCall<T = Record<string, unknown>> = { status: number; json: (T & Record<string, unknown>) | null }
 
@@ -32,5 +33,12 @@ export function makeVocabFixtures(admin: SupabaseClient, env: { apiUrl: string; 
     return count ?? -1
   }
 
-  return { vocabUrl, mkStudent, call, insertCards, countRows, cleanup: accounts.cleanup }
+  // Applying the same name again updates the book, like a re-import.
+  async function applyBook(name: string, words: FixtureRow[]): Promise<string> {
+    const { data, error } = await admin.rpc('vocab_book_apply', { p_name: name, p_words: words, p_user_id: teacherId })
+    if (error) throw new Error(`tạo sổ fixture thất bại: ${error.message}`)
+    return (data as { bookId: string }).bookId
+  }
+
+  return { vocabUrl, mkStudent, call, insertCards, countRows, applyBook, cleanup: accounts.cleanup }
 }

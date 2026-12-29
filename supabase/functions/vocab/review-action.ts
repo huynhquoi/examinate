@@ -1,12 +1,9 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { json } from '../_shared/http.ts'
 import { rejectIdentity } from '../_shared/practice-identity.ts'
 import { FSRS_COLUMNS, type FsrsRow, fromCard, reviewRow } from './fsrs-scheduler.ts'
+import { finishReview, reviewConflict } from './review-outcome.ts'
 import { badRequest, serverError } from './vocab-card-row.ts'
 import { isUuid, parseRating, parseReps } from './vocab-input.ts'
-
-const reviewConflict = () =>
-  json({ error: 'review_conflict', message: 'Thẻ này vừa được chấm ở lần gửi khác.' }, 409)
 
 export async function handleReview(
   admin: SupabaseClient,
@@ -44,13 +41,5 @@ export async function handleReview(
   if (updateError) return serverError('review', updateError)
   if (!updated || updated.length === 0) return reviewConflict()
 
-  // Best-effort review log for home progress: a failed insert must never fail the review itself.
-  const { error: eventError } = await admin
-    .from('vocab_review_events')
-    .insert({ student_id: studentId, card_id: row.id, reviewed_at: now.toISOString() })
-  if (eventError) console.error(`vocab review: ghi nhat ky loi ${eventError.code ?? '?'}`)
-
-  return json({
-    card: { id: row.id, dueAt: next.dueAt.toISOString(), state: next.state, reps: next.reps, intervalSeconds },
-  })
+  return await finishReview(admin, studentId, row.id, next, intervalSeconds, now)
 }

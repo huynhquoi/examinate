@@ -49,6 +49,7 @@ const CASES: {
     dynamicLabel: 'Nguyễn Văn An',
     expected: ['Học viên', 'Nguyễn Văn An', 'Lượt luyện tập'],
   },
+  { path: '/admin/vocab-books', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
   { path: '/admin/users', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Người dùng'] },
   { path: '/admin/students', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Học viên'] },
   {
@@ -192,6 +193,19 @@ const CASES: {
   { path: '/vocab/flashcard', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
   { path: '/vocab/stats', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
   { path: '/vocab/review', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng', 'Ôn tập'] },
+  { path: '/vocab/books', routes: STUDENT_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng', 'Sổ có sẵn'] },
+  {
+    path: '/vocab/books/b1',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'Sổ mẫu',
+    expected: ['Sổ từ vựng', 'Sổ có sẵn', 'Sổ mẫu'],
+  },
+  {
+    path: '/vocab/books/b1/learn',
+    routes: STUDENT_BREADCRUMBS,
+    dynamicLabel: 'Sổ mẫu',
+    expected: ['Sổ từ vựng', 'Sổ có sẵn', 'Sổ mẫu', 'Học từ mới'],
+  },
   {
     path: '/history/a1',
     routes: STUDENT_BREADCRUMBS,
@@ -216,8 +230,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 43,
-  'ĐỐI CHỨNG: đủ 43 ca (19 route GV/admin + 24 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review} — phase 03 thêm ' +
+  CASES.length === 47,
+  'ĐỐI CHỨNG: đủ 47 ca (20 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',

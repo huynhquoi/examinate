@@ -68,6 +68,8 @@ export async function handleDeckDelete(
     .select('id', { count: 'exact', head: true })
     .eq('student_id', studentId)
     .eq('deck_id', body.deckId)
+    // Book words just go back to their book, never to uncategorized.
+    .neq('source_kind', 'book')
   if (countError) return serverError('deck-delete', countError)
 
   const { data, error } = await admin

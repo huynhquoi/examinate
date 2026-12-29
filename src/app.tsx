@@ -25,6 +25,9 @@ import { PracticeExamStudy } from './routes/practice-exam-study'
 import { PracticeExamWrong } from './routes/practice-exam-wrong'
 import { PracticeShell, VocabCaptureLayout } from './routes/practice-shell'
 import { VocabPage } from './routes/vocab'
+import { VocabBookDetailPage } from './routes/vocab-book-detail'
+import { VocabBookLearnPage } from './routes/vocab-book-learn'
+import { VocabBooksPage } from './routes/vocab-books'
 import { VocabFlashcardPage } from './routes/vocab-flashcard'
 import { VocabLayout } from './routes/vocab-layout'
 import { VocabReviewPage } from './routes/vocab-review'
@@ -103,6 +106,9 @@ function AppRoot() {
                 <Route path="flashcard" element={<VocabFlashcardPage />} />
                 <Route path="stats" element={<VocabStatsPage />} />
                 <Route path="review" element={<VocabReviewPage />} />
+                <Route path="books" element={<VocabBooksPage />} />
+                <Route path="books/:bookId" element={<VocabBookDetailPage />} />
+                <Route path="books/:bookId/learn" element={<VocabBookLearnPage />} />
               </Route>
             </Route>
 

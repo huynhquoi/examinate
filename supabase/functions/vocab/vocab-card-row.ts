@@ -1,6 +1,7 @@
 import type { PostgrestError, SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
 import { rejectIdentity } from '../_shared/practice-identity.ts'
+import { FSRS_COLUMNS, type FsrsRow } from './fsrs-scheduler.ts'
 import { escapeLike } from './vocab-input.ts'
 
 export const CARD_COLUMNS =
@@ -12,7 +13,7 @@ export type CardRow = {
   meaning: string | null
   context_sentence: string | null
   deck_id: string | null
-  source_kind: 'practice' | 'dictation' | 'manual'
+  source_kind: 'practice' | 'dictation' | 'manual' | 'book'
   exam_id: string | null
   group_id: string | null
   question_id: string | null
@@ -61,21 +62,44 @@ export const serverError = (where: string, error: { code?: string } | null) => {
   return json({ error: 'server_error' }, 500)
 }
 
-// 23505 on the per-student word index: point the client at the existing card (may sit in another deck).
-async function duplicateWord(admin: SupabaseClient, studentId: string, word: string): Promise<Response> {
-  const { data } = await admin
+// Same key as the per-student word index: lower(btrim(word)).
+export const wordKey = (word: string) => word.trim().toLowerCase()
+
+export async function findCardByWord(admin: SupabaseClient, studentId: string, word: string) {
+  const { data, error } = await admin
     .from('vocab_cards')
-    .select('id, word')
+    .select(`id, word, deck_id, source_kind, ${FSRS_COLUMNS}`)
     .eq('student_id', studentId)
     .ilike('word', escapeLike(word))
     .limit(50)
   // ilike narrows candidates (a `*` becomes `_`); the exact case-insensitive match picks the card.
-  const target = word.toLowerCase()
-  const existing = (data ?? []).find((r) => r.word.toLowerCase() === target)
-  return json(
-    { error: 'duplicate_word', message: `Từ "${word}" đã có trong sổ từ.`, cardId: existing?.id ?? null },
-    409,
-  )
+  const rows = (data ?? []) as unknown as (FsrsRow & Pick<CardRow, 'word' | 'deck_id' | 'source_kind'>)[]
+  return { card: rows.find((r) => wordKey(r.word) === wordKey(word)) ?? null, error }
+}
+
+// 23505 on the per-student word index: point the client at the existing card (may sit in another deck).
+async function duplicateWord(admin: SupabaseClient, studentId: string, word: string): Promise<Response> {
+  const { card } = await findCardByWord(admin, studentId, word)
+  if (card?.source_kind === 'book' && card.deck_id === null) {
+    return json(
+      { error: 'duplicate_word', message: `Từ "${word}" bạn đã học trong sổ có sẵn.`, cardId: null },
+      409,
+    )
+  }
+  return json({ error: 'duplicate_word', message: `Từ "${word}" đã có trong sổ từ.`, cardId: card?.id ?? null }, 409)
+}
+
+// No editable card matched: the student's own book card is read-only (404), anything else shares the generic 403.
+export async function notEditable(admin: SupabaseClient, studentId: string, cardId: string): Promise<Response> {
+  const { data } = await admin
+    .from('vocab_cards')
+    .select('id')
+    .eq('id', cardId)
+    .eq('student_id', studentId)
+    .eq('source_kind', 'book')
+    .maybeSingle()
+  if (!data) return rejectIdentity()
+  return json({ error: 'book_card_readonly', message: 'Từ trong sổ có sẵn không sửa hay xoá được, chỉ gỡ khỏi bộ.' }, 404)
 }
 
 export function cardWriteError(

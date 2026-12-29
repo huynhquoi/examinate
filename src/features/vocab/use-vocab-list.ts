@@ -5,7 +5,7 @@ import type { VocabCard, VocabListParams } from './vocab-types'
 
 export type VocabListState =
   | { status: 'loading' }
-  | { status: 'ready'; cards: VocabCard[]; total: number; pageSize: number }
+  | { status: 'ready'; cards: VocabCard[]; total: number; pageSize: number; exportable: boolean }
   | { status: 'error'; message: string }
 
 const messageOf = (err: unknown) =>
@@ -20,8 +20,8 @@ export function useVocabList(params: VocabListParams) {
     let cancelled = false
     setState({ status: 'loading' })
     vocabList({ deck, q, examId, status, sort, page })
-      .then(({ cards, total, pageSize }) => {
-        if (!cancelled) setState({ status: 'ready', cards, total, pageSize })
+      .then(({ cards, total, pageSize, exportable }) => {
+        if (!cancelled) setState({ status: 'ready', cards, total, pageSize, exportable })
       })
       .catch((err) => {
         if (!cancelled) setState({ status: 'error', message: messageOf(err) })

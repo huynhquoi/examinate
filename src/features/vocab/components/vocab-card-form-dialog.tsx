@@ -31,7 +31,8 @@ const TITLE = { capture: 'Lưu từ vào sổ', manual: 'Thêm từ', edit: 'S�
 
 function errorOf(err: unknown, word: string): FormError {
   if (err instanceof VocabConflictError) {
-    return err.code === 'duplicate_word' ? { message: err.message, duplicateOf: word } : { message: err.message }
+    // No cardId: the word sits in a shared book, which the notebook list does not show.
+    return err.code === 'duplicate_word' && err.cardId !== null ? { message: err.message, duplicateOf: word } : { message: err.message }
   }
   if (err instanceof PracticeRejectedError) return { message: err.message }
   return { message: 'Không lưu được. Kiểm tra mạng rồi thử lại.' }

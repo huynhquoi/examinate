@@ -12,11 +12,13 @@ type Props = {
   deckNameOf: (card: VocabCard) => string | null
   onEdit: (card: VocabCard) => void
   onDelete: (card: VocabCard) => void
+  onMove: (card: VocabCard) => void
+  onUnfile: (card: VocabCard) => void
 }
 
 const TH = 'text-foreground h-11 text-sm font-bold whitespace-nowrap'
 
-export function VocabCardTable({ cards, deckNameOf, onEdit, onDelete }: Props) {
+export function VocabCardTable({ cards, deckNameOf, onEdit, onDelete, onMove, onUnfile }: Props) {
   return (
     <>
       <div className="hidden min-[1360px]:block">
@@ -58,7 +60,13 @@ export function VocabCardTable({ cards, deckNameOf, onEdit, onDelete }: Props) {
                   <VocabDifficultyDots card={card} />
                 </TableCell>
                 <TableCell>
-                  <VocabRowMenu card={card} onEdit={() => onEdit(card)} onDelete={() => onDelete(card)} />
+                  <VocabRowMenu
+                    card={card}
+                    onEdit={() => onEdit(card)}
+                    onDelete={() => onDelete(card)}
+                    onMove={() => onMove(card)}
+                    onUnfile={() => onUnfile(card)}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -73,7 +81,13 @@ export function VocabCardTable({ cards, deckNameOf, onEdit, onDelete }: Props) {
               <div className="min-w-0 flex-1">
                 <VocabWordCell word={card.word} />
               </div>
-              <VocabRowMenu card={card} onEdit={() => onEdit(card)} onDelete={() => onDelete(card)} />
+              <VocabRowMenu
+                card={card}
+                onEdit={() => onEdit(card)}
+                onDelete={() => onDelete(card)}
+                onMove={() => onMove(card)}
+                onUnfile={() => onUnfile(card)}
+              />
             </div>
             <VocabMeaningCell card={card} deckName={deckNameOf(card)} />
             <dl className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">

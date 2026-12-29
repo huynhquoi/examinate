@@ -57,14 +57,16 @@ export async function parseListFilter(
 }
 
 // PostgREST or() value: LIKE-escaped, then double-quoted so `,` `(` `)` stay literal; inside quotes only `\` and `"` need a backslash.
-const orValue = (q: string) => `"${`%${escapeLike(q)}%`.replace(/[\\"]/g, '\\$&')}"`
+export const orValue = (q: string) => `"${`%${escapeLike(q)}%`.replace(/[\\"]/g, '\\$&')}"`
 
-// The select/count shape is shared by list and export so both honour exactly the same filter.
-export function buildFilteredQuery(admin: SupabaseClient, studentId: string, f: ListFilter, now: Date, count: boolean) {
+// Shared by list and export so both honour the same filter, except for shared-book words.
+export function buildFilteredQuery(admin: SupabaseClient, studentId: string, f: ListFilter, now: Date, forScreen: boolean) {
   let query = admin
     .from('vocab_cards')
-    .select(CARD_COLUMNS, count ? { count: 'exact' } : undefined)
+    .select(CARD_COLUMNS, forScreen ? { count: 'exact' } : undefined)
     .eq('student_id', studentId)
+  // Shared books are system content: words filed into a deck show on screen, but never reach the Excel export.
+  query = forScreen ? query.or('source_kind.neq.book,deck_id.not.is.null') : query.neq('source_kind', 'book')
   query = applyDeckFilter(query, f.deck)
   if (f.examId !== null) query = query.eq('exam_id', f.examId)
   if (f.q !== null) {
