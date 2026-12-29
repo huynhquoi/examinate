@@ -2,22 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 import { ROSTER_KEY } from '../use-students'
 
-export type RecentItem = {
-  id: string
-  kind: 'full' | 'part' | 'dictation'
-  studentId: string
-  studentName: string
-  examTitle: string
-  correct: number
-  total: number
-  score: number | null
-  submittedAt: string
-}
-
 export type AdminOverview = {
-  counts: { exams: number; hiddenExams: number; students: number; classes: number; submissions7d: number }
+  counts: { exams: number; hiddenExams: number; students: number; classes: number; classesWithStudents?: number }
   todo: { studentsNoClass: number; studentsNoAccount: number; orphanAccounts: number; examsToReview?: number }
-  recent: RecentItem[]
 }
 
 // Under the roster key: every change to a person or a class also refreshes these numbers.

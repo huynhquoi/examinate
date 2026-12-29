@@ -16,7 +16,7 @@ export function PageHeader({ title, meta, back, actions }: Props) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-bold">{title}</h1>
+        <h1 className="truncate text-2xl font-semibold">{title}</h1>
         {meta && <div className="text-muted-foreground mt-0.5 text-xs">{meta}</div>}
       </div>
       {(back || actions) && (

@@ -77,6 +77,11 @@
   --success-soft: oklch(0.962 0.044 156.743);
   --success-soft-border: oklch(0.871 0.15 154.449);
   --success-soft-foreground: oklch(0.48 0.154 150.069);
+  /* Overview chart: checked for colour-blind separation as a set, per theme. */
+  --activity-exam: #c43d00;
+  --activity-study: #3a86e0;
+  --activity-dictation: #0f8f7a;
+  --activity-vocab: #6d3fc0;
   --secondary: oklch(0.962 0.004 80);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.962 0.004 80);
@@ -114,6 +119,10 @@
   --success-soft: #16342a;
   --success-soft-border: #276749;
   --success-soft-foreground: #8fe3ae;
+  --activity-exam: #e8704a;
+  --activity-study: #5ba0f5;
+  --activity-dictation: #2bb08f;
+  --activity-vocab: #9457dd;
   --secondary: #273449;
   --secondary-foreground: #e5e7eb;
   --muted: #273449;

@@ -9,7 +9,7 @@ type Props = {
   onChange: (patch: TablePatch<StatsFilter>) => void
 }
 
-function FilterSelect(props: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
+export function FilterSelect(props: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
     <select
       aria-label={props.label}
