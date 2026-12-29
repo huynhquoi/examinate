@@ -5,9 +5,9 @@ import { RequireStaff } from '@/features/teacher/require-staff'
 import { AdminEditExam } from '../admin/edit-exam'
 import { AdminExams } from '../admin/exams'
 import { AdminImportExam } from '../admin/import-exam'
+import { AdminOverviewPage } from '../admin/overview'
 import { AdminPracticeDashboard } from '../admin/practice-dashboard'
 import { AdminScores } from '../admin/scores'
-import { AdminStudents } from '../admin/students'
 import { AdminToolsPdfCutter } from '../admin/tools-pdf-cutter'
 import { AdminUsers } from '../admin/users'
 import { AdminVocabBooks } from '../admin/vocab-books'
@@ -45,6 +45,7 @@ const studentRoutes = (
 
 const adminRoutes = (
   <Route element={<AdminShell><Outlet /></AdminShell>}>
+    <Route index element={<AdminOverviewPage />} />
     <Route path="exams" element={<AdminExams />} />
     <Route path="exams/new" element={<AdminImportExam />} />
     <Route path="exams/:examId/edit" element={<AdminEditExam />} />
@@ -55,10 +56,10 @@ const adminRoutes = (
     <Route path="vocab-books" element={<AdminVocabBooks />} />
     <Route path="classes">{classRoutes}</Route>
     <Route path="students">
-      <Route index element={<AdminStudents />} />
+      <Route index element={<Navigate to="/admin/users?role=student" replace />} />
       {studentRoutes}
     </Route>
-    <Route path="*" element={<Navigate to="/admin/exams" replace />} />
+    <Route path="*" element={<Navigate to="/admin" replace />} />
   </Route>
 )
 

@@ -3,7 +3,7 @@ import { DialogFrame } from '@/components/dialog-frame'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import type { ClassRow } from '../use-classes'
-import { staffName, useReassignClass, useStaffUsers } from '../use-users'
+import { staffName, useReassignClass, useStaffUsers } from '../people/use-people'
 import { ErrorNote } from './error-note'
 
 export function ClassReassignDialog({ target, onClose }: { target: ClassRow; onClose: () => void }) {

@@ -9,7 +9,7 @@ import { ClassReassignDialog } from '@/features/teacher/components/class-reassig
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { useClasses, useDeleteClass, type ClassRow } from '@/features/teacher/use-classes'
 import { useIsAdmin, useManageBase } from '@/features/teacher/staff-role'
-import { staffName, useStaffUsers } from '@/features/teacher/use-users'
+import { staffName, useStaffUsers } from '@/features/teacher/people/use-people'
 
 export function TeacherClasses() {
   const base = useManageBase()

@@ -1,53 +1,44 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus, School } from 'lucide-react'
 import { DialogFrame } from '@/components/dialog-frame'
-import { FilterChip } from '@/components/filter-chip'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { PageHeader } from '@/components/page-header'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ErrorNote } from '@/features/teacher/components/error-note'
 import { PasswordOnce } from '@/features/teacher/components/password-once'
+import { StudentAccountDialog } from '@/features/teacher/components/student-account-dialog'
+import { StudentEditDialog } from '@/features/teacher/components/student-edit-dialog'
 import { TeacherCreateDialog } from '@/features/teacher/components/teacher-create-dialog'
-import { UserActions, type IssuedPassword } from '@/features/teacher/components/user-actions'
-import { USERS_PAGE_SIZE, useUsers, type UserFilter, type UserRow } from '@/features/teacher/use-users'
+import { BulkClassDialog } from '@/features/teacher/people/bulk-class-dialog'
+import { ClassFilter, RoleFilter } from '@/features/teacher/people/people-filters'
+import { PEOPLE_SCHEMA } from '@/features/teacher/people/people-schema'
+import { PeopleTable } from '@/features/teacher/people/people-table'
+import type { StudentDialog } from '@/features/teacher/people/person-actions'
+import { PEOPLE_PAGE_SIZE, selectableId, usePeople, type IssuedPassword } from '@/features/teacher/people/use-people'
+import { BulkActionBar } from '@/features/teacher/table/bulk-action-bar'
+import { TableToolbar } from '@/features/teacher/table/table-toolbar'
+import { useRowSelection } from '@/features/teacher/table/use-row-selection'
+import { useTableParams } from '@/features/teacher/table/use-table-params'
 
-const FILTERS: { value: UserFilter; label: string }[] = [
-  { value: null, label: 'Tất cả' },
-  { value: 'teacher', label: 'Giáo viên' },
-  { value: 'student', label: 'Học viên' },
-  { value: 'admin', label: 'Quản trị' },
-  { value: 'orphan', label: 'Thiếu hồ sơ' },
-]
-
-const ROLE_LABELS = { admin: 'Quản trị', teacher: 'Giáo viên', student: 'Học viên' } as const
-
-function classOf(user: UserRow): string {
-  if (user.role === 'student') return user.class_name ?? 'Chưa xếp lớp'
-  return user.class_count > 0 ? `Dạy ${user.class_count} lớp` : '—'
-}
+type PageDialog = StudentDialog | { kind: 'create' } | { kind: 'bulk' }
 
 export function AdminUsers() {
-  const [draft, setDraft] = useState('')
-  const [query, setQuery] = useState('')
-  const [role, setRole] = useState<UserFilter>(null)
-  const [page, setPage] = useState(1)
-  const [creating, setCreating] = useState(false)
+  const { state, update, search } = useTableParams(PEOPLE_SCHEMA)
+  const [dialog, setDialog] = useState<PageDialog | null>(null)
   const [issued, setIssued] = useState<IssuedPassword | null>(null)
-  const users = useUsers(query, role, page)
+  const list = usePeople(state)
+  const people = list.data?.people ?? []
+  const selection = useRowSelection(people.map(selectableId).filter((id) => id !== null), JSON.stringify(state))
+  const close = () => setDialog(null)
 
   // The last row of this page is gone, and an empty page carries no total to paginate back with.
-  const pastEnd = page > 1 && !users.isPlaceholderData && users.data?.users.length === 0
+  const pastEnd = state.page > 1 && !list.isPlaceholderData && list.data?.people.length === 0
   useEffect(() => {
-    if (pastEnd) setPage(1)
-  }, [pastEnd])
+    if (pastEnd) update({ page: 1 }, { replace: true })
+  }, [pastEnd, update])
 
-  const search = (e: React.FormEvent) => {
-    e.preventDefault()
-    setQuery(draft.trim())
-    setPage(1)
+  const onMoved = () => {
+    selection.clear()
+    close()
   }
 
   return (
@@ -56,76 +47,41 @@ export function AdminUsers() {
         title="Người dùng"
         meta="Tài khoản học viên tạo ở trang của từng lớp."
         actions={
-          <Button type="button" onClick={() => setCreating(true)}>
+          <Button type="button" onClick={() => setDialog({ kind: 'create' })}>
             <Plus />
             Tạo giáo viên
           </Button>
         }
       />
 
-      <form onSubmit={search} className="flex max-w-md gap-2">
-        <Input aria-label="Tìm theo tên hoặc email" placeholder="Tên hoặc email" value={draft} onChange={(e) => setDraft(e.target.value)} />
-        <Button type="submit" variant="outline">
-          <Search />
-          Tìm
+      <RoleFilter filters={state.filters} onChange={update} />
+      <TableToolbar searchLabel="Tìm theo tên, email hoặc mã HV" query={state.q} onSearch={search}>
+        <ClassFilter filters={state.filters} onChange={update} />
+      </TableToolbar>
+      <BulkActionBar count={selection.selected.size} noun="học viên" onClear={selection.clear}>
+        <Button type="button" size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
+          <School />
+          Xếp lớp
         </Button>
-      </form>
-      <div role="tablist" aria-label="Lọc theo vai trò" className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <FilterChip
-            key={f.label}
-            active={role === f.value}
-            onClick={() => {
-              setRole(f.value)
-              setPage(1)
-            }}
-          >
-            {f.label}
-          </FilterChip>
-        ))}
-      </div>
+      </BulkActionBar>
 
-      <ErrorNote error={users.error} fallback="Không tải được danh sách." />
-      {users.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
-      {users.data?.users.length === 0 && (
-        <p className="text-muted-foreground py-6 text-center text-sm">Không có tài khoản nào.</p>
-      )}
-      {users.data && users.data.users.length > 0 && (
-        <div className="border-border overflow-x-auto rounded-xl border-[1.5px]">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Họ tên</TableHead>
-                <TableHead>Vai trò</TableHead>
-                <TableHead>Lớp</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.data.users.map((u) => (
-                <TableRow key={u.user_id}>
-                  <TableCell>
-                    <p className="font-medium">{u.full_name ?? '—'}</p>
-                    <p className="text-muted-foreground text-xs">{u.email}</p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      {u.is_orphan ? 'Thiếu hồ sơ' : u.role !== null && ROLE_LABELS[u.role]}
-                      {u.is_disabled && <Badge variant="destructive">Đã vô hiệu</Badge>}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{u.is_orphan ? '—' : classOf(u)}</TableCell>
-                  <TableCell className="text-right">
-                    <UserActions user={u} onPassword={setIssued} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {users.data && (
-        <NumericPagination page={page} pageSize={USERS_PAGE_SIZE} total={users.data.total} onPageChange={setPage} />
+      <PeopleTable
+        people={list.data?.people}
+        loading={list.isPending}
+        stale={list.isPlaceholderData}
+        error={list.error}
+        sort={{ value: state.sort, onChange: (sort) => update({ sort }) }}
+        selection={selection}
+        onPassword={setIssued}
+        onDialog={setDialog}
+      />
+      {list.data && (
+        <NumericPagination
+          page={state.page}
+          pageSize={PEOPLE_PAGE_SIZE}
+          total={list.data.total}
+          onPageChange={(page) => update({ page })}
+        />
       )}
 
       {issued !== null && (
@@ -133,7 +89,16 @@ export function AdminUsers() {
           <PasswordOnce {...issued} onDone={() => setIssued(null)} />
         </DialogFrame>
       )}
-      {creating && <TeacherCreateDialog onClose={() => setCreating(false)} />}
+      {dialog?.kind === 'create' && <TeacherCreateDialog onClose={close} />}
+      {dialog?.kind === 'account' && <StudentAccountDialog student={dialog.student} onClose={close} />}
+      {dialog?.kind === 'edit' && <StudentEditDialog student={dialog.student} onClose={close} />}
+      {dialog?.kind === 'bulk' && (
+        <BulkClassDialog
+          students={people.filter((p) => p.student_id !== null && selection.selected.has(p.student_id))}
+          onMoved={onMoved}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }

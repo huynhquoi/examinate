@@ -24,6 +24,9 @@ export const updateStudent = (studentId: string, fields: Partial<StudentFields>)
 
 export const moveStudent = (studentId: string, classId: string) => call('move-student', { studentId, classId })
 
+export const moveStudents = (studentIds: string[], classId: string) =>
+  call<{ moved: number }>('move-students', { studentIds, classId })
+
 export const setAccount = (studentId: string, email: string, withPassword: boolean) =>
   call<IssuedPassword>('set-account', { studentId, email, withPassword })
 
