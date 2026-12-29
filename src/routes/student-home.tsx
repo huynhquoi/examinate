@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Loader2 } from 'lucide-react'
+import { HomeAssignments } from '@/features/home/components/home-assignments'
 import { HomeContinueCards } from '@/features/home/components/home-continue-cards'
 import { HomeGreetingBanner } from '@/features/home/components/home-greeting-banner'
 import { HomeGoalsTodayCard } from '@/features/home/components/home-goals-today-card'
@@ -29,6 +30,7 @@ function HomeContent({ home }: { home: StudentHomeData }) {
     <div className="w-full space-y-8">
       <HomeGreetingBanner studentName={home.studentName} streak={home.progress?.streak ?? null} />
       <HomeQuickStartTiles targets={targets} />
+      <HomeAssignments assignments={home.assignments} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {home.progress ? (
           <>

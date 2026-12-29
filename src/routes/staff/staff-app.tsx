@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useSession } from '@/features/auth/use-session'
 import { RequireStaff } from '@/features/teacher/require-staff'
+import { AdminAssignments } from '../admin/assignments'
 import { AdminEditExam } from '../admin/edit-exam'
 import { AdminExams } from '../admin/exams'
 import { AdminImportExam } from '../admin/import-exam'
@@ -57,6 +58,7 @@ const adminRoutes = (
     <Route path="vocab-books" element={<AdminVocabBooks />} />
     <Route path="vocab-books/:bookId" element={<AdminVocabBookDetail />} />
     <Route path="classes">{classRoutes}</Route>
+    <Route path="assignments" element={<AdminAssignments />} />
     <Route path="students">
       <Route index element={<Navigate to="/admin/users?role=student" replace />} />
       {studentRoutes}

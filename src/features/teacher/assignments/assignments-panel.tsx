@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { FilterChip } from '@/components/filter-chip'
+import { NumericPagination } from '@/components/numeric-pagination'
+import { Button } from '@/components/ui/button'
+import { ClassFilter } from '../stats/stats-filters'
+import { useTableParams } from '../table/use-table-params'
+import { AssignmentFormDialog } from './assignment-form-dialog'
+import { AssignmentProgressDialog } from './assignment-progress-dialog'
+import { AssignmentDeleteDialog, AssignmentDueDialog } from './assignment-row-dialogs'
+import { ASSIGNMENTS_SCHEMA, STATE_FILTERS, type AssignmentState } from './assignment-status'
+import { AssignmentsTable, type AssignmentAction } from './assignments-table'
+import { ASSIGNMENT_PAGE_SIZE, useAssignments, type AssignmentRow } from './use-assignments'
+
+const DIALOGS = { progress: AssignmentProgressDialog, due: AssignmentDueDialog, delete: AssignmentDeleteDialog }
+
+// Without a classId this is the admin list of every class.
+export function AssignmentsPanel({ classId }: { classId?: string }) {
+  const { state, update } = useTableParams(ASSIGNMENTS_SCHEMA)
+  const { filters, page } = state
+  const [creating, setCreating] = useState(false)
+  const [opened, setOpened] = useState<{ action: AssignmentAction; row: AssignmentRow } | null>(null)
+  const list = useAssignments(classId ?? filters.class, filters.state as AssignmentState | null, page)
+
+  // Deleting the last row of a page would leave an empty page with no pager to leave it.
+  const strayPage = page > 1 && !list.isPlaceholderData && list.data?.rows.length === 0
+  useEffect(() => {
+    if (strayPage) update({ page: 1 }, { replace: true })
+  }, [strayPage, update])
+
+  const filtered = filters.state !== null || (classId === undefined && filters.class !== null)
+  const Dialog = opened && DIALOGS[opened.action]
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Lọc theo hạn" className="flex flex-wrap gap-2">
+          {STATE_FILTERS.map((f) => (
+            <FilterChip key={f.label} active={filters.state === f.value} onClick={() => update({ filters: { state: f.value } })}>
+              {f.label}
+            </FilterChip>
+          ))}
+        </div>
+        {classId === undefined && <ClassFilter value={filters.class} onChange={(id) => update({ filters: { class: id } })} />}
+        <Button className="ml-auto" onClick={() => setCreating(true)}>
+          <Plus />
+          Giao bài
+        </Button>
+      </div>
+      <AssignmentsTable
+        rows={list.data?.rows}
+        loading={list.isPending}
+        stale={list.isPlaceholderData}
+        error={list.error}
+        emptyText={filtered ? 'Không có bài giao nào khớp bộ lọc.' : 'Chưa giao bài nào.'}
+        showClass={classId === undefined}
+        onAction={(action, row) => setOpened({ action, row })}
+      />
+      <NumericPagination
+        page={page}
+        pageSize={ASSIGNMENT_PAGE_SIZE}
+        total={list.data?.total ?? 0}
+        onPageChange={(next) => update({ page: next })}
+      />
+      {creating && <AssignmentFormDialog classId={classId ?? null} onClose={() => setCreating(false)} />}
+      {opened && Dialog && <Dialog row={opened.row} onClose={() => setOpened(null)} />}
+    </div>
+  )
+}

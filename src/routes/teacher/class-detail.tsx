@@ -2,6 +2,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { PageHeader } from '@/components/page-header'
 import { TabBar } from '@/components/tab-bar'
+import { AssignmentsPanel } from '@/features/teacher/assignments/assignments-panel'
 import { ClassRosterTable } from '@/features/teacher/classes/class-roster-table'
 import { ClassProgressTable } from '@/features/teacher/components/class-progress-table'
 import { ErrorNote } from '@/features/teacher/components/error-note'
@@ -13,6 +14,7 @@ const TABS = [
   { value: null, label: 'Học viên' },
   { value: 'progress', label: 'Tiến độ' },
   { value: 'stats', label: 'Thống kê' },
+  { value: 'assignments', label: 'Bài giao' },
 ] as const
 
 export function TeacherClassDetail() {
@@ -32,6 +34,7 @@ export function TeacherClassDetail() {
       const { value } = TABS[index]
       if (value === null) next.delete('tab')
       else next.set('tab', value)
+      next.delete('page')
       return next
     })
 
@@ -53,6 +56,7 @@ export function TeacherClassDetail() {
           </div>
           {active === 1 && <ClassProgressTable rows={progress.data} />}
           {active === 2 && <PracticeStatsPanel classId={classId} />}
+          {active === 3 && <AssignmentsPanel classId={classId} />}
         </>
       )}
     </div>

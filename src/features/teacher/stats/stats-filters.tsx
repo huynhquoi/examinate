@@ -34,12 +34,12 @@ export function DaysFilter({ filters, onChange }: Props) {
   )
 }
 
-export function StatsClassFilter({ filters, onChange }: Props) {
+export function ClassFilter(props: { value: string | null; allLabel?: string; onChange: (id: string | null) => void }) {
   const { options = [] } = useClassOptions()
-  const value = filters.class ?? ''
+  const value = props.value ?? ''
   return (
-    <FilterSelect label="Lọc theo lớp" value={value} onChange={(v) => onChange({ filters: { class: v || null } })}>
-      <option value="">Mọi học viên</option>
+    <FilterSelect label="Lọc theo lớp" value={value} onChange={(v) => props.onChange(v || null)}>
+      <option value="">{props.allLabel ?? 'Mọi lớp'}</option>
       {value !== '' && !options.some((c) => c.id === value) && <option value={value}>Lớp đang lọc</option>}
       {options.map((c) => (
         <option key={c.id} value={c.id}>
@@ -47,6 +47,16 @@ export function StatsClassFilter({ filters, onChange }: Props) {
         </option>
       ))}
     </FilterSelect>
+  )
+}
+
+export function StatsClassFilter({ filters, onChange }: Props) {
+  return (
+    <ClassFilter
+      value={filters.class}
+      allLabel="Mọi học viên"
+      onChange={(id) => onChange({ filters: { class: id } })}
+    />
   )
 }
 

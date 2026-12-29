@@ -23,3 +23,16 @@ export type HomeProgress = {
   goalsToday: GoalsToday
   streak: { current: number; longest: number }
 }
+
+export type HomeAssignment = {
+  id: string
+  kind: 'exam' | 'vocab_book'
+  targetId: string
+  targetName: string
+  parts: number[] | null
+  newWords: number | null
+  wordsLearned: number | null
+  dueAt: string
+  completedAt: string | null
+  status: 'done' | 'late' | 'pending' | 'overdue'
+}

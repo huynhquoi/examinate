@@ -2,9 +2,9 @@ import { callFunction } from '@/features/auth/call-function'
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { IdentityExpiredError } from '@/features/practice/practice-api'
 import type { PracticeAttemptRow } from '@/features/practice/practice-types'
-import type { GoalsToday, HomeProgress, HomeShelf, PeriodKey, PeriodStats } from './home-types'
+import type { GoalsToday, HomeAssignment, HomeProgress, HomeShelf, PeriodKey, PeriodStats } from './home-types'
 
-export type { GoalsToday, HomeProgress, HomeShelf, PeriodKey, PeriodStats }
+export type { GoalsToday, HomeAssignment, HomeProgress, HomeShelf, PeriodKey, PeriodStats }
 
 export type HomeStats = {
   examsDone: number
@@ -24,6 +24,8 @@ export type StudentHome = {
   shelves: HomeShelf[]
   // Absent when the student-home function predates home progress, or the progress read failed.
   progress?: HomeProgress
+  // Empty also when the function predates assignments or the read failed: the section just hides.
+  assignments: HomeAssignment[]
 }
 
 const PERIOD_KEYS: PeriodKey[] = ['today', 'd7', 'd30', 'all']
@@ -44,6 +46,19 @@ export function parseProgress(raw: unknown): HomeProgress | undefined {
   return ok ? (raw as unknown as HomeProgress) : undefined
 }
 
+const ASSIGNMENT_STATUSES = ['done', 'late', 'pending', 'overdue']
+
+const isAssignment = (v: unknown): v is HomeAssignment =>
+  isRecord(v) &&
+  ['id', 'targetId', 'targetName', 'dueAt'].every((k) => typeof v[k] === 'string') &&
+  !Number.isNaN(Date.parse(v.dueAt as string)) &&
+  (v.kind === 'exam' || v.kind === 'vocab_book') &&
+  (v.parts === null || Array.isArray(v.parts)) &&
+  ASSIGNMENT_STATUSES.includes(v.status as string)
+
+export const parseAssignments = (raw: unknown): HomeAssignment[] =>
+  Array.isArray(raw) ? raw.filter(isAssignment) : []
+
 export async function fetchStudentHome(signal?: AbortSignal): Promise<StudentHome> {
   const res = await callFunction('student-home', {}, signal)
 
@@ -60,5 +75,9 @@ export async function fetchStudentHome(signal?: AbortSignal): Promise<StudentHom
   ) {
     throw new MalformedPayloadError('Máy chủ không trả đúng dữ liệu trang chủ.')
   }
-  return { ...(body as unknown as StudentHome), progress: parseProgress(body.progress) }
+  return {
+    ...(body as unknown as StudentHome),
+    progress: parseProgress(body.progress),
+    assignments: parseAssignments(body.assignments),
+  }
 }
