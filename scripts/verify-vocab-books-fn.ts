@@ -43,7 +43,7 @@ try {
   const newUser = async (role: AppRole, isDisabled = false) => {
     const user = await createUserWithRole(admin, role, { isDisabled })
     cleanups.push(user.cleanup)
-    return { id: user.id, token: (await signInAs(env, user)).token }
+    return { id: user.id, ...(await signInAs(env, user)) }
   }
   cleanups.push(() => admin.from('vocab_books').delete().like('name', `${PREFIX}%`))
   const boss = await newUser('admin')
@@ -161,6 +161,20 @@ try {
   want(renamed.body.book?.name === `${PREFIX} Tên mới`, 'đổi tên, gộp dấu cách thừa', renamed.body.book?.name)
   want((await callJson('rename', token, { bookId, name: '' })).body.error === 'bad_name', 'tên trống → bad_name')
   want((await callJson('delete', token, { bookId: 'abc' })).status === 400, 'bookId sai dạng → 400')
+  want((await callJson('set-hidden', token, { bookId, isHidden: false })).status === 200, 'hiện lại sổ để giao')
+  const className = `${PREFIX} Lớp`
+  const { data: klass } = await admin.from('classes').insert({ name: className, teacher_id: boss.id }).select('id').single()
+  cleanups.push(() => admin.from('classes').delete().eq('name', className))
+  const { data: assignmentId, error: assignError } = await boss.client.rpc('assignment_create', {
+    p_class_id: klass?.id, p_kind: 'vocab_book', p_target_id: bookId, p_parts: null, p_new_words: 2,
+    p_due_at: new Date(Date.now() + 3_600_000).toISOString(),
+  })
+  want(!assignError, 'giao sổ cho lớp', assignError?.message)
+  const assigned = await callJson('delete', token, { bookId })
+  want(assigned.status === 409 && assigned.body.error === 'has_assignments', 'sổ đang được giao → 409 has_assignments', String(assigned.status))
+  want(String(assigned.body.message).includes(className), 'câu báo nêu tên lớp')
+  want((await storedWords(bookId)).length === 5, 'sổ bị chặn xoá vẫn còn nguyên từ')
+  await boss.client.rpc('assignment_delete', { p_assignment_id: assignmentId })
   want((await callJson('delete', token, { bookId })).status === 200, 'xoá sổ')
   want((await storedWords(bookId)).length === 0, 'xoá sổ thì từ của sổ mất theo')
   for (const [action, extra] of [['delete', {}], ['rename', { name: `${PREFIX} X` }], ['set-hidden', { isHidden: false }]] as const) {

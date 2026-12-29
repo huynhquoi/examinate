@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam, getTeacherId } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
 import { openMediaStorage } from './lib/media-storage.ts'
+import { signInAs } from './lib/role-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -260,6 +261,36 @@ console.log('\n══ Edge Function delete-exam: 409 has_study_sessions ══')
   await admin.from('study_sessions').delete().eq('id', session.id)
   await admin.from('students').delete().eq('id', student.id)
   await cleanupExam(admin, studyBlockedExam.examId)
+}
+
+console.log('\n══ đề đang được giao: 409 has_assignments, CLI cũng từ chối ══')
+{
+  const boss = await signInAs(env, { email: 'gv@examinate.local', password: 'examinate-dev' })
+  const assignedExam = await buildExam(admin, teacherId, '[DELETE-FN] De dang duoc giao', 2)
+  const media = `${assignedExam.examId}/canary.mp3`
+  await putCanary(media)
+  const className = `[DELETE-FN] Lop ${crypto.randomUUID().slice(0, 8)}`
+  const { data: klass, error: classError } = await admin
+    .from('classes').insert({ name: className, teacher_id: teacherId }).select('id').single()
+  if (classError || !klass) throw new Error(`tạo lớp thất bại: ${classError?.message}`)
+  const { data: assignmentId, error: assignError } = await boss.client.rpc('assignment_create', {
+    p_class_id: klass.id, p_kind: 'exam', p_target_id: assignedExam.examId, p_parts: null, p_new_words: null,
+    p_due_at: new Date(Date.now() + 3_600_000).toISOString(),
+  })
+  if (assignError) throw new Error(`giao bài thất bại: ${assignError.message}`)
+
+  const rBlocked = await callDelete(assignedExam.examId, boss.token)
+  want(rBlocked.status === 409 && rBlocked.json?.error === 'has_assignments', 'đề đang được giao → 409 has_assignments', rBlocked.text.slice(0, 80))
+  want(String(rBlocked.json?.message).includes(className), 'câu báo nêu tên lớp')
+  const cli = runDelete([assignedExam.examId, '--yes'])
+  want(cli.code === 1 && cli.err.includes('bài giao'), 'CLI từ chối', `exit ${cli.code}`)
+  want((await rowCount('exams', assignedExam.examId)) === 1, 'đề bị chặn VẪN còn nguyên')
+  want((await listExam(assignedExam.examId)).includes(media), 'media VẪN còn nguyên')
+
+  await boss.client.rpc('assignment_delete', { p_assignment_id: assignmentId })
+  const rDone = await callDelete(assignedExam.examId, boss.token)
+  want(rDone.status === 200, 'xoá bài giao rồi thì xoá được đề', String(rDone.status))
+  await admin.from('classes').delete().eq('id', klass.id)
 }
 
 console.log('\n══ harness tự kiểm ══')

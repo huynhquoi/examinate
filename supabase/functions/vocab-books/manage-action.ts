@@ -1,9 +1,11 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { rejectIfAssigned } from '../_shared/assigned-classes.ts'
 import { json, UUID_RE } from '../_shared/http.ts'
 import { badName, readBookName } from './book-name.ts'
 
 export const BOOK_COLUMNS_SELECT = 'id, name, is_hidden, word_count, created_at, updated_at'
 const UNIQUE_VIOLATION = '23505'
+const FK_VIOLATION = '23503'
 
 export type BookRecord = {
   id: string
@@ -53,8 +55,12 @@ export async function handleManage(
   }
 
   if (action === 'delete') {
+    const assigned = await rejectIfAssigned(admin, 'book_id', bookId)
+    if (assigned) return assigned
     // Words cascade; cards students already learnt stay in their own deck.
     const { data, error } = await admin.from('vocab_books').delete().eq('id', bookId).select('id').maybeSingle()
+    // Assigned between the check and the delete: the FK refuses, so read the class names again.
+    if (error?.code === FK_VIOLATION) return (await rejectIfAssigned(admin, 'book_id', bookId)) ?? dbError(action, error)
     if (error) return dbError(action, error)
     return data ? json({ ok: true }) : notFound()
   }

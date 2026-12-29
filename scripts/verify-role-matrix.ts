@@ -25,7 +25,10 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['practice_stats_overview', { p_class_id: null }],
   ['practice_wrong_rate', { p_class_id: null }],
   ['practice_question_choices', { p_exam_id: null, p_question_no: 1, p_class_id: null }],
+  ['assignment_options', {}],
+  ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
 ]
+const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -188,7 +191,7 @@ try {
     const overview = await client.rpc('admin_overview')
     want(overview.error?.code === PERMISSION_DENIED, 'admin_overview → bị từ chối', overview.error?.code ?? 'ĐỌC ĐƯỢC!')
     for (const [fn, args] of STATS_CALLS) {
-      if (fn === 'class_list_stats' && caller.role === 'teacher') continue
+      if (TEACHER_CALLS.includes(fn) && caller.role === 'teacher') continue
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }

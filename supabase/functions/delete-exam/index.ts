@@ -1,4 +1,5 @@
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
+import { rejectIfAssigned } from '../_shared/assigned-classes.ts'
 import { ownsExam } from '../_shared/owns-exam.ts'
 import { deleteObjects, listKeys } from '../_shared/media-storage.ts'
 import { requireRole } from '../_shared/require-role.ts'
@@ -80,6 +81,9 @@ Deno.serve(async (req) => {
       409,
     )
   }
+
+  const assigned = await rejectIfAssigned(admin, 'exam_id', examId)
+  if (assigned) return assigned
 
   let paths: string[]
   try {

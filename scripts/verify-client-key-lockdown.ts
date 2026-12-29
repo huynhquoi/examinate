@@ -11,6 +11,7 @@ const DENIED = [
   'vocab_decks',
   'vocab_books',
   'vocab_book_words',
+  'assignments',
 ] as const
 const TEACHER_ONLY = ['exams', 'students', 'profiles'] as const
 const PERMISSION_DENIED = '42501'
