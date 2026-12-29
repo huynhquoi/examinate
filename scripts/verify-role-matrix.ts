@@ -100,6 +100,8 @@ try {
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
     want(typeof overview.data?.counts?.exams === 'number', 'admin đọc được admin_overview', overview.error?.message)
+    const activity = await client.rpc('admin_learning_activity', { p_days: 7 })
+    want(activity.data?.days?.length === 7, 'admin đọc được admin_learning_activity', activity.error?.message)
     for (const [fn, args] of STATS_CALLS) {
       const r = await client.rpc(fn, args)
       want(!r.error, `admin gọi được ${fn} cho mọi lớp`, r.error?.message)
@@ -190,6 +192,8 @@ try {
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
     want(overview.error?.code === PERMISSION_DENIED, 'admin_overview → bị từ chối', overview.error?.code ?? 'ĐỌC ĐƯỢC!')
+    const activity = await client.rpc('admin_learning_activity', { p_days: 7 })
+    want(activity.error?.code === PERMISSION_DENIED, 'admin_learning_activity → bị từ chối', activity.error?.code ?? 'ĐỌC ĐƯỢC!')
     for (const [fn, args] of STATS_CALLS) {
       if (TEACHER_CALLS.includes(fn) && caller.role === 'teacher') continue
       const r = await client.rpc(fn, args)
