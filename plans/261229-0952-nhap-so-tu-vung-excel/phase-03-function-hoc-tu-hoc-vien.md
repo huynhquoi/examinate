@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Function học từ cho học viên"
-status: pending
+status: code-complete
 effort: 7h
 ---
 
@@ -30,6 +30,7 @@ Action mới (`studentId` luôn từ `resolveIdentity`):
 | `book-words` | `bookId`, lọc, `page` | 50 từ/trang + trạng thái |
 | `book-new` | `bookId`, lọc | ≤ 20 từ chưa học, đủ chi tiết + `previews` |
 | `book-learn` | `wordId`, `rating` | thẻ vừa tạo |
+| `book-file` | `wordIds` (1–50), `deckId` | `filed`, `deckName`: xếp từ của sổ vào bộ riêng |
 
 `book-learn`, đồng hồ server:
 1. Đọc từ, sổ ẩn hoặc không có → 404 `book_not_found`.
@@ -40,9 +41,11 @@ Action mới (`studentId` luôn từ `resolveIdentity`):
 
 Action cũ cần sửa:
 - `due`: thêm lọc `book` (so theo từ, sổ phải đang hiện); trả thêm `detail` từ một sổ đang hiện nếu có. Lọc bộ "Chưa phân loại" loại thẻ sổ.
-- `list`, `export`, `deck-list`, `exam-counts`: loại `source_kind = 'book'`.
+- `export`, `exam-counts`: loại `source_kind = 'book'`. `list`, `deck-list`: chỉ tính thẻ sổ đã xếp vào bộ.
 - `create`: gặp thẻ `book` cùng từ → đổi thành từ tự thêm với nghĩa/nguồn học viên nhập, giữ cột FSRS; đủ trần → `card_cap_reached`.
-- `update`, `delete`: thẻ `book` → 404 (chỉ đọc).
+- **Sổ ETS là nội dung hệ thống, không xuất ra Excel được** (người dùng chốt 2026-12-29): `create` để trống nghĩa/câu
+  thì thẻ cũng trống, không giữ bản chép từ sổ.
+- `update`, `delete`: thẻ `book` → 404 (chỉ đọc), trừ `update` chỉ đổi `deckId` (chuyển bộ, `null` = gỡ khỏi bộ).
 - `stats`, `student-home`: giữ đếm mọi thẻ; ghi rõ bằng test.
 
 ## Architecture
@@ -60,7 +63,7 @@ File mới `book-read-action.ts`, `book-learn-action.ts`, `vocab-book-filter.ts`
 4. Test: gửi `book-learn` hai lần song song → đúng một thẻ, một lần chấm.
 
 ## Todo
-- [ ] Action cũ  - [ ] Đọc sổ  - [ ] `book-learn`  - [ ] `due` theo sổ  - [ ] Test đua
+- [x] Action cũ  - [x] Đọc sổ  - [x] `book-learn`  - [x] `due` theo sổ  - [x] Test đua
 
 ## Success Criteria
 - Test vocab cũ vẫn xanh; học viên A không thấy tiến độ của B; sổ ẩn chặn học mới nhưng `due` không lọc vẫn trả từ đã học.

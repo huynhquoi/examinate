@@ -1,7 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/http.ts'
-import { rejectIdentity } from '../_shared/practice-identity.ts'
-import { badRequest, CARD_COLUMNS, type CardRow, cardWriteError, toCardDto } from './vocab-card-row.ts'
+import { badRequest, CARD_COLUMNS, type CardRow, cardWriteError, notEditable, toCardDto } from './vocab-card-row.ts'
 import { ownsDeck } from './vocab-deck-access.ts'
 import { isUuid, parseContext, parseDeckId, parseMeaning, type Parsed, parseWord } from './vocab-input.ts'
 
@@ -35,16 +34,17 @@ export async function handleUpdate(
     if (!access.ok) return access.response
   }
 
-  const { data, error } = await admin
+  let query = admin
     .from('vocab_cards')
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('id', body.cardId)
     .eq('student_id', studentId)
-    .select(CARD_COLUMNS)
+  // A book card can change deck; its content stays read-only.
+  if (Object.keys(patch).some((column) => column !== 'deck_id')) query = query.neq('source_kind', 'book')
+  const { data, error } = await query.select(CARD_COLUMNS)
   if (error) return cardWriteError(admin, studentId, patch.word ?? null, error, 'update')
 
   const row = (data ?? [])[0] as unknown as CardRow | undefined
-  // Foreign and missing cards share the generic 403.
-  if (!row) return rejectIdentity()
+  if (!row) return notEditable(admin, studentId, body.cardId)
   return json({ card: toCardDto(row) })
 }

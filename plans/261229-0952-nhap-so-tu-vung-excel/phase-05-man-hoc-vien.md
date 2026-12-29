@@ -26,6 +26,10 @@ Tab "Sổ có sẵn", trang một sổ, lượt học 20 từ mới, và mặt s
 - Lượt học: mặt trước là từ + phiên âm; lật ra nghĩa, ví dụ + dịch, cụm từ, đồng/trái nghĩa, họ từ, mẹo. Chấm 4 mức, phím Space/1–4 như
   màn ôn. Mỗi lần chấm lưu ngay, nên thoát giữa chừng không mất gì và không cần hỏi xác nhận.
 - Hết lượt: số từ vừa học, "Học tiếp 20 từ" hoặc "Về sổ".
+- "Thêm vào bộ" (`book-file`) ở trang sổ (chọn nhiều từ) và ở mặt sau thẻ lúc học; từ đang ở bộ nào thì hiện tên bộ đó (`deckId`).
+- Tab "Từ vựng": thẻ sổ trong bộ có nhãn "Từ sổ có sẵn", không có nút sửa/xoá, chỉ có "Chuyển bộ" và "Gỡ khỏi bộ" (`update` với `deckId`).
+  `VocabSourceKind` thêm `'book'`. Câu xác nhận xoá bộ ở `vocab.tsx` phải nói rõ từ của sổ không về "Chưa phân loại".
+- Nút xuất Excel: bộ chỉ có từ của sổ thì tắt nút, kèm câu giải thích (nếu không sẽ ra file rỗng).
 - Mất mạng khi chấm: giữ nguyên thẻ, cho thử lại. `review_conflict`: bỏ qua thẻ, sang thẻ kế.
 - Trạng thái riêng cho: chưa có sổ nào, học hết sổ, lọc không ra từ, sổ vừa bị ẩn.
 
@@ -37,7 +41,7 @@ chung cho hai màn. Mặt sau tái dùng khối hiển thị từ của `explana
 - Tạo: `src/features/vocab-books/*`, `src/routes/vocab-{books,book-detail,book-learn}.tsx`
 - Sửa: `src/App.tsx`, `vocab-layout.tsx` (tab sáng theo tiền tố `/vocab/books`, tải lại số liệu sau khi học), `vocab-review.tsx`,
   `use-vocab-review-session.ts`, `flashcard.tsx`, `src/routes/student-breadcrumbs.ts`, `scripts/verify-breadcrumbs.ts`
-- Không thêm gì vào `vocab.tsx` (đã 201 dòng).
+- `vocab.tsx` đã 201 dòng: chỉ sửa câu xác nhận xoá bộ, phần mới đặt ở component riêng.
 
 ## Implementation Steps
 1. API + kiểu dữ liệu + danh sách sổ.

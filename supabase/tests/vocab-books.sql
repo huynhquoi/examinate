@@ -63,10 +63,10 @@ select pg_temp.want(not exists (select 1 from pg_policy p join pg_class c on c.o
   where c.relname in ('vocab_books', 'vocab_book_words')), 'RLS: không policy nào (deny-all)');
 select pg_temp.want(not has_function_privilege(r, p.oid, 'execute'), format('EXECUTE: %s không gọi được %s', r, p.proname))
   from unnest(array['anon', 'authenticated']) r, pg_proc p
- where p.pronamespace = 'public'::regnamespace and (p.proname like 'vocab\_book\_%' or p.proname = 'vocab_enforce_card_cap');
+ where p.pronamespace = 'public'::regnamespace and (p.proname like 'vocab\_book\_%' or p.proname in ('vocab_enforce_card_cap', 'vocab_drop_unfiled_book_card'));
 select pg_temp.want((select count(*) from pg_proc where pronamespace = 'public'::regnamespace
-  and proname like 'vocab\_book\_%' and has_function_privilege('service_role', oid, 'execute')) = 7,
-  'ĐỐI CHỨNG: service_role gọi được cả 7 hàm');
+  and proname like 'vocab\_book\_%' and has_function_privilege('service_role', oid, 'execute')) = 8,
+  'ĐỐI CHỨNG: service_role gọi được cả 8 hàm');
 
 -- ── Nhập mới, xem trước, nhập lại (chạy bằng service_role như Edge Function) ──
 set local role service_role;
@@ -162,8 +162,14 @@ end $$;
 
 -- ── CHECK thẻ sổ ──
 insert into vocab_decks (id, student_id, name) values ('eeeeeeee-0000-4000-8000-0000000004a1', pg_temp.st('0b'), 'B');
-select pg_temp.want_error($$ insert into vocab_cards (student_id, deck_id, word, source_kind)
-  values (pg_temp.st('0b'), 'eeeeeeee-0000-4000-8000-0000000004a1', 'x', 'book') $$, 'thẻ sổ nằm trong bộ → 23514', '23514:');
+select pg_temp.want_ok($$ insert into vocab_cards (student_id, deck_id, word, source_kind, reps)
+  values (pg_temp.st('0b'), 'eeeeeeee-0000-4000-8000-0000000004a1', 'filed-new', 'book', 0),
+         (pg_temp.st('0b'), 'eeeeeeee-0000-4000-8000-0000000004a1', 'filed-learnt', 'book', 2) $$, 'thẻ sổ nằm được trong bộ riêng');
+select pg_temp.want((select array_agg(card_count) from vocab_deck_summary(pg_temp.st('0b'))) = array[2],
+  'vocab_deck_summary đếm thẻ sổ đã xếp bộ');
+delete from vocab_decks where id = 'eeeeeeee-0000-4000-8000-0000000004a1';
+select pg_temp.want((select array_agg(word) from vocab_cards where student_id = pg_temp.st('0b') and word like 'filed-%') = array['filed-learnt'],
+  'xoá bộ: thẻ sổ chưa học bị bỏ, thẻ đã học còn');
 insert into exams (id, title, created_by)
 values ('eeeeeeee-0000-4000-8000-0000000005a1', '[BOOK-TEST] Đề', 'aaaaaaaa-0000-4000-8000-0000000000e2');
 select pg_temp.want_error($$ insert into vocab_cards (student_id, exam_id, word, source_kind)

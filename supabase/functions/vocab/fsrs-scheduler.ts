@@ -22,7 +22,7 @@ export type FsrsRow = {
   learning_step: number
 }
 
-type SchedulerCard = ReturnType<typeof scheduler.review>['card']
+export type SchedulerCard = ReturnType<typeof scheduler.review>['card']
 
 // ts-fsrs rejects ISO strings with SRSSchemaError: dates from the row must become real Date objects.
 function toCard(r: FsrsRow) {
@@ -55,6 +55,21 @@ export function fromCard(c: SchedulerCard) {
     learning_step: c.learningStep,
   }
 }
+
+// Same values as the vocab_cards column defaults: a word without a card schedules like a freshly added one.
+export const newFsrsRow = (now: Date): FsrsRow => ({
+  id: 'new',
+  due_at: now.toISOString(),
+  stability: 0,
+  difficulty: 0,
+  state: 0,
+  schedule_status: 'new',
+  last_review_at: null,
+  reps: 0,
+  lapses: 0,
+  scheduled_days: 0,
+  learning_step: 0,
+})
 
 const secondsUntil = (due: Date, now: Date) => Math.max(0, Math.round((due.getTime() - now.getTime()) / 1000))
 

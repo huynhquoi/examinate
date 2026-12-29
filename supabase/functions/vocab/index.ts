@@ -1,6 +1,9 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
 import { resolveIdentity } from '../_shared/practice-identity.ts'
+import { handleBookFile } from './book-file-action.ts'
+import { handleBookLearn } from './book-learn-action.ts'
+import { handleBookList, handleBookNew, handleBookWords } from './book-read-action.ts'
 import { handleCreate } from './create-action.ts'
 import { handleDeckList } from './deck-list-action.ts'
 import { handleDeckCreate, handleDeckDelete, handleDeckRename } from './deck-write-actions.ts'
@@ -30,6 +33,11 @@ const HANDLERS: Record<string, Handler> = {
   'exam-counts': (admin, studentId) => handleExamCounts(admin, studentId),
   stats: (admin, studentId) => handleStats(admin, studentId),
   export: handleExport,
+  'book-list': (admin, studentId) => handleBookList(admin, studentId),
+  'book-words': handleBookWords,
+  'book-new': handleBookNew,
+  'book-learn': handleBookLearn,
+  'book-file': handleBookFile,
 }
 
 Deno.serve(async (req) => {
