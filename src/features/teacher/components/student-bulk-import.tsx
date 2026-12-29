@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,12 +18,29 @@ const PLACEHOLDER = `Nguyễn Văn A
 Lê Văn C, c@gmail.com
 Phạm Thị D, HS004, d@gmail.com`
 
-export function StudentBulkImport({ classId }: { classId: string }) {
+export type ImportDraft = 'empty' | 'unsaved' | 'saving'
+
+type Props = {
+  classId: string
+  // For a dialog around this form: is there anything closing it would lose? Pass a stable function.
+  onDraftChange?: (draft: ImportDraft) => void
+}
+
+export function StudentBulkImport({ classId, onDraftChange }: Props) {
   const [text, setText] = useState('')
   const [done, setDone] = useState<{ added: number; failed: { name: string; message: string }[] } | null>(null)
+  const [doneFor, setDoneFor] = useState(classId)
   const bulkAdd = useBulkAddStudents()
 
+  // The last result belongs to the class it was added to.
+  if (classId !== doneFor) {
+    setDoneFor(classId)
+    setDone(null)
+  }
+
   const parsed = useMemo(() => parseStudentLines(text), [text])
+  const draft = bulkAdd.isPending ? 'saving' : text.trim() === '' ? 'empty' : 'unsaved'
+  useEffect(() => onDraftChange?.(draft), [draft, onDraftChange])
   const canWrite = parsed.students.length > 0 && !bulkAdd.isPending
 
   return (

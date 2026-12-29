@@ -15,14 +15,14 @@ export function OverviewTodo({ todo }: { todo: AdminOverview['todo'] }) {
       count: todo.studentsNoClass,
     },
     {
-      to: '/admin/users?role=no-account',
+      to: '/admin/users?status=no-account',
       icon: KeyRound,
       label: 'Học viên chưa có tài khoản',
       note: 'Chưa đăng nhập được',
       count: todo.studentsNoAccount,
     },
     {
-      to: '/admin/users?role=orphan',
+      to: '/admin/users?status=orphan',
       icon: UserX,
       label: 'Tài khoản thiếu hồ sơ',
       note: 'Có tài khoản nhưng không có quyền gì',

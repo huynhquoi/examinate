@@ -3,9 +3,11 @@ import { Badge } from '@/components/ui/badge'
 import { DataTable, type DataColumn } from '../table/data-table'
 import type { RowSelection } from '../table/use-row-selection'
 import { PersonActions, type StudentDialog } from './person-actions'
+import { STATUS_BADGES, STATUS_LABELS } from './people-status'
 import { personName, selectableId, studentOf, type IssuedPassword, type Person } from './use-people'
 
 const ROLE_LABELS = { admin: 'Quản trị', teacher: 'Giáo viên', student: 'Học viên' } as const
+const ROLE_BADGES = { admin: 'default', teacher: 'listening', student: 'muted' } as const
 
 function classOf(person: Person): string {
   if (person.is_orphan) return '—'
@@ -27,13 +29,14 @@ function NameCell({ person }: { person: Person }) {
           {student.full_name}
         </Link>
       )}
-      <p className="text-muted-foreground text-xs">{person.email ?? 'Chưa có tài khoản'}</p>
+      {person.email !== null && <p className="text-muted-foreground text-xs">{person.email}</p>}
     </>
   )
 }
 
 type Props = {
   people: Person[] | undefined
+  listKey: string
   loading: boolean
   stale: boolean
   error: unknown
@@ -43,7 +46,7 @@ type Props = {
   onDialog: (dialog: StudentDialog) => void
 }
 
-export function PeopleTable({ people, selection, onPassword, onDialog, ...table }: Props) {
+export function PeopleTable({ people, listKey, selection, onPassword, onDialog, ...table }: Props) {
   const columns: DataColumn<Person>[] = [
     { key: 'name', header: 'Họ tên', sortKey: 'name', render: (p) => <NameCell person={p} /> },
     {
@@ -55,12 +58,17 @@ export function PeopleTable({ people, selection, onPassword, onDialog, ...table 
     {
       key: 'role',
       header: 'Vai trò',
-      render: (p) => (
-        <div className="flex flex-wrap gap-1.5">
-          {p.is_orphan ? 'Thiếu hồ sơ' : p.role !== null && ROLE_LABELS[p.role]}
-          {p.is_disabled && <Badge variant="destructive">Đã vô hiệu</Badge>}
-        </div>
-      ),
+      render: (p) =>
+        p.role === null || p.is_orphan ? (
+          '—'
+        ) : (
+          <Badge variant={ROLE_BADGES[p.role]}>{ROLE_LABELS[p.role]}</Badge>
+        ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      render: (p) => <Badge variant={STATUS_BADGES[p.status]}>{STATUS_LABELS[p.status]}</Badge>,
     },
     { key: 'class', header: 'Lớp', className: 'text-muted-foreground', render: classOf },
     {
@@ -85,6 +93,7 @@ export function PeopleTable({ people, selection, onPassword, onDialog, ...table 
       columns={columns}
       rows={people}
       rowKey={(p) => p.student_id ?? p.user_id ?? ''}
+      stickyHeader={{ listKey }}
       emptyText="Không có ai khớp bộ lọc."
       selection={{ ...selection, idOf: selectableId, labelOf: personName }}
     />

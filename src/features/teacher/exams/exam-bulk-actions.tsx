@@ -29,7 +29,8 @@ export function ExamBulkActions({ exams, onClear }: Props) {
   }
 
   return (
-    <div className="space-y-2">
+    <>
+      <ErrorNote error={hide.error} fallback="Ẩn đề thất bại." />
       <BulkActionBar count={exams.length} noun="đề" onClear={onClear}>
         <Button type="button" size="sm" variant="outline" onClick={() => setDialog('tag')}>
           <Tag />
@@ -56,10 +57,9 @@ export function ExamBulkActions({ exams, onClear }: Props) {
           Hiện đề
         </Button>
       </BulkActionBar>
-      <ErrorNote error={hide.error} fallback="Ẩn đề thất bại." />
 
       {dialog === 'show' && <ShowExamsDialog exams={hidden} onDone={done} onClose={close} />}
       {dialog === 'tag' && <TagExamsDialog examIds={exams.map((e) => e.id)} onDone={done} onClose={close} />}
-    </div>
+    </>
   )
 }
