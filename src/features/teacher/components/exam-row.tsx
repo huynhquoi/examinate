@@ -13,11 +13,12 @@ import { TableCell, TableRow } from '@/components/ui/table'
 import { DeleteExamButton } from '@/features/teacher/delete/delete-exam-button'
 import { ExamTagChips } from '@/features/teacher/components/exam-tag-chips'
 import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
+import { reviewNote, type ExamReviewStatus } from '@/features/teacher/exams/use-exam-review-status'
 import type { TeacherExam } from '@/features/teacher/use-exams'
 import { useSetExamDisabled } from '@/features/teacher/use-exams'
 import { cn } from '@/lib/utils'
 
-export const EXAM_TABLE_COLUMNS = 5
+export const EXAM_TABLE_COLUMNS = 6
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
@@ -27,9 +28,12 @@ function formatDate(iso: string): string {
 
 type Props = {
   exam: TeacherExam
+  review: ExamReviewStatus | undefined
+  selected: boolean
+  onToggle: () => void
 }
 
-export function ExamRow({ exam }: Props) {
+export function ExamRow({ exam, review, selected, onToggle }: Props) {
   const navigate = useNavigate()
   const setExamDisabled = useSetExamDisabled()
   const [visibilityConfirming, setVisibilityConfirming] = useState(false)
@@ -39,11 +43,21 @@ export function ExamRow({ exam }: Props) {
 
   return (
     <Fragment>
-      <TableRow>
+      <TableRow data-state={selected ? 'selected' : undefined}>
+        <TableCell className="w-0">
+          <input
+            type="checkbox"
+            aria-label={`Chọn ${exam.title}`}
+            checked={selected}
+            onChange={onToggle}
+            className="accent-primary block size-4 pointer-coarse:size-5"
+          />
+        </TableCell>
         <TableCell className="max-w-72">
           <Link to={editPath} className="-my-1.5 block truncate py-1.5 font-medium hover:underline">
             {exam.title}
           </Link>
+          {review && <p className="text-muted-foreground text-xs">{reviewNote(review)}</p>}
         </TableCell>
         <TableCell>
           {exam.is_disabled ? (

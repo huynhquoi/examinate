@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import { EXAMS_SCHEMA } from '../src/features/teacher/exams/exams-schema.ts'
 import { nextSort, patchTableParams, readTableParams, type TableSchema } from '../src/features/teacher/table/table-params.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -58,5 +60,11 @@ console.log('\n══ 3. bấm tiêu đề cột ══')
 want(nextSort('created', 'name') === 'name', 'cột khác → tăng dần')
 want(nextSort('name', 'name') === '-name', 'bấm lại → giảm dần')
 want(nextSort('-name', 'name') === 'name', 'bấm lần ba → tăng dần')
+
+console.log('\n══ 4. bộ lọc tag của trang Đề thi ══')
+const tagIds = Array.from({ length: 25 }, () => crypto.randomUUID()).join(',')
+const readTag = (value: string) => readTableParams(new URLSearchParams({ tag: value }), EXAMS_SCHEMA).filters.tag
+want(readTag(tagIds) === tagIds, '25 tag cùng lúc vẫn đọc được')
+for (const bad of ['x', `${tagIds},`, `${tagIds},x`]) want(readTag(bad) === null, `tag sai dạng → bỏ qua (${bad.slice(-6)})`)
 
 process.exit(h.summary('trạng thái bảng trên URL đúng'))

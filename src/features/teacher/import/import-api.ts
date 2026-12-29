@@ -58,10 +58,23 @@ export type ImportInput = {
   questions: ParsedQuestion[]
   mediaPaths: Record<string, string>
   durations: Record<string, number>
+  isDisabled: boolean
 }
 
-export function importExam(input: ImportInput): Promise<ImportReadResult & { examId?: string }> {
-  return unwrap<ImportReadResult & { examId?: string }>(
+// isDisabled is what the DB holds; an older deployed function does not send it.
+export type ImportResult = ImportReadResult & { examId?: string; isDisabled?: boolean | null }
+
+export function importExam(input: ImportInput): Promise<ImportResult> {
+  return unwrap<ImportResult>(
     supabase.functions.invoke(withFunctionRegion('import-exam?action=import'), { body: input }),
   )
+}
+
+export async function hideImportedExam(examId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('exams')
+    .update({ is_disabled: true })
+    .eq('id', examId)
+    .select('id')
+  return !error && data.length === 1
 }

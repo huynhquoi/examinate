@@ -16,7 +16,7 @@ export function BulkActionBar({ count, noun, onClear, children }: Props) {
       <p role="status" className="text-sm font-medium">
         {count === 0 ? `Chưa chọn ${noun} nào` : `Đã chọn ${count} ${noun}`}
       </p>
-      <div className={cn('ml-auto flex flex-wrap gap-2', count === 0 && 'invisible')}>
+      <div className={cn('ml-auto flex flex-wrap gap-2', count === 0 && 'invisible max-sm:hidden')}>
         {children}
         <Button type="button" variant="ghost" size="sm" onClick={onClear}>
           Bỏ chọn

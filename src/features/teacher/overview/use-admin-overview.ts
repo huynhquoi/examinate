@@ -16,7 +16,7 @@ export type RecentItem = {
 
 export type AdminOverview = {
   counts: { exams: number; hiddenExams: number; students: number; classes: number; submissions7d: number }
-  todo: { studentsNoClass: number; studentsNoAccount: number; orphanAccounts: number }
+  todo: { studentsNoClass: number; studentsNoAccount: number; orphanAccounts: number; examsToReview?: number }
   recent: RecentItem[]
 }
 

@@ -7,6 +7,7 @@ export function OverviewTodo({ todo }: { todo: AdminOverview['todo'] }) {
     { to: '/admin/users?class=none', label: 'học viên chưa xếp lớp', count: todo.studentsNoClass },
     { to: '/admin/users?role=no-account', label: 'học viên chưa có tài khoản', count: todo.studentsNoAccount },
     { to: '/admin/users?role=orphan', label: 'tài khoản thiếu hồ sơ', count: todo.orphanAccounts },
+    { to: '/admin/exams?review=1', label: 'đề cần kiểm tra', count: todo.examsToReview ?? 0 },
   ].filter((item) => item.count > 0)
 
   return (
