@@ -29,6 +29,10 @@ export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
     ],
   },
   { pattern: '/admin/vocab-books', crumbs: [{ kind: 'static', label: 'Sổ từ vựng' }] },
+  {
+    pattern: '/admin/vocab-books/:bookId',
+    crumbs: [{ kind: 'static', label: 'Sổ từ vựng', to: '/admin/vocab-books' }, { kind: 'dynamic' }],
+  },
   { pattern: '/admin/users', crumbs: [{ kind: 'static', label: 'Người dùng' }] },
   ...ADMIN_CLASS_BREADCRUMBS,
 ]

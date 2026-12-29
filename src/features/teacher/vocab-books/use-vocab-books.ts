@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { deleteBook, listBooks, renameBook, setBookHidden } from './vocab-books-api'
+import { deleteBook, listBooks, renameBook, setBookHidden, updateBookWord } from './vocab-books-api'
 
 export const VOCAB_BOOKS_KEY = ['vocab-books']
 
@@ -16,3 +16,4 @@ function useBookMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>
 export const useSetBookHidden = () => useBookMutation(setBookHidden)
 export const useRenameBook = () => useBookMutation(renameBook)
 export const useDeleteBook = () => useBookMutation(deleteBook)
+export const useUpdateBookWord = () => useBookMutation(updateBookWord)

@@ -10,6 +10,7 @@ import { AdminPracticeDashboard } from '../admin/practice-dashboard'
 import { AdminScores } from '../admin/scores'
 import { AdminToolsPdfCutter } from '../admin/tools-pdf-cutter'
 import { AdminUsers } from '../admin/users'
+import { AdminVocabBookDetail } from '../admin/vocab-book-detail'
 import { AdminVocabBooks } from '../admin/vocab-books'
 import { TeacherClassDetail } from '../teacher/class-detail'
 import { TeacherClasses } from '../teacher/classes'
@@ -54,6 +55,7 @@ const adminRoutes = (
     <Route path="tools/pdf-cutter" element={<AdminToolsPdfCutter />} />
     <Route path="users" element={<AdminUsers />} />
     <Route path="vocab-books" element={<AdminVocabBooks />} />
+    <Route path="vocab-books/:bookId" element={<AdminVocabBookDetail />} />
     <Route path="classes">{classRoutes}</Route>
     <Route path="students">
       <Route index element={<Navigate to="/admin/users?role=student" replace />} />

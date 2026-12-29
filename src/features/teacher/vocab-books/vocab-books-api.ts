@@ -24,6 +24,7 @@ export type BookPreview = {
   unchanged: number
   samples: { added: string[]; changed: string[]; removed: string[] }
   ignoredColumns: string[]
+  editedOverwrites?: { count: number; samples: string[] }
 }
 
 export type BookIssues = {
@@ -42,6 +43,28 @@ export type BookApplyResult = {
   removed: number
   unchanged: number
 }
+
+export type EditableWordField =
+  | 'pos' | 'level' | 'ipa_us' | 'ipa_uk' | 'meaning' | 'example' | 'example_vi' | 'collocations' | 'synonyms'
+  | 'antonyms' | 'family' | 'tip' | 'tests_count' | 'tests' | 'part' | 'question_no'
+
+export type BookWord = Record<EditableWordField, string | number | null> & {
+  id: string
+  word: string
+  meaning: string
+  edited_at: string | null
+}
+
+export type BookWordsQuery = {
+  bookId: string
+  query: string
+  part: number | null
+  level: string | null
+  edited: boolean
+  page: number
+}
+
+export type BookWordsPage = { book: VocabBook; pageSize: number; total: number; words: BookWord[] }
 
 async function call<T>(action: string, body: FormData | Record<string, unknown>): Promise<T> {
   const res = await supabase.functions.invoke(withFunctionRegion(`vocab-books?action=${action}`), { body })
@@ -74,3 +97,7 @@ export function applyBook(file: File, name: string, fileHash: string): Promise<B
 export const setBookHidden = (input: { bookId: string; isHidden: boolean }) => call('set-hidden', input)
 export const renameBook = (input: { bookId: string; name: string }) => call('rename', input)
 export const deleteBook = (bookId: string) => call('delete', { bookId })
+
+export const listBookWords = (query: BookWordsQuery) => call<BookWordsPage>('words', query)
+export const updateBookWord = (input: { wordId: string; fields: Partial<Record<EditableWordField, string>> }) =>
+  call<{ word: BookWord }>('update-word', input)

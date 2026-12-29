@@ -13,7 +13,7 @@ const SAMPLE_LABELS = { added: 'Thêm', changed: 'Sửa', removed: 'Xoá' } as c
 const SAMPLE_KINDS = ['added', 'changed', 'removed'] as const
 
 export function BookPreviewSummary({ preview, confirmed, locked, onConfirm }: Props) {
-  const { added, changed, removed, unchanged, currentCount, samples, ignoredColumns } = preview
+  const { added, changed, removed, unchanged, currentCount, samples, ignoredColumns, editedOverwrites } = preview
   const isNew = preview.bookId === null
   const noChange = added + changed + removed === 0
 
@@ -40,6 +40,18 @@ export function BookPreviewSummary({ preview, confirmed, locked, onConfirm }: Pr
       )}
       {ignoredColumns.length > 0 && (
         <p className="text-muted-foreground break-words">Bỏ qua cột lạ: {ignoredColumns.join(', ')}.</p>
+      )}
+      {editedOverwrites && editedOverwrites.count > 0 && (
+        <div role="alert" className="border-destructive/40 bg-destructive/5 text-destructive space-y-1 rounded-lg border p-3">
+          <p className="flex items-start gap-1.5 font-medium">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            {editedOverwrites.count} từ đã sửa tay trên web sẽ bị ghi đè hoặc xoá theo file này.
+          </p>
+          <p className="break-words">
+            {editedOverwrites.samples.join(', ')}
+            {editedOverwrites.count > editedOverwrites.samples.length && '…'}
+          </p>
+        </div>
       )}
       {removesTooMany(preview) && (
         <div role="alert" className="border-destructive/40 bg-destructive/5 text-destructive space-y-2 rounded-lg border p-3">

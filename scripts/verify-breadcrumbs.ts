@@ -90,6 +90,12 @@ const CASES: {
   },
   { path: '/admin/practice', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Luyện tập'] },
   {
+    path: '/admin/vocab-books/b1',
+    routes: ADMIN_BREADCRUMBS,
+    dynamicLabel: 'Sổ mẫu',
+    expected: ['Sổ từ vựng', 'Sổ mẫu'],
+  },
+  {
     path: '/admin/scores',
     routes: ADMIN_BREADCRUMBS,
     dynamicLabel: null,
@@ -230,8 +236,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 47,
-  'ĐỐI CHỨNG: đủ 47 ca (20 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
+  CASES.length === 48,
+  'ĐỐI CHỨNG: đủ 48 ca (21 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',
