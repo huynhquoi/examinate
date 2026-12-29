@@ -5,6 +5,7 @@ import { ASSIGNMENTS_KEY } from '../assignments/use-assignments'
 import type { PersonStatus } from '../people/people-status'
 import { translateOwnershipError } from '../use-practice-stats'
 import { ROSTER_KEY, type StudentSummary } from '../use-students'
+import type { CalendarDay } from './calendar-weeks'
 import type { QuestionLabel } from './question-label'
 
 export type StudentProfile = StudentSummary & {
@@ -56,10 +57,27 @@ export type StudentAssignment = {
   status: AssignmentStatus
 }
 
+export type StudentVocab = {
+  total: number
+  due: number
+  learning: number
+  remembered: number
+  // Seven days from today; overdue cards count as today.
+  due_days: { day: string; count: number }[]
+  // Reviews graded 1 to 4, only those done since the grade is stored.
+  ratings: number[]
+}
+
+export type StudentCalendar = {
+  // 84 days, oldest first, the last one is today.
+  days: CalendarDay[]
+  streak: { current: number; longest: number }
+}
+
 export const LABELS_PAGE_SIZE = 20
 export const BAD_LINK = 'Đường dẫn học viên không đúng.'
 
-async function callStudentRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+export async function callStudentRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args)
   // 22P02: the id in the address is not a uuid, so no such student can exist.
   if (error) throw new Error(error.code === '22P02' ? BAD_LINK : translateOwnershipError(error))
@@ -79,6 +97,20 @@ export const useStudentOverview = (studentId: string) =>
     queryKey: [...ROSTER_KEY, 'student-overview', studentId],
     staleTime: 0,
     queryFn: () => callStudentRpc<StudentOverview>('student_overview', { p_student_id: studentId }),
+  })
+
+export const useStudentVocab = (studentId: string) =>
+  useQuery({
+    queryKey: [...ROSTER_KEY, 'student-vocab', studentId],
+    staleTime: 0,
+    queryFn: () => callStudentRpc<StudentVocab>('student_vocab_overview', { p_student_id: studentId }),
+  })
+
+export const useStudentCalendar = (studentId: string) =>
+  useQuery({
+    queryKey: [...ROSTER_KEY, 'student-calendar', studentId],
+    staleTime: 0,
+    queryFn: () => callStudentRpc<StudentCalendar>('student_activity_calendar', { p_student_id: studentId }),
   })
 
 export const useStudentQuestionLabels = (studentId: string, examId: string | null, page: number) =>

@@ -9,6 +9,7 @@ export async function finishReview(
   admin: SupabaseClient,
   studentId: string,
   cardId: string,
+  rating: 1 | 2 | 3 | 4,
   next: SchedulerCard,
   intervalSeconds: number,
   now: Date,
@@ -16,7 +17,7 @@ export async function finishReview(
   // Best-effort review log for home progress: a failed insert must never fail the review itself.
   const { error } = await admin
     .from('vocab_review_events')
-    .insert({ student_id: studentId, card_id: cardId, reviewed_at: now.toISOString() })
+    .insert({ student_id: studentId, card_id: cardId, rating, reviewed_at: now.toISOString() })
   if (error) console.error(`vocab review: ghi nhat ky loi ${error.code ?? '?'}`)
 
   return json({

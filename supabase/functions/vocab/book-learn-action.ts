@@ -49,7 +49,7 @@ export async function handleBookLearn(
       })
       .select('id')
       .single()
-    if (created) return await finishReview(admin, studentId, created.id, next, intervalSeconds, now)
+    if (created) return await finishReview(admin, studentId, created.id, rating.value, next, intervalSeconds, now)
     if (insertError?.code !== '23505') return serverError('book-learn', insertError)
     // A parallel request created the card: filing or adding it graded nothing, so this rating must still count.
     ;({ card, error: cardError } = await findCardByWord(admin, studentId, word.word))
@@ -69,5 +69,5 @@ export async function handleBookLearn(
   if (writeError) return serverError('book-learn', writeError)
   if (!written) return reviewConflict()
 
-  return await finishReview(admin, studentId, written.id, next, intervalSeconds, now)
+  return await finishReview(admin, studentId, written.id, rating.value, next, intervalSeconds, now)
 }

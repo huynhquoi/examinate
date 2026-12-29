@@ -2,6 +2,7 @@ export const STUDENT_TABS = [
   { value: null, label: 'Tổng quan' },
   { value: 'practice', label: 'Luyện tập' },
   { value: 'dictation', label: 'Nghe điền từ' },
+  { value: 'vocab', label: 'Từ vựng' },
   { value: 'assignments', label: 'Bài giao' },
   { value: 'profile', label: 'Hồ sơ' },
 ] as const

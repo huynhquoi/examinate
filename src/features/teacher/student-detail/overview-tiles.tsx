@@ -1,12 +1,11 @@
-import { ClipboardCheck, Percent, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
+import { ClipboardCheck, Percent, TrendingUp, Trophy } from 'lucide-react'
 import { MIN_ANSWERED, toPercent } from '../stats/stats-schema'
+import { StatTiles, type StatTile } from './stat-tiles'
 import type { StudentOverview } from './use-student-detail'
-
-type Tile = { label: string; icon: LucideIcon; value: string; note: string }
 
 const NO_FULL_TEST = 'Chưa nộp lượt cả đề nào'
 
-function progressTile(trend: StudentOverview['trend']): Pick<Tile, 'value' | 'note'> {
+function progressTile(trend: StudentOverview['trend']): Pick<StatTile, 'value' | 'note'> {
   const last = trend.at(-1)
   const previous = trend.at(-2)
   if (!last) return { value: '—', note: NO_FULL_TEST }
@@ -23,7 +22,7 @@ export function OverviewTiles({ data }: { data: StudentOverview }) {
   const total = data.parts.reduce((sum, p) => sum + p.total, 0)
   const correct = data.parts.reduce((sum, p) => sum + p.correct, 0)
   const enough = total >= MIN_ANSWERED
-  const tiles: Tile[] = [
+  const tiles: StatTile[] = [
     {
       label: 'Điểm gần nhất',
       icon: Trophy,
@@ -47,20 +46,5 @@ export function OverviewTiles({ data }: { data: StudentOverview }) {
     { label: 'Tiến bộ', icon: TrendingUp, ...progressTile(data.trend) },
   ]
 
-  return (
-    <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-      {tiles.map(({ label, icon: Icon, value, note }) => (
-        <li key={label} className="border-border bg-card min-w-0 rounded-xl border-[1.5px] p-4 sm:p-5">
-          <span className="flex items-center gap-2">
-            <span className="bg-primary-soft text-primary-soft-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-              <Icon aria-hidden className="size-5" />
-            </span>
-            <span className="min-w-0 grow text-sm font-medium">{label}</span>
-          </span>
-          <span className="mt-3 block text-3xl font-bold tabular-nums">{value}</span>
-          <span className="text-muted-foreground block text-xs leading-5">{note}</span>
-        </li>
-      ))}
-    </ul>
-  )
+  return <StatTiles tiles={tiles} />
 }

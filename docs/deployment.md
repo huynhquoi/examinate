@@ -709,6 +709,31 @@ npm run verify:all:remote                                # gồm test:student-de
   này không thuộc lớp của bạn."
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
 
+## Từ vựng, lịch hoạt động và ghi chú học viên (migration `20270109090000_student_vocab_calendar_notes.sql`)
+
+Trang chi tiết học viên thêm tab Từ vựng, lịch hoạt động 12 tuần ở tab Tổng quan và ghi chú ở tab Hồ sơ. Lượt ôn từ bắt đầu
+lưu mức chấm. **Khác các mục trên: có đổi function `vocab`.**
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270109090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function
+supabase migration list                                  # 20270109090000 phải có ở cột Remote rồi mới chạy tiếp
+supabase functions deploy vocab
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:student-vocab, test:student-notes
+```
+
+- **Đừng deploy function `vocab` trước migration:** thiếu cột `rating` thì mỗi lần ôn từ không ghi được nhật ký. Lỗi này chỉ
+  nằm trong log của function, học viên vẫn ôn bình thường nhưng chuỗi ngày và mục tiêu bị thiếu, và không khôi phục được.
+- **Đừng deploy Vercel trước migration:** tab Từ vựng, lịch hoạt động và ghi chú báo lỗi.
+- Migration lên trước, function cũ vẫn chạy: nhật ký có đủ, chỉ để trống mức chấm.
+- Thẻ "Mức nhớ khi ôn" hiện "Chưa đủ dữ liệu" cho tới khi học viên có 20 lượt ôn sau khi deploy. Đó không phải lỗi.
+- **Smoke prod:** ôn một thẻ từ bằng tài khoản thử chưa ôn từ nào hôm nay (cả ngày ôn chỉ tính một việc), mở học viên đó ở
+  trang quản lý thì ô hôm nay trên lịch phải tăng. Thêm rồi sửa một ghi chú bằng admin; đăng nhập giáo viên của lớp thì đọc
+  được ghi chú đó nhưng không có nút Sửa, Xoá; quay lại admin xoá ghi chú thử.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

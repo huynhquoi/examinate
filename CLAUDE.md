@@ -211,7 +211,9 @@ students                                   -- hồ sơ học viên; admin cấp,
                                             --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
                                             --   Chi tiết một học viên (admin hoặc giáo viên của lớp, người khác lỗi 42501): student_profile_header,
                                             --   student_overview (điểm, % đúng, theo Part: chỉ lượt Thi thử đã nộp), student_question_labels (nhãn câu
-                                            --   hay sai, chỉ câu đã trả lời), student_assignment_list (bài giao của lớp hiện tại, kể cả đề/sổ đang ẩn)
+                                            --   hay sai, chỉ câu đã trả lời), student_assignment_list (bài giao của lớp hiện tại, kể cả đề/sổ đang ẩn),
+                                            --   student_vocab_overview (chỉ số đếm, KHÔNG trả chữ hay nghĩa của thẻ), student_activity_calendar (số việc
+                                            --   mỗi ngày trong 84 ngày + chuỗi ngày, không có kết quả), student_notes_list
                                             --   admin_list_students(), admin_people_page() còn trong DB nhưng app không gọi nữa
                                             --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;
                                             --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
@@ -294,6 +296,7 @@ study_checks                               -- mỗi lần Kiểm tra một nhóm
   id, student_id, session_id, exam_id, group_id, part, checked_at  -- seconds = client đo, server KẸP [0, 900], chỉ hiển thị
 vocab_review_events                        -- nhật ký ôn từ (1 hàng/lần chấm; backfill 1 hàng/thẻ) — nguồn chuỗi ngày/
   id, student_id, card_id, reviewed_at      --   mục tiêu ở trang chủ; deny-all, function `vocab` ghi (lỗi ghi chỉ log)
+  rating                                     -- 1 Again … 4 Easy; NULL = lượt ôn từ trước khi có cột này, không đoán lại
 
 assignments                                -- bài giao có hạn cho MỘT lớp; RLS deny-all, client chỉ gọi RPC assignment_*
   id, class_id (cascade), kind: exam | vocab_book
@@ -310,6 +313,11 @@ teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admi
   PK (user_id, question_id)                 -- mỗi người một ghi chú mỗi câu; xoá hết chữ = xoá hàng
   exam_id, part, question_no                -- trigger điền từ `questions`, giá trị client gửi bị bỏ qua
   content JSONB, updated_at                 -- JSON của Tiptap, ≤ 20000 byte (CHECK); không bao giờ lưu/dựng HTML thô
+
+student_notes                              -- ghi chú của GV/admin VỀ một học viên, ở tab Hồ sơ; học viên KHÔNG BAO GIỜ thấy
+  id, student_id (cascade), author_id (set null) -- đọc: can_view_student(); sửa/xoá: thêm điều kiện là người viết
+  content, created_at, updated_at            -- chữ thuần 1–2000 ký tự; author_id và updated_at client không ghi được.
+                                              --   Em chuyển lớp thì người đọc đổi theo lớp mới. NEVER đưa vào log hay payload học viên
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
@@ -322,9 +330,9 @@ này bị NEVER "không trả đáp án lúc đang thi" cũ chặn tuyệt đố
 không đồng bộ, mỗi em một lượt độc lập, không ai đang "thi cùng" để so sánh. Rủi ro còn lại thuần là bản quyền
 nội dung sách in (§12), chặn bằng tài khoản được cấp + noindex (§2 NEVER #5/#6), không phải bằng che giấu dữ liệu.
 
-**Lý do client ghi THẲNG `teacher_question_notes` (không qua Edge Function):** đây là chữ của chính người viết, không chứa nội
-dung đề, nên RLS (`user_id = auth.uid()` + `app_role()` là admin/teacher) là đủ. Client vẫn không đọc `questions` (NEVER #2):
-vị trí câu do trigger điền. Tiptap chỉ nằm trong chunk nạp động (`verify:student-bundle` chặn). Sổ dùng React state, không
+**Lý do client ghi THẲNG `teacher_question_notes` và `student_notes` (không qua Edge Function):** đây là chữ của chính người viết, không chứa nội
+dung đề, nên RLS (`user_id = auth.uid()` + `app_role()` là admin/teacher; với `student_notes` là `can_view_student()` + `author_id`) là đủ. Client vẫn không đọc `questions` (NEVER #2):
+vị trí câu do trigger điền. Tiptap chỉ nằm trong chunk nạp động (`verify:student-bundle` chặn). Sổ ghi chú câu hỏi dùng React state, không
 TanStack Query, vì nằm trong khung học viên (§7).
 
 **Lý do Luyện tập có bảng RIÊNG (`study_*`), không phải `scope='study'` của `practice_attempts`:** `practice_attempts`
@@ -541,8 +549,9 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
-   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử, 4 RPC chi tiết
-   học viên (`student_profile_header`, `student_overview`, `student_question_labels`, `student_assignment_list`) và `manage-users`
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, 7 RPC chi tiết
+   học viên (`student_profile_header`, `student_overview`, `student_question_labels`, `student_assignment_list`,
+   `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
    mọi học viên, chỉ admin. Các RPC `assignment_*` cho `authenticated` cũng dùng cổng này (riêng

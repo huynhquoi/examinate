@@ -1,6 +1,6 @@
 # Đợt C: từ vựng, lịch hoạt động, ghi chú
 
-**Priority:** P2 · **Status:** Chưa làm · Liên quan: [plan.md](plan.md), cần xong [đợt B](phase-02-chi-tiet-hoc-vien.md)
+**Priority:** P2 · **Status:** Code và kiểm thử xong, chưa deploy · Liên quan: [plan.md](plan.md), cần xong [đợt B](phase-02-chi-tiet-hoc-vien.md)
 
 ## Yêu cầu
 
@@ -24,7 +24,7 @@
 - **Lịch** đếm như `admin_learning_activity`: Thi thử đã nộp, phiên Luyện tập có hoạt động, Nghe điền từ đã nộp, lượt ôn từ. Chuỗi ngày bọc `student_home_progress()`, không tính lại.
 - **Mức chấm:** thêm `rating smallint null check (rating between 1 and 4)` vào `vocab_review_events`. `finishReview()` nhận thêm `rating`; hai nơi gọi (`review-action.ts`, `book-learn-action.ts`) đều đã có `rating.value`. Hàng cũ để NULL, không đoán. Tỷ lệ chỉ hiện khi có từ 20 lượt có mức; dưới đó: "Chưa đủ dữ liệu".
 
-**Bảng `student_notes`:** `id`, `student_id` → `students` (cascade), `author_id` → `auth.users` (set null), `content text` (sau `btrim` từ 1 đến 2000 ký tự, CHECK), `created_at`, `updated_at`.
+**Bảng `student_notes`:** `id`, `student_id` → `students` (cascade), `author_id` → `auth.users` (set null), `content text` (CHECK: sau `btrim` còn ít nhất 1 ký tự, độ dài thô tối đa 2000), `created_at`, `updated_at`.
 
 | Việc | RLS cho `authenticated` |
 |---|---|
@@ -59,13 +59,22 @@
 
 ## Todo
 
-- [ ] Migration: cột `rating`, bảng + RLS ghi chú, ba hàm
-- [ ] Function `vocab` ghi mức chấm; test cả hai đường gọi và hàng cũ NULL
-- [ ] Test SQL: số từ vựng bằng `vocab_stats`, chuỗi bằng `student_home_progress`, ranh giới nửa đêm giờ VN
-- [ ] Test ghi chú: hai người cùng đọc, không sửa được của nhau, giả `author_id` bị chặn, chuyển lớp đổi người đọc, học viên không thấy, quá 2000 ký tự
-- [ ] Tab Từ vựng, lịch, ghi chú
-- [ ] Trình duyệt 375/768/1440, sáng/tối, đi lịch bằng bàn phím
-- [ ] `CLAUDE.md`, `docs/deployment.md` (thứ tự deploy); `tsc -b`, eslint, `verify:all`
+- [x] Migration: cột `rating`, bảng + RLS ghi chú, ba hàm
+- [x] Function `vocab` ghi mức chấm; test cả hai đường gọi và hàng cũ NULL
+- [x] Test SQL: số từ vựng bằng `vocab_stats`, chuỗi bằng `student_home_progress`, ranh giới nửa đêm giờ VN
+- [x] Test ghi chú: hai người cùng đọc, không sửa được của nhau, giả `author_id` bị chặn, chuyển lớp đổi người đọc, học viên không thấy, quá 2000 ký tự
+- [x] Tab Từ vựng, lịch, ghi chú
+- [x] Trình duyệt 375/768/1440, sáng/tối, đi lịch bằng bàn phím
+- [x] `CLAUDE.md`, `docs/deployment.md` (thứ tự deploy); `tsc -b`, eslint, `verify:all`
+
+## Kết quả
+
+- Trình duyệt: 71/71 ca đạt.
+- Bộ kiểm đầy đủ: lần chạy đầu `verify:edit-exam` trả HTTP 504 một lần; chạy lại đều đạt (6 lần). Chưa rõ nguyên nhân, theo dõi thêm.
+- Review: 9/10, không có mức Critical, High hay Medium.
+- Chấp nhận để lại: chỉ tác giả mới sửa/xoá được ghi chú (kể cả khi đã rời lớp hoặc xoá tài khoản); ô lịch khoảng 19px ở 375px; CHECK độ dài DB đếm chữ chưa cắt khoảng trắng, UI cắt trước khi gửi.
+- Chưa đóng: chưa có test ranh giới ngưỡng 20 lượt có mức (`MIN_REVIEWS`).
+- Chưa deploy. Thứ tự: `db push` (migration `20270109090000`) → function `vocab` → Vercel, theo `docs/deployment.md`.
 
 ## Rủi ro
 

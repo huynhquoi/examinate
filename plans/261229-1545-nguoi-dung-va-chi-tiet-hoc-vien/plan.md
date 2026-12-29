@@ -4,7 +4,7 @@ description: "Ba đợt: lọc và thao tác ở trang Người dùng; chi tiế
 status: in_progress
 priority: P2
 effort: L
-branch: feat/nguoi-dung-chi-tiet-hoc-vien
+branch: feat/tu-vung-lich-ghi-chu-hoc-vien
 tags: [feature, admin, teacher, frontend, database]
 blockedBy: [261229-1514-toi-uu-tong-quan-admin]
 blocks: []
@@ -21,9 +21,9 @@ Nguồn: [biên bản thiết kế đã duyệt](../reports/brainstorm-261229-15
 
 | Phase | Name | Cỡ | Phụ thuộc | Status |
 |---|---|---|---|---|
-| 01 | [Đợt A: trang Người dùng](phase-01-trang-nguoi-dung.md) | M | kế hoạch Tổng quan đã vào `main` | Xong 2026-12-29 |
-| 02 | [Đợt B: chi tiết học viên](phase-02-chi-tiet-hoc-vien.md) | L | kế hoạch Tổng quan đã vào `main` | Code và kiểm thử xong, chưa deploy |
-| 03 | [Đợt C: từ vựng, lịch, ghi chú](phase-03-tu-vung-lich-ghi-chu.md) | L | 02 | Chưa làm |
+| 01 | [Đợt A: trang Người dùng](phase-01-trang-nguoi-dung.md) | M | kế hoạch Tổng quan đã vào `main` | Đã merge `main` (PR #16, 689f5f7), chưa deploy |
+| 02 | [Đợt B: chi tiết học viên](phase-02-chi-tiet-hoc-vien.md) | L | kế hoạch Tổng quan đã vào `main` | Đã merge `main` (PR #16, 689f5f7), chưa deploy |
+| 03 | [Đợt C: từ vựng, lịch, ghi chú](phase-03-tu-vung-lich-ghi-chu.md) | L | 02 | Code và kiểm thử xong, chưa deploy |
 
 Phải chờ kế hoạch Tổng quan vì hai bên cùng sửa `page-header.tsx`, `bulk-action-bar.tsx`, `CLAUDE.md`, `schema-invariants.sql`, `verify-role-matrix.ts`, và đợt B/C dùng lại thẻ của Tổng quan. Đợt A và B độc lập về tính năng nhưng cùng sửa ba file kiểm/tài liệu cuối, nên làm lần lượt.
 

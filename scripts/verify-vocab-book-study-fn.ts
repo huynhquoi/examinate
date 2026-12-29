@@ -24,6 +24,8 @@ const cardOf = async (studentId: string, word: string) =>
   (await admin.from('vocab_cards').select('*').eq('student_id', studentId).eq('word', word).maybeSingle()).data as Body | null
 const eventsOf = async (studentId: string) =>
   (await admin.from('vocab_review_events').select('id', { count: 'exact', head: true }).eq('student_id', studentId)).count
+const ratingsOf = async (studentId: string) =>
+  ((await admin.from('vocab_review_events').select('rating').eq('student_id', studentId).order('reviewed_at')).data ?? []).map((r) => r.rating).join()
 const makeDue = (studentId: string) =>
   admin.from('vocab_cards').update({ due_at: new Date(Date.now() - 60_000).toISOString() }).eq('student_id', studentId)
 
@@ -91,9 +93,10 @@ try {
   want(l1.status === 200 && l1.body.card.reps === 1 && l1.body.card.id === c1?.id, 'học từ mới → thẻ reps=1', JSON.stringify(l1.body))
   want(c1?.source_kind === 'book' && c1.meaning === 'nghĩa bịa số 1' && c1.last_review_at !== null, 'thẻ book, chép nghĩa, đã chấm')
   want(new Date(c1!.due_at).getTime() > Date.now(), 'hạn ôn nằm ở tương lai')
-  await learn(A.token, 2)
+  await learn(A.token, 2, 4)
   want((await cardOf(A.id, 'zorvex2'))?.context_sentence.length === 300, 'câu ví dụ 301 ký tự → cắt còn 300')
   want((await eventsOf(A.id)) === 2, 'mỗi lần học ghi một dòng nhật ký')
+  want((await ratingsOf(A.id)) === '3,4', 'học từ mới lưu mức chấm', await ratingsOf(A.id))
   const again = await learn(A.token, 1)
   want(again.status === 409 && again.body.error === 'review_conflict', 'học lại từ đã học → 409')
   want((await learn(A.token, 3, 5)).status === 400 && (await call(A.token, 'book-learn', { wordId: 'x', rating: 3 })).status === 400, 'rating/wordId sai → 400')
@@ -113,7 +116,8 @@ try {
   const deck = (await call(B.token, 'deck-create', { name: 'Bộ B' })).body.deck.id
   await call(B.token, 'create', { word: 'Zorvex4', meaning: 'nghĩa của em', sourceKind: 'manual', deckId: deck })
   want((await mine(B.token))?.learnedCount === 0, 'từ tự thêm chưa ôn → chưa tính là đã học')
-  want((await learn(B.token, 4)).status === 200, 'book-learn trên thẻ reps=0 → 200')
+  want((await learn(B.token, 4, 2)).status === 200, 'book-learn trên thẻ reps=0 → 200')
+  want((await ratingsOf(B.id)) === '2', 'học thẻ đã có sẵn lưu mức chấm', await ratingsOf(B.id))
   const c4 = await cardOf(B.id, 'Zorvex4')
   want(c4?.reps === 1 && c4.meaning === 'nghĩa của em' && c4.deck_id === deck && c4.source_kind === 'manual', 'giữ nghĩa, bộ, nguồn của học viên')
   await call(B.token, 'create', { word: 'zorvex5', sourceKind: 'manual' })
