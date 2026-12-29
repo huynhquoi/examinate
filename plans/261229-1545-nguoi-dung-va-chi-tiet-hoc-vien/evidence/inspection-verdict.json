@@ -1,22 +1,20 @@
 {
-  "score": 9.0,
+  "score": 9,
   "criticalCount": 0,
   "decision": "SEALED",
   "acceptanceCovered": [
-    "AC1: bốn hàm mới chỉ trả dữ liệu cho người xem được học viên đó (admin, giáo viên của lớp hiện tại); em chuyển lớp thì giáo viên cũ mất quyền ngay — test:student-detail 90 PASS và verify:role-matrix; bỏ dòng kiểm quyền ở từng hàm thì test báo lỗi",
-    "AC2: đầu trang có tên, mã, lớp, giáo viên, hoạt động cuối, nút giao bài cho cả lớp; năm tab nằm trong URL, tab lạ về Tổng quan — verify:breadcrumbs 121 PASS và kịch bản trình duyệt 133 bước trên cả hai đường dẫn",
-    "AC3: điểm, % đúng, theo Part, xu hướng chỉ tính lượt Thi thử đã nộp; Luyện tập không lọt vào — test:student-detail, có ca Luyện tập xen giữa, ca 20/21 lượt, so mẫu số với practice_exam_part_stats",
-    "AC4: câu hay sai có đủ bốn nhãn, Sai lặp lại xếp đầu, chỉ tính câu đã trả lời — test:student-detail: bốn nhãn, hai lượt cùng giờ nộp, câu bỏ trống, phân trang, trần 100",
-    "AC5: tab Bài giao hiện bài của lớp hiện tại, kể cả đề hay sổ đang ẩn, bài trễ, bài xong lâu — test:student-detail và kịch bản trình duyệt",
-    "AC6: một truy vấn lỗi không kéo cả trang; học viên không thuộc quyền hoặc đường dẫn sai có câu báo riêng — kịch bản trình duyệt làm hỏng lần lượt bốn hàm, thử id sai và giáo viên lớp khác",
-    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; đổi tab không mất mật khẩu vừa cấp — kịch bản trình duyệt 133 bước, 0 lỗi",
-    "AC8: mỗi truy vấn dưới 300 ms trên dữ liệu local — đo được 1 đến 20 ms"
+    "AC1: tab Từ vựng có tổng, đến hạn, đang học, đã nhớ và lịch ôn 7 ngày; chỉ trả số đếm, không trả chữ hay nghĩa của thẻ — test:student-vocab so số với vocab_stats, kiểm payload",
+    "AC2: lịch 12 tuần và chuỗi ngày chỉ đếm số việc theo ngày giờ VN, chuỗi trùng trang chủ học viên — test:student-vocab (ranh giới nửa đêm, so với student_home_progress), verify:calendar-weeks",
+    "AC3: admin và giáo viên của lớp hiện tại cùng đọc ghi chú, mỗi người chỉ sửa/xoá của mình, học viên không thấy — test:student-notes, verify:role-matrix và trình duyệt bằng tài khoản học viên local",
+    "AC4: mức chấm 1 đến 4 được lưu ở cả hai đường ôn từ, hàng cũ để NULL — verify:vocab-review-fn, verify:vocab-book-study-fn, test:student-vocab",
+    "AC5: ba hàm mới từ chối người không xem được học viên; em chuyển lớp thì giáo viên cũ mất quyền ngay — verify:role-matrix, test:student-notes, trình duyệt",
+    "AC6: lưu lỗi không mất chữ đang gõ; dùng được bằng bàn phím; không tràn ngang ở 375, 768, 1440 px, sáng và tối — kịch bản trình duyệt 71/71",
+    "AC7: mỗi truy vấn dưới 300 ms trên dữ liệu local — đo được khoảng 5 đến 193 ms"
   ],
   "regressionChecked": [
-    "Bộ kiểm đầy đủ 85 lượt, 0 lỗi; build, eslint, breadcrumbs, client-key, student-bundle chạy lại sau lần sửa cuối",
-    "Link quay lại từ trang xem một lượt về đúng tab, cả admin và giáo viên",
-    "Review lần 2: 9/10, không lỗi nặng; gợi ý duy nhất về câu báo trống ở tab Bài giao đã sửa sau đó, chưa chấm lại",
-    "DB mới chạy với frontend cũ: build bản trước đợt B (179980d), mở bằng trình duyệt thật trên DB đã có migration 20270108090000, admin và giáo viên: 12/12 kiểm đạt, không lời gọi nào lỗi"
+    "Bộ kiểm đầy đủ: một bước lỗi lần đầu (verify:edit-exam, HTTP 504), chạy lại đều đạt; nguyên nhân 504 chưa xác định",
+    "Sau lần sửa cuối (tiêu điểm bàn phím và tên nút ở ghi chú): tsc, eslint, verify:offline và trình duyệt 71/71 chạy lại đều đạt; lần sửa này chưa được chấm lại",
+    "Biểu đồ Tổng quan 7 và 30 ngày: màu cột và tooltip đúng sau khi chuyển cấu hình"
   ],
   "contractStatus": "CHANGED",
   "refuted": [],
