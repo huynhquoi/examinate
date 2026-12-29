@@ -1,0 +1,39 @@
+{
+  "task": "Chi tiết học viên: đầu trang, năm tab, tổng quan có số liệu, câu hay sai có nhãn, bài giao, hồ sơ (phase 2)",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: bốn hàm mới chỉ trả dữ liệu cho người xem được học viên đó (admin, giáo viên của lớp hiện tại); em chuyển lớp thì giáo viên cũ mất quyền ngay",
+    "AC2: đầu trang có tên, mã, lớp, giáo viên, hoạt động cuối, nút giao bài cho cả lớp; năm tab nằm trong URL, tab lạ về Tổng quan",
+    "AC3: điểm, % đúng, theo Part, xu hướng chỉ tính lượt Thi thử đã nộp; Luyện tập không lọt vào",
+    "AC4: câu hay sai có đủ bốn nhãn, Sai lặp lại xếp đầu, chỉ tính câu đã trả lời",
+    "AC5: tab Bài giao hiện bài của lớp hiện tại, kể cả đề hay sổ đang ẩn, bài trễ, bài xong lâu",
+    "AC6: một truy vấn lỗi không kéo cả trang; học viên không thuộc quyền hoặc đường dẫn sai có câu báo riêng",
+    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; đổi tab không mất mật khẩu vừa cấp",
+    "AC8: mỗi truy vấn dưới 300 ms trên dữ liệu local"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270108090000_student_detail.sql",
+    "supabase/tests/student-detail.sql",
+    "scripts/verify-role-matrix.ts",
+    "scripts/verify-breadcrumbs.ts",
+    "src/routes/teacher/student-detail.tsx",
+    "src/features/teacher/student-detail",
+    "src/features/teacher/components",
+    "src/features/teacher/assignments",
+    "src/components/tab-bar.tsx"
+  ],
+  "blastRadius": [
+    "thanh tab dùng chung ở trang lớp và phần học viên",
+    "hộp thoại giao bài ở trang lớp và trang Bài giao",
+    "xoá học viên từ trang lớp",
+    "trang xem lại một lượt của giáo viên",
+    "ma trận phân quyền"
+  ],
+  "contracts": [
+    "RPC mới student_profile_header",
+    "RPC mới student_overview",
+    "RPC mới student_question_labels",
+    "RPC mới student_assignment_list",
+    "tham số URL tab của trang chi tiết học viên"
+  ]
+}

@@ -10,6 +10,7 @@ import { AssignmentDueField } from './assignment-due-field'
 import { AssignmentPartsField } from './assignment-parts-field'
 import { daysFromToday, endOfDay, type AssignmentKind } from './assignment-status'
 import { AssignmentTargetPicker } from './assignment-target-picker'
+import { useClasses } from '../use-classes'
 import { useAssignmentTargets, useCreateAssignment } from './use-assignments'
 
 const KINDS: { value: AssignmentKind; label: string; pick: string }[] = [
@@ -32,6 +33,7 @@ export function AssignmentFormDialog({ classId, onClose }: Props) {
   const [words, setWords] = useState('')
   const [due, setDue] = useState(() => daysFromToday(7))
   const targets = useAssignmentTargets()
+  const classes = useClasses()
   const create = useCreateAssignment()
 
   const options = (targets.data ?? []).filter((t) => t.kind === kind)
@@ -40,6 +42,7 @@ export function AssignmentFormDialog({ classId, onClose }: Props) {
   const maxWords = target?.word_count ?? undefined
   const dueAt = endOfDay(due)
   const targetClass = classId ?? pickedClass
+  const receiver = classes.data?.find((c) => c.id === targetClass)
   const newWords = kind === 'vocab_book' ? Number(words) : null
   const wordsValid = newWords === null || (Number.isInteger(newWords) && newWords >= 1 && newWords <= (maxWords ?? 0))
   const partsValid = kind !== 'exam' || parts === null || parts.length > 0
@@ -68,6 +71,11 @@ export function AssignmentFormDialog({ classId, onClose }: Props) {
       <form onSubmit={submit} className="space-y-4">
         {classId === null && (
           <AssignmentClassSelect value={pickedClass} disabled={create.isPending} onChange={setPickedClass} />
+        )}
+        {receiver && (
+          <p className="bg-muted rounded-lg px-3 py-2 text-sm">
+            Cả lớp <strong className="font-semibold">{receiver.name}</strong> ({receiver.studentCount} học viên) sẽ nhận bài này.
+          </p>
         )}
         <div role="tablist" aria-label="Loại bài giao" className="flex gap-2">
           {KINDS.map((k) => (

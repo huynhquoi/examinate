@@ -20,6 +20,7 @@ const PERMISSION_DENIED = '42501'
 const PEOPLE_ARGS = {
   p_query: null, p_role: null, p_class_id: null, p_no_class: false, p_sort: 'name', p_limit: 50, p_offset: 0,
 }
+const PEOPLE_LIST_ARGS = { ...PEOPLE_ARGS, p_status: null }
 const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['class_list_stats', {}],
   ['practice_stats_overview', { p_class_id: null }],
@@ -28,6 +29,7 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['assignment_options', {}],
   ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
 ]
+const STUDENT_CALLS = ['student_profile_header', 'student_overview', 'student_question_labels', 'student_assignment_list']
 const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
 
 const env = readLocalSupabaseEnv()
@@ -96,6 +98,10 @@ try {
 
     const people = await client.rpc('admin_people_page', PEOPLE_ARGS)
     want((people.data?.length ?? 0) > 0, 'admin đọc được admin_people_page', people.error?.message)
+    const list = await client.rpc('admin_people_list', PEOPLE_LIST_ARGS)
+    want((list.data?.length ?? 0) > 0, 'admin đọc được admin_people_list', list.error?.message)
+    const counts = await client.rpc('admin_people_counts')
+    want(counts.data?.length === 1, 'admin đọc được admin_people_counts', counts.error?.message)
     const { data: review, error: reviewError } = await client.rpc('admin_exam_review_status')
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
@@ -105,6 +111,13 @@ try {
     for (const [fn, args] of STATS_CALLS) {
       const r = await client.rpc(fn, args)
       want(!r.error, `admin gọi được ${fn} cho mọi lớp`, r.error?.message)
+    }
+
+    const pupil = await admin.from('students').insert({ full_name: 'HS role', created_by: user.id }).select('id').single()
+    if (pupil.error) throw new Error(`tạo HS mồi thất bại: ${pupil.error.message}`)
+    for (const fn of STUDENT_CALLS) {
+      const r = await client.rpc(fn, { p_student_id: pupil.data.id })
+      want(!r.error && r.data !== null, `admin gọi được ${fn}`, r.error?.message)
     }
 
     for (const fn of FUNCTIONS) {
@@ -188,6 +201,10 @@ try {
     want(users?.length === 0, 'admin_list_users → 0 hàng', `${users?.length} hàng`)
     const { data: people, error: peopleError } = await client.rpc('admin_people_page', PEOPLE_ARGS)
     want(!peopleError && people?.length === 0, 'admin_people_page → 0 hàng', peopleError?.message ?? `${people?.length} hàng`)
+    const list = await client.rpc('admin_people_list', PEOPLE_LIST_ARGS)
+    want(!list.error && list.data?.length === 0, 'admin_people_list → 0 hàng', list.error?.message ?? `${list.data?.length} hàng`)
+    const counts = await client.rpc('admin_people_counts')
+    want(!counts.error && counts.data?.length === 0, 'admin_people_counts → 0 hàng', counts.error?.message ?? `${counts.data?.length} hàng`)
     const { data: review, error: reviewError } = await client.rpc('admin_exam_review_status')
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
@@ -198,6 +215,10 @@ try {
       if (TEACHER_CALLS.includes(fn) && caller.role === 'teacher') continue
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
+    }
+    for (const fn of STUDENT_CALLS) {
+      const r = await client.rpc(fn, { p_student_id: ownStudent.id })
+      want(r.error?.code === PERMISSION_DENIED, `${fn} em không thuộc lớp mình → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }
   }
 

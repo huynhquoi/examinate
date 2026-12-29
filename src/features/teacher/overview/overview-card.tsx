@@ -1,17 +1,19 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { ErrorNote } from '../components/error-note'
 
-type CardProps = { id: string; title: string; action?: ReactNode; className?: string; children: ReactNode }
+type CardProps = { id: string; title: string; icon: LucideIcon; action?: ReactNode; className?: string; children: ReactNode }
 
-export function OverviewCard({ id, title, action, className, children }: CardProps) {
+export function OverviewCard({ id, title, icon: Icon, action, className, children }: CardProps) {
   return (
     <section
       aria-labelledby={id}
       className={cn('border-border bg-card relative min-w-0 rounded-xl border-[1.5px] p-5', className)}
     >
       <div className="mb-4 flex min-h-8 items-center justify-between gap-2">
-        <h2 id={id} className="text-lg font-semibold">
+        <h2 id={id} className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+          <Icon aria-hidden className="text-primary size-5 shrink-0" />
           {title}
         </h2>
         {action}

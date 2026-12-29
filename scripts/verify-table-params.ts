@@ -1,5 +1,12 @@
 /// <reference types="vite/client" />
 import { EXAMS_SCHEMA } from '../src/features/teacher/exams/exams-schema.ts'
+import {
+  chooseFilter,
+  PEOPLE_SCHEMA,
+  upgradePeopleLink,
+  type PeopleFilter,
+  type PeopleFilters,
+} from '../src/features/teacher/people/people-schema.ts'
 import { nextSort, patchTableParams, readTableParams, type TableSchema } from '../src/features/teacher/table/table-params.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -66,5 +73,30 @@ const tagIds = Array.from({ length: 25 }, () => crypto.randomUUID()).join(',')
 const readTag = (value: string) => readTableParams(new URLSearchParams({ tag: value }), EXAMS_SCHEMA).filters.tag
 want(readTag(tagIds) === tagIds, '25 tag cùng lúc vẫn đọc được')
 for (const bad of ['x', `${tagIds},`, `${tagIds},x`]) want(readTag(bad) === null, `tag sai dạng → bỏ qua (${bad.slice(-6)})`)
+
+console.log('\n5. Trang Người dùng: trạng thái lọc được, link cũ vẫn mở đúng chỗ')
+const people = (query: string) => readTableParams(new URLSearchParams(query), PEOPLE_SCHEMA).filters
+want(people('role=teacher&status=disabled').role === 'teacher', 'role=teacher được nhận')
+want(people('role=teacher&status=disabled').status === 'disabled', 'status=disabled được nhận')
+want(people('status=la').status === null, 'status lạ bị bỏ qua')
+want(people('role=orphan').role === null, 'role=orphan không còn là vai trò')
+want(people('class=none').class === 'none', 'class=none được nhận')
+want(people('class=abc').class === null, 'class không phải mã lớp bị bỏ qua')
+
+const upgrade = (query: string) => upgradePeopleLink(new URLSearchParams(query))?.toString() ?? null
+want(upgrade('role=no-account&q=an&page=3') === 'q=an&status=no-account', 'role=no-account cũ → status, giữ ô tìm, về trang 1')
+want(upgrade('role=orphan&class=none') === 'status=orphan', 'role=orphan cũ → status, bỏ lọc lớp')
+want(upgrade('role=student') === null, 'role=student giữ nguyên')
+want(upgrade('class=none') === null, 'class=none giữ nguyên')
+
+const NO_FILTER = { role: null, status: null, class: null }
+const choose = (from: Partial<PeopleFilters>, name: PeopleFilter, value: string | null) =>
+  JSON.stringify(chooseFilter({ ...NO_FILTER, ...from }, name, value))
+const only = (filters: Partial<PeopleFilters>) => JSON.stringify({ ...NO_FILTER, ...filters })
+want(choose({ role: 'student', class: 'none' }, 'status', 'orphan') === only({ status: 'orphan' }), 'chọn Thiếu hồ sơ bỏ vai trò và lớp')
+want(choose({ class: 'none' }, 'role', 'teacher') === only({ role: 'teacher' }), 'chọn Giáo viên bỏ lọc lớp')
+want(choose({ role: 'admin' }, 'class', 'none') === only({ class: 'none' }), 'chọn lớp bỏ vai trò không có lớp')
+want(choose({ status: 'orphan' }, 'role', 'student') === only({ role: 'student' }), 'chọn vai trò bỏ Thiếu hồ sơ')
+want(choose({ role: 'student' }, 'status', 'disabled') === only({ role: 'student', status: 'disabled' }), 'vai trò và trạng thái dùng chung được')
 
 process.exit(h.summary('trạng thái bảng trên URL đúng'))

@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { ErrorNote } from '../components/error-note'
 import { nextSort } from './table-params'
+import { CLEAR_OF_BULK_BAR } from './bulk-bar-clearance'
 import type { RowSelection } from './use-row-selection'
 
 export type DataColumn<T> = {
@@ -24,6 +25,8 @@ type Props<T> = {
   stale?: boolean
   error: unknown
   emptyText: string
+  // From `md` up the table scrolls in its own frame under a fixed header, back to the top when `listKey` changes.
+  stickyHeader?: { listKey: string }
   // Needed only when a column has a `sortKey`.
   sort?: { value: string; onChange: (sort: string) => void }
   selection?: RowSelection & {
@@ -34,8 +37,18 @@ type Props<T> = {
 
 const CHECKBOX_CLASS = 'block size-4 accent-primary pointer-coarse:size-5'
 
+// On the inner container: it is the one that scrolls, so it is the one the header can stick to.
+const STICKY_HEADER_CLASS =
+  'md:[&_[data-slot=table-container]]:max-h-[70dvh] md:[&_[data-slot=table-container]]:scroll-pt-14 md:[&_[data-slot=table-container]]:overflow-y-auto md:[&_th]:bg-card md:[&_th]:sticky md:[&_th]:top-0 md:[&_th]:z-10 md:[&_th]:shadow-[inset_0_-1px_0_var(--border)]'
+
 export function DataTable<T>(props: Props<T>) {
-  const { caption, columns, rows, rowKey, loading, stale = false, error, emptyText, sort, selection } = props
+  const { caption, columns, rows, rowKey, loading, stale = false, error, emptyText, stickyHeader, sort, selection } = props
+  const frame = useRef<HTMLDivElement>(null)
+  const listKey = stickyHeader?.listKey
+  useLayoutEffect(() => {
+    frame.current?.querySelector('[data-slot=table-container]')?.scrollTo({ top: 0 })
+  }, [listKey])
+
   const errorNote = <ErrorNote error={error} fallback="Không tải được danh sách." />
   if (error && rows === undefined) return errorNote
   if (loading || rows === undefined) return <p className="text-muted-foreground text-sm">Đang tải…</p>
@@ -48,8 +61,14 @@ export function DataTable<T>(props: Props<T>) {
     <>
       {error ? errorNote : null}
       <div
+        ref={frame}
         aria-busy={stale}
-        className={cn('border-border overflow-x-auto rounded-xl border-[1.5px] transition-opacity', stale && 'opacity-60')}
+        className={cn(
+          'border-border overflow-x-auto rounded-xl border-[1.5px] transition-opacity',
+          stickyHeader && STICKY_HEADER_CLASS,
+          selection && CLEAR_OF_BULK_BAR,
+          stale && 'opacity-60',
+        )}
       >
         <Table>
           <caption className="sr-only">{caption}</caption>

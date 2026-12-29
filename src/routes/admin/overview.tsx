@@ -1,3 +1,4 @@
+import { ChartLine, ClipboardCheck, ListTodo, Target } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -45,17 +46,17 @@ export function AdminOverviewPage() {
       />
       <OverviewQuickActions />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <OverviewCard id="overview-activity" title="Hoạt động học tập" className="xl:col-span-3">
+        <OverviewCard id="overview-activity" title="Hoạt động học tập" icon={ChartLine} className="xl:col-span-3">
           <QueryBlock query={activity} fallback="Không tải được hoạt động học tập.">
             {(data) => <OverviewActivity days={data.days} />}
           </QueryBlock>
         </OverviewCard>
-        <OverviewCard id="overview-todo" title="Cần xử lý" className="xl:col-span-2">
+        <OverviewCard id="overview-todo" title="Cần xử lý" icon={ListTodo} className="xl:col-span-2">
           <QueryBlock query={overview} fallback="Không tải được việc cần xử lý.">
             {(data) => <OverviewTodo todo={data.todo} />}
           </QueryBlock>
         </OverviewCard>
-        <OverviewCard id="overview-parts" title="Tỷ lệ đúng theo Part" className="xl:col-span-2">
+        <OverviewCard id="overview-parts" title="Tỷ lệ đúng theo Part" icon={Target} className="xl:col-span-2">
           <QueryBlock query={stats} fallback="Không tải được tỷ lệ đúng.">
             {(data) => <OverviewParts parts={data.parts} />}
           </QueryBlock>
@@ -63,6 +64,7 @@ export function AdminOverviewPage() {
         <OverviewCard
           id="overview-recent"
           title="Bài nộp gần đây"
+          icon={ClipboardCheck}
           className="xl:col-span-3"
           action={
             (activity.data?.recent.length ?? 0) > RECENT_SHORT && (

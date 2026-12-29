@@ -481,10 +481,10 @@ vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote                                           # gồm admin-list-users
 ```
 
-**Smoke prod:** mở link cũ `/teacher/exams` → sang `/admin/exams`; Người dùng → Tạo giáo viên thử, đăng nhập bằng tài khoản đó:
+**Smoke prod:** mở link cũ `/teacher/exams` → sang `/admin/exams`; Người dùng → Tạo người dùng → Giáo viên (thử), đăng nhập bằng tài khoản đó:
 vào `/`, thấy thêm menu Quản lý lớp học, mở `/admin/exams` bị chặn. Đăng nhập Google bằng admin → vào thẳng `/admin`.
 
-- **Giáo viên đầu tiên:** Người dùng → Tạo giáo viên (email Google, hoặc kèm mật khẩu hiện một lần). Giáo viên nhận lớp đang có:
+- **Giáo viên đầu tiên:** Người dùng → Tạo người dùng → Giáo viên (email Google, hoặc kèm mật khẩu hiện một lần). Giáo viên nhận lớp đang có:
   Lớp học → nút Chuyển giáo viên trên thẻ lớp.
 - **Vô hiệu nhầm:** Người dùng → menu ⋯ → Bật lại. Nhầm chính admin (chỉ xảy ra khi sửa SQL): câu cấp admin ở mục "Role và khoá quyền".
 - **Tài khoản "Thiếu hồ sơ"** là phần sót lại khi tạo tài khoản bị lỗi giữa chừng; xoá ở menu ⋯ rồi tạo lại.
@@ -666,6 +666,47 @@ npm run verify:all:remote                                # gồm test:admin-acti
   thiếu hai dòng "có / chưa có học viên". Frontend cũ chạy bình thường với DB mới,
   vì `admin_overview` chỉ thêm khoá.
 - **Smoke prod:** mở `/admin`, đổi lớp và "30 ngày qua", số ở thẻ Bài thi đã nộp bằng tổng phần Thi thử của biểu đồ.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
+## Trang Người dùng: trạng thái và ô số (migration `20270107090000_admin_people_status.sql`)
+
+Trang Người dùng có ô số bấm được, lọc theo trạng thái tách khỏi vai trò, thanh hàng loạt ở đáy và menu "Tạo người dùng". Không
+đổi Edge Function nào. Deploy sau hoặc cùng đợt với các mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270107090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:admin-people
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì trang Người dùng báo lỗi. Frontend cũ chạy bình thường với DB mới, vì
+  `admin_people_page` vẫn còn.
+- **Smoke prod:** bấm từng ô số, bảng lọc đúng theo ô (ô từ 20 trở xuống thì số hàng bằng số trên ô, hơn thì phân trang); mở
+  link cũ `/admin/users?role=no-account` thì tự đổi sang lọc trạng thái; bấm Tạo người dùng → Học viên, chọn lớp, dán một tên
+  rồi đóng khi chưa thêm thì phải hỏi lại.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
+## Chi tiết học viên (migration `20270108090000_student_detail.sql`)
+
+Trang chi tiết học viên (`/admin/students/:id` và `/students/:id`) có đầu trang mới, năm tab nằm trong URL, biểu đồ điểm, nhãn cho
+câu hay sai và danh sách bài giao. Bốn hàm mới, không đổi Edge Function nào. Deploy sau hoặc cùng đợt với các mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270108090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:student-detail
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì đầu trang, tab Tổng quan, nhãn câu hay sai và tab Bài giao báo lỗi, tab
+  Hồ sơ trống. Migration chỉ thêm hàm mới nên frontend cũ chạy bình thường với DB mới.
+- `practice_weak_questions` app không gọi nữa, CỐ Ý chưa drop vì frontend cũ còn gọi tới khi lên Vercel.
+- **Smoke prod:** mở một học viên đã có lượt cả đề, xem điểm và biểu đồ; F5 ở từng tab vẫn đứng đúng tab; bấm "Giao bài cho lớp" thấy
+  dòng ghi số học viên sẽ nhận bài rồi đóng lại; đăng nhập giáo viên, mở link một học viên lớp khác thì chỉ thấy câu "Học viên
+  này không thuộc lớp của bạn."
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
 
 ## Media (Backblaze B2)

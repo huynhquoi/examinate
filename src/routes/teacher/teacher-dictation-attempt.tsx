@@ -19,7 +19,7 @@ export function TeacherDictationAttemptPage() {
     <div className="w-full space-y-4">
       <PageHeader
         title={detail.data?.examTitle ?? 'Chi tiết lượt luyện nghe'}
-        back={{ label: 'Học viên', to: `${base}/students/${studentId}` }}
+        back={{ label: 'Học viên', to: `${base}/students/${studentId}?tab=dictation` }}
       />
 
       {detail.isPending && (

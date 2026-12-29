@@ -6,6 +6,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EXAM_TABLE_COLUMNS, ExamRow } from '@/features/teacher/components/exam-row'
 import { ExamListToolbar } from '@/features/teacher/components/exam-list-toolbar'
+import { CLEAR_OF_BULK_BAR } from '@/features/teacher/table/bulk-bar-clearance'
+import { cn } from '@/lib/utils'
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { ExamBulkActions } from '@/features/teacher/exams/exam-bulk-actions'
 import { EXAMS_SCHEMA, filterExams, readTagIds } from '@/features/teacher/exams/exams-schema'
@@ -85,8 +87,7 @@ export function AdminExams() {
             selectedTagIds={activeTagIds}
           />
           <ErrorNote error={review.error} fallback="Không tải được danh sách đề cần kiểm tra." />
-          <ExamBulkActions exams={filtered.filter((e) => selection.selected.has(e.id))} onClear={selection.clear} />
-          <div className="overflow-hidden rounded-xl border-[1.5px] border-border">
+          <div className={cn('overflow-hidden rounded-xl border-[1.5px] border-border', CLEAR_OF_BULK_BAR)}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -130,6 +131,7 @@ export function AdminExams() {
               </TableBody>
             </Table>
           </div>
+          <ExamBulkActions exams={filtered.filter((e) => selection.selected.has(e.id))} onClear={selection.clear} />
         </div>
       )}
     </div>

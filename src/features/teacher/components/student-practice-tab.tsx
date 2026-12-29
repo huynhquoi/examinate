@@ -4,10 +4,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { PracticeHistoryTable } from '@/components/practice-history-table'
-import { PracticeWeakQuestionsTable } from './practice-weak-questions-table'
+import { QuestionLabelsSection } from '@/features/teacher/student-detail/question-labels-section'
 import { usePracticeHistoryPage, usePracticeStudentExams } from '@/features/teacher/use-student-activity'
 import { useIsAdmin, useManageBase } from '@/features/teacher/staff-role'
-import { usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { usePracticeDashboardOverview } from '@/features/teacher/use-practice-dashboard'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
@@ -21,7 +20,6 @@ export function StudentPracticeTab({ studentId }: Props) {
   const navigate = useNavigate()
   const [historyFilter, setHistoryFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [weakExamId, setWeakExamId] = useState<string | null>(null)
 
   const practicedExams = usePracticeStudentExams(studentId)
   const overview = usePracticeDashboardOverview()
@@ -33,9 +31,6 @@ export function StudentPracticeTab({ studentId }: Props) {
     historyFilter === 'all' ? null : historyFilter,
     page,
   )
-
-  const effectiveWeakExamId = weakExamId ?? practicedExams.data?.[0]?.examId ?? null
-  const weak = usePracticeWeakQuestions(studentId, effectiveWeakExamId, effectiveWeakExamId !== null)
 
   return (
     <div className="space-y-4">
@@ -97,29 +92,7 @@ export function StudentPracticeTab({ studentId }: Props) {
       )}
 
       {(practicedExams.data ?? []).length > 0 && (
-        <>
-          <Label className="flex items-center gap-2 text-sm font-normal">
-            <span className="text-muted-foreground">Câu hay sai — đề:</span>
-            <select
-              value={effectiveWeakExamId ?? ''}
-              onChange={(e) => setWeakExamId(e.target.value)}
-              className={SELECT_FIELD}
-            >
-              {(practicedExams.data ?? []).map((e) => (
-                <option key={e.examId} value={e.examId}>
-                  {e.examTitle}
-                </option>
-              ))}
-            </select>
-          </Label>
-
-          {weak.isError && (
-            <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-              {errMsg(weak.error, 'Không tải được thống kê câu hay sai.')}
-            </p>
-          )}
-          {weak.data && <PracticeWeakQuestionsTable stats={weak.data} />}
-        </>
+        <QuestionLabelsSection studentId={studentId} exams={practicedExams.data ?? []} />
       )}
     </div>
   )

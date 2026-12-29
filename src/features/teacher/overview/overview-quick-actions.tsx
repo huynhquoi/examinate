@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookPlus, FilePlus2, School, UserPlus } from 'lucide-react'
+import { BookPlus, FilePlus2, School, UserPlus, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { ClassNameDialog } from '../components/class-name-dialog'
@@ -10,7 +10,7 @@ export function OverviewQuickActions() {
   const [dialog, setDialog] = useState<'class' | 'teacher' | null>(null)
   const close = () => setDialog(null)
   return (
-    <OverviewCard id="overview-actions" title="Thao tác nhanh">
+    <OverviewCard id="overview-actions" title="Thao tác nhanh" icon={Zap}>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Button asChild variant="outline" className="h-11">
           <Link to="/admin/exams/new">

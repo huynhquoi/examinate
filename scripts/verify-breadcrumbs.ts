@@ -45,6 +45,12 @@ const CASES: {
   { path: '/classes/c1', routes: TEACHER_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
   { path: '/admin/classes/c1', routes: ADMIN_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
   {
+    path: '/admin/students/s1',
+    routes: ADMIN_BREADCRUMBS,
+    dynamicLabel: 'Nguyễn Văn An',
+    expected: ['Học viên', 'Nguyễn Văn An'],
+  },
+  {
     path: '/admin/students/s1/practice/a1',
     routes: ADMIN_BREADCRUMBS,
     dynamicLabel: 'Nguyễn Văn An',
@@ -237,8 +243,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 49,
-  'ĐỐI CHỨNG: đủ 49 ca (22 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
+  CASES.length === 50,
+  'ĐỐI CHỨNG: đủ 50 ca (23 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',
