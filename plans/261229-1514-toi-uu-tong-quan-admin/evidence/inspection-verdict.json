@@ -1,0 +1,30 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "AC1: admin_learning_activity chỉ admin gọi được; giáo viên, học viên, admin bị khoá và anon bị từ chối; không trả nội dung đề — own run: test:admin-activity 27/27 (teacher, student, disabled admin, anon refused; exact payload key sets) and verify:role-matrix 190 PASS",
+    "AC2: số việc đã xong đếm đúng theo ngày giờ Việt Nam cho 4 loại, bỏ lượt giáo viên và admin, ngày trống bằng 0, lọc lớp đúng, một phiên hoặc một em ôn từ trong ngày tính 1 — own run: test:admin-activity 27/27 (Vietnam midnight boundaries, four kinds, admin and teacher excluded, empty days, class filter, session/vocab dedupe)",
+    "AC3: lọc lớp và thời gian áp cho thẻ Bài thi đã nộp, biểu đồ, tỷ lệ theo Part, bài nộp gần đây (chỉ lớp); các thẻ khác và Cần xử lý luôn toàn hệ thống — own run of ovac.mts and ov.mts (filters drive submitted card, chart and Part rates; other cards unchanged; KPI equals chart sum); recent list class-only by code read and SQL test",
+    "AC4: 7 ngày vẽ cột nhóm, 30 ngày vẽ cột chồng, có chú giải và bảng số cho trình đọc màn hình — own run of ovac.mts: 7 days grouped, 30 days stacked, four-item legend, screen-reader table with correct numbers",
+    "AC5: tỷ lệ theo Part chỉ tính Thi thử, dưới 20 câu ghi Chưa đủ dữ liệu, có ngưỡng màu kèm số phần trăm — own run of ovac.mts: 75/74/50/49 percent thresholds, under 20 answers says not enough data; Thi thu only source by code read of the RPC used",
+    "AC6: không tràn ngang ở 375, 768, 1280 px, sáng và tối; một truy vấn lỗi không làm mất số của truy vấn khác — own run of ov.mts: no overflow at 375/768/1280 light and dark; own script failed each of the three RPCs in turn and the other numbers stayed, one Vietnamese alert per broken block, no raw server text",
+    "AC7: menu, breadcrumb và tiêu đề dùng tên mới thống nhất — own run: verify:breadcrumbs 120 PASS, menu names check in ov.mts",
+    "AC8: thanh chọn hàng loạt gọn ở màn hẹp và không đẩy bảng; đóng hộp thoại thì focus về nơi đã mở hoặc chỗ dự phòng nhìn thấy được — own runs on final source: rv-focus.mts keyboard bulk class move lands on the selection bar 4/4 at 1280 and 4/4 at 375, all saved; Gan tag, Hien de and An de success paths land on the bar at 1280 and 375, saved; ov.mts Escape/cancel focus-back checks pass and bar is 50px at 1280, 90px at 375",
+    "AC9: không có TanStack Query, recharts hay file quản lý trong bundle học viên — own run: verify:student-bundle 21 PASS on a dist newer than every file in src, supabase and index.html",
+    "AC10: DB mới vẫn chạy với frontend cũ và frontend mới không sập với DB cũ — new frontend on old DB: own run of ovac.mts (missing classesWithStudents omits the note) and failed-RPC script; old frontend on new DB: code read only, not exercised (admin_overview only adds one key)"
+  ],
+  "regressionChecked": [
+    "DialogFrame focus return: Escape cancel on create class, create teacher incl. password step, bulk dialog, row menu (browser, pass)",
+    "Success paths of bulk actions on Users and Exams at 1280 and 375 (browser, pass)",
+    "ov.mts and ovac.mts rerun on final source, test:admin-activity 27/27, verify:student-bundle, verify:role-matrix, tsc, eslint on the two touched folders",
+    "PageHeader, menu and breadcrumb names (verify:breadcrumbs, browser)",
+    "Study page and class stats time window (code read)",
+    "Bulk action bar height and overflow on Users and Exams (browser)",
+    "Role matrix, schema invariants, admin_overview tests, client-key check, tsc (own runs, pass)"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

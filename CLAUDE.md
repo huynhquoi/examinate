@@ -68,7 +68,7 @@ biết cơ chế thay thế.**
 5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
    Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
    **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; giáo viên dùng CHÍNH khung đó, thêm
-   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, bài giao, quy đổi điểm, luyện tập, mọi lớp);
+   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, bài giao, quy đổi điểm, thống kê "Học tập" ở `/admin/practice`, mọi lớp);
    đăng nhập xong vào `/admin` (trang Tổng quan) nhưng vẫn mở được `/`. `/admin/students` chuyển sang `/admin/users?role=student`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
    Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
    function học viên, `requireRole()` cho function quản lý.
@@ -206,7 +206,8 @@ students                                   -- hồ sơ học viên; admin cấp,
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
                                             -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Trang Người dùng
                                             --   (chỉ admin, người khác nhận rỗng): RPC admin_people_page(...); Tổng quan (chỉ admin,
-                                            --   người khác lỗi 42501): admin_overview(); tên GV của lớp (chỉ admin):
+                                            --   người khác lỗi 42501): admin_overview(), admin_learning_activity(class, 7|30) = số việc đã xong
+                                            --   mỗi ngày giờ VN + 20 bài nộp mới nhất, bỏ lượt GV/admin; tên GV của lớp (chỉ admin):
                                             --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
                                             --   admin_list_students() còn trong DB nhưng app không gọi nữa
                                             --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;

@@ -1,7 +1,7 @@
 ---
 title: "Sửa lại trang admin theo 4 đợt"
 description: "Khung menu và Tổng quan, quản lý đề và sổ từ, thống kê có lọc, giao bài có hạn cho lớp."
-status: in-progress
+status: completed
 priority: P2
 effort: XL
 branch: feat/sua-trang-admin-dot-4
@@ -47,6 +47,7 @@ Song song được: `1 ∥ 2`, `5 ∥ 6` (không chung file). Làm đợt 2 trư
 - Rủi ro mở đợt 4, chấp nhận có chủ đích: xoá thẻ học (không thuộc sổ dùng chung) có thể lùi bài sổ đã xong; xoá đề đúng lúc có người giao có thể mất media; bài không bao giờ xong hiện mãi ở trang chủ.
 - Nghi ngờ flake: `verify:dictation-segments` fail một lần trong lượt song song, pass khi chạy riêng (đợt 3). Chưa chứng minh, chưa sửa.
 - Hai điểm mức thấp đợt 1 còn mở: thanh chọn hàng loạt cao ở 375px; đóng hộp thoại Xếp lớp thì focus về đầu trang ([reviewer](../reports/reviewer-261229-1125-sua-trang-admin-dot-1.md)).
+- 2026-12-29: cả 4 đợt đã vào `main` qua PR #14. Tối ưu UI tiếp theo: [kế hoạch](../261229-1514-toi-uu-tong-quan-admin/plan.md).
 - Chờ chủ dự án: deploy đợt 1-4 trên máy cá nhân theo `docs/deployment.md`; sổ ghi chú và sổ dùng chung lên trước hoặc cùng đợt 1. Sau mỗi đợt: `db push` → Edge Functions → Vercel → `npm run verify:all:remote` → smoke prod.
 
 ## Quyết định đã chốt
