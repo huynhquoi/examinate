@@ -271,6 +271,11 @@ study_checks                               -- mỗi lần Kiểm tra một nhóm
   id, student_id, session_id, exam_id, group_id, part, checked_at  -- seconds = client đo, server KẸP [0, 900], chỉ hiển thị
 vocab_review_events                        -- nhật ký ôn từ (1 hàng/lần chấm; backfill 1 hàng/thẻ) — nguồn chuỗi ngày/
   id, student_id, card_id, reviewed_at      --   mục tiêu ở trang chủ; deny-all, function `vocab` ghi (lỗi ghi chỉ log)
+
+teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admin ở màn Luyện tập (công cụ giáo viên)
+  PK (user_id, question_id)                 -- mỗi người một ghi chú mỗi câu; xoá hết chữ = xoá hàng
+  exam_id, part, question_no                -- trigger điền từ `questions`, giá trị client gửi bị bỏ qua
+  content JSONB, updated_at                 -- JSON của Tiptap, ≤ 20000 byte (CHECK); không bao giờ lưu/dựng HTML thô
 ```
 
 **Lý do mọi part đều dùng `question_groups`:** để code render không phải if-else theo từng part. Part 5 chỉ là group có 1 câu.
@@ -282,6 +287,11 @@ này bị NEVER "không trả đáp án lúc đang thi" cũ chặn tuyệt đố
 `review_unlocked_at` per-attempt. Không còn "đang thi" để mà bảo vệ công bằng giữa các thí sinh — luyện tập
 không đồng bộ, mỗi em một lượt độc lập, không ai đang "thi cùng" để so sánh. Rủi ro còn lại thuần là bản quyền
 nội dung sách in (§12), chặn bằng tài khoản được cấp + noindex (§2 NEVER #5/#6), không phải bằng che giấu dữ liệu.
+
+**Lý do client ghi THẲNG `teacher_question_notes` (không qua Edge Function):** đây là chữ của chính người viết, không chứa nội
+dung đề, nên RLS (`user_id = auth.uid()` + `app_role()` là admin/teacher) là đủ. Client vẫn không đọc `questions` (NEVER #2):
+vị trí câu do trigger điền. Tiptap chỉ nằm trong chunk nạp động (`verify:student-bundle` chặn). Sổ dùng React state, không
+TanStack Query, vì nằm trong khung học viên (§7).
 
 **Lý do Luyện tập có bảng RIÊNG (`study_*`), không phải `scope='study'` của `practice_attempts`:** `practice_attempts`
 mang nghĩa "một lượt có điểm" (Thi thử: `scaled_*`/`total_score`, đồng hồ, nộp một lần). Luyện tập lưu từng nhóm ngay
@@ -443,7 +453,8 @@ làm mới token → `SessionUnavailableError`, đáp án còn nguyên, nộp l�
 
 `/practice/:examId/study?parts=` (Luyện tập) và `/practice/:examId/wrong` (Câu sai) là route con của layout đã
 gate, KHÔNG chặn rời trang: đáp án lưu theo từng nhóm lúc Kiểm tra, nên F5/Back chỉ mất nhóm đang dở, không mất phiên
-(có breadcrumb). Ngược lại `do` (Thi thử) vẫn qua modal xác nhận ở dưới.
+(có breadcrumb). Ngoại lệ: giáo viên còn ghi chú CHƯA LƯU ĐƯỢC trong sổ thì rời trang phải xác nhận. Mất phiên ở `study`
+thì màn hình vẫn giữ dưới form đăng nhập, như `do`. Ngược lại `do` (Thi thử) vẫn qua modal xác nhận ở dưới.
 
 `/practice/:examId` và `/dictation/:examId` là LAYOUT ROUTE: mỗi bước có URL riêng (`index`/`setup`/`do`/`result`
 bên luyện tập; `index`/`:groupId`/`:groupId/result` bên dictation), không còn máy trạng thái giữ tại chỗ. F5 ở

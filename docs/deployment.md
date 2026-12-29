@@ -489,6 +489,24 @@ vào `/`, thấy thêm menu Quản lý lớp học, mở `/admin/exams` bị ch�
 - **Vô hiệu nhầm:** Người dùng → menu ⋯ → Bật lại. Nhầm chính admin (chỉ xảy ra khi sửa SQL): câu cấp admin ở mục "Role và khoá quyền".
 - **Tài khoản "Thiếu hồ sơ"** là phần sót lại khi tạo tài khoản bị lỗi giữa chừng; xoá ở menu ⋯ rồi tạo lại.
 
+## Sổ ghi chú giáo viên (migration `20261230090000_teacher_question_notes.sql`)
+
+Chỉ làm SAU khi xong đợt 3 phân quyền: migration dùng `app_role()`, và merge sớm hơn thì `db push` của đợt 3 thấy thêm một
+migration ngoài danh sách. Không có Edge Function nào đổi.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                             # chỉ còn 20261230090000 đang chờ
+supabase db push
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                           # gồm test:teacher-notes
+```
+
+**Smoke prod:** giáo viên mở Luyện tập một Part → Công cụ giáo viên → Sổ ghi chú, viết vài chữ, đợi "Đã lưu", tải lại trang vẫn còn.
+Học viên không thấy nút Công cụ giáo viên.
+
+- **Rollback:** `vercel rollback` là đủ, bảng để lại vô hại. Đừng xoá bảng: mất hết ghi chú đã viết.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

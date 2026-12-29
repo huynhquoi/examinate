@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { Dialog } from 'radix-ui'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { isDoingAttempt } from './attempt-path'
+import { keepsScreenOnSessionLoss } from './attempt-path'
 import { LoginForm } from './login-form'
 import { useSession } from './use-session'
 
@@ -28,7 +28,7 @@ export function OfflineNotice() {
 export function RequireSession({ children }: { children: ReactNode }) {
   const session = useSession()
   const { pathname } = useLocation()
-  const doing = isDoingAttempt(pathname)
+  const doing = keepsScreenOnSessionLoss(pathname)
   const keptUserId = session.status === 'signed-out' && doing ? session.lostUserId : null
   const attemptOwner = useRef<string | null>(null)
   useEffect(() => {

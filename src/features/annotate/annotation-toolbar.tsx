@@ -5,6 +5,7 @@ import {
   Highlighter,
   MousePointer2,
   MoveUpRight,
+  NotebookPen,
   Pen,
   Redo2,
   Square,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PALETTE, SIZE_LABELS, type ToolId } from './annotation-types'
+import { toolbarButton as btn, toolbarButtonActive as active } from './toolbar-styles'
 
 type Props = {
   tool: ToolId
@@ -25,6 +27,7 @@ type Props = {
   canUndo: boolean
   canRedo: boolean
   hasShapes: boolean
+  notebookOpen: boolean
   onTool: (t: ToolId) => void
   onColor: (c: string) => void
   onSize: (i: number) => void
@@ -32,6 +35,7 @@ type Props = {
   onRedo: () => void
   onToggleHidden: () => void
   onClear: () => void
+  onToggleNotebook: () => void
   onClose: () => void
 }
 
@@ -45,9 +49,6 @@ const TOOLS: Array<{ id: ToolId; label: string; Icon: LucideIcon }> = [
   { id: 'eraser', label: 'Tẩy (xoá cả nét)', Icon: Eraser },
 ]
 
-const btn =
-  'flex size-9 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 pointer-coarse:size-11'
-const active = 'bg-primary text-primary-foreground hover:bg-primary/90'
 const group = 'flex shrink-0 items-center gap-1'
 const divider = 'bg-border h-6 w-px shrink-0'
 
@@ -58,6 +59,19 @@ export function AnnotationToolbar(p: Props) {
       aria-label="Công cụ giáo viên"
       className="border-border bg-card flex items-center gap-2 overflow-x-auto rounded-xl border p-1.5 shadow-sm"
     >
+      <div className={group}>
+        <button
+          type="button"
+          title="Sổ ghi chú"
+          aria-label="Sổ ghi chú"
+          aria-pressed={p.notebookOpen}
+          onClick={p.onToggleNotebook}
+          className={cn(btn, p.notebookOpen && active)}
+        >
+          <NotebookPen className="size-4" />
+        </button>
+      </div>
+      <div className={divider} />
       <div className={group}>
         {TOOLS.map(({ id, label, Icon }) => (
           <button
@@ -132,8 +146,8 @@ export function AnnotationToolbar(p: Props) {
         </button>
         <button
           type="button"
-          title={p.hidden ? 'Hiện ghi chú' : 'Ẩn ghi chú'}
-          aria-label={p.hidden ? 'Hiện ghi chú' : 'Ẩn ghi chú'}
+          title={p.hidden ? 'Hiện nét vẽ' : 'Ẩn nét vẽ'}
+          aria-label={p.hidden ? 'Hiện nét vẽ' : 'Ẩn nét vẽ'}
           aria-pressed={p.hidden}
           onClick={p.onToggleHidden}
           className={cn(btn, p.hidden && active)}

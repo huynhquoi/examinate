@@ -70,6 +70,11 @@ want(
   [...external.keys()].filter((spec) => spec.includes('perfect-freehand')).join(', '),
 )
 want(
+  ![...external.keys()].some((spec) => spec.startsWith('@tiptap')),
+  'NGUỒN: đóng bao TĨNH của main.tsx không import @tiptap (sổ ghi chú GV nạp động)',
+  [...external.keys()].filter((spec) => spec.startsWith('@tiptap')).join(', '),
+)
+want(
   ![...visited].some((f) => /\/routes\/(teacher|admin|staff)\/|\/features\/teacher\//.test(f)),
   'NGUỒN: đóng bao TĨNH không chứa file GV nào (React.lazy đứng)',
   [...visited].filter((f) => /teacher|admin|staff/.test(f)).join(', '),
@@ -93,6 +98,10 @@ want(
 want(
   walkStatic(join(SRC, 'features/annotate/annotation-toolkit.tsx')).external.has('perfect-freehand'),
   'ĐỐI CHỨNG: đi từ annotation-toolkit thì TẤT NHIÊN thấy perfect-freehand',
+)
+want(
+  walkStatic(join(SRC, 'features/annotate/notebook/teacher-notebook.tsx')).external.has('@tiptap/react'),
+  'ĐỐI CHỨNG: đi từ teacher-notebook thì TẤT NHIÊN thấy @tiptap/react',
 )
 want(
   walkStatic(join(SRC, 'routes/staff/staff-app.tsx')).external.has(BANNED),
