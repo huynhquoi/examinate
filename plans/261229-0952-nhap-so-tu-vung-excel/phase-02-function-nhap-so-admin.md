@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Function nhập sổ cho admin"
-status: pending
+status: code-complete
 effort: 6h
 ---
 
@@ -56,7 +56,8 @@ Kiểm tra file:
 4. Chạy tay 7 file thật ở local, so số từ với kế hoạch; không ghi nội dung vào log hay repo.
 
 ## Todo
-- [ ] Parser/validator  - [ ] Action  - [ ] Ma trận quyền  - [ ] 7 file thật ở local
+- [x] Parser/validator  - [x] Action  - [x] Ma trận quyền  - [x] 7 file thật ở local (mỗi lần gọi < 1 giây)
+- [ ] Deploy; xem CPU của function trên remote khi nhập file lớn nhất (3.211 từ)
 
 ## Success Criteria
 - 7 file qua sạch lỗi, số từ khớp: 3038, 2003, 2955, 3112, 3211, 3011, 2931.

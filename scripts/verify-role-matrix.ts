@@ -11,6 +11,7 @@ const FUNCTIONS = [
   'score-conversion?action=save',
   'teacher-attempt-detail',
   'manage-users',
+  'vocab-books?action=list',
 ] as const
 // A teacher gets through the role gate here; class ownership is checked in classes.sql and verify-manage-users.
 const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'manage-users']

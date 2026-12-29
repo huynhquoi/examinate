@@ -27,7 +27,7 @@ Ngoài phạm vi: đục lỗ/trắc nghiệm từ, âm thanh phát âm, giáo v
 | Phase | Name | Effort | Phụ thuộc | Status |
 |-------|------|--------|-----------|--------|
 | 1 | [Database](./phase-01-database.md) | 7h | — | Code xong, chờ deploy |
-| 2 | [Function nhập sổ cho admin](./phase-02-function-nhap-so-admin.md) | 6h | 1 | Pending |
+| 2 | [Function nhập sổ cho admin](./phase-02-function-nhap-so-admin.md) | 6h | 1 | Code xong, chờ deploy |
 | 3 | [Function học từ cho học viên](./phase-03-function-hoc-tu-hoc-vien.md) | 7h | 1 | Pending |
 | 4 | [Trang admin](./phase-04-trang-admin.md) | 5h | 2 | Pending |
 | 5 | [Màn học viên](./phase-05-man-hoc-vien.md) | 6h | 3 | Pending |

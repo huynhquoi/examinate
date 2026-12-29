@@ -221,6 +221,10 @@ verify_jwt = false
 [functions.manage-users]
 verify_jwt = false
 
+# requireRole() checks the caller
+[functions.vocab-books]
+verify_jwt = false
+
 [functions.practice-study]
 verify_jwt = false
 
