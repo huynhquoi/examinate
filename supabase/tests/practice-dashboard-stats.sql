@@ -44,6 +44,10 @@ from (values
   ('bbbbbbbb-0000-4000-8000-0000000000d2'::uuid, 'gv-b-dash@test.local')
 ) as u(id, email);
 
+insert into profiles (user_id, role) values
+  ('aaaaaaaa-0000-4000-8000-0000000000d1', 'admin'),
+  ('bbbbbbbb-0000-4000-8000-0000000000d2', 'admin');
+
 insert into exams (id, title, created_by, is_disabled) values
   ('d1000000-0000-4000-8000-00000000a001', 'Đề A1', 'aaaaaaaa-0000-4000-8000-0000000000d1', false),
   ('d1000000-0000-4000-8000-00000000a002', 'Đề A2', 'aaaaaaaa-0000-4000-8000-0000000000d1', false),

@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { FORGED_TOKEN, makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
-import { answersFor, buildStudyExam, makeStudyStudents } from './lib/study-fixtures.ts'
+import { answersFor, buildStudyExam } from './lib/study-fixtures.ts'
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
@@ -12,31 +13,31 @@ const fn = (name: string) => `${env.apiUrl}/functions/v1/${name}`
 
 type J = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- loose response probing in a verify script
 const wrong = async (token: string, examId: string) =>
-  (await postFunction(fn('practice-exam'), { action: 'wrong', identityToken: token, examId })) as { status: number; text: string; json: J | null }
-const study = async (body: unknown) =>
-  (await postFunction(fn('practice-study'), body)) as { status: number; text: string; json: J | null }
+  (await postFunction(fn('practice-exam'), { action: 'wrong', examId }, token)) as { status: number; text: string; json: J | null }
+const study = async (body: unknown, token: string) =>
+  (await postFunction(fn('practice-study'), body, token)) as { status: number; text: string; json: J | null }
 
 const teacherId = await getTeacherId(admin)
-const students = makeStudyStudents(admin, env.apiUrl, teacherId)
+const students = makeStudentAccounts(admin, env, teacherId)
 const exam = await buildStudyExam(admin, teacherId, '[WRONG-FN] Đề')
 
 try {
-  const a = await students.mk('A')
-  const b = await students.mk('B')
+  const a = await students.mk('Study Verify A')
+  const b = await students.mk('Study Verify B')
   const ids = (r: { json: J | null }) => (r.json?.questions ?? []).map((q: J) => q.id as string).sort()
 
   console.log('\n══ cổng ══')
-  check((await wrong('khong-phai-uuid', exam.examId)).status === 403, 'token rác → 403')
+  check((await wrong(FORGED_TOKEN, exam.examId)).status === 403, 'token rác → 403')
   check((await wrong(a.token, 'x')).status === 400, 'examId sai dạng → 400')
   check((await wrong(a.token, crypto.randomUUID())).status === 404, 'đề không tồn tại → 404 exam_unavailable')
   const empty = await wrong(a.token, exam.examId)
   check(empty.status === 200 && empty.json?.questions.length === 0 && empty.json?.groups.length === 0, 'chưa làm gì → rỗng')
 
   console.log('\n══ Thi thử sai → có; câu bỏ trống không tính ══')
-  const start = await postFunction(fn('practice-start'), { identityToken: a.token, examId: exam.examId, scope: 'part', parts: [5] })
+  const start = await postFunction(fn('practice-start'), { examId: exam.examId, scope: 'part', parts: [5] }, a.token)
   const attemptId = String(start.json?.practiceAttemptId ?? '')
   check(attemptId.length > 0, 'fixture: mở lượt Thi thử Part 5')
-  const sub = await postFunction(fn('practice-submit'), { identityToken: a.token, practiceAttemptId: attemptId, answers: answersFor(exam, [101], { 101: 'C' }) })
+  const sub = await postFunction(fn('practice-submit'), { practiceAttemptId: attemptId, answers: answersFor(exam, [101], { 101: 'C' }) }, a.token)
   check(sub.status === 200, 'fixture: nộp 101=C (sai), bỏ trống 102', String(sub.status))
   const w1 = await wrong(a.token, exam.examId)
   check(JSON.stringify(ids(w1)) === JSON.stringify([exam.qid.get(101)]), 'chỉ câu 101 sai; câu bỏ trống 102 không tính')
@@ -48,12 +49,12 @@ try {
   check(!/STUDY-EXPL-102|STUDY-EXPL-32/.test(w1.text), 'không lộ giải thích câu không sai')
 
   console.log('\n══ Luyện tập trả đúng sau đó → mất; sai mới → hiện ══')
-  const st = await study({ action: 'start', identityToken: a.token, examId: exam.examId, parts: [5, 3] })
+  const st = await study({ action: 'start', examId: exam.examId, parts: [5, 3] }, a.token)
   const sessionId = String(st.json?.session?.id ?? '')
-  await study({ action: 'check', identityToken: a.token, examId: exam.examId, sessionId, groupId: exam.groupIds.p5a, answers: answersFor(exam, [101]) })
+  await study({ action: 'check', examId: exam.examId, sessionId, groupId: exam.groupIds.p5a, answers: answersFor(exam, [101]) }, a.token)
   const w2 = await wrong(a.token, exam.examId)
   check(w2.json?.questions.length === 0, 'trả lời đúng 101 ở Luyện tập (mới hơn) → rời danh sách')
-  await study({ action: 'check', identityToken: a.token, examId: exam.examId, sessionId, groupId: exam.groupIds.p3, answers: answersFor(exam, [32, 33, 34], { 33: 'A' }) })
+  await study({ action: 'check', examId: exam.examId, sessionId, groupId: exam.groupIds.p3, answers: answersFor(exam, [32, 33, 34], { 33: 'A' }) }, a.token)
   const w3 = await wrong(a.token, exam.examId)
   check(JSON.stringify(ids(w3)) === JSON.stringify([exam.qid.get(33)]) && w3.json?.groups.length === 1 && w3.json.groups[0].id === exam.groupIds.p3,
     'sai 33 ở Luyện tập → chỉ câu 33 + nhóm Part 3')

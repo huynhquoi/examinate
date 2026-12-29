@@ -5,7 +5,6 @@ import {
   arrowHead, distToSegment, hitShape, normRect, shapeBounds, textBounds, toContentPoint, topShapeAt,
 } from '../src/features/annotate/annotation-geometry.ts'
 import { widthFor, type Shape } from '../src/features/annotate/annotation-types.ts'
-import { hasStoredSupabaseSession } from '../src/features/annotate/teacher-session-hint.ts'
 import { makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -77,15 +76,6 @@ console.log('══ toạ độ + khung ══')
   want(a1.x < 100 && a2.x < 100 && a1.y * a2.y < 0, 'đầu mũi tên đối xứng hai bên thân')
   want(widthFor('pen', 0) < widthFor('pen', 2) && widthFor('highlighter', 0) > widthFor('pen', 2), 'bề rộng theo cỡ')
   want(widthFor('pen', 9) === widthFor('pen', 2), 'cỡ ngoài khoảng bị kẹp')
-}
-
-console.log('══ gợi ý phiên GV ══')
-{
-  const store = (keys: string[]) => ({ length: keys.length, key: (i: number) => keys[i] ?? null })
-  want(hasStoredSupabaseSession(store(['sb-127-auth-token'])), 'có khoá sb-*-auth-token')
-  want(hasStoredSupabaseSession(store(['x', 'sb-abcdef-auth-token'])), 'khoá nằm giữa nhiều khoá')
-  want(!hasStoredSupabaseSession(store(['examinate:practice-identity', 'examinate:theme'])), 'chỉ có token học viên → không')
-  want(!hasStoredSupabaseSession(store([])), 'kho trống → không')
 }
 
 process.exit(h.summary('logic chú thích (history, hit-test, toạ độ) đúng'))

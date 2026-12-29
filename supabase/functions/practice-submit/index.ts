@@ -20,7 +20,6 @@ Deno.serve(async (req) => {
   if (early) return early
 
   let body: {
-    identityToken?: unknown
     practiceAttemptId?: unknown
     answers?: unknown
     durationSeconds?: unknown
@@ -31,7 +30,7 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, practiceAttemptId, answers, durationSeconds } = body
+  const { practiceAttemptId, answers, durationSeconds } = body
 
   if (typeof answers !== 'object' || answers === null || Array.isArray(answers)) {
     return json({ error: 'bad_request', message: 'answers phải là object { questionId: "A" }.' }, 400)
@@ -58,8 +57,8 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, identityToken)
-  if (!identity.ok) return rejectIdentity()
+  const identity = await resolveIdentity(admin, req)
+  if (!identity.ok) return identity.response
 
   if (typeof practiceAttemptId !== 'string' || !UUID_RE.test(practiceAttemptId)) {
     return rejectIdentity()

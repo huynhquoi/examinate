@@ -127,7 +127,7 @@ export function useExamImport() {
         }
         // Invalidate before navigating, or the 30s staleTime hides the newly imported exam.
         await qc.invalidateQueries({ queryKey: ['teacher', 'exams'] })
-        navigate('/teacher/exams')
+        navigate('/admin/exams')
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))
         setBusy({ kind: 'idle' })

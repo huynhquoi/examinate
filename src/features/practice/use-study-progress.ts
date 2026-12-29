@@ -7,17 +7,14 @@ export type StudyProgressState =
   | { status: 'ready'; parts: StudyProgressPart[] }
   | { status: 'error' }
 
-export function useStudyProgress(identityToken: string | null, examId: string) {
-  const [state, setState] = useState<StudyProgressState>(
-    identityToken ? { status: 'loading' } : { status: 'error' },
-  )
+export function useStudyProgress(examId: string) {
+  const [state, setState] = useState<StudyProgressState>({ status: 'loading' })
 
   useEffect(() => {
-    if (!identityToken) return
     let cancelled = false
     setState({ status: 'loading' })
 
-    studyProgress(identityToken, examId)
+    studyProgress(examId)
       .then((parts) => {
         if (!cancelled) setState({ status: 'ready', parts })
       })
@@ -29,15 +26,14 @@ export function useStudyProgress(identityToken: string | null, examId: string) {
     return () => {
       cancelled = true
     }
-  }, [identityToken, examId])
+  }, [examId])
 
   // Throws on failure so the confirm dialog can show the error in place.
   const reset = useCallback(
     async (parts: number[]) => {
-      if (!identityToken) throw new Error('Thiếu định danh.')
-      setState({ status: 'ready', parts: await studyReset(identityToken, examId, parts) })
+      setState({ status: 'ready', parts: await studyReset(examId, parts) })
     },
-    [identityToken, examId],
+    [examId],
   )
 
   return { state, reset }

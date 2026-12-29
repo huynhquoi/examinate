@@ -8,7 +8,7 @@ export type WrongQuestionsState =
   | { status: 'ready'; data: PracticeExamAnswers }
   | { status: 'error'; error: StudyLoadError }
 
-export function useWrongQuestions(identityToken: string, examId: string) {
+export function useWrongQuestions(examId: string) {
   const [state, setState] = useState<WrongQuestionsState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -16,7 +16,7 @@ export function useWrongQuestions(identityToken: string, examId: string) {
     let cancelled = false
     setState({ status: 'loading' })
 
-    practiceExamWrong(identityToken, examId)
+    practiceExamWrong(examId)
       .then((data) => {
         if (!cancelled) setState({ status: 'ready', data })
       })
@@ -27,7 +27,7 @@ export function useWrongQuestions(identityToken: string, examId: string) {
     return () => {
       cancelled = true
     }
-  }, [identityToken, examId, reloadKey])
+  }, [examId, reloadKey])
 
   return { state, retry: useCallback(() => setReloadKey((k) => k + 1), []) }
 }

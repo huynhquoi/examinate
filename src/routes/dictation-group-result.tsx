@@ -1,13 +1,14 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
+import { useSessionUserId } from '@/features/auth/use-session'
 import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
 import { useDictationExamOutlet } from '@/features/dictation/dictation-exam-outlet-context'
 import { readReturnTo } from '@/features/dictation/dictation-return-to'
 import type { DictationResult } from '@/features/dictation/dictation-types'
 
-type LocationState = { groupId: string; result: DictationResult }
+type LocationState = { groupId: string; userId: string; result: DictationResult }
 
 function isLocationState(value: unknown): value is LocationState {
   const state = value as Partial<LocationState> | null
@@ -25,8 +26,10 @@ export function DictationGroupResult() {
   const { examId, examTitle, groups, refreshAudioUrls } = useDictationExamOutlet()
   const navigate = useNavigate()
   const location = useLocation()
+  const userId = useSessionUserId()
 
-  if (!isLocationState(location.state) || location.state.groupId !== groupId) {
+  // Router state outlives a sign-out: the next person on this tab must not see it.
+  if (!isLocationState(location.state) || location.state.groupId !== groupId || location.state.userId !== userId) {
     return <Navigate to={`/dictation/${examId}`} replace />
   }
   const { result } = location.state

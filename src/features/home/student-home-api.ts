@@ -1,14 +1,8 @@
+import { callFunction } from '@/features/auth/call-function'
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { IdentityExpiredError } from '@/features/practice/practice-api'
 import type { PracticeAttemptRow } from '@/features/practice/practice-types'
 import type { GoalsToday, HomeProgress, HomeShelf, PeriodKey, PeriodStats } from './home-types'
-import { withFunctionRegion } from '@/lib/edge-function-region'
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-
-if (!SUPABASE_URL) {
-  throw new Error('Thiếu VITE_SUPABASE_URL. Xem .env.example.')
-}
 
 export type { GoalsToday, HomeProgress, HomeShelf, PeriodKey, PeriodStats }
 
@@ -50,13 +44,8 @@ export function parseProgress(raw: unknown): HomeProgress | undefined {
   return ok ? (raw as unknown as HomeProgress) : undefined
 }
 
-export async function fetchStudentHome(identityToken: string, signal?: AbortSignal): Promise<StudentHome> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/${withFunctionRegion('student-home')}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken }),
-    signal,
-  })
+export async function fetchStudentHome(signal?: AbortSignal): Promise<StudentHome> {
+  const res = await callFunction('student-home', {}, signal)
 
   if (res.status === 403) throw new IdentityExpiredError('Không xác định được học sinh.')
   if (!res.ok) throw new Error(`student-home lỗi ${res.status}`)

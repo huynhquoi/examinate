@@ -11,11 +11,10 @@ type State =
   | { status: 'error'; message: string }
 
 type Props = {
-  identityToken: string
   examId: string
 }
 
-export function ExamAnswersTab({ identityToken, examId }: Props) {
+export function ExamAnswersTab({ examId }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [part, setPart] = useState<number | null>(null)
 
@@ -23,7 +22,7 @@ export function ExamAnswersTab({ identityToken, examId }: Props) {
     let cancelled = false
     setState({ status: 'loading' })
 
-    practiceExamAnswers(identityToken, examId)
+    practiceExamAnswers(examId)
       .then((data) => {
         if (cancelled) return
         const parts = [...new Set(data.questions.map((q) => q.part))].sort((a, b) => a - b)
@@ -46,7 +45,7 @@ export function ExamAnswersTab({ identityToken, examId }: Props) {
     return () => {
       cancelled = true
     }
-  }, [identityToken, examId])
+  }, [examId])
 
   const parts = useMemo(
     () => (state.status === 'ready' ? [...new Set(state.data.questions.map((q) => q.part))].sort((a, b) => a - b) : []),

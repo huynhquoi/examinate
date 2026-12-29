@@ -11,9 +11,11 @@ import { summarizePracticeResult } from './summarize-practice-result'
 type Props = {
   result: PracticeResult
   actions?: ReactNode
+  // Off when a teacher reads a student's attempt: saved words would land in the teacher's own list.
+  canSaveVocab?: boolean
 }
 
-export function PracticeResultView({ result, actions }: Props) {
+export function PracticeResultView({ result, actions, canSaveVocab = true }: Props) {
   const summary = useMemo(() => summarizePracticeResult(result.questions), [result.questions])
   const [detailQuestionId, setDetailQuestionId] = useState<string | null>(null)
 
@@ -47,7 +49,7 @@ export function PracticeResultView({ result, actions }: Props) {
         }}
         group={detailGroup}
         items={detailItems}
-        examId={result.examId}
+        examId={canSaveVocab ? result.examId : undefined}
       />
     </div>
   )

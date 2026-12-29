@@ -3,7 +3,7 @@ import { assertNoSecretsInPayload } from '../_shared/assert-no-secrets.ts'
 import { fetchExamForClient } from '../_shared/exam-payload.ts'
 import { LISTENING_PARTS, READING_PARTS, filterToParts } from '../_shared/exam-sections.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { practiceErrorResponse } from '../_shared/practice-errors.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
 
@@ -16,7 +16,6 @@ Deno.serve(async (req) => {
   if (early) return early
 
   let body: {
-    identityToken?: unknown
     examId?: unknown
     scope?: unknown
     parts?: unknown
@@ -28,7 +27,7 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, examId, scope, parts, selfTimerSeconds } = body
+  const { examId, scope, parts, selfTimerSeconds } = body
 
   if (typeof examId !== 'string' || !UUID_RE.test(examId)) {
     return badRequest('Thiếu hoặc sai định dạng examId.')
@@ -64,8 +63,8 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, identityToken)
-  if (!identity.ok) return rejectIdentity()
+  const identity = await resolveIdentity(admin, req)
+  if (!identity.ok) return identity.response
 
   const { data: attemptId, error: rpcError } = await admin.rpc('practice_start_attempt', {
     p_student_id: identity.studentId,

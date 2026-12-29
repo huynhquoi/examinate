@@ -30,7 +30,7 @@ export function PracticeOverviewTable({ rows }: { rows: PracticeOverviewRow[] })
           {rows.map((r) => (
             <TableRow key={r.exam_id}>
               <TableCell className="whitespace-normal font-medium">
-                <Link to={`/teacher/exams/${r.exam_id}/edit`} className="-my-1.5 inline-block py-1.5 hover:underline">
+                <Link to={`/admin/exams/${r.exam_id}/edit`} className="-my-1.5 inline-block py-1.5 hover:underline">
                   {r.exam_title}
                 </Link>
               </TableCell>

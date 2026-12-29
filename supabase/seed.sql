@@ -34,8 +34,22 @@ insert into auth.identities (
   now(), now()
 ) on conflict (provider_id, provider) do nothing;
 
-insert into students (id, full_name, student_code, class_label, created_by) values
-  ('00000000-0000-4000-8000-000000000011', 'Nguyễn Văn A', 'HS001', 'TOEIC-01',
+-- The seed runs after migrations, so the user_roles backfill never sees these users
+insert into profiles (user_id, role) values
+  ('00000000-0000-4000-8000-000000000001', 'admin')
+on conflict (user_id) do nothing;
+
+insert into students (id, full_name, created_by, user_id) values
+  ('00000000-0000-4000-8000-000000000091', 'Quản trị 1', '00000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000001')
+on conflict do nothing;
+
+insert into classes (id, name, teacher_id) values
+  ('00000000-0000-4000-8000-000000000095', 'TOEIC-01', '00000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
+insert into students (id, full_name, student_code, class_id, created_by) values
+  ('00000000-0000-4000-8000-000000000011', 'Nguyễn Văn A', 'HS001', '00000000-0000-4000-8000-000000000095',
    '00000000-0000-4000-8000-000000000001')
 on conflict (id) do nothing;
 
@@ -102,8 +116,21 @@ insert into auth.identities (
   now(), now()
 ) on conflict (provider_id, provider) do nothing;
 
-insert into students (id, full_name, student_code, class_label, created_by) values
-  ('00000000-0000-4000-8000-000000000012', 'Phạm Thị D', 'HS101', 'TOEIC-TEST',
+insert into profiles (user_id, role) values
+  ('00000000-0000-4000-8000-000000000002', 'admin')
+on conflict (user_id) do nothing;
+
+insert into students (id, full_name, created_by, user_id) values
+  ('00000000-0000-4000-8000-000000000092', 'Quản trị 2', '00000000-0000-4000-8000-000000000002',
+   '00000000-0000-4000-8000-000000000002')
+on conflict do nothing;
+
+insert into classes (id, name, teacher_id) values
+  ('00000000-0000-4000-8000-000000000096', 'TOEIC-TEST', '00000000-0000-4000-8000-000000000002')
+on conflict (id) do nothing;
+
+insert into students (id, full_name, student_code, class_id, created_by) values
+  ('00000000-0000-4000-8000-000000000012', 'Phạm Thị D', 'HS101', '00000000-0000-4000-8000-000000000096',
    '00000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 

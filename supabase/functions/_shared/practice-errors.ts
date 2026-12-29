@@ -3,21 +3,6 @@ import { json } from './http.ts'
 type PracticeErrorEntry = { status: number; error: string; message: string }
 
 export const PRACTICE_ERRORS: Record<string, PracticeErrorEntry> = {
-  NAME_NOT_IN_ROSTER: {
-    status: 404,
-    error: 'name_not_in_roster',
-    message: 'Tên không có trong danh sách lớp. Gõ đúng như giáo viên đã nhập, có dấu.',
-  },
-  NAME_AMBIGUOUS: {
-    status: 404,
-    error: 'name_ambiguous',
-    message: 'Có hai bạn cùng tên. Báo giáo viên.',
-  },
-  JOIN_THROTTLED: {
-    status: 429,
-    error: 'join_throttled',
-    message: 'Có quá nhiều lần nhập sai tên. Thử lại sau ít phút hoặc báo giáo viên.',
-  },
   // Code name kept after the is_disabled rename; clients match on it.
   PRACTICE_CLOSED: {
     status: 403,

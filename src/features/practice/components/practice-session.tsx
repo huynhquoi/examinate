@@ -9,14 +9,14 @@ import {
   COUNTDOWN_WARNING_SECONDS,
   formatCountdown,
 } from "@/features/exam/timer-math";
-import { PracticeRejectedError, practiceSubmit } from "../practice-api";
+import { practiceSubmit, submitErrorMessage } from "../practice-api";
+import { useTimeUp } from "../use-two-phase-session";
 import type {
   PracticeResult,
   PracticeSession as PracticeSessionData,
 } from "../practice-types";
 
 type Props = {
-  identityToken: string;
   examTitle: string;
   parts: number[];
   session: PracticeSessionData;
@@ -25,7 +25,6 @@ type Props = {
 };
 
 export function PracticeSessionView({
-  identityToken,
   examTitle,
   parts,
   session,
@@ -53,7 +52,6 @@ export function PracticeSessionView({
     setSubmitError(null);
     try {
       const result = await practiceSubmit(
-        identityToken,
         session.practiceAttemptId,
         answers,
         getDurationSeconds(),
@@ -61,15 +59,12 @@ export function PracticeSessionView({
       onSubmitted(result);
     } catch (err) {
       setSubmitError(
-        err instanceof PracticeRejectedError
-          ? err.message
-          : "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.",
+        submitErrorMessage(err, "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại."),
       );
     }
   }, [
     answers,
     getDurationSeconds,
-    identityToken,
     onSubmitted,
     session.practiceAttemptId,
   ]);
@@ -88,12 +83,11 @@ export function PracticeSessionView({
       ? session.timeLimitSeconds - elapsedSeconds
       : null;
 
-  const autoSubmittedRef = useRef(false);
-  useEffect(() => {
-    if (remaining === null || remaining > 0 || autoSubmittedRef.current) return;
-    autoSubmittedRef.current = true;
-    void guard.run(doSubmit);
-  }, [remaining, doSubmit, guard.run]);
+  const onTimeUp = useCallback(
+    () => void guard.run(doSubmit),
+    [doSubmit, guard.run],
+  );
+  useTimeUp(remaining, onTimeUp);
 
   const onSelect = useCallback((questionId: string, option: AnswerOption) => {
     setAnswers((prev) => ({ ...prev, [questionId]: option }));

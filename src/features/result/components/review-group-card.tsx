@@ -1,7 +1,6 @@
 import { ListeningPlayer } from '@/components/listening-player/listening-player'
 import { MediaImage, MediaScrollPanel } from '@/components/media-scroll-panel'
 import { mediaUrl } from '@/features/exam/exam-api'
-import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { vocabZoneProps } from '@/features/vocab/capture/vocab-zone'
 import type { ReviewGroup, ReviewQuestion } from '../result-types'
 import { mergeGroupVocab, mergePassageTranslations, parseExplanation } from '../explanation-parse'
@@ -22,7 +21,7 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
   const parsed = items.map((q) => parseExplanation(q.explanation))
   const passageTranslations = mergePassageTranslations(parsed.map((p) => p.passageTranslations))
   const vocab = mergeGroupVocab(items.map((q, i) => ({ questionId: q.id, vocab: parsed[i].vocab })))
-  const canSave = examId !== undefined && readIdentityToken() !== null
+  const canSave = examId !== undefined
   const zone = vocabZoneProps(examId ? { kind: 'practice', examId, groupId: group.id } : null)
 
   const material = (

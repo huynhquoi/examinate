@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { buildExam, cleanupExam } from './lib/exam-fixtures.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { createUserWithRole, signInAs } from './lib/role-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const h = makeHarness()
@@ -12,16 +13,10 @@ const admin = createClient(env.apiUrl, env.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
 
-async function mkTeacher(email: string): Promise<{ id: string; token: string }> {
-  const password = 'verify-only-not-a-real-account'
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
-  if (error || !data.user) throw new Error(`tạo GV ${email} thất bại: ${error?.message}`)
-
-  const anon = createClient(env.apiUrl, env.anonKey, { auth: { persistSession: false } })
-  const { data: signIn, error: signInError } = await anon.auth.signInWithPassword({ email, password })
-  if (signInError || !signIn.session) throw new Error(`đăng nhập ${email} thất bại: ${signInError?.message}`)
-
-  return { id: data.user.id, token: signIn.session.access_token }
+async function mkTeacher(label: string) {
+  const user = await createUserWithRole(admin, 'teacher', { label })
+  const { token } = await signInAs(env, user)
+  return { id: user.id, token, cleanup: user.cleanup }
 }
 
 async function callDetail(kind: unknown, attemptId: unknown, token?: string) {
@@ -43,16 +38,20 @@ async function callDetail(kind: unknown, attemptId: unknown, token?: string) {
   return { status: res.status, json }
 }
 
-const teacherA = await mkTeacher(`gv-a-attempt-detail-${Date.now()}@test.local`)
-const teacherB = await mkTeacher(`gv-b-attempt-detail-${Date.now()}@test.local`)
+const teacherA = await mkTeacher('gv-a-attempt-detail')
+const teacherB = await mkTeacher('gv-b-attempt-detail')
 
 const exam = await buildExam(admin, teacherA.id, '[TEACHER-ATTEMPT-DETAIL] De', 2)
 const q101 = exam.byNo.get(101) as string
 const answer101 = exam.answerByNo.get(101) as string
 
+const { data: cls, error: classError } = await admin
+  .from('classes').insert({ name: 'verify-teacher-attempt-detail', teacher_id: teacherA.id }).select('id').single()
+if (classError || !cls) throw new Error(`tạo lớp thất bại: ${classError?.message}`)
+
 const { data: student, error: studentError } = await admin
   .from('students')
-  .insert({ full_name: 'HS fixture verify-teacher-attempt-detail', created_by: teacherA.id })
+  .insert({ full_name: 'HS fixture verify-teacher-attempt-detail', created_by: teacherA.id, class_id: cls.id })
   .select('id')
   .single()
 if (studentError || !student) throw new Error(`tạo học sinh thất bại: ${studentError?.message}`)
@@ -127,6 +126,16 @@ console.log('\n══ GV B KHÔNG sở hữu HS → 403 gộp ══')
   want(rd.status === 403, 'GV B đọc lượt dictation của HS GV A → 403', `status ${rd.status}`)
 }
 
+console.log('\n══ chuyển HS sang lớp GV B → quyền đi theo lớp, ngay lập tức ══')
+{
+  const { data: other } = await admin.from('classes').insert({ name: 'lop-b', teacher_id: teacherB.id }).select('id').single()
+  await admin.from('students').update({ class_id: other?.id }).eq('id', studentId)
+  want((await callDetail('practice', submittedId, teacherB.token)).status === 200, 'GV B (lớp mới) → 200')
+  want((await callDetail('practice', submittedId, teacherA.token)).status === 403, 'GV A (người tạo, lớp cũ) → 403')
+  await admin.from('students').update({ class_id: cls.id }).eq('id', studentId)
+  await admin.from('classes').delete().eq('id', other?.id)
+}
+
 console.log('\n══ Lượt luyện tập bỏ dở → 403 ══')
 {
   const r = await callDetail('practice', draftId, teacherA.token)
@@ -155,9 +164,10 @@ await admin.from('practice_answers').delete().eq('attempt_id', submittedId)
 await admin.from('practice_attempts').delete().in('id', [submittedId, draftId])
 await admin.from('dictation_attempts').delete().eq('id', dictationId)
 await admin.from('students').delete().eq('id', studentId)
+await admin.from('classes').delete().eq('id', cls.id)
 await cleanupExam(admin, exam.examId)
-await admin.auth.admin.deleteUser(teacherA.id)
-await admin.auth.admin.deleteUser(teacherB.id)
+await teacherA.cleanup()
+await teacherB.cleanup()
 
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')

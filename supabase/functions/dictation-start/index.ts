@@ -7,21 +7,21 @@ import {
 } from '../_shared/dictation-payload.ts'
 import { handlePreflight, json, UUID_RE } from '../_shared/http.ts'
 import { PRACTICE_ERRORS } from '../_shared/practice-errors.ts'
-import { rejectIdentity, resolveIdentity } from '../_shared/practice-identity.ts'
+import { resolveIdentity } from '../_shared/practice-identity.ts'
 import { signMediaPaths } from '../_shared/signed-urls.ts'
 
 Deno.serve(async (req) => {
   const early = handlePreflight(req)
   if (early) return early
 
-  let body: { identityToken?: unknown; examId?: unknown }
+  let body: { examId?: unknown }
   try {
     body = (await req.json()) ?? {}
   } catch {
     return json({ error: 'bad_request', message: 'Body phải là JSON.' }, 400)
   }
 
-  const { identityToken, examId } = body
+  const { examId } = body
   if (typeof examId !== 'string' || !UUID_RE.test(examId)) {
     return json({ error: 'bad_request', message: 'Thiếu hoặc sai định dạng examId.' }, 400)
   }
@@ -32,8 +32,8 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   )
 
-  const identity = await resolveIdentity(admin, identityToken)
-  if (!identity.ok) return rejectIdentity()
+  const identity = await resolveIdentity(admin, req)
+  if (!identity.ok) return identity.response
 
   try {
     const groups = await fetchDictationGroupsIfEnabled(admin, examId)

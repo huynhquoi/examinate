@@ -23,7 +23,7 @@ function checkPair(serverSrc: string, clientSrc: string): string[] {
   const problems: string[] = []
   if (!/body\.action/.test(server)) problems.push('server không đọc body.action')
   if (/\?action=/.test(client)) problems.push('client gửi action trên query string')
-  if (!/JSON\.stringify\(\{[^}]*\baction\b/.test(client)) problems.push('client không đưa action vào body')
+  if (!/callFunction\(\s*'[\w-]+',\s*\{[^}]*\baction\b/.test(client)) problems.push('client không đưa action vào body')
   return problems
 }
 
@@ -39,9 +39,9 @@ for (const { fn, client } of PAIRS) {
 console.log('\n══ ĐỐI CHỨNG: guard bắt được đúng lỗi đã lọt lên prod ══')
 {
   const server = 'const action = body.action as Action'
-  const broken = "fetch(`${BASE}/practice-exam?action=${action}`, { body: JSON.stringify({ identityToken, examId }) })"
+  const broken = "callFunction(`practice-exam?action=${action}`, { examId })"
   want(checkPair(server, broken).length === 2, 'client để action trên query string → 2 lỗi', checkPair(server, broken).join('; '))
-  const fixed = 'fetch(`${BASE}/practice-exam`, { body: JSON.stringify({ identityToken, action, examId }) })'
+  const fixed = "callFunction('practice-exam', { action, examId })"
   want(checkPair(server, fixed).length === 0, 'client để action trong body → sạch')
 }
 

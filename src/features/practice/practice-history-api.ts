@@ -1,30 +1,14 @@
+import { callFunction, readJson } from '@/features/auth/call-function'
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from './practice-api'
 import type { ExamPartStats, PracticeAttemptRow, StudySessionRow } from './practice-history-types'
 import type { PracticeHistoryList, PracticeResult } from './practice-types'
-import { withFunctionRegion } from '@/lib/edge-function-region'
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-
-if (!SUPABASE_URL) {
-  throw new Error('Thiếu VITE_SUPABASE_URL. Xem .env.example.')
-}
-
-const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
-
-const readJson = (res: Response) =>
-  res.json().catch(() => null) as Promise<Record<string, unknown> | null>
 
 async function fetchHistory(
-  identityToken: string,
   action: 'list' | 'detail' | 'part-stats',
   extra: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('practice-history')}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken, action, ...extra }),
-  })
+  const res = await callFunction('practice-history', { action, ...extra })
 
   if (res.status >= 400 && res.status < 500) {
     const body = await readJson(res)
@@ -43,11 +27,9 @@ async function fetchHistory(
   return body
 }
 
-export async function practiceHistoryList(
-  identityToken: string,
-  examId?: string,
+export async function practiceHistoryList(examId?: string,
 ): Promise<PracticeHistoryList> {
-  const body = await fetchHistory(identityToken, 'list', { examId: examId ?? null })
+  const body = await fetchHistory('list', { examId: examId ?? null })
   if (!Array.isArray(body.attempts)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng danh sách lịch sử.')
   }
@@ -56,11 +38,9 @@ export async function practiceHistoryList(
   return { attempts: body.attempts as PracticeAttemptRow[], studySessions }
 }
 
-export async function practiceHistoryDetail(
-  identityToken: string,
-  practiceAttemptId: string,
+export async function practiceHistoryDetail(practiceAttemptId: string,
 ): Promise<PracticeResult> {
-  const body = await fetchHistory(identityToken, 'detail', { practiceAttemptId })
+  const body = await fetchHistory('detail', { practiceAttemptId })
   if (
     typeof body.score !== 'object' ||
     body.score === null ||
@@ -72,11 +52,9 @@ export async function practiceHistoryDetail(
   return body as unknown as PracticeResult
 }
 
-export async function practiceHistoryPartStats(
-  identityToken: string,
-  examId: string,
+export async function practiceHistoryPartStats(examId: string,
 ): Promise<ExamPartStats> {
-  const body = await fetchHistory(identityToken, 'part-stats', { examId })
+  const body = await fetchHistory('part-stats', { examId })
   if (typeof body.submittedAttempts !== 'number' || !Array.isArray(body.parts)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng thống kê theo Part.')
   }

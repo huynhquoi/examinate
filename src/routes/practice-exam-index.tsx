@@ -2,7 +2,7 @@ import { PracticeExamDetail } from '@/features/practice/components/practice-exam
 import { usePracticeExamOutlet } from '@/features/practice/practice-exam-outlet-context'
 
 export function PracticeExamIndex() {
-  const { exam, identityToken } = usePracticeExamOutlet()
+  const { exam } = usePracticeExamOutlet()
 
-  return <PracticeExamDetail key={exam.id} exam={exam} identityToken={identityToken} />
+  return <PracticeExamDetail key={exam.id} exam={exam} />
 }

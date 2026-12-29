@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IdentityExpiredError, PracticeRejectedError } from '@/features/practice/practice-api'
 import { practiceExamDetail } from '@/features/practice/practice-exam-api'
-import { forgetIdentityToken, readIdentityToken } from '@/features/practice/practice-identity-store'
+import { expireSession } from '@/features/auth/use-session'
 import { dictationStart } from './dictation-api'
 import type { DictationGroup } from './dictation-types'
 import { useDictationAudioRefresh } from './use-dictation-audio-refresh'
@@ -21,23 +21,15 @@ export function useDictationExam(examId: string) {
   const [state, setState] = useState<DictationExamState>({ status: 'loading' })
   const [examTitle, setExamTitle] = useState('')
   const [groups, setGroups] = useState<DictationGroup[]>([])
-  const [identityToken, setIdentityToken] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    const token = readIdentityToken()
-    if (token === null) {
-      window.location.assign('/')
-      return
-    }
-    setIdentityToken(token)
-
     let cancelled = false
     setState({ status: 'loading' })
 
-    practiceExamDetail(token, examId).then(
+    practiceExamDetail(examId).then(
       (exam) =>
-        dictationStart(token, exam.id).then(
+        dictationStart(exam.id).then(
           (freshGroups) => {
             if (cancelled) return
             setExamTitle(exam.title)
@@ -60,8 +52,7 @@ export function useDictationExam(examId: string) {
       (err: unknown) => {
         if (cancelled) return
         if (err instanceof IdentityExpiredError) {
-          forgetIdentityToken()
-          window.location.assign('/')
+          void expireSession()
           return
         }
         navigate('/dictation', { replace: true })
@@ -76,7 +67,7 @@ export function useDictationExam(examId: string) {
     setReloadKey((k) => k + 1)
   }, [])
 
-  const refreshAudioUrls = useDictationAudioRefresh(identityToken, setGroups)
+  const refreshAudioUrls = useDictationAudioRefresh(setGroups)
 
-  return { state, examTitle, groups, identityToken, retry, refreshAudioUrls }
+  return { state, examTitle, groups, retry, refreshAudioUrls }
 }

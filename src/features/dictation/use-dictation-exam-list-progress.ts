@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { dictationExamProgress, type DictationExamProgress } from './dictation-exam-progress-api'
 
 export type ExamListProgress =
@@ -13,15 +12,14 @@ export function useDictationExamListProgress(examIds: string[]): ExamListProgres
   const key = examIds.join(',')
 
   useEffect(() => {
-    const token = readIdentityToken()
-    if (token === null || key === '') {
+    if (key === '') {
       setState({ status: 'unavailable' })
       return
     }
 
     setState({ status: 'loading' })
     const controller = new AbortController()
-    dictationExamProgress(token, key.split(','), controller.signal).then(
+    dictationExamProgress(key.split(','), controller.signal).then(
       (rows) =>
         setState({
           status: 'ready',

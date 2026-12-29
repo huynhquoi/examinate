@@ -6,6 +6,7 @@ import { NumericPagination } from '@/components/numeric-pagination'
 import { PracticeHistoryTable } from '@/components/practice-history-table'
 import { PracticeWeakQuestionsTable } from './practice-weak-questions-table'
 import { usePracticeHistoryPage, usePracticeStudentExams } from '@/features/teacher/use-student-activity'
+import { useIsAdmin, useManageBase } from '@/features/teacher/staff-role'
 import { usePracticeWeakQuestions } from '@/features/teacher/use-practice-stats'
 import { usePracticeDashboardOverview } from '@/features/teacher/use-practice-dashboard'
 
@@ -16,6 +17,7 @@ const PAGE_SIZE = 20
 type Props = { studentId: string }
 
 export function StudentPracticeTab({ studentId }: Props) {
+  const base = useManageBase()
   const navigate = useNavigate()
   const [historyFilter, setHistoryFilter] = useState('all')
   const [page, setPage] = useState(1)
@@ -23,7 +25,9 @@ export function StudentPracticeTab({ studentId }: Props) {
 
   const practicedExams = usePracticeStudentExams(studentId)
   const overview = usePracticeDashboardOverview()
-  const noVisibleExam = overview.data !== undefined && overview.data.every((r) => r.is_disabled)
+  const isAdmin = useIsAdmin()
+  // Teachers get no exam rows back, so the hint would always show for them.
+  const noVisibleExam = isAdmin && overview.data !== undefined && overview.data.every((r) => r.is_disabled)
   const history = usePracticeHistoryPage(
     studentId,
     historyFilter === 'all' ? null : historyFilter,
@@ -49,7 +53,7 @@ export function StudentPracticeTab({ studentId }: Props) {
             {noVisibleExam && (
               <p className="text-muted-foreground text-sm">
                 Chưa có đề nào đang hiện nên em ấy chưa luyện được.{' '}
-                <Link to="/teacher/exams" className="font-medium underline">
+                <Link to="/admin/exams" className="font-medium underline">
                   Hiện một đề
                 </Link>
               </p>
@@ -81,7 +85,7 @@ export function StudentPracticeTab({ studentId }: Props) {
 
           <PracticeHistoryTable
             attempts={history.data.attempts}
-            onSelect={(attemptId) => navigate(`/teacher/students/${studentId}/practice/${attemptId}`)}
+            onSelect={(attemptId) => navigate(`${base}/students/${studentId}/practice/${attemptId}`)}
           />
           <NumericPagination
             page={page}

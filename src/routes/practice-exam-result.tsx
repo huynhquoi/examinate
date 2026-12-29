@@ -1,10 +1,12 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useSessionUserId } from '@/features/auth/use-session'
 import { PracticeReview } from '@/features/practice/components/practice-review'
 import { buildPracticeDoSearch } from '@/features/practice/practice-step-params'
 import type { PracticeResult } from '@/features/practice/practice-types'
 
 type ResultLocationState = {
   examId: string
+  userId: string
   result: PracticeResult
 }
 
@@ -18,8 +20,10 @@ export function PracticeExamResult() {
   const { examId = '' } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const userId = useSessionUserId()
 
-  if (!isResultLocationState(location.state) || location.state.examId !== examId) {
+  // Router state outlives a sign-out: the next person on this tab must not see it.
+  if (!isResultLocationState(location.state) || location.state.examId !== examId || location.state.userId !== userId) {
     return <Navigate to={`/practice/${examId}`} replace />
   }
 

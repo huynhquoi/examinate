@@ -1,29 +1,13 @@
+import { callFunction, readJson } from '@/features/auth/call-function'
 import { MalformedPayloadError } from '@/features/exam/exam-errors'
 import { PracticeRejectedError } from '@/features/practice/practice-api'
 import type { DictationAttemptDetail, DictationHistoryList } from './dictation-types'
-import { withFunctionRegion } from '@/lib/edge-function-region'
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-
-if (!SUPABASE_URL) {
-  throw new Error('Thiếu VITE_SUPABASE_URL. Xem .env.example.')
-}
-
-const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`
-
-const readJson = (res: Response) =>
-  res.json().catch(() => null) as Promise<Record<string, unknown> | null>
 
 async function callHistory(
-  identityToken: string,
   action: 'list' | 'detail',
   extra: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${FUNCTIONS_BASE}/${withFunctionRegion('dictation-history')}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identityToken, action, ...extra }),
-  })
+  const res = await callFunction('dictation-history', { action, ...extra })
 
   if (res.status >= 400 && res.status < 500) {
     const body = await readJson(res)
@@ -43,22 +27,19 @@ async function callHistory(
 }
 
 export async function dictationHistoryList(
-  identityToken: string,
   page: number,
   examId?: string,
 ): Promise<DictationHistoryList> {
-  const body = await callHistory(identityToken, 'list', examId ? { page, examId } : { page })
+  const body = await callHistory('list', examId ? { page, examId } : { page })
   if (!Array.isArray(body.attempts)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng danh sách lịch sử.')
   }
   return body as unknown as DictationHistoryList
 }
 
-export async function dictationHistoryDetail(
-  identityToken: string,
-  attemptId: string,
+export async function dictationHistoryDetail(attemptId: string,
 ): Promise<DictationAttemptDetail> {
-  const body = await callHistory(identityToken, 'detail', { attemptId })
+  const body = await callHistory('detail', { attemptId })
   if (!Array.isArray(body.answers) || !Array.isArray(body.correct)) {
     throw new MalformedPayloadError('Máy chủ không trả đúng dữ liệu xem lại.')
   }

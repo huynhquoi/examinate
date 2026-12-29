@@ -21,3 +21,6 @@ export function handlePreflight(req: Request): Response | null {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
   return null
 }
+
+export const serviceUnavailable = () =>
+  json({ error: 'unavailable', message: 'Máy chủ đang bận. Thử lại sau ít phút.' }, 503)

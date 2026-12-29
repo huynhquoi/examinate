@@ -3,7 +3,6 @@ import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { IdentifyForm } from '@/features/practice/components/identify-form'
 import type { PracticeExamOutletContext } from '@/features/practice/practice-exam-outlet-context'
 import { usePracticeExamPage } from '@/features/practice/use-practice-exam-page'
 
@@ -18,25 +17,11 @@ function Centered({ children }: { children: React.ReactNode }) {
 export function PracticeExamPage() {
   const { examId = '' } = useParams()
   const navigate = useNavigate()
-  const { state, identity } = usePracticeExamPage(examId)
+  const state = usePracticeExamPage(examId)
 
   useBreadcrumbLabel(state.status === 'ready' ? state.exam.title : undefined)
 
   const backToHub = () => navigate('/practice')
-
-  if (state.status === 'need-identify') {
-    return (
-      <Centered>
-        <IdentifyForm
-          onSubmit={identity.submitName}
-          submitting={identity.submitting}
-          rejected={identity.rejected}
-          failed={identity.failed}
-          onRetry={identity.retry}
-        />
-      </Centered>
-    )
-  }
 
   if (state.status === 'loading') {
     return (
@@ -72,6 +57,6 @@ export function PracticeExamPage() {
     )
   }
 
-  const context: PracticeExamOutletContext = { exam: state.exam, identityToken: identity.token as string }
+  const context: PracticeExamOutletContext = { exam: state.exam }
   return <Outlet context={context} />
 }

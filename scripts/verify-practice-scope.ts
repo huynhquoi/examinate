@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { PART_NUMBERS, PART_SPEC, TOTAL_QUESTIONS } from '../src/lib/toeic-constants.ts'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
+import { makeStudentAccounts } from './lib/account-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 import { cleanupExam, getTeacherId, postFunction } from './lib/exam-fixtures.ts'
 import { buildFullExam, PART7_GROUP_SIZES } from './lib/full-exam-fixture.ts'
@@ -32,12 +33,12 @@ type SubmitResponse = {
   questions?: { id: string; part: number }[]
 }
 
-async function typedPost<T>(url: string, body: unknown) {
-  const r = await postFunction(url, body)
+async function typedPost<T>(url: string, body: unknown, token?: string) {
+  const r = await postFunction(url, body, token)
   return { status: r.status, text: r.text, json: r.json as T | null }
 }
-const start = (body: unknown) => typedPost<StartResponse>(START, body)
-const submit = (body: unknown) => typedPost<SubmitResponse>(SUBMIT, body)
+const start = (body: unknown, token?: string) => typedPost<StartResponse>(START, body, token)
+const submit = (body: unknown, token?: string) => typedPost<SubmitResponse>(SUBMIT, body, token)
 
 function checkNoSecrets(text: string, label: string) {
   for (const key of ['correct_answer', 'explanation', 'transcript', 'answer_key']) {
@@ -46,7 +47,7 @@ function checkNoSecrets(text: string, label: string) {
 }
 
 const teacherId = await getTeacherId(admin)
-let studentId = ''
+const accounts = makeStudentAccounts(admin, env, teacherId)
 
 const exam = await buildFullExam(admin, teacherId, '[PRACTICE-SCOPE] Đề đủ 200 câu')
 
@@ -55,25 +56,13 @@ const scoresBefore = await snapshotScoreConversion(admin)
 try {
   await seedScoreConversion(admin)
 
-  const { data: student, error: studentError } = await admin
-    .from('students')
-    .insert({ full_name: 'Practice Scope Tester', created_by: teacherId })
-    .select('id')
-    .single()
-  if (studentError) throw new Error(`tạo học sinh thất bại: ${studentError.message}`)
-  studentId = student!.id
-
-  const joinRes = await postFunction(`${env.apiUrl}/functions/v1/practice-join`, {
-    name: 'Practice Scope Tester',
-  })
-  const identityToken = String((joinRes.json as { identityToken?: string } | null)?.identityToken ?? '')
-  check(identityToken !== '', 'practice-join trả identityToken')
+  const { token } = await accounts.mk('Practice Scope Tester')
 
   for (const part of PART_NUMBERS) {
     const spec = PART_SPEC[part]
     console.log(`\n══ Part ${part}: ĐÚNG ${spec.count} câu, không lệch sang part khác ══`)
 
-    const startRes = await start({ identityToken, examId: exam.examId, scope: 'part', parts: [part] })
+    const startRes = await start({ examId: exam.examId, scope: 'part', parts: [part] }, token)
     check(startRes.status === 200, `part ${part}: practice-start 200`, String(startRes.status))
 
     const attemptId = String(startRes.json?.practiceAttemptId ?? '')
@@ -108,7 +97,7 @@ try {
       answers[exam.byNo.get(no)!] = exam.answerByNo.get(no)!
     }
 
-    const submitRes = await submit({ identityToken, practiceAttemptId: attemptId, answers })
+    const submitRes = await submit({ practiceAttemptId: attemptId, answers }, token)
     check(submitRes.status === 200, `part ${part}: practice-submit 200`, String(submitRes.status))
     check(submitRes.json?.scope === 'part', `part ${part}: scope trả về đúng "part"`)
     check(
@@ -142,7 +131,7 @@ try {
 
   console.log('\n══ scope=full: đúng 200 câu ══')
   {
-    const startRes = await start({ identityToken, examId: exam.examId, scope: 'full' })
+    const startRes = await start({ examId: exam.examId, scope: 'full' }, token)
     check(startRes.status === 200, 'practice-start scope=full → 200', String(startRes.status))
     const attemptId = String(startRes.json?.practiceAttemptId ?? '')
     const startQuestions = startRes.json?.questions ?? []
@@ -156,7 +145,7 @@ try {
     const answers: Record<string, string> = {}
     for (const [no, id] of exam.byNo) answers[id] = exam.answerByNo.get(no)!
 
-    const submitRes = await submit({ identityToken, practiceAttemptId: attemptId, answers })
+    const submitRes = await submit({ practiceAttemptId: attemptId, answers }, token)
     check(submitRes.status === 200, 'practice-submit scope=full → 200', String(submitRes.status))
     check(
       submitRes.json?.score?.rawTotal === TOTAL_QUESTIONS,
@@ -183,7 +172,7 @@ try {
   check(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')
 } finally {
   await cleanupScoreConversion(admin, scoresBefore)
-  if (studentId) await admin.from('students').delete().eq('id', studentId)
+  await accounts.cleanup()
   await cleanupExam(admin, exam.examId)
 }
 

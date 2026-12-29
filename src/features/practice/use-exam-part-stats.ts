@@ -7,14 +7,14 @@ export type ExamPartStatsState =
   | { status: 'ready'; stats: ExamPartStats }
   | { status: 'error' }
 
-export function useExamPartStats(identityToken: string, examId: string): ExamPartStatsState {
+export function useExamPartStats(examId: string): ExamPartStatsState {
   const [state, setState] = useState<ExamPartStatsState>({ status: 'loading' })
 
   useEffect(() => {
     let cancelled = false
     setState({ status: 'loading' })
 
-    practiceHistoryPartStats(identityToken, examId)
+    practiceHistoryPartStats(examId)
       .then((stats) => {
         if (!cancelled) setState({ status: 'ready', stats })
       })
@@ -26,7 +26,7 @@ export function useExamPartStats(identityToken: string, examId: string): ExamPar
     return () => {
       cancelled = true
     }
-  }, [identityToken, examId])
+  }, [examId])
 
   return state
 }

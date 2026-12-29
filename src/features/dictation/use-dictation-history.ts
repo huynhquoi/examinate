@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PracticeRejectedError } from '@/features/practice/practice-api'
-import { readIdentityToken } from '@/features/practice/practice-identity-store'
 import { dictationHistoryDetail, dictationHistoryList } from './dictation-history-api'
 import type { DictationAttemptDetail, DictationAttemptRow } from './dictation-types'
-
-const NO_IDENTITY_MESSAGE = 'Không xác định được học sinh. Vào lại bằng tên.'
 
 type ListState =
   | { status: 'loading' }
@@ -17,14 +14,9 @@ export function useDictationHistoryList(page: number): ListState {
   useEffect(() => {
     setState({ status: 'loading' })
 
-    const token = readIdentityToken()
-    if (token === null) {
-      setState({ status: 'error', message: NO_IDENTITY_MESSAGE })
-      return
-    }
 
     let cancelled = false
-    dictationHistoryList(token, page)
+    dictationHistoryList(page)
       .then((res) => {
         if (!cancelled) setState({ status: 'ready', ...res })
       })
@@ -58,14 +50,9 @@ export function useDictationAttemptDetail(attemptId: string | undefined): Detail
       setState({ status: 'error', message: 'Thiếu mã lượt luyện nghe.' })
       return
     }
-    const token = readIdentityToken()
-    if (token === null) {
-      setState({ status: 'error', message: NO_IDENTITY_MESSAGE })
-      return
-    }
 
     let cancelled = false
-    dictationHistoryDetail(token, attemptId)
+    dictationHistoryDetail(attemptId)
       .then((detail) => {
         if (!cancelled) setState({ status: 'ready', detail })
       })

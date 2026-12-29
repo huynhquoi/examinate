@@ -8,7 +8,6 @@ import { HomeQuickStartTiles } from '@/features/home/components/home-quick-start
 import { newestOpenSession, quickTargets } from '@/features/home/home-goals'
 import type { StudentHome as StudentHomeData } from '@/features/home/student-home-api'
 import { useStudentHome } from '@/features/home/use-student-home'
-import { IdentifyForm } from '@/features/practice/components/identify-form'
 import { usePracticeHistoryList } from '@/features/practice/use-practice-history'
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -19,7 +18,7 @@ function Centered({ children }: { children: React.ReactNode }) {
   )
 }
 
-// Mounted only once the home payload loaded, so the history fetch always uses the current token.
+// Mounted only once the home payload loaded.
 function HomeContent({ home }: { home: StudentHomeData }) {
   const history = usePracticeHistoryList(null)
   const sessions = useMemo(() => (history.status === 'ready' ? history.studySessions : []), [history])
@@ -46,21 +45,7 @@ function HomeContent({ home }: { home: StudentHomeData }) {
 }
 
 export function StudentHome() {
-  const { state, identity } = useStudentHome()
-
-  if (state.status === 'need-identify') {
-    return (
-      <Centered>
-        <IdentifyForm
-          onSubmit={identity.submitName}
-          submitting={identity.submitting}
-          rejected={identity.rejected}
-          failed={identity.failed}
-          onRetry={identity.retry}
-        />
-      </Centered>
-    )
-  }
+  const state = useStudentHome()
 
   if (state.status === 'loading') {
     return (

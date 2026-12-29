@@ -22,10 +22,6 @@ export function DictationPartsPage() {
   const state = useDictationSegmentsPage({ part, unattemptedOnly, page })
 
   useEffect(() => {
-    if (state.status === 'need-identify') navigate('/', { replace: true })
-  }, [state.status, navigate])
-
-  useEffect(() => {
     if (state.status === 'ready' && state.segments.length === 0 && page > 1) {
       setSearchParams(
         (prev) => {
@@ -63,7 +59,7 @@ export function DictationPartsPage() {
   const openSegment = (s: DictationSegment) =>
     navigate(`/dictation/${s.examId}/${s.groupId}`, { state: { returnTo: `${pathname}${search}` } })
 
-  if (state.status === 'loading' || state.status === 'need-identify') {
+  if (state.status === 'loading') {
     return (
       <div className="flex min-h-[40vh] w-full items-center justify-center p-6">
         <p className="text-muted-foreground text-sm">Đang tải…</p>

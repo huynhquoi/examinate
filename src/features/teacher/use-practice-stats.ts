@@ -11,7 +11,7 @@ export type PracticeWeakQuestion = {
   times_wrong: number
 }
 
-const NOT_YOURS = 'Học sinh này không phải của bạn.'
+const NOT_YOURS = 'Học viên này không thuộc lớp của bạn.'
 
 export function translateOwnershipError(
   error: { message: string },

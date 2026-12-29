@@ -1,0 +1,79 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useSession } from '@/features/auth/use-session'
+import { RequireStaff } from '@/features/teacher/require-staff'
+import { AdminEditExam } from '../admin/edit-exam'
+import { AdminExams } from '../admin/exams'
+import { AdminImportExam } from '../admin/import-exam'
+import { AdminPracticeDashboard } from '../admin/practice-dashboard'
+import { AdminScores } from '../admin/scores'
+import { AdminStudents } from '../admin/students'
+import { AdminToolsPdfCutter } from '../admin/tools-pdf-cutter'
+import { AdminUsers } from '../admin/users'
+import { TeacherClassDetail } from '../teacher/class-detail'
+import { TeacherClasses } from '../teacher/classes'
+import { TeacherStudentDetail } from '../teacher/student-detail'
+import { TeacherDictationAttemptPage } from '../teacher/teacher-dictation-attempt'
+import { TeacherPracticeAttemptPage } from '../teacher/teacher-practice-attempt'
+import { AdminShell } from './admin-shell'
+
+let cache: { userId: string | null; client: QueryClient } | null = null
+
+// One cache per account: the next person on this tab must not see the previous one's data.
+function clientFor(userId: string | null): QueryClient {
+  if (cache === null || cache.userId !== userId) {
+    cache = { userId, client: new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }) }
+  }
+  return cache.client
+}
+
+const classRoutes = (
+  <>
+    <Route index element={<TeacherClasses />} />
+    <Route path=":classId" element={<TeacherClassDetail />} />
+  </>
+)
+
+const studentRoutes = (
+  <>
+    <Route path=":studentId" element={<TeacherStudentDetail />} />
+    <Route path=":studentId/practice/:attemptId" element={<TeacherPracticeAttemptPage />} />
+    <Route path=":studentId/dictation/:attemptId" element={<TeacherDictationAttemptPage />} />
+  </>
+)
+
+const adminRoutes = (
+  <Route element={<AdminShell><Outlet /></AdminShell>}>
+    <Route path="exams" element={<AdminExams />} />
+    <Route path="exams/new" element={<AdminImportExam />} />
+    <Route path="exams/:examId/edit" element={<AdminEditExam />} />
+    <Route path="practice" element={<AdminPracticeDashboard />} />
+    <Route path="scores" element={<AdminScores />} />
+    <Route path="tools/pdf-cutter" element={<AdminToolsPdfCutter />} />
+    <Route path="users" element={<AdminUsers />} />
+    <Route path="classes">{classRoutes}</Route>
+    <Route path="students">
+      <Route index element={<AdminStudents />} />
+      {studentRoutes}
+    </Route>
+    <Route path="*" element={<Navigate to="/admin/exams" replace />} />
+  </Route>
+)
+
+const AREAS = { admin: adminRoutes, classes: classRoutes, students: studentRoutes }
+
+export default function StaffApp({ area }: { area: keyof typeof AREAS }) {
+  const session = useSession()
+  const userId = session.status === 'signed-in' ? session.userId : null
+
+  return (
+    <QueryClientProvider client={clientFor(userId)}>
+      <RequireStaff adminOnly={area === 'admin'}>
+        <Routes>
+          {AREAS[area]}
+          {area !== 'admin' && <Route path="*" element={<Navigate to="/classes" replace />} />}
+        </Routes>
+      </RequireStaff>
+    </QueryClientProvider>
+  )
+}

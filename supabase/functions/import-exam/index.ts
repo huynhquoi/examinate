@@ -1,7 +1,7 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
 import { mimeForFileName } from '../_shared/media-mime.ts'
 import { presignPut } from '../_shared/media-storage.ts'
+import { requireRole } from '../_shared/require-role.ts'
 import { handleRead } from './read-workbook-action.ts'
 import { handleImport } from './write-exam-action.ts'
 
@@ -14,25 +14,9 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request', message: `action không hợp lệ: ${action}` }, 400)
   }
 
-  const asTeacher = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-    {
-      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
-      auth: { persistSession: false },
-    },
-  )
-  const { data: userData } = await asTeacher.auth.getUser()
-  const teacherId = userData?.user?.id
-  if (!teacherId) {
-    return json({ error: 'unauthorized', message: 'Cần đăng nhập bằng tài khoản giáo viên.' }, 401)
-  }
-
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    { auth: { persistSession: false } },
-  )
+  const gate = await requireRole(req, ['admin'])
+  if (!gate.ok) return gate.response
+  const { admin, userId: teacherId } = gate
 
   if (action === 'upload') {
     let fileNames: string[]

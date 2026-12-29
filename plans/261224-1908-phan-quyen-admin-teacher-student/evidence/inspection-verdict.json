@@ -1,0 +1,22 @@
+{
+  "score": 8,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "teacher, student, no-profile and disabled accounts cannot write exams, students, tags, exam_tags",
+    "5 management functions return 403 for non-admin callers",
+    "admin flows keep working (verify:all green)",
+    "no client can change profiles.role through PostgREST"
+  ],
+  "regressionChecked": [
+    "teacher area sign-in and guard (code reading, tsc, eslint only; not exercised in a browser)",
+    "5 management functions (role matrix and existing e2e scripts green)",
+    "RLS on exams, students, tags, exam_tags (live local policies read back with is_admin() present)",
+    "student routes (no student function changed; student e2e scripts green)",
+    "known accepted gap, not a regression: 8 dashboard/history RPCs still gate only on created_by, so a disabled or demoted owner can read them; deferred to phase 5"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

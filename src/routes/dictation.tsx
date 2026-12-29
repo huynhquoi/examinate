@@ -18,11 +18,7 @@ export function DictationHub() {
     return () => clearTimeout(timer)
   }, [queryInput])
 
-  const { state: hubState } = usePracticeHubPage({ tagId, q: query, page, listeningOnly: true })
-
-  useEffect(() => {
-    if (hubState.status === 'need-identify') navigate('/', { replace: true })
-  }, [hubState.status, navigate])
+  const hubState = usePracticeHubPage({ tagId, q: query, page, listeningOnly: true })
 
   const changeTag = (next: string | null) => {
     setTagId(next)
@@ -35,7 +31,7 @@ export function DictationHub() {
 
   return (
     <div className="w-full space-y-4">
-      {hubState.status === 'loading' || hubState.status === 'need-identify' ? (
+      {hubState.status === 'loading' ? (
         <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
           <p className="text-muted-foreground text-sm">Đang tải…</p>
         </div>

@@ -43,6 +43,9 @@ values ('99990000-0000-4000-8000-0000000000e1', '00000000-0000-0000-0000-0000000
         'authenticated', 'authenticated', 'gv-detail-stats@test.local', 'x', now(), now(), now(),
         '', '', '', '', '', '', '', '');
 
+insert into profiles (user_id, role) values
+  ('99990000-0000-4000-8000-0000000000e1', 'admin');
+
 insert into students (id, full_name, created_by) values
   ('99990000-1111-4000-8000-0000000000e1', 'Detail Stats Mot', '99990000-0000-4000-8000-0000000000e1'),
   ('99990000-1111-4000-8000-0000000000e2', 'Detail Stats Hai', '99990000-0000-4000-8000-0000000000e1');

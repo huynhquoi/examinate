@@ -6,6 +6,7 @@ export type AppShellNavItem = {
   to: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
+  startsGroup?: boolean;
 };
 
 type Props = {
@@ -26,6 +27,7 @@ export function AppShellNav({ items, onNavigate, collapsed = false }: Props) {
           className={({ isActive }) =>
             cn(
               "flex w-full items-center gap-2 border-l-[3px] p-4 text-sm font-bold whitespace-nowrap transition-colors",
+              item.startsGroup && "mt-3",
               isActive
                 ? "border-primary bg-primary-soft text-primary-soft-foreground"
                 : "border-transparent text-muted-foreground hover:bg-accent",

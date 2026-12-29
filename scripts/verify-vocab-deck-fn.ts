@@ -12,7 +12,7 @@ const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
 const h = makeHarness()
 const check = h.want
-const fx = makeVocabFixtures(admin, env.apiUrl, await getTeacherId(admin))
+const fx = makeVocabFixtures(admin, env, await getTeacherId(admin))
 
 const statuses = (rs: Array<{ status: number; json: Record<string, unknown> | null }>) =>
   rs.map((r) => `${r.status}${r.status === 409 ? `:${String(r.json?.error)}` : ''}`).sort().join(',')

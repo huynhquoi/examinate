@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import type { AnswerMap, AnswerOption } from "@/features/exam/answer-storage";
-import { PracticeRejectedError, practiceSubmit } from "../practice-api";
+import { practiceSubmit, submitErrorMessage } from "../practice-api";
 import type {
   PracticeResult,
   PracticeSession as PracticeSessionData,
@@ -12,7 +12,6 @@ import { useListeningPlayback } from "../use-listening-playback";
 import { ListeningPlaybackView } from "./listening-playback-view";
 
 type Props = {
-  identityToken: string;
   examTitle: string;
   parts: number[];
   session: PracticeSessionData;
@@ -21,7 +20,6 @@ type Props = {
 };
 
 export function PracticeListening({
-  identityToken,
   examTitle,
   parts,
   session,
@@ -57,7 +55,6 @@ export function PracticeListening({
     setSubmitError(null);
     try {
       const result = await practiceSubmit(
-        identityToken,
         session.practiceAttemptId,
         answers,
         getDurationSeconds(),
@@ -65,15 +62,12 @@ export function PracticeListening({
       onSubmitted(result);
     } catch (err) {
       setSubmitError(
-        err instanceof PracticeRejectedError
-          ? err.message
-          : "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại.",
+        submitErrorMessage(err, "Chưa nộp được bài. Kiểm tra kết nối rồi thử lại."),
       );
     }
   }, [
     answers,
     getDurationSeconds,
-    identityToken,
     onSubmitted,
     session.practiceAttemptId,
   ]);
