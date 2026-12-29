@@ -10,7 +10,7 @@ const h = makeHarness()
 const want = h.want
 const cleanups: Array<() => PromiseLike<unknown>> = []
 
-const ACTIONS = ['list', 'preview', 'apply', 'set-hidden', 'rename', 'delete']
+const ACTIONS = ['list', 'preview', 'apply', 'set-hidden', 'rename', 'delete', 'words', 'update-word']
 const PREFIX = `[VBOOK ${crypto.randomUUID().slice(0, 8)}]`
 const NAME = `${PREFIX} Sổ thử`
 // The response shape depends on the action; assertions read only what they need.
@@ -119,6 +119,34 @@ try {
   want((await storedWords(bookId)).length === 5, '409 thì không ghi gì')
   const reordered = await upload('apply', token, await bookBytes(fakeRows(5).reverse()))
   want(reordered.status === 200 && (await storedWords(bookId))[0] === 'zorvex5', 'chỉ đổi thứ tự → vẫn ghi thứ tự mới')
+
+  console.log('\n══ xem và sửa từng từ ══')
+  const page = await callJson('words', token, { bookId })
+  want(page.status === 200 && page.body.total === 5 && page.body.book?.id === bookId, 'xem từ trong sổ', String(page.status))
+  const found = (await callJson('words', token, { bookId, query: 'ZORVEX3' })).body.words
+  want(found?.length === 1 && found[0].word === 'zorvex3', 'tìm theo từ')
+  want((await callJson('words', token, { bookId, page: 9 })).body.words?.length === 0, 'trang quá cuối → rỗng')
+  for (const bad of [{ part: 8 }, { level: 'Z9' }, { page: 0 }, { edited: 'x' }, { query: 1 }, { bookId: 'abc' }]) {
+    want((await callJson('words', token, { bookId, ...bad })).status === 400, `words ${JSON.stringify(bad)} → 400`)
+  }
+  want((await callJson('words', token, { bookId: crypto.randomUUID() })).status === 404, 'words sổ không có → 404')
+  const wordId = found?.[0]?.id as string
+  for (const fields of [{ word: 'khac' }, { book_id: null }, {}, []]) {
+    want((await callJson('update-word', token, { wordId, fields })).status === 400, `update-word ${JSON.stringify(fields)} → 400`)
+  }
+  const invalid = await callJson('update-word', token, { wordId, fields: { meaning: ' ', part: 9, tip: 'ok' } })
+  want(invalid.status === 400 && Object.keys(invalid.body.fields ?? {}).sort().join() === 'meaning,part', 'lỗi trả theo từng ô')
+  want((await callJson('update-word', token, { wordId: crypto.randomUUID(), fields: { tip: 'x' } })).status === 404, 'từ không có → 404')
+  const same = await bookBytes(fakeRows(5))
+  const beforeEdit = await upload('preview', token, same)
+  want(beforeEdit.body.editedOverwrites?.count === 0, 'chưa sửa tay: không có gì bị ghi đè')
+  const saved = await callJson('update-word', token, { wordId, fields: { meaning: ' nghĩa sửa tay '.normalize('NFD'), part: '3', tip: '' } })
+  want(saved.body.word?.meaning === 'nghĩa sửa tay'.normalize('NFC') && saved.body.word?.part === 3 && saved.body.word?.tip === null && !!saved.body.word?.edited_at,
+    'sửa từ: chữ tổ hợp về NFC, cắt khoảng trắng, chữ số thành số, ô trống thành null', String(saved.status))
+  want((await callJson('words', token, { bookId, edited: true })).body.total === 1, 'lọc đã sửa tay')
+  want((await callJson('words', token, { bookId, query: 'sửa tay'.normalize('NFD') })).body.total === 1, 'tìm bằng chữ tổ hợp (NFD) vẫn ra')
+  want((await upload('apply', token, same, NAME, beforeEdit.body.fileHash)).status === 409, 'xem trước rồi mới sửa tay → 409')
+  want((await upload('preview', token, same)).body.editedOverwrites?.samples?.join() === 'zorvex3', 'nhập lại: nêu từ sửa tay sẽ bị ghi đè')
 
   console.log('\n══ quản lý ══')
   const hidden = await callJson('set-hidden', token, { bookId, isHidden: true })

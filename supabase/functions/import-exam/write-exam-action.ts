@@ -18,6 +18,7 @@ export async function handleImport(
     questions?: ParsedWorkbook['questions']
     mediaPaths?: Record<string, string>
     durations?: Record<string, number>
+    isDisabled?: unknown
   }
   try {
     body = await req.json()
@@ -39,6 +40,10 @@ export async function handleImport(
   }
   if (title === '') {
     return json({ error: 'bad_request', message: 'Thiếu tên đề.' }, 400)
+  }
+  const isDisabled = body.isDisabled ?? false
+  if (typeof isDisabled !== 'boolean') {
+    return json({ error: 'bad_request', message: 'isDisabled phải là true hoặc false.' }, 400)
   }
 
   for (const [name, path] of Object.entries(mediaPaths)) {
@@ -77,6 +82,7 @@ export async function handleImport(
       }),
       exam_id: examId,
       created_by: teacherId,
+      is_disabled: isDisabled,
     }
   } catch (err) {
     return json({ error: 'bad_payload', message: msg(err) }, 400)
@@ -88,5 +94,9 @@ export async function handleImport(
     return json({ error: 'db_error', message: `Ghi DB thất bại: ${error.message}` }, 500)
   }
 
-  return json({ ok: true, examId: data, summary: checked.summary })
+  // Read back, never echo: an older import_exam would drop the flag and leave the exam visible.
+  const { data: saved, error: readError } = await admin.from('exams').select('is_disabled').eq('id', data).maybeSingle()
+  if (readError) console.error(`đọc lại cờ ẩn thất bại: ${readError.code ?? '?'}`)
+
+  return json({ ok: true, examId: data, isDisabled: saved?.is_disabled ?? null, summary: checked.summary })
 }

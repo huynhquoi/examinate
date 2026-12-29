@@ -87,6 +87,8 @@ try {
 
     const people = await client.rpc('admin_people_page', PEOPLE_ARGS)
     want((people.data?.length ?? 0) > 0, 'admin đọc được admin_people_page', people.error?.message)
+    const { data: review, error: reviewError } = await client.rpc('admin_exam_review_status')
+    want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
     want(typeof overview.data?.counts?.exams === 'number', 'admin đọc được admin_overview', overview.error?.message)
 
@@ -171,6 +173,8 @@ try {
     want(users?.length === 0, 'admin_list_users → 0 hàng', `${users?.length} hàng`)
     const { data: people, error: peopleError } = await client.rpc('admin_people_page', PEOPLE_ARGS)
     want(!peopleError && people?.length === 0, 'admin_people_page → 0 hàng', peopleError?.message ?? `${people?.length} hàng`)
+    const { data: review, error: reviewError } = await client.rpc('admin_exam_review_status')
+    want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
     want(overview.error?.code === PERMISSION_DENIED, 'admin_overview → bị từ chối', overview.error?.code ?? 'ĐỌC ĐƯỢC!')
   }
