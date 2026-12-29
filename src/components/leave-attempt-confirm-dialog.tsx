@@ -2,7 +2,9 @@ import { AlertDialog } from 'radix-ui'
 import { buttonVariants } from '@/components/ui/button'
 import type { LeaveAttemptDialogProps } from '@/hooks/use-leave-attempt-guard'
 
-export function LeaveAttemptConfirmDialog({ open, onStay, onLeave }: LeaveAttemptDialogProps) {
+type Props = LeaveAttemptDialogProps & { description?: string }
+
+export function LeaveAttemptConfirmDialog({ open, onStay, onLeave, description = 'Bài làm sẽ không được lưu.' }: Props) {
   return (
     <AlertDialog.Root
       open={open}
@@ -17,7 +19,7 @@ export function LeaveAttemptConfirmDialog({ open, onStay, onLeave }: LeaveAttemp
         >
           <AlertDialog.Title className="text-lg font-semibold">Bạn có chắc muốn thoát?</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm text-muted-foreground">
-            Bài làm sẽ không được lưu.
+            {description}
           </AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialog.Cancel className={buttonVariants({ variant: 'outline' })}>Ở lại</AlertDialog.Cancel>

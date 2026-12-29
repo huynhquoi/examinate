@@ -4,13 +4,15 @@ import { Link } from 'react-router-dom'
 import { buttonVariants } from '@/components/ui/button'
 import { TeacherToolsToggle } from '@/features/annotate/teacher-tools-toggle'
 import { useTeacherToolkitAvailable } from '@/features/annotate/use-teacher-toolkit-available'
+import { cn } from '@/lib/utils'
 import { progressPercent } from '../study-session-logic'
 import type { useStudySession } from '../use-study-session'
 import { StudyCompleteView } from './study-complete-view'
 import { StudyGroupStep } from './study-group-step'
 
-// Loaded only when a teacher turns the toolkit on, so perfect-freehand stays out of the student bundle.
+// Loaded only when a teacher turns the toolkit on, so perfect-freehand and Tiptap stay out of the student bundle.
 const AnnotationToolkit = lazy(() => import('@/features/annotate/annotation-toolkit'))
+const TeacherNotebook = lazy(() => import('@/features/annotate/notebook/teacher-notebook'))
 
 type Props = {
   examId: string
@@ -23,7 +25,12 @@ export function StudySessionView({ examId, parts, s }: Props) {
   const isTeacher = useTeacherToolkitAvailable()
   const [toolsOpen, setToolsOpen] = useState(false)
   const [toolsLoaded, setToolsLoaded] = useState(false)
+  const [notebookOpen, setNotebookOpen] = useState(false)
+  const [notebookLoaded, setNotebookLoaded] = useState(false)
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null)
+  // Kept after the last group so the notebook, and any unsaved text, outlives the completion screen.
+  const [step, setStep] = useState<{ group: NonNullable<typeof group>; questions: typeof s.questions } | null>(null)
+  if (group !== null && step?.group !== group) setStep({ group, questions: s.questions })
   const percent = tally ? progressPercent(tally.done, tally.total) : 0
 
   useEffect(() => {
@@ -78,37 +85,55 @@ export function StudySessionView({ examId, parts, s }: Props) {
         </div>
       </div>
 
-      {s.finished || group === null ? (
-        <StudyCompleteView examId={examId} parts={parts} tally={tally} onReset={s.reset} onContinue={s.reload} />
-      ) : (
-        <div className="relative">
-          <StudyGroupStep
-            examId={examId}
-            group={group}
-            questions={s.questions}
-            answers={s.answers}
-            checked={s.checked}
-            checkError={s.checkError}
-            checking={s.checking}
-            isLast={s.isLast}
-            onSelect={s.select}
-            onCheck={s.check}
-            onSkip={s.advance}
-            onNext={s.advance}
-            toolbarSlotRef={setToolbarSlot}
-          />
-          {isTeacher && toolsLoaded && (
-            <Suspense fallback={null}>
-              <AnnotationToolkit
-                groupId={group.id}
-                toolbarSlot={toolbarSlot}
-                open={toolsOpen}
-                onClose={() => setToolsOpen(false)}
-              />
-            </Suspense>
-          )}
-        </div>
-      )}
+      <div className={cn(notebookOpen && 'xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-4')}>
+        {s.finished || group === null ? (
+          <StudyCompleteView examId={examId} parts={parts} tally={tally} onReset={s.reset} onContinue={s.reload} />
+        ) : (
+          <div className="relative">
+            <StudyGroupStep
+              examId={examId}
+              group={group}
+              questions={s.questions}
+              answers={s.answers}
+              checked={s.checked}
+              checkError={s.checkError}
+              checking={s.checking}
+              isLast={s.isLast}
+              onSelect={s.select}
+              onCheck={s.check}
+              onSkip={s.advance}
+              onNext={s.advance}
+              toolbarSlotRef={setToolbarSlot}
+            />
+            {toolsLoaded && (
+              <Suspense fallback={null}>
+                <AnnotationToolkit
+                  groupId={group.id}
+                  toolbarSlot={toolbarSlot}
+                  open={toolsOpen}
+                  onClose={() => setToolsOpen(false)}
+                  notebookOpen={notebookOpen}
+                  onToggleNotebook={() => {
+                    setNotebookOpen((v) => !v)
+                    setNotebookLoaded(true)
+                  }}
+                />
+              </Suspense>
+            )}
+          </div>
+        )}
+        {notebookLoaded && step && (
+          <Suspense fallback={null}>
+            <TeacherNotebook
+              examId={examId}
+              group={step.group}
+              questions={step.questions}
+              open={notebookOpen}
+              onClose={() => setNotebookOpen(false)}
+            />
+          </Suspense>
+        )}
+      </div>
     </div>
   )
 }

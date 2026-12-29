@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnnotationOverlay } from './annotation-overlay'
 import { AnnotationToolbar } from './annotation-toolbar'
@@ -14,6 +14,7 @@ import {
   undo,
   type History,
 } from './annotation-history'
+import { isNotebookBeside } from './notebook/notebook-layout'
 import { PALETTE, type Shape, type ToolId } from './annotation-types'
 
 type Action =
@@ -44,19 +45,46 @@ function reduce(h: History, a: Action): History {
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable)
 
-type Props = { groupId: string; toolbarSlot: HTMLElement | null; open: boolean; onClose: () => void }
+type Props = {
+  groupId: string
+  toolbarSlot: HTMLElement | null
+  open: boolean
+  onClose: () => void
+  notebookOpen: boolean
+  onToggleNotebook: () => void
+}
+
+const NOTICE_MS = 4000
 
 // Mounted inside a `relative` wrapper that holds the group content; shapes use that wrapper's coordinates.
-export default function AnnotationToolkit({ groupId, toolbarSlot, open, onClose }: Props) {
+export default function AnnotationToolkit({ groupId, toolbarSlot, open, onClose, notebookOpen, onToggleNotebook }: Props) {
   const [history, dispatch] = useReducer(reduce, emptyHistory)
   const [tool, setTool] = useState<ToolId>('pointer')
   const [color, setColor] = useState<string>(PALETTE[0].value)
   const [sizeIdx, setSizeIdx] = useState(1)
   const [hidden, setHidden] = useState(false)
+  const [notice, setNotice] = useState(false)
 
   useEffect(() => {
     dispatch({ t: 'reset' })
   }, [groupId])
+
+  // Beside the exam the notebook reflows the content, so existing strokes would land on the wrong words.
+  const hasShapes = history.present.length > 0
+  const lastNotebookOpen = useRef(notebookOpen)
+  useEffect(() => {
+    if (lastNotebookOpen.current === notebookOpen) return
+    lastNotebookOpen.current = notebookOpen
+    if (!isNotebookBeside()) return
+    dispatch({ t: 'reset' })
+    if (hasShapes) setNotice(true)
+  }, [notebookOpen, hasShapes])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(false), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   useEffect(() => {
     if (!open) return
@@ -99,7 +127,8 @@ export default function AnnotationToolkit({ groupId, toolbarSlot, open, onClose 
             hidden={hidden}
             canUndo={canUndo(history)}
             canRedo={canRedo(history)}
-            hasShapes={history.present.length > 0}
+            hasShapes={hasShapes}
+            notebookOpen={notebookOpen}
             onTool={pick}
             onColor={setColor}
             onSize={setSizeIdx}
@@ -110,8 +139,17 @@ export default function AnnotationToolkit({ groupId, toolbarSlot, open, onClose 
               setTool('pointer')
             }}
             onClear={() => dispatch({ t: 'clear' })}
+            onToggleNotebook={onToggleNotebook}
             onClose={onClose}
           />,
+          toolbarSlot,
+        )}
+      {notice &&
+        toolbarSlot &&
+        createPortal(
+          <p role="status" className="text-muted-foreground bg-card mt-1 rounded-md px-2 py-1 text-xs">
+            Đã xoá nét vẽ vì bố cục đề thay đổi.
+          </p>,
           toolbarSlot,
         )}
     </div>

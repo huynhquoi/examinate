@@ -161,9 +161,9 @@ select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated'
-      and table_name not in ('exams', 'students', 'classes', 'tags', 'exam_tags', 'profiles')
+      and table_name not in ('exams', 'students', 'classes', 'tags', 'exam_tags', 'profiles', 'teacher_question_notes')
   ),
-  'GRANT: authenticated chỉ chạm exams, students, classes, tags, exam_tags, profiles');
+  'GRANT: authenticated chỉ chạm exams, students, classes, tags, exam_tags, profiles, teacher_question_notes');
 
 select pg_temp.expect_true(
   (select array_agg(privilege_type::text) from information_schema.role_table_grants
