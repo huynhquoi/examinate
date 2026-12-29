@@ -13,6 +13,8 @@ import { VocabDeckSidebar } from '@/features/vocab/components/vocab-deck-sidebar
 import { VocabExamChip } from '@/features/vocab/components/vocab-exam-chip'
 import { VocabExportButton } from '@/features/vocab/components/vocab-export-button'
 import { VocabFiltersBar } from '@/features/vocab/components/vocab-filters-bar'
+import { BookShortcutStrip } from '@/features/vocab-books/components/book-shortcuts'
+import { useVocabBooks } from '@/features/vocab-books/use-vocab-books'
 import { useVocabList } from '@/features/vocab/use-vocab-list'
 import { vocabDeckDelete, vocabDelete } from '@/features/vocab/vocab-api'
 import { rangeLabel } from '@/features/vocab/vocab-format'
@@ -37,6 +39,9 @@ export function VocabPage() {
   const [params, setParams] = useSearchParams()
   const { decks, reloadDecks, reloadStats } = useVocabLayout()
   const summary = decks.status === 'ready' ? decks.summary : null
+  // Shortcuts only: a failed load just hides them, the "Sổ có sẵn" tab reports the error.
+  const { state: booksState, reload: reloadBooks } = useVocabBooks()
+  const books = booksState.status === 'ready' ? booksState.books : []
   const rawDeck = params.get('deck') || DECK_ALL
   // A deck deleted elsewhere (stale URL) falls back to "Tất cả" once the deck list is known.
   const stale =
@@ -93,6 +98,7 @@ export function VocabPage() {
   const refreshAll = () => {
     reloadDecks()
     reloadStats()
+    reloadBooks()
     list.reload()
   }
   const deckNameOf = (card: VocabCard) =>
@@ -107,6 +113,7 @@ export function VocabPage() {
         <div className="hidden lg:block">
           <VocabDeckSidebar
             summary={summary}
+            books={books}
             value={deck}
             onChange={(d) => setParam('deck', d)}
             onCreate={() => setDeckForm({ kind: 'create' })}
@@ -120,6 +127,7 @@ export function VocabPage() {
         {decks.status === 'error' && (
           <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{decks.message}</p>
         )}
+        <BookShortcutStrip books={books} />
         <VocabFiltersBar
           query={q}
           onQueryChange={setQuery}
@@ -176,7 +184,7 @@ export function VocabPage() {
                   ? 'Chưa có ghi chú nào từ đề này.'
                   : filtered
                     ? 'Không có từ nào khớp bộ lọc.'
-                    : 'Bôi đen một từ ở màn xem đáp án hoặc lịch sử để lưu vào sổ.'}
+                    : `Bôi đen một từ ở màn xem đáp án hoặc lịch sử để lưu vào sổ${books.length > 0 ? ', hoặc chọn một sổ có sẵn để học ngay' : ''}.`}
             </p>
           )}
           {ready && ready.cards.length > 0 && (
