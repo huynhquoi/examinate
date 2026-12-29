@@ -130,8 +130,11 @@ try {
 
     const junk = await xlsxCall('xlsx-preview', { examId, file: 'day khong phai xlsx' }, token)
     want(junk.status === 400 && junk.json?.error === 'bad_file', 'file rác → 400 bad_file', String(junk.status))
-    const huge = await xlsxCall('xlsx-preview', { examId, file: new Uint8Array(5 * 1024 * 1024 + 1) }, token)
-    want(huge.status === 413, 'file > 5 MB → 413', String(huge.status))
+    // 1 byte over reaches the file.size check; 128 KB over is stopped earlier by content-length.
+    for (const over of [1, 128 * 1024]) {
+      const huge = await xlsxCall('xlsx-preview', { examId, file: new Uint8Array(5 * 1024 * 1024 + over) }, token)
+      want(huge.status === 413, `file 5 MB + ${over} byte → 413`, String(huge.status))
+    }
     const nofile = await xlsxCall('xlsx-preview', { examId }, token)
     want(nofile.status === 400, 'thiếu file → 400', String(nofile.status))
   }

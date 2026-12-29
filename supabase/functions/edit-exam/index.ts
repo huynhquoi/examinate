@@ -25,9 +25,10 @@ Deno.serve(async (req) => {
   const { admin, userId: teacherId } = gate
 
   const isXlsx = action === 'xlsx-preview' || action === 'xlsx-apply'
-  // Reject before any body is buffered; slack covers multipart framing and the other form fields.
+  // Discard, never buffer; replying with the body unread hangs the client. Slack covers multipart framing.
   const declared = Number(req.headers.get('content-length') ?? 0)
   if (isXlsx && declared > MAX_XLSX_BYTES + XLSX_FORM_SLACK_BYTES) {
+    await req.body?.pipeTo(new WritableStream())
     return json(
       {
         error: 'too_large',
