@@ -21,7 +21,7 @@ export function AdminScores() {
   return (
     <div className="w-full space-y-4">
       <div>
-        <h1 className="text-xl font-bold">Bảng quy đổi điểm</h1>
+        <h1 className="text-xl font-bold">Quy đổi điểm</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">
           Đúng bao nhiêu câu thì được bấy nhiêu điểm — tra thẳng bảng này, không có công thức
           nào. Bảng dùng để quy đổi điểm lúc chấm lượt luyện tập; sửa bảng không đổi điểm các

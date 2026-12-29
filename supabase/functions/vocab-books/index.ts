@@ -3,8 +3,9 @@ import { MAX_XLSX_BYTES } from '../_shared/parse-exam-xlsx.ts'
 import { requireRole } from '../_shared/require-role.ts'
 import { fileTooLarge, handleImport } from './import-action.ts'
 import { handleList, handleManage } from './manage-action.ts'
+import { handleUpdateWord, handleWords } from './word-action.ts'
 
-const ACTIONS = ['list', 'preview', 'apply', 'set-hidden', 'rename', 'delete'] as const
+const ACTIONS = ['list', 'preview', 'apply', 'set-hidden', 'rename', 'delete', 'words', 'update-word'] as const
 const FORM_SLACK_BYTES = 64 * 1024
 type Action = (typeof ACTIONS)[number]
 
@@ -29,6 +30,8 @@ Deno.serve(async (req) => {
       }
       return await handleImport(req, admin, userId, action === 'apply')
     }
+    if (action === 'words') return await handleWords(req, admin)
+    if (action === 'update-word') return await handleUpdateWord(req, admin)
     return await handleManage(req, admin, action)
   } catch (err) {
     console.error(`vocab-books ${action} lỗi: ${err instanceof Error ? err.name : 'không rõ'}`)

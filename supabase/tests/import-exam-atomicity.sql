@@ -154,6 +154,15 @@ exception when others then
   perform pg_temp.want(false, 'đề Reading-only bị từ chối: ' || left(sqlerrm, 70));
 end $$;
 
+do $$
+declare v_id uuid;
+begin
+  v_id := import_exam(pg_temp.base_payload());
+  perform pg_temp.want((select not is_disabled from exams where id = v_id), 'không gửi is_disabled → đề hiện ngay');
+  v_id := import_exam(pg_temp.base_payload() || '{"is_disabled":true}');
+  perform pg_temp.want((select is_disabled from exams where id = v_id), 'is_disabled = true → đề ẩn ngay từ lúc ghi');
+end $$;
+
 select pg_temp.want(false, 'PROBE-want');
 select pg_temp.want_error($$ select 1/0 $$, 'PROBE-code', 'P0001');
 select pg_temp.want_error($$ select import_exam('{}'::jsonb) $$, 'PROBE-ok-path', '99999');

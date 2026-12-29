@@ -3,14 +3,14 @@ import { BOOK_COLUMNS, BOOK_FIELDS, excerpt, type BookField, type BookRow } from
 
 export const MAX_BOOK_WORDS = 6000
 const MAX_CELL_CHARS = 500
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+export const BOOK_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 const INTEGER_RANGES: Partial<Record<BookField, number>> = { tests_count: 1000, part: 7, question_no: 200 }
 
 export type BookIssue = { row: number | null; message: string }
 export type BookWord = { word: string; meaning: string } & Partial<Record<BookField, string | number>>
 export type ValidatedBook = { words: BookWord[]; issues: BookIssue[] }
 
-function readField(field: BookField, text: string): { value: string | number } | { problem: string } {
+export function readField(field: BookField, text: string): { value: string | number } | { problem: string } {
   const column = BOOK_COLUMNS[field]
   const intMax = INTEGER_RANGES[field]
   if (intMax !== undefined) {
@@ -21,9 +21,9 @@ function readField(field: BookField, text: string): { value: string | number } |
   }
   if (field === 'level') {
     const level = text.toUpperCase()
-    return LEVELS.includes(level)
+    return BOOK_LEVELS.includes(level)
       ? { value: level }
-      : { problem: `cột "${column}" phải là một trong ${LEVELS.join(', ')}, đang là "${excerpt(text)}"` }
+      : { problem: `cột "${column}" phải là một trong ${BOOK_LEVELS.join(', ')}, đang là "${excerpt(text)}"` }
   }
   // Same normalization as student cards: this is how a book word finds its card.
   const value = field === 'word' ? normalizeVocabWord(text) : text

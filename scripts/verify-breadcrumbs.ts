@@ -40,6 +40,7 @@ const CASES: {
     dynamicLabel: 'TOEIC Test 1',
     expected: ['Đề thi', 'TOEIC Test 1', 'Sửa đề'],
   },
+  { path: '/admin/assignments', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Bài giao'] },
   { path: '/classes', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Lớp học'] },
   { path: '/classes/c1', routes: TEACHER_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
   { path: '/admin/classes/c1', routes: ADMIN_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
@@ -51,7 +52,7 @@ const CASES: {
   },
   { path: '/admin/vocab-books', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
   { path: '/admin/users', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Người dùng'] },
-  { path: '/admin/students', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Học viên'] },
+  { path: '/admin', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Tổng quan'] },
   {
     path: '/students/s1',
     routes: TEACHER_BREADCRUMBS,
@@ -90,10 +91,16 @@ const CASES: {
   },
   { path: '/admin/practice', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Luyện tập'] },
   {
+    path: '/admin/vocab-books/b1',
+    routes: ADMIN_BREADCRUMBS,
+    dynamicLabel: 'Sổ mẫu',
+    expected: ['Sổ từ vựng', 'Sổ mẫu'],
+  },
+  {
     path: '/admin/scores',
     routes: ADMIN_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Bảng quy đổi điểm'],
+    expected: ['Quy đổi điểm'],
   },
   {
     path: '/admin/tools/pdf-cutter',
@@ -230,8 +237,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 47,
-  'ĐỐI CHỨNG: đủ 47 ca (20 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
+  CASES.length === 49,
+  'ĐỐI CHỨNG: đủ 49 ca (22 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',

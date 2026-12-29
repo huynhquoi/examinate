@@ -199,9 +199,10 @@ select pg_temp.expect_true(
                         'score_conversion',
                         'practice_attempts', 'practice_answers', 'dictation_attempts',
                         'vocab_cards', 'vocab_decks', 'vocab_books', 'vocab_book_words',
-                        'study_sessions', 'study_answers', 'study_checks', 'vocab_review_events')
+                        'study_sessions', 'study_answers', 'study_checks', 'vocab_review_events',
+                        'assignments')
   ),
-  'RLS: 14 bảng cấm không có policy nào (deny-all)');
+  'RLS: 15 bảng cấm không có policy nào (deny-all)');
 
 select pg_temp.expect_true(
   not exists (
@@ -233,9 +234,15 @@ select pg_temp.expect_true(
                                 'practice_top_wrong_questions', 'practice_history_page',
                                 'practice_student_exams', 'dictation_history_page',
                                 'app_role', 'is_admin', 'admin_list_students',
-                                'can_view_student', 'class_progress', 'admin_list_users')
+                                'can_view_student', 'class_progress', 'admin_list_users',
+                                'admin_people_page', 'admin_overview',
+                                'admin_exam_review_status', 'can_manage_class',
+                                'class_list_stats', 'practice_stats_overview',
+                                'practice_wrong_rate', 'practice_question_choices',
+                                'assignment_options', 'assignment_create', 'assignment_set_due',
+                                'assignment_delete', 'assignment_list', 'assignment_progress')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 14 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 28 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (

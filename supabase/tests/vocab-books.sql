@@ -65,8 +65,8 @@ select pg_temp.want(not has_function_privilege(r, p.oid, 'execute'), format('EXE
   from unnest(array['anon', 'authenticated']) r, pg_proc p
  where p.pronamespace = 'public'::regnamespace and (p.proname like 'vocab\_book\_%' or p.proname in ('vocab_enforce_card_cap', 'vocab_drop_unfiled_book_card'));
 select pg_temp.want((select count(*) from pg_proc where pronamespace = 'public'::regnamespace
-  and proname like 'vocab\_book\_%' and has_function_privilege('service_role', oid, 'execute')) = 8,
-  'ĐỐI CHỨNG: service_role gọi được cả 8 hàm');
+  and proname like 'vocab\_book\_%' and has_function_privilege('service_role', oid, 'execute')) = 10,
+  'ĐỐI CHỨNG: service_role gọi được cả 10 hàm');
 
 -- ── Nhập mới, xem trước, nhập lại (chạy bằng service_role như Edge Function) ──
 set local role service_role;
@@ -122,6 +122,71 @@ select pg_temp.want_error($$ select pg_temp.apply('[T] Lỗi', '[{"word":"ok","m
 select pg_temp.want_error($$ select pg_temp.apply('[T] Lỗi', '[{"word":"bad"}]') $$, 'thiếu nghĩa → 23502', '23502');
 select pg_temp.want(pg_temp.book('[T] Lỗi') is null, 'file lỗi: không để lại sổ nào');
 select pg_temp.want_error($$ insert into vocab_books (name) values ('[t] sổ 1 ') $$, 'trùng tên sổ khác hoa thường → 23505', '23505');
+
+-- ── Sửa từng từ ──
+do $$
+declare v_book uuid; v_alpha uuid; r jsonb; d jsonb; t timestamptz;
+begin
+  perform pg_temp.apply('[T] Sửa', pg_temp.words('alpha', 'beta', 'gamma', '100% sure'));
+  v_book := pg_temp.book('[T] Sửa');
+  select id into v_alpha from vocab_book_words where book_id = v_book and word = 'alpha';
+  select updated_at into t from vocab_books where id = v_book;
+
+  r := vocab_book_word_update(v_alpha, '{"meaning":"nghĩa alpha","part":5}');
+  perform pg_temp.want(r ->> 'edited_at' is null and (select updated_at = t from vocab_books where id = v_book),
+    'lưu mà không đổi gì: không đánh dấu, updated_at không đổi');
+  r := vocab_book_word_update(v_alpha, '{"meaning":"sửa tay","tip":"mẹo","level":null}');
+  perform pg_temp.want(r ->> 'meaning' = 'sửa tay' and r ->> 'tip' = 'mẹo' and r ->> 'level' is null and r ->> 'edited_at' is not null,
+    'sửa từ: ghi nội dung, null xoá ô, có edited_at');
+  perform pg_temp.want(not (r ? 'book_id') and not (r ? 'word_key'), 'không trả cột nội bộ');
+  perform pg_temp.want((select updated_at > t from vocab_books where id = v_book), 'sửa từ: updated_at của sổ tăng');
+  perform pg_temp.want(vocab_book_word_update(gen_random_uuid(), '{"tip":"x"}') is null, 'từ không tồn tại → null');
+
+  d := vocab_book_words_page(v_book, 'ALPH', null, null, false, 50, 0);
+  perform pg_temp.want((d ->> 'total')::int = 1 and d -> 'words' -> 0 ->> 'word' = 'alpha', 'tìm theo từ, không phân biệt hoa thường');
+  perform pg_temp.want((vocab_book_words_page(v_book, 'sửa tay', null, null, false, 50, 0) ->> 'total')::int = 1, 'tìm theo nghĩa');
+  perform pg_temp.want((vocab_book_words_page(v_book, '%', null, null, false, 50, 0) ->> 'total')::int = 1, '% là ký tự thường');
+  perform pg_temp.want((vocab_book_words_page(v_book, null, null, null, true, 50, 0) ->> 'total')::int = 1, 'lọc đã sửa tay');
+  perform pg_temp.want((vocab_book_words_page(v_book, null, 5, 'B1', false, 50, 0) ->> 'total')::int = 3
+    and (vocab_book_words_page(v_book, null, 6, null, false, 50, 0) ->> 'total')::int = 0, 'lọc Part và cấp độ');
+  d := vocab_book_words_page(v_book, null, null, null, false, 2, 2);
+  perform pg_temp.want((d ->> 'total')::int = 4 and jsonb_array_length(d -> 'words') = 2 and d -> 'words' -> 0 ->> 'word' = 'gamma',
+    'phân trang: trang 2 đúng thứ tự, total là tổng');
+  d := vocab_book_words_page(v_book, null, null, null, false, 2, 100);
+  perform pg_temp.want((d ->> 'total')::int = 4 and d -> 'words' = '[]', 'offset quá cuối: total vẫn đúng, words rỗng');
+
+  d := vocab_book_diff('[T] Sửa', pg_temp.words('alpha', 'beta', 'gamma', '100% sure'));
+  perform pg_temp.want(d -> 'editedOverwrites' = '{"count":1,"samples":["alpha"]}', 'xem trước: báo từ sửa tay sẽ bị ghi đè');
+  d := vocab_book_diff('[T] Sửa', pg_temp.words('beta', 'gamma', '100% sure'));
+  perform pg_temp.want(d -> 'editedOverwrites' ->> 'count' = '1', 'xem trước: từ sửa tay bị xoá cũng được báo');
+  perform vocab_book_word_update((select id from vocab_book_words where book_id = v_book and word = 'beta'), '{"tip":"giữ"}');
+  r := pg_temp.apply('[T] Sửa', (pg_temp.words('alpha', 'gamma', '100% sure')) || '[{"word":"beta","meaning":"nghĩa beta","level":"B1","part":5,"tip":"giữ"}]');
+  perform pg_temp.want((select array_agg(word order by word) from vocab_book_words where book_id = v_book and edited_at is not null) = array['beta'],
+    'nhập đè: chỉ bỏ dấu sửa tay của từ bị đổi');
+  delete from vocab_books where id = v_book;
+end $$;
+do $$ begin perform pg_temp.apply('[T] Sửa', pg_temp.words('alpha')); end $$;
+
+create temp table seen as select vocab_book_diff('[T] Sửa', pg_temp.words('alpha')) ->> 'bookUpdatedAt' as at;
+create or replace function pg_temp.apply_seen(p_words jsonb, p_expected text) returns jsonb as $f$
+  select vocab_book_apply('[T] Sửa', p_words, 'aaaaaaaa-0000-4000-8000-0000000000e2', p_expected) $f$ language sql;
+select vocab_book_word_update((select id from vocab_book_words where book_id = pg_temp.book('[T] Sửa')), '{"tip":"sửa sau khi xem trước"}');
+select pg_temp.want_error($$ select pg_temp.apply_seen(pg_temp.words('alpha', 'beta'), (select at from seen)) $$,
+  'từ bị sửa sau khi xem trước → BOOK_STALE', 'P0001:BOOK_STALE');
+select pg_temp.want_error($$ select pg_temp.apply_seen(pg_temp.words('alpha', 'beta'), '') $$,
+  'xem trước là sổ mới nhưng sổ đã có → BOOK_STALE', 'P0001:BOOK_STALE');
+select pg_temp.want((select array_agg(tip) = array['sửa sau khi xem trước'] from vocab_book_words where book_id = pg_temp.book('[T] Sửa')),
+  'BOOK_STALE: giữ nguyên bản sửa tay, không thêm từ');
+select pg_temp.want(pg_temp.counts(pg_temp.apply_seen('[{"word":"alpha","meaning":"nghĩa alpha","level":"B1","part":5,"tip":"sửa sau khi xem trước"}]',
+  (select at from seen))) = '0/0/0/1', 'mốc cũ nhưng không từ nào đổi → vẫn chạy');
+select pg_temp.want(pg_temp.counts(pg_temp.apply_seen(pg_temp.words('alpha', 'beta'),
+  vocab_book_diff('[T] Sửa', pg_temp.words('alpha', 'beta')) ->> 'bookUpdatedAt')) = '1/1/0/0', 'ĐỐI CHỨNG: đúng mốc → ghi được');
+delete from vocab_book_words where book_id = pg_temp.book('[T] Sửa') and word = 'beta';
+select pg_temp.want_error(format($$ select vocab_book_word_update((select id from vocab_book_words where book_id = pg_temp.book('[T] Sửa')), %L) $$, f),
+  'sửa từ, nội dung sai ' || f, '22023:BOOK_BAD_PAYLOAD') from unnest(array['{"word":"x"}', '{"book_id":null}', '{}', '[]']) f;
+select pg_temp.want_error($$ select vocab_book_word_update((select id from vocab_book_words where book_id = pg_temp.book('[T] Sửa')), '{"meaning":null}') $$,
+  'xoá trắng nghĩa → 23502', '23502');
+delete from vocab_books where name = '[T] Sửa';
 
 -- ── Tiến độ ──
 do $$

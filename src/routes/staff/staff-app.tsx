@@ -2,14 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useSession } from '@/features/auth/use-session'
 import { RequireStaff } from '@/features/teacher/require-staff'
+import { AdminAssignments } from '../admin/assignments'
 import { AdminEditExam } from '../admin/edit-exam'
 import { AdminExams } from '../admin/exams'
 import { AdminImportExam } from '../admin/import-exam'
+import { AdminOverviewPage } from '../admin/overview'
 import { AdminPracticeDashboard } from '../admin/practice-dashboard'
 import { AdminScores } from '../admin/scores'
-import { AdminStudents } from '../admin/students'
 import { AdminToolsPdfCutter } from '../admin/tools-pdf-cutter'
 import { AdminUsers } from '../admin/users'
+import { AdminVocabBookDetail } from '../admin/vocab-book-detail'
 import { AdminVocabBooks } from '../admin/vocab-books'
 import { TeacherClassDetail } from '../teacher/class-detail'
 import { TeacherClasses } from '../teacher/classes'
@@ -45,6 +47,7 @@ const studentRoutes = (
 
 const adminRoutes = (
   <Route element={<AdminShell><Outlet /></AdminShell>}>
+    <Route index element={<AdminOverviewPage />} />
     <Route path="exams" element={<AdminExams />} />
     <Route path="exams/new" element={<AdminImportExam />} />
     <Route path="exams/:examId/edit" element={<AdminEditExam />} />
@@ -53,12 +56,14 @@ const adminRoutes = (
     <Route path="tools/pdf-cutter" element={<AdminToolsPdfCutter />} />
     <Route path="users" element={<AdminUsers />} />
     <Route path="vocab-books" element={<AdminVocabBooks />} />
+    <Route path="vocab-books/:bookId" element={<AdminVocabBookDetail />} />
     <Route path="classes">{classRoutes}</Route>
+    <Route path="assignments" element={<AdminAssignments />} />
     <Route path="students">
-      <Route index element={<AdminStudents />} />
+      <Route index element={<Navigate to="/admin/users?role=student" replace />} />
       {studentRoutes}
     </Route>
-    <Route path="*" element={<Navigate to="/admin/exams" replace />} />
+    <Route path="*" element={<Navigate to="/admin" replace />} />
   </Route>
 )
 

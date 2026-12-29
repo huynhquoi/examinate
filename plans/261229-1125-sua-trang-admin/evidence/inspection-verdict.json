@@ -1,0 +1,27 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "AC1: giáo viên chỉ đọc, tạo, sửa hạn, xoá bài giao của lớp mình; admin mọi lớp; học viên và tài khoản vô hiệu bị chặn 42501; client không đọc ghi thẳng bảng assignments — teacher limited to own class, admin all, students and disabled accounts get 42501, no direct table access (test:assignments rerun, 86 PASS); migration revokes all table rights from authenticated, so no direct writes; admin edit due and delete go through the same can_manage_class gate (code read)",
+    "AC2: đề xong khi có MỘT lượt Thi thử nộp sau lúc giao phủ đủ Part; Luyện tập không tính — exam assignment done only by one submitted Thi thu attempt after assigning that covers all Parts (test:assignments); browser flow: Part 5 attempt finishes only the Part 5 assignment, full attempt finishes both",
+    "AC3: sổ từ xong khi học đủ N từ mới sau lúc giao hoặc đã thuộc hết sổ — done when N new words after assigning or the whole book is learned, on the normal paths (test:assignments; browser flow 1 of 2 then 2 of 2). Card deletion reverts it, see warning 1 in the review report",
+    "AC4: quá hạn vẫn làm được và ghi Trễ; trạng thái tính lại mỗi lần đọc, sửa hạn thì đổi theo — overdue work stays open and is marked late, status recomputed on due date change (verify:assignments 34 PASS; browser: late label, then cleared after extending the due date)",
+    "AC5: đề hoặc sổ đang giao không xoá được, thông báo ghi tên lớp; đề hoặc sổ ẩn thì học viên không thấy bài giao và giáo viên thấy nhãn đang ẩn — book delete in the real admin UI returns 409 and shows the class name; exam delete returns 409 has_assignments with the class name over HTTP (verify:delete-exam 40 PASS) and the delete button renders the server message (code read); hidden exam: teacher sees the hidden label, student no longer sees it, not assignable (browser); hidden book: not assignable (test:assignments), hiding it from students and labelling it for the teacher share the coalesce(e.is_disabled, b.is_hidden) path and table badge with exams (code read, not exercised with an already assigned book)",
+    "AC6: tab Bài giao ở chi tiết lớp và trang admin /admin/assignments có lọc, tạo, sửa hạn, xem tiến độ, xoá — class tab create (full, Parts, book), filter, progress, edit due, delete exercised in a real browser; /admin/assignments list, create and class filter exercised there; its edit due, progress and delete use the same AssignmentsPanel dialogs and the same can_manage_class gate (code read)",
+    "AC7: trang chủ học viên hiện bài được giao, link mở đúng đề hoặc sổ; studentId suy từ JWT; lỗi phần này không làm hỏng trang chủ — student home shows the section in a real browser; the three links open the assigned exam setup (Part 5), exam page and book (screenshots checked); student outside the class sees nothing (verify:assignments); RPC error returns null and the client hides the section (errpaths run and code read); studentId from resolveIdentity (code read)",
+    "AC8: không có TanStack Query hay file quản lý trong bundle học viên — verify:student-bundle rerun, 21 PASS"
+  ],
+  "regressionChecked": [
+    "student-home: assignment read error returns null and the rest of the page is still served (fake client run)",
+    "delete-exam and vocab-books delete: assignment check runs before media or row deletion and fails closed with 500 on a read error (fake client run)",
+    "verify:delete-exam 40 PASS and verify:vocab-books-fn 96 PASS rerun",
+    "class tabs keep the tab in the URL; list and home pages have no horizontal overflow at 375px (browser)",
+    "no source or script file newer than the 82 of 82 temper run",
+    "docs/deployment.md now states that verify:all:remote includes test:assignments and not verify:assignments, matching package.json"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

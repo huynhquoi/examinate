@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { buildValidExamFixture } from './lib/exam-import/build-valid-exam-fixture.ts'
 import { validateExam } from './lib/exam-import/validate-exam.ts'
+import { excelIssues, furthestStep } from '../src/features/teacher/import/import-progress.ts'
 import type { ParsedWorkbook } from './lib/exam-import/exam-import-types.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
@@ -253,6 +254,21 @@ console.log('\n══ media: null (không có đĩa) ══')
     'ĐỐI CHỨNG: đề Reading-only không có lỗi media nào',
     messages.slice(0, 90),
   )
+}
+
+{
+  const stepOf = (change: (wb: ParsedWorkbook) => void) => {
+    const wb = buildValidExamFixture()
+    change(wb)
+    const issues = validateExam(wb, { media: mediaProbe })
+    const read = { ok: issues.length === 0, issues, missingMedia: ['thieu.mp3'] } as unknown as Parameters<typeof furthestStep>[0]
+    return { step: furthestStep(read, 'Đề'), shown: excelIssues(read!) }
+  }
+  const missing = stepOf((wb) => { wb.groups.find((g) => g.part === 1)!.audioFile = 'thieu.mp3' })
+  h.want(missing.step === 1 && missing.shown.length === 0, 'chỉ thiếu file media → sang bước Media')
+  const misplaced = stepOf((wb) => { wb.groups.find((g) => g.part === 5)!.audioFile = 'thieu.mp3' })
+  h.want(misplaced.step === 0 && misplaced.shown.length > 0, 'audio đặt sai Part, file cũng thiếu → vẫn báo ở bước Excel',
+    misplaced.shown.map((i) => i.message).join(' | ').slice(0, 90))
 }
 
 console.log('\n══ harness tự kiểm ══')

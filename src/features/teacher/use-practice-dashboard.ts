@@ -23,15 +23,6 @@ export type PracticeOverviewRow = {
   avg_total_score: number | null
 }
 
-export type PracticeTopWrongRow = {
-  exam_id: string
-  exam_title: string
-  question_no: number
-  part: number
-  times_answered: number
-  times_wrong: number
-}
-
 export function usePracticeExamSummary(examId: string | null) {
   return useQuery({
     queryKey: ['teacher', 'practice-exam-summary', examId ?? ''],
@@ -67,19 +58,6 @@ export function usePracticeDashboardOverview() {
       const { data, error } = await supabase.rpc('practice_dashboard_overview')
       if (error) throw new Error(translateOwnershipError(error))
       return (data ?? []) as PracticeOverviewRow[]
-    },
-  })
-}
-
-export function usePracticeTopWrongQuestions(limit = 10) {
-  return useQuery({
-    queryKey: ['teacher', 'practice-top-wrong-questions', String(limit)],
-    queryFn: async (): Promise<PracticeTopWrongRow[]> => {
-      const { data, error } = await supabase.rpc('practice_top_wrong_questions', {
-        p_limit: limit,
-      })
-      if (error) throw new Error(translateOwnershipError(error))
-      return (data ?? []) as PracticeTopWrongRow[]
     },
   })
 }

@@ -18,6 +18,8 @@ Luồng chính:
    15/30/45/60 phút), hoặc luyện nghe điền từ (dictation) theo từng đoạn hội thoại
 4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; giáo viên theo dõi
    tiến độ của lớp mình và lịch sử từng em. Admin tạo giáo viên, giáo viên tự tạo lớp và cấp tài khoản cho học viên
+5. Giáo viên (lớp mình) hoặc admin (mọi lớp) giao đề hay sổ từ có hạn cho lớp; học viên thấy ở trang chủ. Quá hạn vẫn làm
+   được, chỉ ghi "Trễ" — KHÔNG phải kỳ thi, không khoá gì
 
 **Không thương mại hoá. Không public. Không đăng ký tự do.**
 
@@ -66,8 +68,8 @@ biết cơ chế thay thế.**
 5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
    Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
    **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; giáo viên dùng CHÍNH khung đó, thêm
-   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (đề, người dùng, bảng điểm, dashboard, mọi lớp);
-   đăng nhập xong vào `/admin` nhưng vẫn mở được `/`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
+   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, bài giao, quy đổi điểm, luyện tập, mọi lớp);
+   đăng nhập xong vào `/admin` (trang Tổng quan) nhưng vẫn mở được `/`. `/admin/students` chuyển sang `/admin/users?role=student`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
    Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
    function học viên, `requireRole()` cho function quản lý.
 
@@ -103,8 +105,8 @@ biết cơ chế thay thế.**
     `user_metadata` người dùng tự sửa được. Role CHỈ ở `profiles.role`, chỉ `service_role` ghi, đọc từ DB mỗi
     request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
     policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
-    `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()` hoặc
-    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
+    `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()`,
+    `can_manage_class()`, `is_admin()` hoặc `app_role()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
     Không action nào tạo, hạ hay vô hiệu một admin (thêm admin = SQL trong `docs/deployment.md`). `is_disabled` chặn ở request kế tiếp.
 
 ---
@@ -155,7 +157,7 @@ exams
   id, title, created_by
   is_disabled boolean not null default false   -- MỘT cờ duy nhất, thay is_published + practice_enabled cũ.
                                                 -- default false: đề mới tạo xong là học viên thấy NGAY, không
-                                                -- cần GV "xuất bản" hay "mở luyện tập" riêng.
+                                                -- cần GV "xuất bản" hay "mở luyện tập" riêng. Trừ khi tick ẩn lúc nhập (§5).
   duration_listening (2700), duration_reading (4500)   -- GIỮ cột (import/fixture còn ghi), KHÔNG còn đọc để
                                                         -- tính deadline — xem §3.
 
@@ -202,9 +204,14 @@ students                                   -- hồ sơ học viên; admin cấp,
   user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
-                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Danh sách kèm
-                                            --   email: RPC admin_list_students(); tiến độ một lớp: RPC class_progress(class); mọi
-                                            --   tài khoản (chỉ admin): RPC admin_list_users(query, role, limit, offset)
+                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Trang Người dùng
+                                            --   (chỉ admin, người khác nhận rỗng): RPC admin_people_page(...); Tổng quan (chỉ admin,
+                                            --   người khác lỗi 42501): admin_overview(); tên GV của lớp (chỉ admin):
+                                            --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
+                                            --   admin_list_students() còn trong DB nhưng app không gọi nữa
+                                            --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;
+                                            --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
+                                            --   lượt Thi thử đã nộp, admin chỉ thấy đề mình tạo. Cả bốn bỏ lượt GV/admin
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
@@ -270,6 +277,8 @@ vocab_books                                -- sổ từ DÙNG CHUNG do admin nh�
                                               --   Ẩn hay xoá sổ KHÔNG đụng thẻ học viên đã có
 vocab_book_words                           -- từ trong sổ; "đã học" = thẻ CÙNG CHỮ có reps > 0, nên tính chung mọi sổ
   id, book_id (cascade), position, word, meaning, level, pos, ipa_*, example*, tip, part, …
+  edited_at                                   -- admin sửa tay một từ trên web (không đổi được `word`); nhập lại Excel ghi đè
+                                              --   và xoá dấu này, bản xem trước báo số từ sẽ bị ghi đè
 
 study_sessions                             -- PHIÊN "Luyện tập" (không thi): một phiên = (đề, parts) học viên đang luyện
   id, student_id (cascade), exam_id (restrict)  -- delete-exam chặn 409 `has_study_sessions` như lượt luyện tập
@@ -281,6 +290,17 @@ study_checks                               -- mỗi lần Kiểm tra một nhóm
   id, student_id, session_id, exam_id, group_id, part, checked_at  -- seconds = client đo, server KẸP [0, 900], chỉ hiển thị
 vocab_review_events                        -- nhật ký ôn từ (1 hàng/lần chấm; backfill 1 hàng/thẻ) — nguồn chuỗi ngày/
   id, student_id, card_id, reviewed_at      --   mục tiêu ở trang chủ; deny-all, function `vocab` ghi (lỗi ghi chỉ log)
+
+assignments                                -- bài giao có hạn cho MỘT lớp; RLS deny-all, client chỉ gọi RPC assignment_*
+  id, class_id (cascade), kind: exam | vocab_book
+  exam_id | book_id (restrict)               -- xoá đề/sổ đang giao bị chặn 409 `has_assignments`, kèm tên lớp
+  parts integer[], new_words                 -- đề: NULL = cả đề; sổ: số từ mới phải học
+  due_at, assigned_by, created_at            -- chỉ sửa được hạn; đổi nội dung = xoá rồi giao lại
+                                              --   KHÔNG lưu trạng thái: Xong / Trễ / Chưa làm tính lại mỗi lần đọc. Đề xong =
+                                              --   MỘT lượt Thi thử nộp sau lúc giao phủ đủ Part (Luyện tập không tính);
+                                              --   sổ xong = học N từ mới sau lúc giao, hoặc đã học hết sổ. Người phải làm =
+                                              --   học viên ĐANG ở lớp. Đề/sổ ẩn → học viên không thấy bài giao
+                                              --   student_assignments(student) chỉ service_role, function `student-home` gọi
 
 teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admin ở màn Luyện tập (công cụ giáo viên)
   PK (user_id, question_id)                 -- mỗi người một ghi chú mỗi câu; xoá hết chữ = xoá hàng
@@ -346,6 +366,10 @@ cùng mẫu, parser, validator (bỏ qua cột media). Cấu trúc phải TRÙNG
 transaction (`apply_exam_content_update`, chỉ `service_role`). Chặn cứng khi > 10% ô tiếng Anh khác, vì đó là file của
 đề khác. KHÔNG ghi media hay `dictation_template`, KHÔNG chấm lại lượt cũ. Đây là đường nạp giải thích mới cho đề đã có
 học viên — ĐỪNG xoá đề rồi nhập lại.
+
+**Ẩn lúc nhập và "Cần kiểm tra":** trang nhập có ô "Ẩn đề sau khi nhập" (mặc định không tick, ghi `is_disabled` cùng
+transaction nhập). "Cần kiểm tra" ở trang Đề thi và Tổng quan là số ĐẾM tính ra (câu thiếu giải thích, nhóm Part 1–4
+thiếu transcript; RPC `admin_exam_review_status()`), không phải cờ mới — cờ duy nhất vẫn là `is_disabled`.
 
 **Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`, `part` hay cách
 chia group — hằng số §3 và FK sang `practice_answers`/`dictation_attempts` đều dựa vào đó — kể cả khi cập nhật từ Excel.
@@ -514,7 +538,10 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
    `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử và `manage-users`
-   đều gọi nó — đừng viết lại điều kiện ở chỗ khác.
+   đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
+   này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
+   mọi học viên, chỉ admin. Các RPC `assignment_*` cho `authenticated` cũng dùng cổng này (riêng
+   `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.
 
 4. **`practice-study`** (Luyện tập) — gate: `resolveIdentity` + `is_disabled = false` cho MỌI action. `start` trả payload
    SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,
@@ -563,7 +590,7 @@ Phiên Luyện tập (`studySessions` của `practice-history list`) cũng hiệ
 - [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public
 - [ ] `service_role` key chỉ nằm trong Supabase Edge Function secrets
 - [ ] **`is_disabled` là CÁCH DUY NHẤT ẩn đề.** Default `false` — đề mới tạo hiện ngay, học viên thấy tức thì,
-      không cần bước "xuất bản" nào khác
+      không cần bước "xuất bản" nào khác (trừ khi tick "Ẩn đề sau khi nhập", §5)
 - [ ] **Bật lại một đề đang ẩn (`is_disabled` → `false`) có hệ quả bảo mật, không phải thao tác vô hại:** học
       viên đã định danh sẽ thấy đề đó, đáp án, giải thích VÀ transcript — câu cảnh báo này hiện ở
       `exam-visibility-toggle.tsx` (trang sửa đề) lúc GV bấm bật; công tắc cuối cùng vẫn là GV

@@ -22,4 +22,4 @@ function classBreadcrumbs(base: '' | '/admin', studentParent: BreadcrumbSegment)
 }
 
 export const TEACHER_BREADCRUMBS = classBreadcrumbs('', { kind: 'static', label: 'Lớp học', to: '/classes' })
-export const ADMIN_CLASS_BREADCRUMBS = classBreadcrumbs('/admin', { kind: 'static', label: 'Học viên', to: '/admin/students' })
+export const ADMIN_CLASS_BREADCRUMBS = classBreadcrumbs('/admin', { kind: 'static', label: 'Học viên', to: '/admin/users?role=student' })

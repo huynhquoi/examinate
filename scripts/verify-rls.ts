@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readLocalSupabaseEnv } from './lib/local-supabase-env.ts'
-import { createUserWithRole } from './lib/role-fixtures.ts'
+import { createUserWithRole, signInAs } from './lib/role-fixtures.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
 
 const DENIED_TABLES = [
@@ -16,6 +16,7 @@ const DENIED_TABLES = [
   'vocab_review_events',
   'vocab_books',
   'vocab_book_words',
+  'assignments',
 ] as const
 
 const env = readLocalSupabaseEnv()
@@ -132,6 +133,17 @@ try {
     .from('vocab_book_words')
     .insert({ book_id: book.id, position: 1, word: 'verify', meaning: 'kiểm tra' })
   if (wordErr) throw new Error(`Không insert được vocab_book_word: ${wordErr.message}`)
+
+  const { data: klass, error: classErr } = await admin
+    .from('classes').insert({ name: 'Lớp verify RLS', teacher_id: teacherId }).select('id').single()
+  if (classErr || !klass) throw new Error(`Không insert được class: ${classErr?.message}`)
+  cleanups.push(() => admin.from('classes').delete().eq('id', klass.id))
+  const { client: teacherClient } = await signInAs(env, teacher)
+  const { error: assignErr } = await teacherClient.rpc('assignment_create', {
+    p_class_id: klass.id, p_kind: 'exam', p_target_id: exam.id, p_parts: null, p_new_words: null,
+    p_due_at: new Date(Date.now() + 3_600_000).toISOString(),
+  })
+  if (assignErr) throw new Error(`Không giao được bài: ${assignErr.message}`)
 
   const { data: rowExists } = await admin
     .from('score_conversion')

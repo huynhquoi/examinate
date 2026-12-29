@@ -4,7 +4,7 @@ import {
   ActionError, type Body, parseEmail, parseFlag, parseId, parseLabel, parseName, parseOptionalEmail,
 } from './input.ts'
 
-const MAX_BULK = 50
+export const MAX_BULK = 50
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi')
 
@@ -25,7 +25,7 @@ const parseStudent = (raw: Body): StudentInput => ({
 })
 
 // RLS on classes answers for the caller: a teacher only finds their own classes.
-async function loadClassId({ asUser }: Caller, body: Body): Promise<string> {
+export async function loadClassId({ asUser }: Caller, body: Body): Promise<string> {
   const classId = parseId(body.classId, 'classId')
   const { data, error } = await asUser.from('classes').select('id').eq('id', classId).maybeSingle()
   if (error) throw serverError('đọc classes', error.code)

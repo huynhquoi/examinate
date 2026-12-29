@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Inbox, Plus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -6,13 +6,21 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EXAM_TABLE_COLUMNS, ExamRow } from '@/features/teacher/components/exam-row'
 import { ExamListToolbar } from '@/features/teacher/components/exam-list-toolbar'
+import { ErrorNote } from '@/features/teacher/components/error-note'
+import { ExamBulkActions } from '@/features/teacher/exams/exam-bulk-actions'
+import { EXAMS_SCHEMA, filterExams, readTagIds } from '@/features/teacher/exams/exams-schema'
+import { useExamReviewStatus, type ExamReviewStatus } from '@/features/teacher/exams/use-exam-review-status'
+import { useRowSelection } from '@/features/teacher/table/use-row-selection'
+import { useTableParams } from '@/features/teacher/table/use-table-params'
 import type { Tag } from '@/features/teacher/use-exam-tags'
 import { useExams } from '@/features/teacher/use-exams'
 
+const NO_REVIEW: ReadonlyMap<string, ExamReviewStatus> = new Map()
+
 export function AdminExams() {
   const exams = useExams()
-  const [query, setQuery] = useState('')
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const review = useExamReviewStatus()
+  const { state, update, search } = useTableParams(EXAMS_SCHEMA)
 
   const availableTags = useMemo(() => {
     const byId = new Map<string, Tag>()
@@ -20,14 +28,15 @@ export function AdminExams() {
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
   }, [exams.data])
 
-  const activeTagIds = selectedTagIds.filter((id) => availableTags.some((t) => t.id === id))
+  // A tag that no exam carries any more must not hide the whole list.
+  const activeTagIds = readTagIds(state.filters.tag).filter((id) => availableTags.some((t) => t.id === id))
+  const reviewing = state.filters.review !== null
+  const filtered = filterExams(exams.data ?? [], state, activeTagIds, review.data ?? NO_REVIEW)
+  const selection = useRowSelection(filtered.map((e) => e.id), JSON.stringify(state))
 
-  const needle = query.trim().toLowerCase()
-  const filtered = (exams.data ?? []).filter(
-    (exam) =>
-      (needle.length === 0 || exam.title.toLowerCase().includes(needle)) &&
-      activeTagIds.every((id) => exam.tags.some((t) => t.id === id)),
-  )
+  let emptyText = 'Không có đề nào khớp bộ lọc.'
+  if (reviewing && review.isPending) emptyText = 'Đang kiểm tra các đề…'
+  else if (reviewing && review.isError) emptyText = 'Chưa biết đề nào cần kiểm tra.'
 
   return (
     <div className="w-full space-y-6">
@@ -69,16 +78,31 @@ export function AdminExams() {
       {exams.data && exams.data.length > 0 && (
         <div className="space-y-3">
           <ExamListToolbar
-            query={query}
-            onQueryChange={setQuery}
+            state={state}
+            onChange={update}
+            onSearch={search}
             tags={availableTags}
             selectedTagIds={activeTagIds}
-            onSelectedTagIdsChange={setSelectedTagIds}
           />
+          <ErrorNote error={review.error} fallback="Không tải được danh sách đề cần kiểm tra." />
+          <ExamBulkActions exams={filtered.filter((e) => selection.selected.has(e.id))} onClear={selection.clear} />
           <div className="overflow-hidden rounded-xl border-[1.5px] border-border">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-0">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả đề trong danh sách"
+                      checked={selection.allSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selection.selected.size > 0 && !selection.allSelected
+                      }}
+                      onChange={selection.toggleAll}
+                      disabled={filtered.length === 0}
+                      className="accent-primary block size-4 pointer-coarse:size-5"
+                    />
+                  </TableHead>
                   <TableHead>Tên</TableHead>
                   <TableHead>Trạng thái</TableHead>
                   <TableHead>Ngày tạo</TableHead>
@@ -88,12 +112,18 @@ export function AdminExams() {
               </TableHeader>
               <TableBody>
                 {filtered.map((exam) => (
-                  <ExamRow key={exam.id} exam={exam} />
+                  <ExamRow
+                    key={exam.id}
+                    exam={exam}
+                    review={review.data?.get(exam.id)}
+                    selected={selection.selected.has(exam.id)}
+                    onToggle={() => selection.toggle(exam.id)}
+                  />
                 ))}
                 {filtered.length === 0 && (
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={EXAM_TABLE_COLUMNS} className="py-6 text-center text-muted-foreground">
-                      Không có đề nào khớp bộ lọc.
+                      {emptyText}
                     </TableCell>
                   </TableRow>
                 )}

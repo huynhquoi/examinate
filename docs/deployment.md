@@ -523,7 +523,8 @@ npm run verify:all:remote                                # gồm test:vocab-book
 
 - **Nhập MỘT file trước**, xem thời gian chạy và log function `vocab-books`, ổn rồi mới nhập các file còn lại.
 - **Sổ mới hiện ngay cho học viên.** Nghĩa và mẹo phần lớn do AI viết: đọc lướt vài chục từ mỗi file TRƯỚC khi nhập. Phát hiện
-  sai sau đó thì sửa trong Excel rồi nhập lại cùng tên sổ; tiến độ học viên giữ nguyên.
+  sai sau đó thì sửa trong Excel rồi nhập lại cùng tên sổ (từ đợt "Đề thi và sửa từ trong sổ" ở dưới còn sửa được từng từ
+  trên web); tiến độ học viên giữ nguyên.
 - **Đổi tên file = sổ mới.** Tên sổ lấy từ tên file, sửa được trước khi nhập; sai tên là tạo thêm một sổ, không cập nhật sổ cũ.
 
 **Smoke prod:** nhập lại chính file vừa nhập phải báo không có thay đổi. Học viên mở sổ, bấm thẻ để lật, chấm vài từ, thấy tiến
@@ -532,6 +533,121 @@ npm run verify:all:remote                                # gồm test:vocab-book
 
 - **Rollback:** ẩn các sổ là học viên hết thấy; `vercel rollback` nếu lỗi giao diện. Giữ nguyên migration và bản mới của `vocab`:
   bản cũ sẽ hiện từ của sổ lẫn vào "Chưa phân loại".
+
+## Trang Tổng quan và Người dùng (migration `20270102090000_admin_overview_and_people.sql`)
+
+`/admin` thành trang Tổng quan. Trang Học viên gộp vào Người dùng (`/admin/students` chuyển sang `/admin/users?role=student`,
+trang chi tiết một em giữ nguyên). Chọn nhiều học viên rồi Xếp lớp. Deploy sau hoặc cùng đợt với Sổ ghi chú giáo viên và Sổ
+từ vựng dùng chung.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270102090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function
+supabase functions deploy manage-users                   # thêm action move-students
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau function
+npm run verify:all:remote                                # gồm test:admin-overview
+```
+
+- **Frontend đang chạy vẫn dùng được giữa `db push` và Vercel:** migration chỉ THÊM hàm (`admin_people`, `admin_people_page`,
+  `admin_overview`), không đổi hay xoá `admin_list_users`, `admin_list_students`. Bản `manage-users` mới giữ các action cũ.
+- **Đừng deploy Vercel trước:** thiếu migration thì Tổng quan và Người dùng báo lỗi, thiếu function thì Xếp lớp trả
+  "action không hợp lệ.".
+
+**Smoke prod** (dùng học viên thử):
+- Admin đăng nhập vào thẳng `/admin`; các ô số và dòng "việc cần làm" mở đúng danh sách đã lọc.
+- Link cũ `/admin/students` sang Người dùng, lọc Học viên; bấm tên một em vào được trang chi tiết.
+- Tick vài học viên thử → Xếp lớp → cột Lớp đổi đúng.
+- Menu ⋯: em chưa có tài khoản có "Cấp tài khoản"; em đã có thì vào "Tài khoản" để tạo mật khẩu mới.
+- Giáo viên mở `/admin` vẫn bị chặn, trang lớp của mình dùng bình thường.
+
+- **Rollback:** `vercel rollback` là đủ. Giữ nguyên migration và `manage-users` mới, bản cũ không gọi phần thêm vào.
+
+## Đề thi và sửa từ trong sổ (migration `20270103090000_exam_review_and_word_edit.sql`)
+
+Trang Đề thi có hàng loạt Hiện/Ẩn, gắn tag và lọc "Cần kiểm tra"; nhập đề chia bước, có ô "Ẩn đề sau khi nhập"; mỗi sổ từ có
+trang riêng để tìm và sửa từng từ. Deploy sau hoặc cùng đợt với mục Tổng quan và Người dùng ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270103090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function
+supabase functions deploy import-exam vocab-books        # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau cùng
+npm run verify:all:remote                                # gồm test:exam-review
+```
+
+- **Giữ đúng thứ tự.** Ô "Ẩn đề sau khi nhập" cần cả migration lẫn `import-exam` mới; thiếu một trong hai thì đề vừa nhập HIỆN
+  với học viên, kèm đáp án. Trang nhập có bước ẩn bù khi server không xác nhận cờ, nhưng đó chỉ là lưới đỡ.
+- **`vocab_book_apply` có thêm tham số thứ 4 `p_expected` (mặc định null):** `vocab-books` bản cũ gọi 3 tham số vẫn chạy
+  sau `db push`. Bản mới cần migration (thiếu thì lỗi 500), và trả 409 `stale_preview` khi sổ đổi sau lúc xem trước.
+- **`admin_list_users`, `admin_list_students` CỐ Ý chưa drop:** app mới còn gọi `admin_list_users`; `admin_list_students`
+  app không gọi nữa nhưng frontend cũ trên prod có thể còn gọi tới khi lên Vercel.
+
+**Smoke prod:**
+- Nhập một đề có tick "Ẩn đề sau khi nhập": đề mang nhãn Đã ẩn, không có ở `/practice` và `/dictation` của học viên thử.
+- Trang Đề thi: bấm "Cần kiểm tra", chọn vài đề rồi gắn tag.
+- Mở một sổ từ, sửa nghĩa một từ, học viên mở sổ thấy nghĩa mới. Chọn lại file Excel cũ của sổ: bản xem trước báo từ đó sẽ bị
+  ghi đè. Đừng bấm nhập nếu muốn giữ bản sửa.
+
+- **Rollback:** `vercel rollback` là đủ. Giữ nguyên migration và function mới, bản cũ không gửi các trường thêm vào.
+
+## Trang lớp và thống kê luyện tập (migration `20270104090000_class_practice_stats.sql`)
+
+Danh sách lớp thành bảng, chi tiết lớp có ba tab Học viên / Tiến độ / Thống kê, trang Luyện tập của admin lọc được theo thời
+gian, lớp, Part và số lượt trả lời. Deploy sau hoặc cùng đợt với hai mục ở trên. Không có Edge Function nào đổi.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270104090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-stats
+```
+
+- **Đẩy frontend trước migration** thì trang Luyện tập và tab Thống kê báo lỗi, cột "7 ngày qua" của bảng lớp hiện "—". Danh
+  sách lớp, học viên và tiến độ vẫn dùng được.
+- **Số liệu trang Luyện tập sẽ khác bản cũ, không phải lỗi:** lượt làm bài của giáo viên và admin không còn được tính, và câu
+  hay sai xếp theo tỷ lệ sai (từ 10 lượt trả lời) thay vì số lần sai.
+- Admin chỉ thấy số liệu của đề do mình tạo, còn giáo viên thấy mọi đề lớp mình làm. Có đề của admin khác thì hai bên lệch nhau.
+  Cột "7 ngày qua" của bảng lớp và ô "Bài Thi thử đã nộp" ở Tổng quan đếm trên MỌI đề, nên cũng có thể cao hơn trang Luyện tập.
+- `practice_dashboard_overview` vẫn đang dùng ở trang học viên. `practice_top_wrong_questions` app không gọi nữa, CỐ Ý chưa
+  drop vì frontend cũ còn gọi tới khi lên Vercel.
+
+**Smoke prod:**
+- Admin mở Luyện tập, chọn 30 ngày và một lớp; mở tab Thống kê của đúng lớp đó, chọn 30 ngày: số bài nộp phải bằng nhau.
+- Bấm một câu Part 2 trong bảng Câu hay sai: chỉ có A, B, C và Bỏ qua.
+- Đăng nhập giáo viên: tab Thống kê không có ô chọn lớp.
+
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
+## Giao bài cho lớp (migration `20270105090000_assignments.sql`)
+
+Giáo viên và admin giao đề hoặc sổ từ có hạn cho lớp, học viên thấy ở trang chủ. Deploy sau hoặc cùng đợt với ba mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270105090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function và Vercel
+supabase functions deploy student-home delete-exam vocab-books
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:assignments, KHÔNG gồm verify:assignments (chỉ chạy local)
+```
+
+- **Đúng thứ tự trên.** Frontend lên trước migration thì tab Bài giao và trang `/admin/assignments` báo lỗi. Ba function lên
+  trước migration thì gọi bảng/RPC chưa có.
+- **Đề hoặc sổ đang giao không xoá được** (409, thông báo ghi tên lớp). Xoá bài giao trước, hoặc ẩn đề/sổ thay vì xoá.
+- **Nhập lại sổ từ với ít từ hơn** có thể làm số từ "đã học" của bài giao giảm, vì chỉ đếm từ còn trong sổ. Học viên xoá thẻ
+  từ của mình cũng vậy: bài đã xong có thể thành chưa xong, vì trạng thái không lưu mà tính lại từ thẻ đang có. Thêm từ vào
+  sổ cũng có thể làm bài xong nhờ "học hết sổ" thành chưa xong.
+- `practice_dashboard_overview` và `practice_top_wrong_questions` CỐ Ý vẫn giữ trong DB.
+
+**Smoke prod (dùng lớp thử có một tài khoản học viên thử):**
+- Giáo viên giao một Part 5, hạn ngày mai. Học viên thử thấy "Bài được giao" ở trang chủ và bấm vào đúng đề.
+- Học viên nộp Thi thử Part 5: trang chủ ghi "Đã xong", tab Bài giao ghi 1/1.
+- Ẩn đề đó: học viên không còn thấy bài giao, giáo viên thấy "Đang ẩn, học viên không thấy". Bật lại đề, rồi xoá bài giao thử.
+
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
 
 ## Media (Backblaze B2)
 

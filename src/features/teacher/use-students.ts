@@ -9,21 +9,9 @@ export type StudentSummary = {
   email: string | null
   class_id: string | null
 }
-export type Student = StudentSummary & { class_name: string | null }
 
 // Shared prefix: a change to a student or a class refreshes every list that shows it.
 export const ROSTER_KEY = ['teacher', 'roster'] as const
-
-export function useStudents() {
-  return useQuery({
-    queryKey: [...ROSTER_KEY, 'students'],
-    queryFn: async (): Promise<Student[]> => {
-      const { data, error } = await supabase.rpc('admin_list_students')
-      if (error) throw new Error(error.message)
-      return (data ?? []) as Student[]
-    },
-  })
-}
 
 export function useStudent(studentId: string | undefined) {
   return useQuery({

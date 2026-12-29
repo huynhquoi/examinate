@@ -20,6 +20,7 @@ type BookDiff = {
   removed: number
   unchanged: number
   samples: { added: string[]; changed: string[]; removed: string[] }
+  editedOverwrites: { count: number; samples: string[] }
 }
 
 export const fileTooLarge = () =>
@@ -27,6 +28,9 @@ export const fileTooLarge = () =>
     { error: 'too_large', message: `File vượt mức ${MAX_XLSX_BYTES / 1024 / 1024} MB. Sổ 3.000 từ chỉ khoảng 1 MB.` },
     413,
   )
+
+const stalePreview = () =>
+  json({ error: 'stale_preview', message: 'Sổ hoặc file đã thay đổi so với lúc xem trước. Hãy xem trước lại.' }, 409)
 
 function issueBody(issues: BookIssue[]) {
   const shown = issues.slice(0, MAX_SHOWN_ISSUES)
@@ -109,14 +113,13 @@ export async function handleImport(
 
   // With no word changed, writing can only reorder the book, so a double click is harmless.
   const hasChanges = diff.added + diff.changed + diff.removed > 0
-  if (hasChanges && form.get('fileHash') !== fileHash) {
-    return json(
-      { error: 'stale_preview', message: 'Sổ hoặc file đã thay đổi so với lúc xem trước. Hãy xem trước lại.' },
-      409,
-    )
-  }
+  if (hasChanges && form.get('fileHash') !== fileHash) return stalePreview()
 
-  const { data, error } = await admin.rpc('vocab_book_apply', { p_name: name, p_words: words, p_user_id: userId })
+  // Checked again under the book lock: a word edit can land after the diff above.
+  const { data, error } = await admin.rpc('vocab_book_apply', {
+    p_name: name, p_words: words, p_user_id: userId, p_expected: diff.bookUpdatedAt ?? '',
+  })
+  if (error?.message?.startsWith('BOOK_STALE')) return stalePreview()
   if (error) return dbError('apply', error)
   const done = data as BookDiff & { bookId: string; created: boolean }
   return json({

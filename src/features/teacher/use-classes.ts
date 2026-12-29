@@ -24,6 +24,8 @@ const WRITE_ERRORS: Record<string, string> = {
   '23514': 'Tên lớp không hợp lệ.',
 }
 
+export type ClassStats = { class_id: string; student_count: number; active_students: number; submissions: number }
+
 type WriteResult = { data: unknown[] | null; error: { code: string; message: string } | null }
 
 function assertSaved({ data, error }: WriteResult) {
@@ -43,6 +45,17 @@ export function useClasses() {
         .overrideTypes<{ id: string; name: string; teacher_id: string; students: { count: number }[] }[], { merge: false }>()
       if (error) throw new Error(error.message)
       return data.map((c) => ({ id: c.id, name: c.name, teacherId: c.teacher_id, studentCount: c.students[0]?.count ?? 0 }))
+    },
+  })
+}
+
+export function useClassListStats() {
+  return useQuery({
+    queryKey: [...ROSTER_KEY, 'class-list-stats'],
+    queryFn: async (): Promise<Map<string, ClassStats>> => {
+      const { data, error } = await supabase.rpc('class_list_stats')
+      if (error) throw new Error(error.message)
+      return new Map(((data ?? []) as ClassStats[]).map((row) => [row.class_id, row]))
     },
   })
 }

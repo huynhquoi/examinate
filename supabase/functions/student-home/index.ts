@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handlePreflight, json } from '../_shared/http.ts'
 import { resolveIdentity } from '../_shared/practice-identity.ts'
+import { loadHomeAssignments } from './home-assignments.ts'
 import { loadLatestAttempt } from './home-latest.ts'
 import { loadShelves } from './home-shelves.ts'
 import { loadHomeProgress } from './home-progress.ts'
@@ -27,13 +28,14 @@ Deno.serve(async (req) => {
   if (!identity.ok) return identity.response
 
   try {
-    const [stats, latestAttempt, shelves, progress] = await Promise.all([
+    const [stats, latestAttempt, shelves, progress, assignments] = await Promise.all([
       loadHomeStats(admin, identity.studentId),
       loadLatestAttempt(admin, identity.studentId),
       loadShelves(admin),
       loadHomeProgress(admin, identity.studentId),
+      loadHomeAssignments(admin, identity.studentId),
     ])
-    return json({ studentName: identity.fullName, stats, latestAttempt, shelves, progress })
+    return json({ studentName: identity.fullName, stats, latestAttempt, shelves, progress, assignments })
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err))
     return json({ error: 'server_error' }, 500)

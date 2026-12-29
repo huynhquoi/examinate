@@ -3,7 +3,7 @@ import { DialogFrame } from '@/components/dialog-frame'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useCreateTeacher } from '../use-users'
+import { useCreateTeacher } from '../people/use-people'
 import { ErrorNote } from './error-note'
 import { PasswordOnce } from './password-once'
 

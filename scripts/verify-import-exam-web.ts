@@ -219,6 +219,7 @@ try {
       .from('exams').select('title, created_by, is_disabled').eq('id', plan.examId).single()
     check(exam?.created_by === gvId, 'created_by = GV ĐANG ĐĂNG NHẬP (từ JWT)', String(exam?.created_by))
     check(exam?.created_by !== otherId, 'ĐỐI CHỨNG: KHÔNG phải GV kia')
+    check(r.json?.isDisabled === false, 'response báo đề đang hiện')
     check(exam?.is_disabled === false, 'đề mới HIỆN NGAY (is_disabled mặc định false)', String(exam?.is_disabled))
 
     const { count: qCount } = await admin
@@ -252,6 +253,26 @@ try {
     createdExams.push(p2.examId)
     const { data: exam } = await admin.from('exams').select('created_by').eq('id', p2.examId).single()
     check(exam?.created_by === otherId, 'đề thuộc GV thứ hai', String(exam?.created_by))
+  }
+
+  console.log('\n══ ẩn sau khi nhập ══')
+  {
+    const hiddenPlan = (await jsonCall('upload', { fileNames: media }, token)).json as typeof plan
+    const body = {
+      examId: hiddenPlan.examId,
+      title: '[WEB] De an',
+      groups: fx.groups,
+      questions: fx.questions,
+      mediaPaths: Object.fromEntries(media.map((n) => [n, `${hiddenPlan.examId}/${n}`])),
+      durations: fakeDurations(media),
+    }
+    const bad = await jsonCall('import', { ...body, isDisabled: 'true' }, token)
+    check(bad.status === 400, 'isDisabled không phải boolean → 400', String(bad.status))
+    const r = await jsonCall('import', { ...body, isDisabled: true }, token)
+    check(r.json?.ok === true && r.json?.isDisabled === true, 'response xác nhận đề đã ẩn', r.text.slice(0, 120))
+    createdExams.push(hiddenPlan.examId)
+    const { data: exam } = await admin.from('exams').select('is_disabled').eq('id', hiddenPlan.examId).single()
+    check(exam?.is_disabled === true, 'đề ẩn ngay từ lúc ghi, học viên không thấy', String(exam?.is_disabled))
   }
 
   console.log('\n══ duration không hợp lệ ══')

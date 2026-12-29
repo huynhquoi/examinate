@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { TableCell, TableRow } from '@/components/ui/table'
@@ -19,7 +20,14 @@ export function BookRow({ book }: { book: VocabBook }) {
 
   return (
     <TableRow>
-      <TableCell className="min-w-40 font-medium whitespace-normal">{book.name}</TableCell>
+      <TableCell className="min-w-40 font-medium whitespace-normal">
+        <Link
+          to={`/admin/vocab-books/${book.id}`}
+          className="hover:text-primary underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+        >
+          {book.name}
+        </Link>
+      </TableCell>
       <TableCell className="tabular-nums">{book.wordCount.toLocaleString('vi-VN')}</TableCell>
       <TableCell className="text-muted-foreground">{dateTime.format(new Date(book.updatedAt))}</TableCell>
       <TableCell>

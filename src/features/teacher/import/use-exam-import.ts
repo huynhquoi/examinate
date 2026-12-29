@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
-import { importExam, readWorkbook, requestUploadUrls, uploadMedia } from './import-api'
+import { hideImportedExam, importExam, readWorkbook, requestUploadUrls, uploadMedia } from './import-api'
 import type { ImportReadResult } from './import-types'
 import { measureAll } from './measure-audio'
 import { assertMediaSize } from './signed-upload'
@@ -13,6 +13,9 @@ export type Busy =
   | { kind: 'measuring'; done: number; total: number }
   | { kind: 'uploading'; done: number; total: number; label: string }
   | { kind: 'importing' }
+
+// Set only when the exam was asked to be hidden but the server did not do it on import.
+export type ImportedNotice = { hidden: boolean }
 
 export function useExamImport() {
   const navigate = useNavigate()
@@ -25,6 +28,7 @@ export function useExamImport() {
   const [read, setRead] = useState<ImportReadResult | null>(null)
   const [busy, setBusy] = useState<Busy>({ kind: 'idle' })
   const [error, setError] = useState<string | null>(null)
+  const [imported, setImported] = useState<ImportedNotice | null>(null)
 
   // The guard's ref flips synchronously, so a fast double-click cannot import the exam twice.
   const guard = useSubmitGuard()
@@ -84,8 +88,8 @@ export function useExamImport() {
     if (xlsx) void doRead(xlsx, [])
   }, [doRead, xlsx])
 
-  const submit = useCallback(async () => {
-    if (!xlsx || !read?.groups || !read.questions) return
+  const submit = useCallback(async (hidden: boolean) => {
+    if (imported !== null || !xlsx || !read?.groups || !read.questions) return
     const groups = read.groups
     const questions = read.questions
     await guard.run(async () => {
@@ -117,12 +121,19 @@ export function useExamImport() {
           questions,
           mediaPaths,
           durations,
+          isDisabled: hidden,
         })
 
         if (!result.ok) {
           setRead({ ...result, groups, questions })
           setError('Server từ chối lúc ghi — xem danh sách lỗi bên dưới.')
           setBusy({ kind: 'idle' })
+          return
+        }
+        if (hidden && result.isDisabled !== true) {
+          setImported({ hidden: await hideImportedExam(plan.examId).catch(() => false) })
+          setBusy({ kind: 'idle' })
+          await qc.invalidateQueries({ queryKey: ['teacher', 'exams'] })
           return
         }
         // Invalidate before navigating, or the 30s staleTime hides the newly imported exam.
@@ -133,7 +144,7 @@ export function useExamImport() {
         setBusy({ kind: 'idle' })
       }
     })
-  }, [durations, guard, media, mediaNames, navigate, qc, read, title, xlsx])
+  }, [durations, guard, imported, media, mediaNames, navigate, qc, read, title, xlsx])
 
   return {
     title,
@@ -144,7 +155,8 @@ export function useExamImport() {
     busy,
     error,
     working,
-    canImport: read?.ok === true && title.trim() !== '' && !working,
+    canImport: read?.ok === true && title.trim() !== '' && !working && imported === null,
+    imported,
     groups: read?.groups,
     pickXlsx,
     pickMedia,

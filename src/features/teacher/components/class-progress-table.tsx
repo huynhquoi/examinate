@@ -1,22 +1,21 @@
 import { Link } from 'react-router-dom'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ClassProgressRow } from '../use-classes'
-import { StudentActions } from './student-actions'
 import { useManageBase } from '../staff-role'
 
 const formatDay = (iso: string | null) => (iso === null ? 'Chưa học' : new Date(iso).toLocaleDateString('vi-VN'))
 
-type Props = { classId: string; rows: ClassProgressRow[] }
-
-export function ClassProgressTable({ classId, rows }: Props) {
+export function ClassProgressTable({ rows }: { rows: ClassProgressRow[] }) {
   const base = useManageBase()
+  if (rows.length === 0) {
+    return <p className="text-muted-foreground py-6 text-center text-sm">Lớp chưa có học viên.</p>
+  }
   return (
     <div className="overflow-x-auto rounded-xl border-[1.5px] border-border">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Họ tên</TableHead>
-            <TableHead />
             <TableHead>Học gần nhất</TableHead>
             <TableHead className="text-right">Full test</TableHead>
             <TableHead className="text-right">Điểm cao nhất</TableHead>
@@ -37,17 +36,6 @@ export function ClassProgressTable({ classId, rows }: Props) {
                   {r.full_name}
                 </Link>
                 <p className="text-xs text-muted-foreground">{r.email ?? 'Chưa có tài khoản'}</p>
-              </TableCell>
-              <TableCell>
-                <StudentActions
-                  student={{
-                    id: r.student_id,
-                    full_name: r.full_name,
-                    student_code: r.student_code,
-                    email: r.email,
-                    class_id: classId,
-                  }}
-                />
               </TableCell>
               <TableCell className="text-muted-foreground">{formatDay(r.last_activity_at)}</TableCell>
               <TableCell className="text-right tabular-nums">{r.full_tests}</TableCell>
