@@ -81,6 +81,22 @@ insert into practice_attempts (exam_id, student_id, scope, parts, started_at, su
   ('c5000000-0000-4000-8000-0000000000e2', 'c5000000-0000-4000-8000-000000000053', 'part', array[5], now(), now(), 10, 30, null, null, null),
   ('c5000000-0000-4000-8000-0000000000e6', 'c5000000-0000-4000-8000-000000000053', 'part', array[5], now(), now(), 10, 30, null, null, null);
 
+-- One wrong answer per exam, so every dashboard and history RPC has a row to leak.
+insert into question_groups (id, exam_id, part, order_index) values
+  ('c5000000-0000-4000-8000-0000000000b1', 'c5000000-0000-4000-8000-0000000000e1', 5, 0),
+  ('c5000000-0000-4000-8000-0000000000b2', 'c5000000-0000-4000-8000-0000000000e2', 5, 0),
+  ('c5000000-0000-4000-8000-0000000000b6', 'c5000000-0000-4000-8000-0000000000e6', 5, 0);
+insert into questions (id, group_id, exam_id, part, question_no, option_a, option_b, option_c, option_d, correct_answer) values
+  ('c5000000-0000-4000-8000-0000000000d1', 'c5000000-0000-4000-8000-0000000000b1', 'c5000000-0000-4000-8000-0000000000e1', 5, 101, 'a', 'b', 'c', 'd', 'B'),
+  ('c5000000-0000-4000-8000-0000000000d2', 'c5000000-0000-4000-8000-0000000000b2', 'c5000000-0000-4000-8000-0000000000e2', 5, 101, 'a', 'b', 'c', 'd', 'B'),
+  ('c5000000-0000-4000-8000-0000000000d6', 'c5000000-0000-4000-8000-0000000000b6', 'c5000000-0000-4000-8000-0000000000e6', 5, 101, 'a', 'b', 'c', 'd', 'B');
+insert into practice_answers (attempt_id, question_id, selected, is_correct)
+  select a.id, q.id, 'A', false from practice_attempts a join questions q on q.exam_id = a.exam_id
+  where a.exam_id in ('c5000000-0000-4000-8000-0000000000e1', 'c5000000-0000-4000-8000-0000000000e2', 'c5000000-0000-4000-8000-0000000000e6') and a.parts = array[5] and a.submitted_at is not null;
+insert into dictation_attempts (student_id, exam_id, group_id, blank_source, marked_text, answers, blanks_total, correct_count, duration_seconds, submitted_at)
+  select s.id, 'c5000000-0000-4000-8000-0000000000e1', 'c5000000-0000-4000-8000-0000000000b1', 'auto', 'The [meeting] was moved.', '["meeting"]', 1, 1, 10, now() - interval '5 days'
+  from students s where s.id in ('c5000000-0000-4000-8000-000000000051', 'c5000000-0000-4000-8000-000000000053');
+
 select pg_temp.want_error($$ insert into classes (name, teacher_id) values ('  lớp a ', 'c5000000-0000-4000-8000-0000000000a2') $$,
   'tên lớp trùng (khác hoa/thường, khoảng trắng) trong cùng giáo viên', '23505');
 select pg_temp.want_ok($$ insert into classes (name, teacher_id) values ('Lớp A', 'c5000000-0000-4000-8000-0000000000a1') $$,
@@ -101,12 +117,20 @@ end $f$ language plpgsql;
 create function pg_temp.history_open(p_student uuid) returns int as $f$
   select pg_temp.opens(format('select * from practice_history_page(%L, null, 20, 0)', p_student))::int
        + pg_temp.opens(format('select * from practice_student_exams(%L)', p_student))::int
+       + pg_temp.opens(format('select * from dictation_history_page(%L, 20, 0)', p_student))::int
+       + pg_temp.opens(format('select * from practice_weak_questions(%L)', p_student))::int
 $f$ language sql;
 create function pg_temp.raises(sql text) returns boolean as $f$
 begin
   execute sql; return false;
 exception when insufficient_privilege then return true;
 end $f$ language plpgsql;
+create function pg_temp.dashboard_open(p_exam uuid) returns int as $f$
+  select pg_temp.opens('select * from practice_dashboard_overview()')::int
+       + pg_temp.opens('select * from practice_top_wrong_questions(10)')::int
+       + pg_temp.opens(format('select * from practice_exam_summary(%L)', p_exam))::int
+       + pg_temp.opens(format('select * from practice_exam_weak_questions(%L)', p_exam))::int
+$f$ language sql;
 create function pg_temp.dashboard_closed(p_exam uuid) returns boolean as $f$
   select not pg_temp.opens('select * from practice_dashboard_overview()')
      and not pg_temp.opens('select * from practice_top_wrong_questions(10)')
@@ -123,7 +147,7 @@ select pg_temp.want((select count(*) from students) = 2 and (select bool_and(cla
   'GV A chỉ thấy học viên lớp mình, KHÔNG thấy em mình tạo nhưng ở lớp khác/chưa có lớp');
 select pg_temp.want(can_view_student('c5000000-0000-4000-8000-000000000051') and not can_view_student('c5000000-0000-4000-8000-000000000053')
   and not can_view_student('c5000000-0000-4000-8000-000000000054') and not can_view_student('c5000000-0000-4000-8000-000000000056'), 'GV A: can_view_student đúng 4 ca');
-select pg_temp.want(pg_temp.history_open('c5000000-0000-4000-8000-000000000051') = 2, 'ĐỐI CHỨNG GV A: hàm lịch sử mở với lớp mình');
+select pg_temp.want(pg_temp.history_open('c5000000-0000-4000-8000-000000000051') = 4, 'ĐỐI CHỨNG GV A: cả 4 hàm lịch sử mở với lớp mình');
 select pg_temp.want(pg_temp.history_open('c5000000-0000-4000-8000-000000000053') = 0, 'GV A: hàm lịch sử đóng với lớp B');
 select pg_temp.want_error($$ select * from dictation_history_page('c5000000-0000-4000-8000-000000000053', 20, 0) $$, 'GV A: dictation_history_page lớp B', '42501');
 select pg_temp.want_error($$ select * from practice_weak_questions('c5000000-0000-4000-8000-000000000053') $$, 'GV A: practice_weak_questions lớp B', '42501');
@@ -162,7 +186,7 @@ select pg_temp.want(pg_temp.dashboard_closed('c5000000-0000-4000-8000-0000000000
 set local "request.jwt.claims" = '{"sub":"c5000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select pg_temp.want((select count(*) from classes where id in ('c5000000-0000-4000-8000-0000000000c1', 'c5000000-0000-4000-8000-0000000000c2')) = 2, 'admin thấy mọi lớp');
 select pg_temp.want(can_view_student('c5000000-0000-4000-8000-000000000053') and can_view_student('c5000000-0000-4000-8000-000000000054'), 'admin xem được mọi học viên');
-select pg_temp.want(pg_temp.history_open('c5000000-0000-4000-8000-000000000053') = 2 and not pg_temp.dashboard_closed('c5000000-0000-4000-8000-0000000000e1'), 'ĐỐI CHỨNG admin: RPC mở');
+select pg_temp.want(pg_temp.history_open('c5000000-0000-4000-8000-000000000053') = 4 and pg_temp.dashboard_open('c5000000-0000-4000-8000-0000000000e1') = 4, 'ĐỐI CHỨNG admin: cả 8 RPC mở');
 select pg_temp.want((select class_name from admin_list_students() where id = 'c5000000-0000-4000-8000-000000000051') = 'Lớp A'
   and not exists (select 1 from admin_list_students() where id = 'c5000000-0000-4000-8000-000000000056'), 'admin_list_students: có tên lớp, không có hàng của giáo viên');
 
