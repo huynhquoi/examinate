@@ -22,6 +22,12 @@ export function ExamBulkActions({ exams, onClear }: Props) {
     onClear()
   }
 
+  const hideShown = (button: HTMLElement) => {
+    // The button is disabled while saving, which would drop the focus to the top of the page.
+    button.closest<HTMLElement>('[data-focus-fallback]')?.focus()
+    hide.mutate({ examIds: shown.map((e) => e.id), disabled: true }, { onSuccess: onClear })
+  }
+
   return (
     <div className="space-y-2">
       <BulkActionBar count={exams.length} noun="đề" onClear={onClear}>
@@ -34,7 +40,7 @@ export function ExamBulkActions({ exams, onClear }: Props) {
           size="sm"
           variant="outline"
           disabled={shown.length === 0 || hide.isPending}
-          onClick={() => hide.mutate({ examIds: shown.map((e) => e.id), disabled: true }, { onSuccess: onClear })}
+          onClick={(event) => hideShown(event.currentTarget)}
         >
           <EyeOff />
           {hide.isPending ? 'Đang ẩn…' : 'Ẩn đề'}
