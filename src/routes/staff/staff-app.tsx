@@ -10,6 +10,7 @@ import { AdminScores } from '../admin/scores'
 import { AdminStudents } from '../admin/students'
 import { AdminToolsPdfCutter } from '../admin/tools-pdf-cutter'
 import { AdminUsers } from '../admin/users'
+import { AdminVocabBooks } from '../admin/vocab-books'
 import { TeacherClassDetail } from '../teacher/class-detail'
 import { TeacherClasses } from '../teacher/classes'
 import { TeacherStudentDetail } from '../teacher/student-detail'
@@ -51,6 +52,7 @@ const adminRoutes = (
     <Route path="scores" element={<AdminScores />} />
     <Route path="tools/pdf-cutter" element={<AdminToolsPdfCutter />} />
     <Route path="users" element={<AdminUsers />} />
+    <Route path="vocab-books" element={<AdminVocabBooks />} />
     <Route path="classes">{classRoutes}</Route>
     <Route path="students">
       <Route index element={<AdminStudents />} />

@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import type { WorkbookLike } from './lib/exam-import/parse-workbook.ts'
 import { harnessCountsFailures, makeHarness } from './lib/verify-harness.ts'
+import { buildVocabBookTemplate } from './lib/vocab-book/build-vocab-book-template.ts'
 import { buildBook, fakeRow, fakeRows, type FixtureRow } from './lib/vocab-book-fixture.ts'
 import { BOOK_FIELDS, BookFormatError, excerpt, parseVocabBook } from '../supabase/functions/vocab-books/parse-vocab-book.ts'
 import { MAX_BOOK_WORDS, validateVocabBook } from '../supabase/functions/vocab-books/validate-vocab-book.ts'
@@ -101,6 +102,14 @@ want(validateVocabBook([]).issues.length === 1, 'không có từ nào → lỗi'
   want(validateVocabBook(rows).issues[0]?.row === null, `${MAX_BOOK_WORDS + 1} từ → một lỗi chung`)
 }
 want([...excerpt('x'.repeat(100))].length === 40, 'trích ô sai tối đa 40 ký tự')
+
+console.log('\n══ file mẫu tải về ══')
+{
+  const parsed = await parse(buildVocabBookTemplate(ExcelJS.Workbook))
+  const r = validateVocabBook(parsed.rows)
+  want(r.issues.length === 0 && r.words.length === 1, 'file mẫu nhập được ngay', JSON.stringify(r.issues))
+  want(parsed.ignoredColumns.length === 0 && Object.keys(parsed.rows[0].cells).length === BOOK_FIELDS.length, 'file mẫu đủ mọi cột')
+}
 
 console.log('\n══ harness tự kiểm ══')
 want(harnessCountsFailures(), 'harness ĐẾM được kỳ vọng sai')

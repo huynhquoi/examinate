@@ -15,6 +15,7 @@
     "dev": "vite",
     "dev:remote": "vite --mode remote",
     "gen:template": "tsx scripts/generate-exam-template.ts",
+    "gen:vocab-book-template": "tsx scripts/generate-vocab-book-template.ts",
     "import:exam": "tsx scripts/import-exam.ts",
     "media:cors": "tsx scripts/set-media-cors.ts",
     "media:local-env": "tsx scripts/write-local-functions-env.ts",

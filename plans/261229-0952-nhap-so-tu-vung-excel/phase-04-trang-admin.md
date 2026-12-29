@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Trang admin"
-status: pending
+status: code-complete
 effort: 5h
 ---
 
@@ -38,7 +38,7 @@ Bảng các sổ + khu nhập nhiều file cùng lúc.
 4. Chạy tay: 7 file thật cùng lúc, một file hỏng, nhập lại lần hai.
 
 ## Todo
-- [ ] Bảng sổ  - [ ] Nhập nhiều file  - [ ] File mẫu  - [ ] Chạy tay
+- [x] Bảng sổ  - [x] Nhập nhiều file  - [x] File mẫu  - [x] Chạy tay
 
 ## Success Criteria
 - Nhập 7 file trong một lần thao tác; nhập lại báo 0 thay đổi; giáo viên không thấy menu này.

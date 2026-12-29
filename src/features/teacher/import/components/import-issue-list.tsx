@@ -11,11 +11,13 @@ export function ImportIssueList({
   issueCount,
   issuesText,
   title,
+  hideSheetNames = false,
 }: {
   issues: ValidationIssue[]
   issueCount: number
   issuesText: string
   title?: string
+  hideSheetNames?: boolean
 }) {
   const [copied, setCopied] = useState(false)
   if (issues.length === 0) return null
@@ -48,9 +50,11 @@ export function ImportIssueList({
         if (rows.length === 0) return null
         return (
           <div key={sheet} className="space-y-1">
-            <p className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
-              {sheet}
-            </p>
+            {!hideSheetNames && (
+              <p className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
+                {sheet}
+              </p>
+            )}
             <ul className="space-y-1.5 text-sm">
               {rows.map((i, idx) => (
                 <li key={idx} className="flex items-center gap-2">
