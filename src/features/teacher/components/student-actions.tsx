@@ -3,6 +3,7 @@ import { Ellipsis, KeyRound, Pencil, Trash2 } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useDeleteStudent, type StudentSummary } from '../use-students'
+import { confirmDeleteStudent } from './confirm-delete-student'
 import { StudentAccountDialog } from './student-account-dialog'
 import { StudentEditDialog } from './student-edit-dialog'
 
@@ -14,13 +15,8 @@ type MenuItemsProps = {
 }
 
 export function StudentMenuItems({ student, remove, onOpen }: MenuItemsProps) {
-  const confirmDelete = () => {
-    if (!window.confirm(`Xoá ${student.full_name} sẽ xoá tài khoản và toàn bộ lịch sử luyện tập của em này. Xoá?`)) return
-    // mutate() callbacks are dropped when this row unmounts.
-    remove
-      .mutateAsync(student.id)
-      .catch((err) => window.alert(err instanceof Error ? err.message : 'Xoá thất bại.'))
-  }
+  // mutateAsync, not mutate: its callbacks are dropped when this row unmounts.
+  const confirmDelete = () => void confirmDeleteStudent(student, remove.mutateAsync)
 
   return (
     <>

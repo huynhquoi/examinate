@@ -18,7 +18,7 @@ export function TeacherPracticeAttemptPage() {
     <div className="w-full space-y-4">
       <PageHeader
         title="Chi tiết lượt luyện tập"
-        back={{ label: 'Học viên', to: `${base}/students/${studentId}` }}
+        back={{ label: 'Học viên', to: `${base}/students/${studentId}?tab=practice` }}
       />
 
       {detail.isPending && (

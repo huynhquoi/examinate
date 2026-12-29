@@ -4,7 +4,7 @@ import { ROSTER_KEY } from '../use-students'
 import type { AssignmentKind, AssignmentState, AssignmentStatus } from './assignment-status'
 
 export const ASSIGNMENT_PAGE_SIZE = 20
-const ASSIGNMENTS_KEY = [...ROSTER_KEY, 'assignments'] as const
+export const ASSIGNMENTS_KEY = [...ROSTER_KEY, 'assignments'] as const
 
 export type AssignmentTarget = { kind: AssignmentKind; id: string; name: string; word_count: number | null }
 

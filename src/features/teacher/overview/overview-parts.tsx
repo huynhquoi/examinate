@@ -1,10 +1,8 @@
 import { cn } from '@/lib/utils'
-import { toPercent } from '../stats/stats-schema'
+import { MIN_ANSWERED, toPercent } from '../stats/stats-schema'
 import type { StatsPart } from '../stats/use-practice-stats-filtered'
 
 const PARTS = [1, 2, 3, 4, 5, 6, 7]
-// Fewer answers than this say more about luck than about the class.
-const MIN_ANSWERED = 20
 
 const barColor = (percent: number) =>
   percent >= 75 ? 'bg-success-soft-foreground' : percent >= 50 ? 'bg-accent-pink' : 'bg-destructive'
@@ -35,7 +33,7 @@ export function OverviewParts({ parts }: { parts: StatsPart[] }) {
         })}
       </ul>
       <p className="text-muted-foreground mt-4 text-xs">
-        Chỉ tính bài Thi thử đã nộp. Part có dưới {MIN_ANSWERED} câu trả lời thì chưa hiện tỷ lệ.
+        Chỉ tính bài Thi thử đã nộp. Part có dưới {MIN_ANSWERED} câu thì chưa hiện tỷ lệ.
       </p>
     </>
   )

@@ -26,3 +26,6 @@ export const STATS_SCHEMA: TableSchema<StatsFilter> = {
 }
 
 export const toPercent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
+
+// Fewer answers than this say more about luck than about skill.
+export const MIN_ANSWERED = 20
