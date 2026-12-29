@@ -89,7 +89,7 @@ const CASES: {
     dynamicLabel: 'Nguyễn Văn An',
     expected: ['Lớp học', 'Nguyễn Văn An', 'Lượt nghe điền từ'],
   },
-  { path: '/admin/practice', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Luyện tập'] },
+  { path: '/admin/practice', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Học tập'] },
   {
     path: '/admin/vocab-books/b1',
     routes: ADMIN_BREADCRUMBS,

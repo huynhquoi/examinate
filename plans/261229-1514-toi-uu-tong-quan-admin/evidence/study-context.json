@@ -1,0 +1,40 @@
+{
+  "task": "Tối ưu trang Tổng quan admin: bộ lọc, thẻ số liệu, biểu đồ hoạt động, tỷ lệ đúng theo Part; đổi tên menu; sửa thanh chọn hàng loạt và focus sau hộp thoại (phase 1-3)",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: admin_learning_activity chỉ admin gọi được; giáo viên, học viên, admin bị khoá và anon bị từ chối; không trả nội dung đề",
+    "AC2: số việc đã xong đếm đúng theo ngày giờ Việt Nam cho 4 loại, bỏ lượt giáo viên và admin, ngày trống bằng 0, lọc lớp đúng, một phiên hoặc một em ôn từ trong ngày tính 1",
+    "AC3: lọc lớp và thời gian áp cho thẻ Bài thi đã nộp, biểu đồ, tỷ lệ theo Part, bài nộp gần đây (chỉ lớp); các thẻ khác và Cần xử lý luôn toàn hệ thống",
+    "AC4: 7 ngày vẽ cột nhóm, 30 ngày vẽ cột chồng, có chú giải và bảng số cho trình đọc màn hình",
+    "AC5: tỷ lệ theo Part chỉ tính Thi thử, dưới 20 câu ghi Chưa đủ dữ liệu, có ngưỡng màu kèm số phần trăm",
+    "AC6: không tràn ngang ở 375, 768, 1280 px, sáng và tối; một truy vấn lỗi không làm mất số của truy vấn khác",
+    "AC7: menu, breadcrumb và tiêu đề dùng tên mới thống nhất",
+    "AC8: thanh chọn hàng loạt gọn ở màn hẹp và không đẩy bảng; đóng hộp thoại thì focus về nơi đã mở hoặc chỗ dự phòng nhìn thấy được",
+    "AC9: không có TanStack Query, recharts hay file quản lý trong bundle học viên",
+    "AC10: DB mới vẫn chạy với frontend cũ và frontend mới không sập với DB cũ"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270106090000_admin_learning_activity.sql",
+    "supabase/tests/admin-learning-activity.sql",
+    "scripts/verify-role-matrix.ts",
+    "src/routes/admin/overview.tsx",
+    "src/features/teacher/overview",
+    "src/routes/staff/admin-shell.tsx",
+    "src/components/dialog-frame.tsx",
+    "src/components/return-focus.ts",
+    "src/features/teacher/table/bulk-action-bar.tsx",
+    "src/features/teacher/stats/use-practice-stats-filtered.ts"
+  ],
+  "blastRadius": [
+    "mọi hộp thoại dùng DialogFrame, kể cả phía học viên",
+    "tiêu đề mọi trang dùng PageHeader",
+    "mốc thời gian của trang Học tập và thống kê lớp",
+    "thanh chọn hàng loạt ở Người dùng và Đề thi",
+    "menu và breadcrumb admin",
+    "ma trận phân quyền"
+  ],
+  "contracts": [
+    "RPC mới admin_learning_activity(class, days)",
+    "admin_overview trả thêm classesWithStudents, giữ mọi khoá cũ"
+  ]
+}

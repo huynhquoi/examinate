@@ -19,7 +19,7 @@ export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Sửa đề' },
     ],
   },
-  { pattern: '/admin/practice', crumbs: [{ kind: 'static', label: 'Luyện tập' }] },
+  { pattern: '/admin/practice', crumbs: [{ kind: 'static', label: 'Học tập' }] },
   { pattern: '/admin/scores', crumbs: [{ kind: 'static', label: 'Quy đổi điểm' }] },
   {
     pattern: '/admin/tools/pdf-cutter',

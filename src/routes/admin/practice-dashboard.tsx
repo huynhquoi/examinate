@@ -4,7 +4,7 @@ import { PracticeStatsPanel } from '@/features/teacher/stats/practice-stats-pane
 export function AdminPracticeDashboard() {
   return (
     <div className="w-full space-y-4">
-      <PageHeader title="Luyện tập" />
+      <PageHeader title="Học tập" />
       <PracticeStatsPanel showClassFilter />
     </div>
   )

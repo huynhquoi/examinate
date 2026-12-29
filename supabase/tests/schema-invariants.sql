@@ -236,13 +236,14 @@ select pg_temp.expect_true(
                                 'app_role', 'is_admin', 'admin_list_students',
                                 'can_view_student', 'class_progress', 'admin_list_users',
                                 'admin_people_page', 'admin_overview',
+                                'admin_learning_activity',
                                 'admin_exam_review_status', 'can_manage_class',
                                 'class_list_stats', 'practice_stats_overview',
                                 'practice_wrong_rate', 'practice_question_choices',
                                 'assignment_options', 'assignment_create', 'assignment_set_due',
                                 'assignment_delete', 'assignment_list', 'assignment_progress')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 28 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 29 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (

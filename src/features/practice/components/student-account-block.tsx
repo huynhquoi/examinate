@@ -13,6 +13,7 @@ import {
 import { isDoingAttempt } from '@/features/auth/attempt-path'
 import { signOut } from '@/features/auth/use-session'
 import { practiceHub } from '@/features/practice/practice-api'
+import { avatarInitial } from '@/lib/avatar-initial'
 import { cn } from '@/lib/utils'
 
 function hashString(value: string): number {
@@ -22,12 +23,6 @@ function hashString(value: string): number {
     hash |= 0
   }
   return Math.abs(hash)
-}
-
-function avatarInitial(name: string): string {
-  const words = name.trim().split(/\s+/)
-  const last = words[words.length - 1] ?? ''
-  return last.charAt(0).toUpperCase() || '?'
 }
 
 function avatarColor(name: string): string {

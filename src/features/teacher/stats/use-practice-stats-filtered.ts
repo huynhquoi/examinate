@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
 
 const DAY_MS = 86_400_000
+const VN_OFFSET_MS = 7 * 3_600_000
 
 export type StatsScope = { classId: string | null; days: number | null }
 
@@ -39,9 +40,15 @@ export type QuestionChoices = {
   chose_d: number | null
 }
 
+// Start of the Vietnamese day, today included: the same window as admin_learning_activity.
+const sinceDaysAgo = (days: number) => {
+  const today = Math.floor((Date.now() + VN_OFFSET_MS) / DAY_MS)
+  return new Date((today - days + 1) * DAY_MS - VN_OFFSET_MS).toISOString()
+}
+
 const scopeArgs = ({ classId, days }: StatsScope) => ({
   p_class_id: classId,
-  p_since: days === null ? null : new Date(Date.now() - days * DAY_MS).toISOString(),
+  p_since: days === null ? null : sinceDaysAgo(days),
 })
 
 async function callStats<T>(name: string, args: Record<string, unknown>): Promise<T> {
