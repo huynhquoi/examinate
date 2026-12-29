@@ -209,6 +209,9 @@ students                                   -- hồ sơ học viên; admin cấp,
                                             --   người khác lỗi 42501): admin_overview(), admin_learning_activity(class, 7|30) = số việc đã xong
                                             --   mỗi ngày giờ VN + 20 bài nộp mới nhất, bỏ lượt GV/admin; tên GV của lớp (chỉ admin):
                                             --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
+                                            --   Chi tiết một học viên (admin hoặc giáo viên của lớp, người khác lỗi 42501): student_profile_header,
+                                            --   student_overview (điểm, % đúng, theo Part: chỉ lượt Thi thử đã nộp), student_question_labels (nhãn câu
+                                            --   hay sai, chỉ câu đã trả lời), student_assignment_list (bài giao của lớp hiện tại, kể cả đề/sổ đang ẩn)
                                             --   admin_list_students(), admin_people_page() còn trong DB nhưng app không gọi nữa
                                             --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;
                                             --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
@@ -327,8 +330,8 @@ TanStack Query, vì nằm trong khung học viên (§7).
 **Lý do Luyện tập có bảng RIÊNG (`study_*`), không phải `scope='study'` của `practice_attempts`:** `practice_attempts`
 mang nghĩa "một lượt có điểm" (Thi thử: `scaled_*`/`total_score`, đồng hồ, nộp một lần). Luyện tập lưu từng nhóm ngay
 lúc kiểm, không nộp, không đồng hồ, làm đi làm lại. Trộn chung là mọi truy vấn điểm phải nhớ lọc — thiếu một chỗ
-thì Luyện tập lọt vào "Điểm cao nhất", H3 % theo Part hay trang GV. **Luyện tập KHÔNG vào điểm, H3, "Điểm cao nhất",
-trang GV** — chỉ hiện ở hub/`/history`/trang chủ của chính học viên.
+thì Luyện tập lọt vào "Điểm cao nhất", H3 % theo Part hay trang GV. **Luyện tập KHÔNG vào điểm, H3, "Điểm cao nhất"**
+— kết quả chỉ hiện ở hub/`/history`/trang chủ của chính học viên. Trang GV/admin chỉ đếm số việc và lúc hoạt động, không hiện kết quả.
 
 **Lý do `dictation_attempts` là bảng RIÊNG, không phải một giá trị `scope` trong `practice_attempts`:** vòng
 đời khác hẳn — dictation không có khái niệm "đang dở" (chỉ INSERT lúc nộp), practice thì resume được và có
@@ -538,7 +541,8 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
-   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử và `manage-users`
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử, 4 RPC chi tiết
+   học viên (`student_profile_header`, `student_overview`, `student_question_labels`, `student_assignment_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
    mọi học viên, chỉ admin. Các RPC `assignment_*` cho `authenticated` cũng dùng cổng này (riêng

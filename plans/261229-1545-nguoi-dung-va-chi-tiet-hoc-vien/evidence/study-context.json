@@ -1,36 +1,39 @@
 {
-  "task": "Trang Người dùng: trạng thái, ô số bấm được, tiêu đề đứng yên, thanh hàng loạt ở đáy, menu tạo; icon cho thẻ lớn (phase 1)",
+  "task": "Chi tiết học viên: đầu trang, năm tab, tổng quan có số liệu, câu hay sai có nhãn, bài giao, hồ sơ (phase 2)",
   "mode": "code",
   "acceptanceCriteria": [
-    "AC1: hai hàm mới chỉ admin nhận được dữ liệu; giáo viên, học viên, admin bị khoá và anon không nhận được gì",
-    "AC2: mỗi người có đúng một trạng thái theo thứ tự ưu tiên; số trên mỗi ô bằng số hàng của danh sách và khớp admin_overview",
-    "AC3: vai trò, trạng thái, lớp và tìm kiếm lọc kết hợp được; link cũ role=no-account, role=orphan chuyển sang status; F5 giữ bộ lọc",
-    "AC4: tiêu đề cột đứng yên từ 768px, 20 người một trang, đổi trang hoặc sắp xếp thì bảng về đầu",
-    "AC5: thanh hàng loạt chỉ hiện khi đã chọn, nằm trong màn hình, không làm mất focus; trang Đề thi vẫn chạy",
-    "AC6: menu Tạo người dùng mở được hộp thoại học viên và giáo viên; đóng khi còn chữ chưa thêm thì hỏi lại; đóng xong focus về nút",
-    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; thẻ số lớn có icon",
-    "AC8: DB mới vẫn chạy với frontend cũ"
+    "AC1: bốn hàm mới chỉ trả dữ liệu cho người xem được học viên đó (admin, giáo viên của lớp hiện tại); em chuyển lớp thì giáo viên cũ mất quyền ngay",
+    "AC2: đầu trang có tên, mã, lớp, giáo viên, hoạt động cuối, nút giao bài cho cả lớp; năm tab nằm trong URL, tab lạ về Tổng quan",
+    "AC3: điểm, % đúng, theo Part, xu hướng chỉ tính lượt Thi thử đã nộp; Luyện tập không lọt vào",
+    "AC4: câu hay sai có đủ bốn nhãn, Sai lặp lại xếp đầu, chỉ tính câu đã trả lời",
+    "AC5: tab Bài giao hiện bài của lớp hiện tại, kể cả đề hay sổ đang ẩn, bài trễ, bài xong lâu",
+    "AC6: một truy vấn lỗi không kéo cả trang; học viên không thuộc quyền hoặc đường dẫn sai có câu báo riêng",
+    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; đổi tab không mất mật khẩu vừa cấp",
+    "AC8: mỗi truy vấn dưới 300 ms trên dữ liệu local"
   ],
   "touchpoints": [
-    "supabase/migrations/20270107090000_admin_people_status.sql",
-    "supabase/tests/admin-people-status.sql",
+    "supabase/migrations/20270108090000_student_detail.sql",
+    "supabase/tests/student-detail.sql",
     "scripts/verify-role-matrix.ts",
-    "scripts/verify-table-params.ts",
-    "src/routes/admin/users.tsx",
-    "src/features/teacher/people",
-    "src/features/teacher/table",
-    "src/features/teacher/overview"
+    "scripts/verify-breadcrumbs.ts",
+    "src/routes/teacher/student-detail.tsx",
+    "src/features/teacher/student-detail",
+    "src/features/teacher/components",
+    "src/features/teacher/assignments",
+    "src/components/tab-bar.tsx"
   ],
   "blastRadius": [
-    "trang Đề thi dùng chung bảng và thanh hàng loạt",
-    "link từ Tổng quan sang Người dùng",
-    "nhập học viên hàng loạt ở trang lớp",
+    "thanh tab dùng chung ở trang lớp và phần học viên",
+    "hộp thoại giao bài ở trang lớp và trang Bài giao",
+    "xoá học viên từ trang lớp",
+    "trang xem lại một lượt của giáo viên",
     "ma trận phân quyền"
   ],
   "contracts": [
-    "RPC mới admin_people_list",
-    "RPC mới admin_people_counts",
-    "tham số URL status của /admin/users, link role cũ tự chuyển",
-    "admin_people_page giữ nguyên"
+    "RPC mới student_profile_header",
+    "RPC mới student_overview",
+    "RPC mới student_question_labels",
+    "RPC mới student_assignment_list",
+    "tham số URL tab của trang chi tiết học viên"
   ]
 }

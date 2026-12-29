@@ -688,6 +688,27 @@ npm run verify:all:remote                                # gồm test:admin-peop
   rồi đóng khi chưa thêm thì phải hỏi lại.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
 
+## Chi tiết học viên (migration `20270108090000_student_detail.sql`)
+
+Trang chi tiết học viên (`/admin/students/:id` và `/students/:id`) có đầu trang mới, năm tab nằm trong URL, biểu đồ điểm, nhãn cho
+câu hay sai và danh sách bài giao. Bốn hàm mới, không đổi Edge Function nào. Deploy sau hoặc cùng đợt với các mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270108090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:student-detail
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì đầu trang, tab Tổng quan, nhãn câu hay sai và tab Bài giao báo lỗi, tab
+  Hồ sơ trống. Migration chỉ thêm hàm mới nên frontend cũ chạy bình thường với DB mới.
+- `practice_weak_questions` app không gọi nữa, CỐ Ý chưa drop vì frontend cũ còn gọi tới khi lên Vercel.
+- **Smoke prod:** mở một học viên đã có lượt cả đề, xem điểm và biểu đồ; F5 ở từng tab vẫn đứng đúng tab; bấm "Giao bài cho lớp" thấy
+  dòng ghi số học viên sẽ nhận bài rồi đóng lại; đăng nhập giáo viên, mở link một học viên lớp khác thì chỉ thấy câu "Học viên
+  này không thuộc lớp của bạn."
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

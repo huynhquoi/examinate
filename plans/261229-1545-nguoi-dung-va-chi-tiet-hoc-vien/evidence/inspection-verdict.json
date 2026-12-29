@@ -1,21 +1,22 @@
 {
-  "score": 9.5,
+  "score": 9.0,
   "criticalCount": 0,
   "decision": "SEALED",
   "acceptanceCovered": [
-    "AC1: hai hàm mới chỉ admin nhận được dữ liệu; giáo viên, học viên, admin bị khoá và anon không nhận được gì — test:admin-people 37/37 và verify:role-matrix trong bộ kiểm đầy đủ",
-    "AC2: mỗi người có đúng một trạng thái theo thứ tự ưu tiên; số trên mỗi ô bằng số hàng của danh sách và khớp admin_overview — test:admin-people 37/37; lượt duyệt lại chạy với thêm 260 học viên vẫn 37/37",
-    "AC3: vai trò, trạng thái, lớp và tìm kiếm lọc kết hợp được; link cũ role=no-account, role=orphan chuyển sang status; F5 giữ bộ lọc — verify:table-params và pp.mts trên trình duyệt",
-    "AC4: tiêu đề cột đứng yên từ 768px, 20 người một trang, đổi trang hoặc sắp xếp thì bảng về đầu — pp.mts; lượt duyệt lại đo scrollTop 0 ở 1440 và 768",
-    "AC5: thanh hàng loạt chỉ hiện khi đã chọn, nằm trong màn hình, không làm mất focus; trang Đề thi vẫn chạy — pp.mts và ex-focus.mts",
-    "AC6: menu Tạo người dùng mở được hộp thoại học viên và giáo viên; đóng khi còn chữ chưa thêm thì hỏi lại; đóng xong focus về nút — pp.mts chỉ dùng bàn phím",
-    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; thẻ số lớn có icon — pp.mts, ov.mts layout chạy lại sau dòng sửa cuối",
-    "AC8: DB mới vẫn chạy với frontend cũ — đọc code: admin_people_page còn nguyên, migration chỉ thêm hàm"
+    "AC1: bốn hàm mới chỉ trả dữ liệu cho người xem được học viên đó (admin, giáo viên của lớp hiện tại); em chuyển lớp thì giáo viên cũ mất quyền ngay — test:student-detail 90 PASS và verify:role-matrix; bỏ dòng kiểm quyền ở từng hàm thì test báo lỗi",
+    "AC2: đầu trang có tên, mã, lớp, giáo viên, hoạt động cuối, nút giao bài cho cả lớp; năm tab nằm trong URL, tab lạ về Tổng quan — verify:breadcrumbs 121 PASS và kịch bản trình duyệt 133 bước trên cả hai đường dẫn",
+    "AC3: điểm, % đúng, theo Part, xu hướng chỉ tính lượt Thi thử đã nộp; Luyện tập không lọt vào — test:student-detail, có ca Luyện tập xen giữa, ca 20/21 lượt, so mẫu số với practice_exam_part_stats",
+    "AC4: câu hay sai có đủ bốn nhãn, Sai lặp lại xếp đầu, chỉ tính câu đã trả lời — test:student-detail: bốn nhãn, hai lượt cùng giờ nộp, câu bỏ trống, phân trang, trần 100",
+    "AC5: tab Bài giao hiện bài của lớp hiện tại, kể cả đề hay sổ đang ẩn, bài trễ, bài xong lâu — test:student-detail và kịch bản trình duyệt",
+    "AC6: một truy vấn lỗi không kéo cả trang; học viên không thuộc quyền hoặc đường dẫn sai có câu báo riêng — kịch bản trình duyệt làm hỏng lần lượt bốn hàm, thử id sai và giáo viên lớp khác",
+    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; đổi tab không mất mật khẩu vừa cấp — kịch bản trình duyệt 133 bước, 0 lỗi",
+    "AC8: mỗi truy vấn dưới 300 ms trên dữ liệu local — đo được 1 đến 20 ms"
   ],
   "regressionChecked": [
-    "Bộ kiểm đầy đủ 84 lượt, 0 lỗi",
-    "Trang Đề thi: thanh hàng loạt và focus (trình duyệt)",
-    "tsc, eslint, ov.mts layout chạy lại sau khi ẩn mũi tên thẻ ở màn hẹp"
+    "Bộ kiểm đầy đủ 85 lượt, 0 lỗi; build, eslint, breadcrumbs, client-key, student-bundle chạy lại sau lần sửa cuối",
+    "Link quay lại từ trang xem một lượt về đúng tab, cả admin và giáo viên",
+    "Review lần 2: 9/10, không lỗi nặng; gợi ý duy nhất về câu báo trống ở tab Bài giao đã sửa sau đó, chưa chấm lại",
+    "DB mới chạy với frontend cũ: build bản trước đợt B (179980d), mở bằng trình duyệt thật trên DB đã có migration 20270108090000, admin và giáo viên: 12/12 kiểm đạt, không lời gọi nào lỗi"
   ],
   "contractStatus": "CHANGED",
   "refuted": [],

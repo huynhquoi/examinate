@@ -1,6 +1,6 @@
 # Đợt B: chi tiết học viên
 
-**Priority:** P2 · **Status:** Chưa làm · Liên quan: [plan.md](plan.md), `src/routes/teacher/student-detail.tsx`
+**Priority:** P2 · **Status:** Code và kiểm thử xong, chưa deploy · Liên quan: [plan.md](plan.md), `src/routes/teacher/student-detail.tsx`
 
 ## Yêu cầu
 
@@ -62,14 +62,23 @@ Mỗi hàm là `security definer`, dòng đầu gọi `can_view_student(p_studen
 
 ## Todo
 
-- [ ] Migration bốn hàm
-- [ ] Test SQL: đủ bốn nhãn, hai lượt cùng `submitted_at`, câu bỏ trống xen giữa hai lần làm, đúng 19 và 20 câu, một lượt cả đề, em chưa làm gì, bài giao ẩn / trễ / xong lâu
-- [ ] Test quyền mọi hàm; thêm ca em vừa chuyển lớp (giáo viên cũ mất quyền ngay)
-- [ ] Test Luyện tập không lọt vào điểm, % hay nhãn
-- [ ] Đầu trang + tab URL, cả hai đường dẫn
-- [ ] Tab Tổng quan, Luyện tập có nhãn, Bài giao, Hồ sơ, Giao bài
-- [ ] Trình duyệt 375/768/1440, sáng/tối, F5 từng tab, một RPC lỗi không kéo cả trang
-- [ ] Đo tốc độ; `CLAUDE.md`, `docs/deployment.md`; `tsc -b`, eslint, `verify:all`
+- [x] Migration bốn hàm
+- [x] Test SQL: đủ bốn nhãn, hai lượt cùng `submitted_at`, câu bỏ trống xen giữa hai lần làm, đúng 19 và 20 câu, một lượt cả đề, em chưa làm gì, bài giao ẩn / trễ / xong lâu
+- [x] Test quyền mọi hàm; thêm ca em vừa chuyển lớp (giáo viên cũ mất quyền ngay)
+- [x] Test Luyện tập không lọt vào điểm, % hay nhãn
+- [x] Đầu trang + tab URL, cả hai đường dẫn
+- [x] Tab Tổng quan, Luyện tập có nhãn, Bài giao, Hồ sơ, Giao bài
+- [x] Trình duyệt 375/768/1440, sáng/tối, F5 từng tab, một RPC lỗi không kéo cả trang (ghi chú 1)
+- [x] Đo tốc độ; `CLAUDE.md`, `docs/deployment.md`; `tsc -b`, eslint, `verify:all` (chạy lại sau sửa cuối, xem ghi chú 5)
+
+## Ghi chú sau khi làm
+
+1. Trình duyệt: 133 kiểm đạt, gồm F5 năm tab (admin và giáo viên) và chặn lần lượt từng hàm trong bốn hàm mới mà trang vẫn đứng. Script kiểm là file tạm, không đưa vào repo.
+2. Email học viên hiện ở tab Hồ sơ cho người xem được em đó. Có chủ đích: giáo viên cần biết em đăng nhập bằng email nào.
+3. Ngưỡng 20 câu ("Chưa đủ dữ liệu") nằm ở UI, chưa có test tự động.
+4. Phân trang nhãn khi trùng thời điểm: test đã khoá, các bản cố tình làm sai (M5, M13, M15) đều bị bắt.
+5. Bộ kiểm đầy đủ chạy lại sau lần sửa cuối (`AssignmentsTab` nhận `noClass` thay cho `hasClass`): 85/85 đạt. Báo cáo kiểm thử ghi 86 kỳ vọng SQL; bản hiện tại 90.
+6. Tab Từ vựng chưa hiện, đúng phạm vi đợt B. Phần Yêu cầu ghi "sáu tab", đợt B thực tế năm tab.
 
 ## Rủi ro
 
