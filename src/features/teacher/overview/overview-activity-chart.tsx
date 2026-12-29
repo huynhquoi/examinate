@@ -5,9 +5,14 @@ import {
   ChartTooltipContent,
   ChartTooltipLabel,
   ChartTooltipRow,
+  type ChartConfig,
 } from '@/components/ui/chart'
-import { ACTIVITIES, ACTIVITY_CONFIG, dayLabel } from './activity-series'
+import { ACTIVITIES, dayLabel } from './activity-series'
 import type { ActivityDay } from './use-learning-activity'
+
+const ACTIVITY_CONFIG: ChartConfig = Object.fromEntries(
+  ACTIVITIES.map(({ key, label }) => [key, { label, color: `var(--activity-${key})` }]),
+)
 
 const TICK = { fill: 'var(--color-muted-foreground)', fontSize: 11 }
 

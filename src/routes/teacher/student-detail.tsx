@@ -10,6 +10,7 @@ import { ProfileTab } from '@/features/teacher/student-detail/profile-tab'
 import { activeTabIndex, STUDENT_TABS, type StudentTab } from '@/features/teacher/student-detail/student-detail-tabs'
 import { StudentDetailHeader } from '@/features/teacher/student-detail/student-detail-header'
 import { BAD_LINK, useStudentProfile } from '@/features/teacher/student-detail/use-student-detail'
+import { VocabTab } from '@/features/teacher/student-detail/vocab-tab'
 import { NOT_YOURS } from '@/features/teacher/use-practice-stats'
 
 export function TeacherStudentDetail() {
@@ -52,6 +53,7 @@ export function TeacherStudentDetail() {
           {tab === null && <OverviewTab key={studentId} studentId={studentId} />}
           {tab === 'practice' && <StudentPracticeTab key={studentId} studentId={studentId} />}
           {tab === 'dictation' && <StudentDictationTab key={studentId} studentId={studentId} />}
+          {tab === 'vocab' && <VocabTab key={studentId} studentId={studentId} />}
           {tab === 'assignments' && <AssignmentsTab studentId={studentId} noClass={profile?.class_id === null} />}
           {tab === 'profile' && query.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
           {profile && (
