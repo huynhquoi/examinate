@@ -85,7 +85,7 @@ export function StudySessionView({ examId, parts, s }: Props) {
         </div>
       </div>
 
-      <div className={cn(notebookOpen && 'xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-4')}>
+      <div className={cn(notebookOpen && 'xl:grid xl:grid-cols-[minmax(0,1fr)_33.333vw] xl:gap-4')}>
         {s.finished || group === null ? (
           <StudyCompleteView examId={examId} parts={parts} tally={tally} onReset={s.reset} onContinue={s.reload} />
         ) : (
