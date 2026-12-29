@@ -621,6 +621,34 @@ npm run verify:all:remote                                # gồm test:class-stat
 
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
 
+## Giao bài cho lớp (migration `20270105090000_assignments.sql`)
+
+Giáo viên và admin giao đề hoặc sổ từ có hạn cho lớp, học viên thấy ở trang chủ. Deploy sau hoặc cùng đợt với ba mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270105090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function và Vercel
+supabase functions deploy student-home delete-exam vocab-books
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:assignments, KHÔNG gồm verify:assignments (chỉ chạy local)
+```
+
+- **Đúng thứ tự trên.** Frontend lên trước migration thì tab Bài giao và trang `/admin/assignments` báo lỗi. Ba function lên
+  trước migration thì gọi bảng/RPC chưa có.
+- **Đề hoặc sổ đang giao không xoá được** (409, thông báo ghi tên lớp). Xoá bài giao trước, hoặc ẩn đề/sổ thay vì xoá.
+- **Nhập lại sổ từ với ít từ hơn** có thể làm số từ "đã học" của bài giao giảm, vì chỉ đếm từ còn trong sổ. Học viên xoá thẻ
+  từ của mình cũng vậy: bài đã xong có thể thành chưa xong, vì trạng thái không lưu mà tính lại từ thẻ đang có. Thêm từ vào
+  sổ cũng có thể làm bài xong nhờ "học hết sổ" thành chưa xong.
+- `practice_dashboard_overview` và `practice_top_wrong_questions` CỐ Ý vẫn giữ trong DB.
+
+**Smoke prod (dùng lớp thử có một tài khoản học viên thử):**
+- Giáo viên giao một Part 5, hạn ngày mai. Học viên thử thấy "Bài được giao" ở trang chủ và bấm vào đúng đề.
+- Học viên nộp Thi thử Part 5: trang chủ ghi "Đã xong", tab Bài giao ghi 1/1.
+- Ẩn đề đó: học viên không còn thấy bài giao, giáo viên thấy "Đang ẩn, học viên không thấy". Bật lại đề, rồi xoá bài giao thử.
+
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

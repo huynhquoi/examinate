@@ -18,6 +18,8 @@ Luồng chính:
    15/30/45/60 phút), hoặc luyện nghe điền từ (dictation) theo từng đoạn hội thoại
 4. Chấm điểm ngay lúc nộp; xem đáp án, giải thích, transcript **tự do bất cứ lúc nào**; giáo viên theo dõi
    tiến độ của lớp mình và lịch sử từng em. Admin tạo giáo viên, giáo viên tự tạo lớp và cấp tài khoản cho học viên
+5. Giáo viên (lớp mình) hoặc admin (mọi lớp) giao đề hay sổ từ có hạn cho lớp; học viên thấy ở trang chủ. Quá hạn vẫn làm
+   được, chỉ ghi "Trễ" — KHÔNG phải kỳ thi, không khoá gì
 
 **Không thương mại hoá. Không public. Không đăng ký tự do.**
 
@@ -66,7 +68,7 @@ biết cơ chế thay thế.**
 5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
    Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
    **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; giáo viên dùng CHÍNH khung đó, thêm
-   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, quy đổi điểm, luyện tập, mọi lớp);
+   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, bài giao, quy đổi điểm, luyện tập, mọi lớp);
    đăng nhập xong vào `/admin` (trang Tổng quan) nhưng vẫn mở được `/`. `/admin/students` chuyển sang `/admin/users?role=student`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
    Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
    function học viên, `requireRole()` cho function quản lý.
@@ -104,7 +106,7 @@ biết cơ chế thay thế.**
     request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
     policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
     `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()`,
-    `can_manage_class()` hoặc `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
+    `can_manage_class()`, `is_admin()` hoặc `app_role()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
     Không action nào tạo, hạ hay vô hiệu một admin (thêm admin = SQL trong `docs/deployment.md`). `is_disabled` chặn ở request kế tiếp.
 
 ---
@@ -288,6 +290,17 @@ study_checks                               -- mỗi lần Kiểm tra một nhóm
   id, student_id, session_id, exam_id, group_id, part, checked_at  -- seconds = client đo, server KẸP [0, 900], chỉ hiển thị
 vocab_review_events                        -- nhật ký ôn từ (1 hàng/lần chấm; backfill 1 hàng/thẻ) — nguồn chuỗi ngày/
   id, student_id, card_id, reviewed_at      --   mục tiêu ở trang chủ; deny-all, function `vocab` ghi (lỗi ghi chỉ log)
+
+assignments                                -- bài giao có hạn cho MỘT lớp; RLS deny-all, client chỉ gọi RPC assignment_*
+  id, class_id (cascade), kind: exam | vocab_book
+  exam_id | book_id (restrict)               -- xoá đề/sổ đang giao bị chặn 409 `has_assignments`, kèm tên lớp
+  parts integer[], new_words                 -- đề: NULL = cả đề; sổ: số từ mới phải học
+  due_at, assigned_by, created_at            -- chỉ sửa được hạn; đổi nội dung = xoá rồi giao lại
+                                              --   KHÔNG lưu trạng thái: Xong / Trễ / Chưa làm tính lại mỗi lần đọc. Đề xong =
+                                              --   MỘT lượt Thi thử nộp sau lúc giao phủ đủ Part (Luyện tập không tính);
+                                              --   sổ xong = học N từ mới sau lúc giao, hoặc đã học hết sổ. Người phải làm =
+                                              --   học viên ĐANG ở lớp. Đề/sổ ẩn → học viên không thấy bài giao
+                                              --   student_assignments(student) chỉ service_role, function `student-home` gọi
 
 teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admin ở màn Luyện tập (công cụ giáo viên)
   PK (user_id, question_id)                 -- mỗi người một ghi chú mỗi câu; xoá hết chữ = xoá hàng
@@ -527,7 +540,8 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
-   mọi học viên, chỉ admin.
+   mọi học viên, chỉ admin. Các RPC `assignment_*` cho `authenticated` cũng dùng cổng này (riêng
+   `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.
 
 4. **`practice-study`** (Luyện tập) — gate: `resolveIdentity` + `is_disabled = false` cho MỌI action. `start` trả payload
    SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,
