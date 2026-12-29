@@ -2,6 +2,7 @@ import type { BreadcrumbRoute } from '@/components/app-shell/resolve-breadcrumbs
 import { ADMIN_CLASS_BREADCRUMBS } from '../class-breadcrumbs'
 
 export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
+  { pattern: '/admin', crumbs: [{ kind: 'static', label: 'Tổng quan' }] },
   { pattern: '/admin/exams', crumbs: [{ kind: 'static', label: 'Đề thi' }] },
   {
     pattern: '/admin/exams/new',
@@ -18,9 +19,8 @@ export const ADMIN_BREADCRUMBS: BreadcrumbRoute[] = [
       { kind: 'static', label: 'Sửa đề' },
     ],
   },
-  { pattern: '/admin/students', crumbs: [{ kind: 'static', label: 'Học viên' }] },
   { pattern: '/admin/practice', crumbs: [{ kind: 'static', label: 'Luyện tập' }] },
-  { pattern: '/admin/scores', crumbs: [{ kind: 'static', label: 'Bảng quy đổi điểm' }] },
+  { pattern: '/admin/scores', crumbs: [{ kind: 'static', label: 'Quy đổi điểm' }] },
   {
     pattern: '/admin/tools/pdf-cutter',
     crumbs: [

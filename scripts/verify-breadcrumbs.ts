@@ -51,7 +51,7 @@ const CASES: {
   },
   { path: '/admin/vocab-books', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Sổ từ vựng'] },
   { path: '/admin/users', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Người dùng'] },
-  { path: '/admin/students', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Học viên'] },
+  { path: '/admin', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Tổng quan'] },
   {
     path: '/students/s1',
     routes: TEACHER_BREADCRUMBS,
@@ -93,7 +93,7 @@ const CASES: {
     path: '/admin/scores',
     routes: ADMIN_BREADCRUMBS,
     dynamicLabel: null,
-    expected: ['Bảng quy đổi điểm'],
+    expected: ['Quy đổi điểm'],
   },
   {
     path: '/admin/tools/pdf-cutter',
