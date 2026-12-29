@@ -533,6 +533,35 @@ npm run verify:all:remote                                # gồm test:vocab-book
 - **Rollback:** ẩn các sổ là học viên hết thấy; `vercel rollback` nếu lỗi giao diện. Giữ nguyên migration và bản mới của `vocab`:
   bản cũ sẽ hiện từ của sổ lẫn vào "Chưa phân loại".
 
+## Trang Tổng quan và Người dùng (migration `20270102090000_admin_overview_and_people.sql`)
+
+`/admin` thành trang Tổng quan. Trang Học viên gộp vào Người dùng (`/admin/students` chuyển sang `/admin/users?role=student`,
+trang chi tiết một em giữ nguyên). Chọn nhiều học viên rồi Xếp lớp. Deploy sau hoặc cùng đợt với Sổ ghi chú giáo viên và Sổ
+từ vựng dùng chung.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270102090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function
+supabase functions deploy manage-users                   # thêm action move-students
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau function
+npm run verify:all:remote                                # gồm test:admin-overview
+```
+
+- **Frontend đang chạy vẫn dùng được giữa `db push` và Vercel:** migration chỉ THÊM hàm (`admin_people`, `admin_people_page`,
+  `admin_overview`), không đổi hay xoá `admin_list_users`, `admin_list_students`. Bản `manage-users` mới giữ các action cũ.
+- **Đừng deploy Vercel trước:** thiếu migration thì Tổng quan và Người dùng báo lỗi, thiếu function thì Xếp lớp trả
+  "action không hợp lệ.".
+
+**Smoke prod** (dùng học viên thử):
+- Admin đăng nhập vào thẳng `/admin`; các ô số và dòng "việc cần làm" mở đúng danh sách đã lọc.
+- Link cũ `/admin/students` sang Người dùng, lọc Học viên; bấm tên một em vào được trang chi tiết.
+- Tick vài học viên thử → Xếp lớp → cột Lớp đổi đúng.
+- Menu ⋯: em chưa có tài khoản có "Cấp tài khoản"; em đã có thì vào "Tài khoản" để tạo mật khẩu mới.
+- Giáo viên mở `/admin` vẫn bị chặn, trang lớp của mình dùng bình thường.
+
+- **Rollback:** `vercel rollback` là đủ. Giữ nguyên migration và `manage-users` mới, bản cũ không gọi phần thêm vào.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan
