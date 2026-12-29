@@ -242,9 +242,11 @@ select pg_temp.expect_true(
                                 'class_list_stats', 'practice_stats_overview',
                                 'practice_wrong_rate', 'practice_question_choices',
                                 'assignment_options', 'assignment_create', 'assignment_set_due',
-                                'assignment_delete', 'assignment_list', 'assignment_progress')
+                                'assignment_delete', 'assignment_list', 'assignment_progress',
+                                'student_profile_header', 'student_overview',
+                                'student_question_labels', 'student_assignment_list')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 31 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 35 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (

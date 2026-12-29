@@ -29,6 +29,7 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['assignment_options', {}],
   ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
 ]
+const STUDENT_CALLS = ['student_profile_header', 'student_overview', 'student_question_labels', 'student_assignment_list']
 const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
 
 const env = readLocalSupabaseEnv()
@@ -110,6 +111,13 @@ try {
     for (const [fn, args] of STATS_CALLS) {
       const r = await client.rpc(fn, args)
       want(!r.error, `admin gọi được ${fn} cho mọi lớp`, r.error?.message)
+    }
+
+    const pupil = await admin.from('students').insert({ full_name: 'HS role', created_by: user.id }).select('id').single()
+    if (pupil.error) throw new Error(`tạo HS mồi thất bại: ${pupil.error.message}`)
+    for (const fn of STUDENT_CALLS) {
+      const r = await client.rpc(fn, { p_student_id: pupil.data.id })
+      want(!r.error && r.data !== null, `admin gọi được ${fn}`, r.error?.message)
     }
 
     for (const fn of FUNCTIONS) {
@@ -207,6 +215,10 @@ try {
       if (TEACHER_CALLS.includes(fn) && caller.role === 'teacher') continue
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
+    }
+    for (const fn of STUDENT_CALLS) {
+      const r = await client.rpc(fn, { p_student_id: ownStudent.id })
+      want(r.error?.code === PERMISSION_DENIED, `${fn} em không thuộc lớp mình → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }
   }
 
