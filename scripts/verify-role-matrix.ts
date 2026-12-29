@@ -20,6 +20,7 @@ const PERMISSION_DENIED = '42501'
 const PEOPLE_ARGS = {
   p_query: null, p_role: null, p_class_id: null, p_no_class: false, p_sort: 'name', p_limit: 50, p_offset: 0,
 }
+const PEOPLE_LIST_ARGS = { ...PEOPLE_ARGS, p_status: null }
 const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['class_list_stats', {}],
   ['practice_stats_overview', { p_class_id: null }],
@@ -96,6 +97,10 @@ try {
 
     const people = await client.rpc('admin_people_page', PEOPLE_ARGS)
     want((people.data?.length ?? 0) > 0, 'admin đọc được admin_people_page', people.error?.message)
+    const list = await client.rpc('admin_people_list', PEOPLE_LIST_ARGS)
+    want((list.data?.length ?? 0) > 0, 'admin đọc được admin_people_list', list.error?.message)
+    const counts = await client.rpc('admin_people_counts')
+    want(counts.data?.length === 1, 'admin đọc được admin_people_counts', counts.error?.message)
     const { data: review, error: reviewError } = await client.rpc('admin_exam_review_status')
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
@@ -188,6 +193,10 @@ try {
     want(users?.length === 0, 'admin_list_users → 0 hàng', `${users?.length} hàng`)
     const { data: people, error: peopleError } = await client.rpc('admin_people_page', PEOPLE_ARGS)
     want(!peopleError && people?.length === 0, 'admin_people_page → 0 hàng', peopleError?.message ?? `${people?.length} hàng`)
+    const list = await client.rpc('admin_people_list', PEOPLE_LIST_ARGS)
+    want(!list.error && list.data?.length === 0, 'admin_people_list → 0 hàng', list.error?.message ?? `${list.data?.length} hàng`)
+    const counts = await client.rpc('admin_people_counts')
+    want(!counts.error && counts.data?.length === 0, 'admin_people_counts → 0 hàng', counts.error?.message ?? `${counts.data?.length} hàng`)
     const { data: review, error: reviewError } = await client.rpc('admin_exam_review_status')
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
