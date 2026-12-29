@@ -24,7 +24,8 @@ type Props<T> = {
   stale?: boolean
   error: unknown
   emptyText: string
-  sort: { value: string; onChange: (sort: string) => void }
+  // Needed only when a column has a `sortKey`.
+  sort?: { value: string; onChange: (sort: string) => void }
   selection?: RowSelection & {
     idOf: (row: T) => string | null
     labelOf: (row: T) => string
@@ -111,7 +112,7 @@ export function DataTable<T>(props: Props<T>) {
 
 function HeaderCell<T>({ column, sort }: { column: DataColumn<T>; sort: Props<T>['sort'] }) {
   const { sortKey } = column
-  if (sortKey === undefined) return <TableHead className={column.className}>{column.header}</TableHead>
+  if (sortKey === undefined || sort === undefined) return <TableHead className={column.className}>{column.header}</TableHead>
 
   const direction = sort.value === sortKey ? 'ascending' : sort.value === `-${sortKey}` ? 'descending' : 'none'
   const Icon = direction === 'ascending' ? ArrowUp : direction === 'descending' ? ArrowDown : ArrowUpDown

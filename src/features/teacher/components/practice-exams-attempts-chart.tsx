@@ -7,25 +7,24 @@ import {
   ChartTooltipRow,
   type ChartConfig,
 } from '@/components/ui/chart'
-import type { PracticeOverviewRow } from '../use-practice-dashboard'
 
 const ROW_HEIGHT_PX = 36
 const MIN_HEIGHT_PX = 160
 const LABEL_MAX = 22
+const MAX_EXAMS = 10
 
 const chartConfig: ChartConfig = {
-  attempts: { label: 'Lượt luyện tập', color: 'var(--chart-1)' },
+  attempts: { label: 'Lượt nộp', color: 'var(--chart-1)' },
 }
 
 const truncate = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
 
-type Row = { key: string; title: string; attempts: number }
+type Row = { examId: string; title: string; attempts: number }
 
-export function PracticeExamsAttemptsChart({ rows }: { rows: PracticeOverviewRow[] }) {
+export function PracticeExamsAttemptsChart({ rows }: { rows: Row[] }) {
   const data: Row[] = [...rows]
-    .filter((r) => r.total_attempts > 0)
-    .sort((a, b) => b.total_attempts - a.total_attempts)
-    .map((r) => ({ key: r.exam_id, title: r.exam_title, attempts: r.total_attempts }))
+    .sort((a, b) => b.attempts - a.attempts)
+    .slice(0, MAX_EXAMS)
 
   if (data.length < 2) return null
 
@@ -65,7 +64,7 @@ export function PracticeExamsAttemptsChart({ rows }: { rows: PracticeOverviewRow
                     <ChartTooltipLabel>{d.title}</ChartTooltipLabel>
                     <ChartTooltipRow
                       color={row.color ?? 'var(--chart-1)'}
-                      label="Lượt luyện tập"
+                      label="Lượt nộp"
                       value={d.attempts}
                     />
                   </>

@@ -12,10 +12,10 @@ export function OverviewCounts({ counts }: { counts: AdminOverview['counts'] }) 
     { to: '/admin/users?role=student', label: 'Học viên', value: counts.students, note: 'Không tính giáo viên' },
     { to: '/admin/classes', label: 'Lớp học', value: counts.classes, note: 'Của mọi giáo viên' },
     {
-      to: '/admin/practice',
+      to: '/admin/practice?days=7',
       label: 'Bài Thi thử đã nộp',
       value: counts.submissions7d,
-      note: '7 ngày qua. Bấm để xem bảng điểm mọi thời gian',
+      note: '7 ngày qua, không tính giáo viên',
     },
   ]
   return (
