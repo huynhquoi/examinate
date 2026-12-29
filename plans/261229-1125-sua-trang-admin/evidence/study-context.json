@@ -1,0 +1,23 @@
+{
+  "task": "Đợt 1 sửa trang admin: dữ liệu Tổng quan và Người dùng, menu nhóm và khung bảng, trang Tổng quan và Người dùng (phase 1-3)",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: chỉ admin gọi được admin_people_page và admin_overview; số ở Tổng quan khớp danh sách",
+    "AC2: move-students xếp tối đa 50 học viên một lần, có một em không được xem hoặc là hồ sơ nhân viên thì từ chối cả lô",
+    "AC3: menu học viên không khác trước; app-shell không kéo code quản lý hay TanStack Query vào bundle học viên",
+    "AC4: xếp 30 học viên vào lớp trong một thao tác; học viên chưa có tài khoản hiện và cấp được tài khoản từ trang Người dùng",
+    "AC5: link cũ /admin/students chuyển hướng, link chi tiết học viên vẫn chạy",
+    "AC6: gộp trang không mất chức năng nào của hai trang cũ; mật khẩu vừa sinh chỉ hiện một lần, không vào cache hay URL",
+    "AC7: bảng dùng được bằng bàn phím; ở 375px trang không tràn ngang"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270102090000_admin_overview_and_people.sql",
+    "supabase/functions/manage-users",
+    "src/components/app-shell/app-shell-nav.tsx",
+    "src/features/teacher/{people,overview,table}",
+    "src/routes/admin/{overview,users,scores}.tsx",
+    "src/routes/staff"
+  ],
+  "blastRadius": ["menu khung học viên", "trang lớp của giáo viên", "function manage-users", "trang chi tiết học viên", "RPC cũ admin_list_users/admin_list_students"],
+  "contracts": ["RPC admin_people_page, admin_overview", "manage-users?action=move-students", "route /admin, /admin/users, /admin/students"]
+}
