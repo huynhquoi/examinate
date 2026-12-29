@@ -6,11 +6,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { BookShortcutRows } from '@/features/vocab-books/components/book-shortcuts'
+import type { VocabBook } from '@/features/vocab-books/vocab-books-types'
 import { cn } from '@/lib/utils'
 import { DECK_ALL, DECK_UNCATEGORIZED, type VocabDeck, type VocabDeckSummary } from '../vocab-types'
 
 type Props = {
   summary: VocabDeckSummary
+  books: VocabBook[]
   value: string
   onChange: (deck: string) => void
   onCreate: () => void
@@ -18,6 +21,7 @@ type Props = {
   onDelete: (deck: VocabDeck) => void
 }
 
+const GROUP = 'text-muted-foreground px-3 pt-3 pb-1 text-xs font-bold'
 const ROW = 'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors pointer-coarse:min-h-11'
 
 function Row({ active, label, count, onClick }: { active: boolean; label: string; count: number; onClick: () => void }) {
@@ -35,7 +39,7 @@ function Row({ active, label, count, onClick }: { active: boolean; label: string
   )
 }
 
-export function VocabDeckSidebar({ summary, value, onChange, onCreate, onRename, onDelete }: Props) {
+export function VocabDeckSidebar({ summary, books, value, onChange, onCreate, onRename, onDelete }: Props) {
   return (
     <nav aria-label="Bộ từ vựng" className="border-border bg-card space-y-1 rounded-2xl border p-3 shadow-sm">
       <div className="flex items-center justify-between px-1 pb-1">
@@ -51,6 +55,13 @@ export function VocabDeckSidebar({ summary, value, onChange, onCreate, onRename,
         count={summary.uncategorized.cardCount}
         onClick={() => onChange(DECK_UNCATEGORIZED)}
       />
+      {books.length > 0 && (
+        <>
+          <h3 className={GROUP}>Sổ có sẵn</h3>
+          <BookShortcutRows books={books} />
+          {summary.decks.length > 0 && <h3 className={GROUP}>Bộ của bạn</h3>}
+        </>
+      )}
       {summary.decks.map((d) => (
         <div key={d.id} className="flex items-center gap-1">
           <Row active={value === d.id} label={d.name} count={d.cardCount} onClick={() => onChange(d.id)} />
