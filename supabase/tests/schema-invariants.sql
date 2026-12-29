@@ -198,10 +198,10 @@ select pg_temp.expect_true(
       and c.relname in ('questions', 'question_groups',
                         'score_conversion',
                         'practice_attempts', 'practice_answers', 'dictation_attempts',
-                        'vocab_cards', 'vocab_decks',
+                        'vocab_cards', 'vocab_decks', 'vocab_books', 'vocab_book_words',
                         'study_sessions', 'study_answers', 'study_checks', 'vocab_review_events')
   ),
-  'RLS: 12 bảng cấm không có policy nào (deny-all)');
+  'RLS: 14 bảng cấm không có policy nào (deny-all)');
 
 select pg_temp.expect_true(
   not exists (

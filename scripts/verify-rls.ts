@@ -14,6 +14,8 @@ const DENIED_TABLES = [
   'study_answers',
   'study_checks',
   'vocab_review_events',
+  'vocab_books',
+  'vocab_book_words',
 ] as const
 
 const env = readLocalSupabaseEnv()
@@ -118,6 +120,18 @@ try {
     .from('vocab_review_events')
     .insert({ student_id: student.id })
   if (reviewEvtErr) throw new Error(`Không insert được vocab_review_event: ${reviewEvtErr.message}`)
+
+  const { data: book, error: bookErr } = await admin
+    .from('vocab_books')
+    .insert({ name: `Sổ verify RLS ${crypto.randomUUID()}` })
+    .select('id')
+    .single()
+  if (bookErr || !book) throw new Error(`Không insert được vocab_book: ${bookErr?.message}`)
+  cleanups.push(() => admin.from('vocab_books').delete().eq('id', book.id))
+  const { error: wordErr } = await admin
+    .from('vocab_book_words')
+    .insert({ book_id: book.id, position: 1, word: 'verify', meaning: 'kiểm tra' })
+  if (wordErr) throw new Error(`Không insert được vocab_book_word: ${wordErr.message}`)
 
   const { data: rowExists } = await admin
     .from('score_conversion')
