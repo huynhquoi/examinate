@@ -1,28 +1,27 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { changeEmail, changePassword, createAccount, deleteAccount, serverError } from './account-helpers.ts'
+import { changeEmail, createAccount, deleteAccount, issuePassword, serverError } from './account-helpers.ts'
 import {
-  ActionError, type Body, parseEmail, parseId, parseLabel, parseName, parseOptionalEmail,
-  parseOptionalPassword, parsePassword,
+  ActionError, type Body, parseEmail, parseFlag, parseId, parseLabel, parseName, parseOptionalEmail,
 } from './input.ts'
 
 const MAX_BULK = 50
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi')
 
-export type Caller = { admin: SupabaseClient; asUser: SupabaseClient; userId: string }
+export type Caller = { admin: SupabaseClient; asUser: SupabaseClient; userId: string; role: 'admin' | 'teacher' }
 
 type StudentInput = {
   fullName: string
   studentCode: string | null
   email: string | null
-  password: string | null
+  withPassword: boolean
 }
 
 const parseStudent = (raw: Body): StudentInput => ({
   fullName: parseName(raw.fullName),
   studentCode: parseLabel(raw.studentCode, 'Mã học sinh'),
   email: parseOptionalEmail(raw.email),
-  password: parseOptionalPassword(raw.password),
+  withPassword: parseFlag(raw.withPassword, 'withPassword'),
 })
 
 // RLS on classes answers for the caller: a teacher only finds their own classes.
@@ -34,8 +33,10 @@ async function loadClassId({ asUser }: Caller, body: Body): Promise<string> {
   return data.id
 }
 
-async function insertStudent({ admin, userId }: Caller, classId: string, input: StudentInput): Promise<string> {
-  if (input.password !== null && input.email === null) {
+type Inserted = { studentId: string; password: string | null }
+
+async function insertStudent({ admin, userId }: Caller, classId: string, input: StudentInput): Promise<Inserted> {
+  if (input.withPassword && input.email === null) {
     throw new ActionError(400, 'bad_request', 'Có mật khẩu thì phải có email.')
   }
   const { data, error } = await admin
@@ -52,18 +53,21 @@ async function insertStudent({ admin, userId }: Caller, classId: string, input: 
 
   if (input.email !== null) {
     try {
-      await createAccount(admin, data.id, input.email, input.password)
+      const { password } = await createAccount(admin, data.id, input.email, input.withPassword)
+      return { studentId: data.id, password }
     } catch (err) {
       const { error: undoError } = await admin.from('students').delete().eq('id', data.id)
       if (undoError) console.error(`manage-users: hoàn tác students lỗi ${undoError.code}`)
       throw err
     }
   }
-  return data.id
+  return { studentId: data.id, password: null }
 }
 
 // The caller must be allowed to see the student, who must not be the practice row of a staff account.
-async function loadStudent({ admin, asUser }: Caller, body: Body): Promise<{ id: string; accountId: string | null }> {
+type LoadedStudent = { id: string; accountId: string | null; isDisabled: boolean }
+
+async function loadStudent({ admin, asUser }: Caller, body: Body): Promise<LoadedStudent> {
   const studentId = parseId(body.studentId, 'studentId')
   const denied = () =>
     new ActionError(403, 'forbidden', 'Học viên không tồn tại hoặc không thuộc lớp của bạn.')
@@ -80,21 +84,32 @@ async function loadStudent({ admin, asUser }: Caller, body: Body): Promise<{ id:
   if (error) throw serverError('đọc students', error.code)
   if (!data) throw denied()
 
+  let isDisabled = false
   if (data.user_id !== null) {
     const { data: profile, error: profileError } = await admin
       .from('profiles')
-      .select('role')
+      .select('role, is_disabled')
       .eq('user_id', data.user_id)
       .maybeSingle()
     if (profileError) throw serverError('đọc profiles', profileError.code)
     if (profile && profile.role !== 'student') throw denied()
+    isDisabled = profile?.is_disabled === true
   }
-  return { id: data.id, accountId: data.user_id }
+  return { id: data.id, accountId: data.user_id, isDisabled }
+}
+
+// Only the admin disables accounts, so a teacher must not undo it by deleting and re-creating the student.
+async function loadStudentForAccount(caller: Caller, body: Body): Promise<LoadedStudent> {
+  const student = await loadStudent(caller, body)
+  if (student.isDisabled && caller.role !== 'admin') {
+    throw new ActionError(403, 'account_disabled', 'Tài khoản này đang bị quản trị vô hiệu. Liên hệ quản trị để đổi hoặc xoá.')
+  }
+  return student
 }
 
 export async function createStudent(caller: Caller, body: Body) {
   const input = parseStudent(body)
-  return { studentId: await insertStudent(caller, await loadClassId(caller, body), input) }
+  return { ...(await insertStudent(caller, await loadClassId(caller, body), input)) }
 }
 
 export async function bulkCreate(caller: Caller, body: Body) {
@@ -110,7 +125,7 @@ export async function bulkCreate(caller: Caller, body: Body) {
   const results: { ok: boolean; message?: string }[] = []
   for (const raw of body.rows) {
     try {
-      const input = parseStudent((raw ?? {}) as Body)
+      const input = { ...parseStudent((raw ?? {}) as Body), withPassword: false }
       // Pasting the roster again must not give a known student a second, empty history.
       if (known.has(nameKey(input.fullName))) {
         throw new ActionError(409, 'student_exists', 'Lớp đã có học viên tên này. Cùng một em: dùng nút "Cấp tài khoản". Em khác trùng tên: thêm chữ phân biệt vào tên.')
@@ -147,30 +162,27 @@ export async function moveStudent(caller: Caller, body: Body) {
 }
 
 export async function setAccount(caller: Caller, body: Body) {
-  const student = await loadStudent(caller, body)
+  const student = await loadStudentForAccount(caller, body)
   const email = parseEmail(body.email)
-  const password = parseOptionalPassword(body.password)
+  const withPassword = parseFlag(body.withPassword, 'withPassword')
   if (student.accountId === null) {
-    await createAccount(caller.admin, student.id, email, password)
-    return {}
+    const { password } = await createAccount(caller.admin, student.id, email, withPassword)
+    return { password }
   }
   await changeEmail(caller.admin, student.accountId, email)
-  if (password !== null) await changePassword(caller.admin, student.accountId, password)
-  return {}
+  return { password: withPassword ? await issuePassword(caller.admin, student.accountId) : null }
 }
 
 export async function resetPassword(caller: Caller, body: Body) {
-  const student = await loadStudent(caller, body)
-  const password = parsePassword(body.password)
+  const student = await loadStudentForAccount(caller, body)
   if (student.accountId === null) {
     throw new ActionError(409, 'no_account', 'Học viên chưa có tài khoản. Cấp tài khoản trước.')
   }
-  await changePassword(caller.admin, student.accountId, password)
-  return {}
+  return { password: await issuePassword(caller.admin, student.accountId) }
 }
 
 export async function deleteStudent(caller: Caller, body: Body) {
-  const student = await loadStudent(caller, body)
+  const student = await loadStudentForAccount(caller, body)
   // Account first: if the second step fails the row is still listed and the delete can be retried.
   if (student.accountId !== null) await deleteAccount(caller.admin, student.accountId, caller.userId)
   const { error } = await caller.admin.from('students').delete().eq('id', student.id)

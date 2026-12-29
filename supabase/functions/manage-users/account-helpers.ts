@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { generatePassword } from './generate-password.ts'
 import { ActionError } from './input.ts'
 
 const EMAIL_TAKEN = () => new ActionError(409, 'email_taken', 'Email này đã được dùng cho tài khoản khác.')
@@ -23,9 +24,10 @@ export async function createAccount(
   admin: SupabaseClient,
   studentId: string,
   email: string,
-  password: string | null,
+  withPassword: boolean,
   role: 'student' | 'teacher' = 'student',
-): Promise<string> {
+): Promise<{ userId: string; password: string | null }> {
+  const password = withPassword ? generatePassword() : null
   // Pre-confirmed: linking Google to an unconfirmed account makes Auth drop its password identity.
   const { data, error } = await admin.auth.admin.createUser({
     email,
@@ -54,7 +56,7 @@ export async function createAccount(
     if (undoError) console.error(`manage-users: tài khoản mồ côi ${userId} — ${undoError.code ?? undoError.message}`)
     throw err
   }
-  return userId
+  return { userId, password }
 }
 
 export async function deleteAccount(admin: SupabaseClient, userId: string, heirId: string): Promise<void> {
@@ -79,7 +81,10 @@ export async function changeEmail(admin: SupabaseClient, userId: string, email: 
   if (error) throw authError('đổi email', error)
 }
 
-export async function changePassword(admin: SupabaseClient, userId: string, password: string): Promise<void> {
+// Returned to the caller once, never stored or logged.
+export async function issuePassword(admin: SupabaseClient, userId: string): Promise<string> {
+  const password = generatePassword()
   const { error } = await admin.auth.admin.updateUserById(userId, { password })
   if (error) throw authError('đổi mật khẩu', error)
+  return password
 }

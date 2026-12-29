@@ -1,6 +1,6 @@
 import { handlePreflight, json } from '../_shared/http.ts'
 import { requireRole } from '../_shared/require-role.ts'
-import { ActionError, type Body } from './input.ts'
+import { ActionError, type Body, sendsPassword } from './input.ts'
 import {
   createTeacher, deleteOrphan, reassignClass, setDisabled, setRole, setUserPassword,
 } from './staff-actions.ts'
@@ -51,10 +51,13 @@ Deno.serve(async (req) => {
   if (isAdminAction && gate.role !== 'admin') {
     return json({ error: 'forbidden', message: 'Tài khoản không có quyền thực hiện việc này.' }, 403)
   }
+  if (sendsPassword(body)) {
+    return json({ error: 'bad_request', message: 'Mật khẩu do hệ thống tự tạo. Tải lại trang rồi thử lại.' }, 400)
+  }
   const run = isAdminAction ? ADMIN_ACTIONS[action] : STUDENT_ACTIONS[action]
 
   try {
-    return json({ ok: true, ...(await run({ admin: gate.admin, asUser: gate.asUser, userId: gate.userId }, body)) })
+    return json({ ok: true, ...(await run({ admin: gate.admin, asUser: gate.asUser, userId: gate.userId, role: gate.role }, body)) })
   } catch (err) {
     if (err instanceof ActionError) return err.toResponse()
     console.error(`manage-users ${action}: ${err instanceof Error ? err.message : String(err)}`)

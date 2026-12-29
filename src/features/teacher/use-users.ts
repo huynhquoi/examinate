@@ -52,7 +52,7 @@ export function useStaffUsers(enabled: boolean) {
 
 export const staffName = (user: UserRow) => user.full_name ?? user.email
 
-function useUserMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>) {
+function useUserMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
   const qc = useQueryClient()
   return useMutation({ mutationFn, onSettled: () => void qc.invalidateQueries({ queryKey: ROSTER_KEY }) })
 }

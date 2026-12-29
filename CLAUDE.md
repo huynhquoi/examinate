@@ -79,7 +79,7 @@ biết cơ chế thay thế.**
 
 6. **NEVER dùng họ tên làm credential, và NEVER để lộ danh sách tài khoản.** Đường "gõ tên để vào" đã gỡ hẳn, đừng khôi
    phục. Form đăng nhập báo MỘT câu chung cho sai email lẫn sai mật khẩu. Chặn dò mật khẩu chỉ còn giới hạn của Supabase
-   Auth (150 lần/5 phút/IP) cộng mật khẩu do hệ thống sinh ngẫu nhiên — đừng cho đặt mật khẩu yếu. Mật khẩu vừa sinh hiện
+   Auth (150 lần/5 phút/IP) cộng mật khẩu do `manage-users` tự sinh (body kèm mật khẩu → 400) — đừng cho đặt mật khẩu yếu. Mật khẩu vừa sinh hiện
    MỘT lần cho admin, không lưu, không log.
 
 7. **NEVER lấy `studentId` từ body request.**

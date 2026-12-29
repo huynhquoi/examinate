@@ -279,6 +279,10 @@ mục đầu tiên là xoá luôn đường đăng nhập bằng tên khi học 
 | 2 | `git fetch origin && git checkout release/phan-quyen-dot-2` (phải là `971879c`) | "Đăng nhập bằng tài khoản" | Chạy ổn vài ngày, không em nào bị chặn; câu đếm vẫn 0 |
 | 3 | `git checkout main && git pull` | "Gỡ đăng nhập bằng tên" + "Lớp học" + "Khu admin và người dùng", MỘT lần | |
 
+- **Trước khi merge vào `main`: chạy `npm run verify:all` ở local.** CI chỉ chạy `verify:offline`, không có bài thử phân quyền
+  nào; `verify:all:remote` cũng không gọi Edge Function. Gỡ nhầm một cổng role thì CI vẫn xanh.
+- **`manage-users` và frontend của đợt 3 phải lên cùng nhau:** server tự sinh mật khẩu và từ chối (400) request kèm mật khẩu. Trang
+  cũ còn mở sẽ báo tải lại trang.
 - **Đọc file này trên GitHub (nhánh `main`):** checkout commit cũ thì bản trong máy cũng là bản cũ, không có mục này.
 - **Trước mỗi `db push`:** `supabase migration list` phải chỉ còn đúng migration của đợt đó đang chờ (đợt 1: `20261225090000`,
   `20261226090000`; đợt 3: `20261227090000`, `20261228090000`, `20261229090000`). Khác thì DỪNG.
@@ -302,6 +306,7 @@ npm ci
 supabase functions deploy
 supabase db push
 supabase functions delete practice-join
+supabase config push                                                # XEM DIFF: trong [auth] chỉ được đổi secure_password_change = true
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote
 ```
@@ -378,10 +383,16 @@ Phase 2 của kế hoạch phân quyền. Thêm `students.user_id`, function M�
 git pull && npm ci
 supabase db push
 supabase functions deploy                                           # manage-users + 12 function học viên
-supabase config push                                                # XEM DIFF trước khi đồng ý: Google, enable_confirmations, minimum_password_length = 8
+supabase config push                                                # XEM DIFF trước khi đồng ý: Google, enable_confirmations, minimum_password_length = 8 (secure_password_change = true tới đợt 3 mới có)
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote                                           # gồm student-accounts
 ```
+
+**Đổi mật khẩu phải có mật khẩu cũ (bật tay, làm được NGAY, không cần chờ deploy):** Dashboard → Authentication → phần cài
+đặt mật khẩu của Email, bật tuỳ chọn bắt nhập mật khẩu hiện tại khi đổi mật khẩu (biến Auth
+`GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD`; tên trên dashboard có thể khác). Supabase CLI 2.110.0 không có khoá
+`config.toml` cho tuỳ chọn này. Riêng `secure_password_change` KHÔNG đủ: đã đo trên Auth local, nó chỉ chặn phiên cũ hơn 24 giờ,
+nên ai ngồi vào máy vừa đăng nhập vẫn đổi được mật khẩu. Chưa thử với tài khoản chỉ dùng Google.
 
 **Smoke prod:** cấp tài khoản cho một học viên thử, mở `https://<project-ref>.supabase.co/auth/v1/authorize?provider=google`:
 (a) đúng email đã cấp → quay về trang chủ kèm `access_token` trên URL; (b) email lạ → `error_code=signup_disabled` và

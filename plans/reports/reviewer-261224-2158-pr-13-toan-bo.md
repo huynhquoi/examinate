@@ -9,7 +9,12 @@ Ngày: 2026-12-24 · Phạm vi: `origin/main...37e4899` (231 file) · Cách làm
 - A5: `set-role` lên giáo viên bắt buộc kèm mật khẩu mới; mật khẩu và phiên cũ bị cắt (có test).
 - A6: ba lỗi mất dữ liệu ở trang lớp.
 - A7: xoá tài khoản thì `students.created_by` chuyển sang người xoá; `delete-orphan` còn lớp trả 409.
-- Nhóm B và C: chưa làm.
+- B1: một phần. `secure_password_change = true` trong config; đo trên Auth local thì cờ này không chặn phiên mới dưới 24 giờ. Cần bật tay thêm "bắt nhập mật khẩu hiện tại" trên dashboard (runbook), CLI chưa có khoá config.
+- B2: giáo viên không đổi email, đặt lại mật khẩu hay xoá được học viên đang bị vô hiệu (403 `account_disabled`).
+- B3: server tự sinh mật khẩu, trả về một lần; body kèm mật khẩu → 400.
+- B4: ghi vào runbook, chưa đưa test phân quyền vào CI.
+- B5: `classes.sql` có câu trả lời sai và lượt nghe điền từ; đối chứng đủ 8 RPC.
+- Nhóm C: chưa làm.
 
 ## Kết luận
 

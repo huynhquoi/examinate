@@ -15,9 +15,6 @@ export class ActionError extends Error {
 const bad = (message: string) => new ActionError(400, 'bad_request', message)
 
 const EMAIL_RE = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/
-const MIN_PASSWORD = 8
-// bcrypt ignores everything past 72 bytes.
-const MAX_PASSWORD = 72
 
 export function parseId(value: unknown, field: string): string {
   if (typeof value !== 'string' || !UUID_RE.test(value)) throw bad(`Thiếu ${field}.`)
@@ -39,15 +36,17 @@ export function parseEmail(value: unknown): string {
 export const parseOptionalEmail = (value: unknown) =>
   value === undefined || value === null || value === '' ? null : parseEmail(value)
 
-export function parsePassword(value: unknown): string {
-  if (typeof value !== 'string' || value.length < MIN_PASSWORD || value.length > MAX_PASSWORD) {
-    throw bad(`Mật khẩu phải có ${MIN_PASSWORD}–${MAX_PASSWORD} ký tự.`)
-  }
+export function parseFlag(value: unknown, field: string): boolean {
+  if (value === undefined) return false
+  if (typeof value !== 'boolean') throw bad(`${field} không hợp lệ.`)
   return value
 }
 
-export const parseOptionalPassword = (value: unknown) =>
-  value === undefined || value === null || value === '' ? null : parsePassword(value)
+// Refused, not ignored: a stale page would otherwise show a password that was never set.
+export function sendsPassword(body: Body): boolean {
+  const rows = Array.isArray(body.rows) ? body.rows : []
+  return [body, ...rows].some((o) => typeof o === 'object' && o !== null && (o as Body).password != null)
+}
 
 export function parseLabel(value: unknown, field: string): string | null {
   if (value === undefined || value === null) return null

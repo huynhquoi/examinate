@@ -1,7 +1,6 @@
 import { Ban, Ellipsis, KeyRound, Trash2, UserCheck, UserCog } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { generatePassword } from '../generate-password'
 import type { UserChange } from '../manage-users-api'
 import { staffName, useUpdateUser, type UserRow } from '../use-users'
 
@@ -15,29 +14,25 @@ export function UserActions({ user, onPassword }: Props) {
 
   if (user.role === 'admin') return null
 
-  const run = (question: string, change: UserChange, onSuccess?: () => void) => {
+  const run = (question: string, change: UserChange) => {
     if (!window.confirm(question)) return
     // mutate() callbacks are dropped when this row unmounts, and the new password would be lost with them.
     update
       .mutateAsync({ userId: user.user_id, change })
-      .then(onSuccess, (err) => window.alert(err instanceof Error ? err.message : 'Lưu thất bại.'))
+      .then(
+        ({ password }) => password && onPassword({ name, email: user.email, password }),
+        (err) => window.alert(err instanceof Error ? err.message : 'Lưu thất bại.'),
+      )
   }
 
-  const newPassword = () => {
-    const next = generatePassword()
-    run(`Tạo mật khẩu mới cho ${name}? Mật khẩu cũ hết dùng được.`, { action: 'set-user-password', password: next }, () =>
-      onPassword({ name, email: user.email, password: next }),
-    )
-  }
+  const newPassword = () =>
+    run(`Tạo mật khẩu mới cho ${name}? Mật khẩu cũ hết dùng được.`, { action: 'set-user-password' })
 
-  const promote = () => {
-    const next = generatePassword()
+  const promote = () =>
     run(
       `Chuyển ${name} thành giáo viên? Người này rời lớp đang học, được tự tạo lớp và cấp tài khoản học viên. Mật khẩu cũ hết dùng được, mật khẩu mới sẽ hiện một lần.`,
-      { action: 'set-role', role: 'teacher', password: next },
-      () => onPassword({ name, email: user.email, password: next }),
+      { action: 'set-role', role: 'teacher' },
     )
-  }
 
   const toggleRole = () =>
     user.role === 'teacher'

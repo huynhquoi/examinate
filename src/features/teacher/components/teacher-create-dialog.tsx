@@ -3,7 +3,6 @@ import { DialogFrame } from '@/components/dialog-frame'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { generatePassword } from '../generate-password'
 import { useCreateTeacher } from '../use-users'
 import { ErrorNote } from './error-note'
 import { PasswordOnce } from './password-once'
@@ -12,18 +11,16 @@ export function TeacherCreateDialog({ onClose }: { onClose: () => void }) {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [withPassword, setWithPassword] = useState(false)
-  const [password, setPassword] = useState<string | null>(null)
   const create = useCreateTeacher()
+  const password = create.data?.password ?? null
 
   // The password shows only once: Escape or a stray click must not lose it.
-  const locked = create.isPending || (create.isSuccess && password !== null)
+  const locked = create.isPending || password !== null
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (create.isPending) return
-    const next = withPassword ? generatePassword() : null
-    setPassword(next)
-    create.mutate({ fullName: fullName.trim(), email: email.trim().toLowerCase(), password: next })
+    create.mutate({ fullName: fullName.trim(), email: email.trim().toLowerCase(), withPassword })
   }
 
   return (

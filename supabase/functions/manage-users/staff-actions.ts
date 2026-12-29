@@ -1,5 +1,5 @@
-import { changePassword, createAccount, deleteAccount, serverError } from './account-helpers.ts'
-import { ActionError, type Body, parseEmail, parseId, parseName, parseOptionalPassword, parsePassword } from './input.ts'
+import { createAccount, deleteAccount, issuePassword, serverError } from './account-helpers.ts'
+import { ActionError, type Body, parseEmail, parseId, parseFlag, parseName } from './input.ts'
 import type { Caller } from './student-actions.ts'
 
 type Target = { userId: string; role: string | null; studentId: string | null }
@@ -23,14 +23,14 @@ async function loadTarget({ admin }: Caller, body: Body): Promise<Target> {
 export async function createTeacher(caller: Caller, body: Body) {
   const fullName = parseName(body.fullName)
   const email = parseEmail(body.email)
-  const password = parseOptionalPassword(body.password)
+  const withPassword = parseFlag(body.withPassword, 'withPassword')
 
   // Teachers practise too, so they own a students row like everyone else, but never sit in a class.
   const { data, error } = await caller.admin
     .from('students').insert({ full_name: fullName, created_by: caller.userId }).select('id').single()
   if (error || !data) throw serverError('ghi students', error?.code)
   try {
-    return { userId: await createAccount(caller.admin, data.id, email, password, 'teacher') }
+    return { ...(await createAccount(caller.admin, data.id, email, withPassword, 'teacher')) }
   } catch (err) {
     const { error: undoError } = await caller.admin.from('students').delete().eq('id', data.id)
     if (undoError) console.error(`manage-users: hoàn tác students lỗi ${undoError.code}`)
@@ -43,13 +43,12 @@ export async function setRole(caller: Caller, body: Body) {
   if (role !== 'teacher' && role !== 'student') {
     throw new ActionError(400, 'bad_request', 'Vai trò chỉ có thể là giáo viên hoặc học viên.')
   }
-  // Whoever issued the student account may know its password, so a promotion always replaces it.
-  const password = role === 'teacher' ? parsePassword(body.password) : null
   const target = await loadTarget(caller, body)
   if (target.role === null || target.studentId === null) {
     throw new ActionError(409, 'orphan', 'Tài khoản này thiếu hồ sơ. Xoá rồi tạo lại.')
   }
 
+  let password: string | null = null
   if (role === 'student') {
     const { count, error } = await caller.admin
       .from('classes').select('id', { count: 'exact', head: true }).eq('teacher_id', target.userId)
@@ -61,13 +60,13 @@ export async function setRole(caller: Caller, body: Body) {
     // Out of the class first: a teacher must never show up as a student of someone else's class.
     const { error } = await caller.admin.from('students').update({ class_id: null }).eq('id', target.studentId)
     if (error) throw serverError('gỡ lớp', error.code)
-    // Before the role: if this fails nobody has been promoted with the old password.
-    if (target.role !== 'teacher' && password !== null) await changePassword(caller.admin, target.userId, password)
+    // Whoever issued the student account may know its password, so a promotion replaces it before the role changes.
+    if (target.role !== 'teacher') password = await issuePassword(caller.admin, target.userId)
   }
 
   const { error } = await caller.admin.from('profiles').update({ role }).eq('user_id', target.userId).neq('role', 'admin')
   if (error) throw serverError('đổi role', error.code)
-  return {}
+  return { password }
 }
 
 export async function setDisabled(caller: Caller, body: Body) {
@@ -80,10 +79,8 @@ export async function setDisabled(caller: Caller, body: Body) {
 }
 
 export async function setUserPassword(caller: Caller, body: Body) {
-  const password = parsePassword(body.password)
   const target = await loadTarget(caller, body)
-  await changePassword(caller.admin, target.userId, password)
-  return {}
+  return { password: await issuePassword(caller.admin, target.userId) }
 }
 
 // Left behind when an undo step failed; an account with a student history is never deleted here.

@@ -3,7 +3,6 @@ import { DialogFrame } from '@/components/dialog-frame'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { generatePassword } from '../generate-password'
 import { useSaveAccount } from '../use-students'
 import { PasswordOnce } from './password-once'
 
@@ -29,10 +28,9 @@ export function StudentAccountDialog({ student, onClose }: Props) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSave) return
-    const password = withPassword ? generatePassword() : null
     save.mutate(
-      { studentId: student.id, email: emailChanged ? nextEmail : null, password },
-      { onSuccess: () => setSaved({ email: nextEmail, password }) },
+      { studentId: student.id, email: emailChanged ? nextEmail : null, withPassword },
+      { onSuccess: ({ password }) => setSaved({ email: nextEmail, password }) },
     )
   }
 

@@ -68,8 +68,8 @@ export const useDeleteStudent = () => useStudentMutation(api.deleteStudent)
 
 // email = null keeps the current login email and only sets a new password.
 export const useSaveAccount = () =>
-  useStudentMutation((input: { studentId: string; email: string | null; password: string | null }) => {
-    if (input.email !== null) return api.setAccount(input.studentId, input.email, input.password)
-    if (input.password !== null) return api.resetPassword(input.studentId, input.password)
+  useStudentMutation((input: { studentId: string; email: string | null; withPassword: boolean }) => {
+    if (input.email !== null) return api.setAccount(input.studentId, input.email, input.withPassword)
+    if (input.withPassword) return api.resetPassword(input.studentId)
     throw new Error('Không có gì để lưu.')
   })

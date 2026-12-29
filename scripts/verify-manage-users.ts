@@ -9,9 +9,13 @@ const h = makeHarness()
 const want = h.want
 const RUN = crypto.randomUUID().slice(0, 8)
 const mail = (label: string) => `${label}-${RUN}@test.local`
-const PASSWORD = `pw-${crypto.randomUUID()}`
+const PASSWORD_RE = /^[a-zA-Z2-9]{10}$/
 
 type Reply = { status: number; json: Record<string, unknown> | null }
+
+const issued = (r: Reply) => String(r.json?.password)
+const issuedOnce = (r: Reply) => PASSWORD_RE.test(issued(r)) && JSON.stringify(r.json).split(issued(r)).length === 2
+const canSignIn = (email: string, password: string) => signInAs(env, { email, password }).then(() => true, () => false)
 
 async function post(fn: string, body: unknown, token: string): Promise<Reply> {
   const res = await fetch(`${env.apiUrl}/functions/v1/${fn}`, {
@@ -48,10 +52,12 @@ try {
   want((await studentRow(plainId))?.full_name === 'Học viên A', 'gộp khoảng trắng trong tên')
   want((await studentRow(plainId))?.user_id === null, 'user_id NULL')
 
-  const full = await manage('create-student', { fullName: 'Học viên B', email: ` ${mail('B').toUpperCase()} `, password: PASSWORD })
+  const full = await manage('create-student', { fullName: 'Học viên B', email: ` ${mail('B').toUpperCase()} `, withPassword: true })
   const fullId = String(full.json?.studentId)
-  want(full.status === 200, 'có email + mật khẩu → 200', JSON.stringify(full.json))
-  want(!JSON.stringify(full.json).includes(PASSWORD), 'response KHÔNG chứa mật khẩu')
+  want(full.status === 200, 'có email + mật khẩu → 200', `status ${full.status}`)
+  const firstPassword = issued(full)
+  want(issuedOnce(full), 'mật khẩu do server sinh, trả về đúng một lần')
+  want(plain.json?.password === null, 'không xin mật khẩu → password null')
   const accountId = String((await studentRow(fullId))?.user_id)
   const { data: profile } = await admin.from('profiles').select('role').eq('user_id', accountId).maybeSingle()
   want(profile?.role === 'student', 'profile luôn là student', profile?.role)
@@ -62,7 +68,7 @@ try {
   want(forgedProfile?.role === 'student', 'tham số role trong body bị bỏ qua', forgedProfile?.role)
 
   console.log('\n══ học viên đăng nhập, gọi function bằng Bearer ══')
-  const student = await signInAs(env, { email: mail('b'), password: PASSWORD })
+  const student = await signInAs(env, { email: mail('b'), password: firstPassword })
   const hub = await post('practice-hub', {}, student.token)
   want(hub.status === 200 && hub.json?.studentName === 'Học viên B', 'practice-hub ra đúng em', JSON.stringify(hub.json?.studentName))
 
@@ -75,9 +81,10 @@ try {
   const dup = await manage('create-student', { fullName: 'Trùng email', email: mail('b') })
   want(dup.status === 409 && dup.json?.error === 'email_taken', 'email trùng → 409 email_taken', JSON.stringify(dup.json))
   for (const [label, body] of Object.entries({
-    'mật khẩu ngắn': { fullName: 'X', email: mail('x'), password: 'ngan' },
+    'tự gửi mật khẩu': { fullName: 'X', email: mail('x'), password: 'tu-chon-123' },
+    'withPassword không phải boolean': { fullName: 'X', email: mail('x'), withPassword: 'true' },
     'email sai': { fullName: 'X', email: 'khong-phai-email' },
-    'mật khẩu mà không có email': { fullName: 'X', password: PASSWORD },
+    'mật khẩu mà không có email': { fullName: 'X', withPassword: true },
     'tên rỗng': { fullName: '   ' },
   })) {
     const r = await manage('create-student', body)
@@ -101,14 +108,24 @@ try {
   want(moved.status === 200, 'đổi email → 200', JSON.stringify(moved.json))
   want((await post('practice-hub', {}, student.token)).status === 403, 'phiên đăng nhập bằng email cũ bị cắt NGAY')
   want((await studentRow(fullId))?.user_id === accountId, 'giữ nguyên tài khoản → lịch sử không mất')
-  const relogin = await signInAs(env, { email: mail('b2'), password: PASSWORD }).then(() => true, () => false)
-  want(relogin, 'đăng nhập được bằng email mới, mật khẩu cũ')
+  want(moved.json?.password === null && (await canSignIn(mail('b2'), firstPassword)), 'đăng nhập được bằng email mới, mật khẩu cũ')
   want((await manage('set-account', { studentId: fullId, email: String(raced[0]?.email) })).status === 409, 'đổi sang email đã dùng → 409')
 
-  want((await manage('reset-password', { studentId: fullId, password: 'mat-khau-moi-2' })).status === 200, 'đặt lại mật khẩu → 200')
-  const oldPw = await signInAs(env, { email: mail('b2'), password: PASSWORD }).then(() => true, () => false)
-  const newPw = await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' }).then(() => true, () => false)
+  const reset = await manage('reset-password', { studentId: fullId })
+  const secondPassword = issued(reset)
+  want(reset.status === 200 && issuedOnce(reset), 'đặt lại mật khẩu → 200, server sinh', `status ${reset.status}`)
+  const oldPw = await canSignIn(mail('b2'), firstPassword)
+  const newPw = await canSignIn(mail('b2'), secondPassword)
   want(!oldPw && newPw, 'mật khẩu cũ hết dùng, mật khẩu mới dùng được')
+
+  console.log('\n══ mật khẩu trong body bị từ chối ở mọi action ══')
+  for (const action of ['create-student', 'set-account', 'reset-password', 'create-teacher', 'set-role', 'set-user-password']) {
+    const r = await manage(action, { studentId: fullId, userId: accountId, fullName: 'X', email: mail('pw'), role: 'teacher', password: '12345678' })
+    want(r.status === 400, `${action} kèm password → 400`, `status ${r.status}`)
+  }
+  want((await manage('bulk-create', { rows: [{ fullName: 'Có mật khẩu', email: mail('pw'), password: '12345678' }] })).status === 400, 'bulk-create có dòng kèm password → 400')
+  want(!(await canSignIn(mail('b2'), '12345678')) && (await canSignIn(mail('b2'), secondPassword)), 'mật khẩu cũ còn nguyên')
+  want(!(await authUsersOf(RUN)).some((u) => u.email === mail('pw')), 'không tài khoản nào được tạo')
 
   console.log('\n══ dán danh sách ══')
   const bulk = await manage('bulk-create', { rows: [
@@ -132,11 +149,11 @@ try {
 
   console.log('\n══ quyền ══')
   want((await manage('create-student', { fullName: 'Z', classId: undefined })).status === 400, 'thiếu classId → 400')
-  let { token: studentToken } = await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' })
+  let { token: studentToken } = await signInAs(env, { email: mail('b2'), password: secondPassword })
   want((await manage('delete-student', { studentId: fullId }, studentToken)).status === 403, 'student → 403')
   const { token: otherToken } = await signInAs(env, otherTeacher)
   for (const action of ['create-student', 'bulk-create', 'move-student', 'update-student', 'set-account', 'reset-password', 'delete-student']) {
-    const r = await manage(action, { studentId: fullId, fullName: 'Chiếm', email: mail('steal'), password: PASSWORD, rows: [{ fullName: 'Chiếm' }] }, otherToken)
+    const r = await manage(action, { studentId: fullId, fullName: 'Chiếm', email: mail('steal'), rows: [{ fullName: 'Chiếm' }] }, otherToken)
     want(r.status === 403, `giáo viên khác ${action} vào lớp không phải của mình → 403`, `status ${r.status}`)
   }
 
@@ -148,6 +165,19 @@ try {
   want((await manage('move-student', { studentId: theirs, classId }, otherToken)).status === 403, 'đẩy học viên sang lớp người khác → 403')
   want((await manage('move-student', { studentId: fullId, classId: ownClass?.id }, otherToken)).status === 403, 'kéo học viên lớp khác về lớp mình → 403')
   want((await manage('update-student', { studentId: theirs, fullName: 'Của GV 2' }, otherToken)).status === 200, 'sửa học viên lớp mình → 200')
+
+  const theirAccount = String((await studentRow(theirs))?.user_id)
+  await manage('set-disabled', { userId: theirAccount, disabled: true })
+  for (const [action, extra] of [['set-account', { email: mail('gv-hs2') }], ['reset-password', {}], ['delete-student', {}]] as const) {
+    const r = await manage(action, { studentId: theirs, ...extra }, otherToken)
+    want(r.status === 403 && r.json?.error === 'account_disabled', `giáo viên ${action} em bị admin vô hiệu → 403 account_disabled`, JSON.stringify(r.json))
+  }
+  const { data: stillOff } = await admin.from('profiles').select('is_disabled').eq('user_id', theirAccount).maybeSingle()
+  const { data: kept } = await admin.auth.admin.getUserById(theirAccount)
+  want(stillOff?.is_disabled === true && kept.user?.email === mail('gv-hs'), 'tài khoản còn nguyên và vẫn bị vô hiệu')
+  want((await manage('reset-password', { studentId: theirs })).status === 200, 'admin vẫn đặt lại mật khẩu được')
+  await manage('set-disabled', { userId: theirAccount, disabled: false })
+  want((await manage('reset-password', { studentId: theirs }, otherToken)).status === 200, 'ĐỐI CHỨNG: bật lại thì giáo viên đặt lại được')
   want((await manage('move-student', { studentId: theirs })).status === 200, 'admin chuyển sang lớp khác → 200')
   want((await manage('update-student', { studentId: theirs, fullName: 'X' }, otherToken)).status === 403, 'giáo viên cũ mất quyền ngay sau khi chuyển lớp')
   await admin.from('classes').delete().eq('id', ownClass?.id)
@@ -159,15 +189,15 @@ try {
 
   console.log('\n══ admin quản lý người dùng ══')
   const roleOf = async (userId: string) => (await admin.from('profiles').select('role, is_disabled').eq('user_id', userId).maybeSingle()).data
-  const made = await manage('create-teacher', { fullName: 'GV mới', email: mail('gvm'), password: PASSWORD, role: 'admin' })
+  const made = await manage('create-teacher', { fullName: 'GV mới', email: mail('gvm'), withPassword: true, role: 'admin' })
   const newTeacher = String(made.json?.userId)
-  want(made.status === 200 && (await roleOf(newTeacher))?.role === 'teacher', 'create-teacher → teacher, bỏ qua role trong body', JSON.stringify(made.json))
-  want(!JSON.stringify(made.json).includes(PASSWORD), 'response KHÔNG chứa mật khẩu')
+  want(made.status === 200 && (await roleOf(newTeacher))?.role === 'teacher', 'create-teacher → teacher, bỏ qua role trong body', `status ${made.status}`)
+  want(issuedOnce(made), 'mật khẩu do server sinh, trả về đúng một lần')
   const { count: rowsBefore } = await admin.from('students').select('id', { count: 'exact', head: true }).eq('created_by', boss.id)
   want((await manage('create-teacher', { fullName: 'Trùng', email: mail('gvm') })).status === 409, 'email trùng → 409')
   const { count: rowsAfter } = await admin.from('students').select('id', { count: 'exact', head: true }).eq('created_by', boss.id)
   want(rowsBefore === rowsAfter, 'hàng students của giáo viên lỗi đã hoàn tác')
-  const { client: gvClient, token: gvToken } = await signInAs(env, { email: mail('gvm'), password: PASSWORD })
+  const { client: gvClient, token: gvToken } = await signInAs(env, { email: mail('gvm'), password: issued(made) })
   want((await post('practice-hub', {}, gvToken)).status === 200, 'giáo viên mới tự luyện tập được')
   want(!((await bossClient.rpc('admin_list_students')).data as { full_name: string }[]).some((s) => s.full_name === 'GV mới'), 'giáo viên không hiện trong danh sách học viên')
 
@@ -183,13 +213,13 @@ try {
   await admin.from('classes').delete().eq('id', gvClass?.id)
   want((await manage('set-role', { userId: newTeacher, role: 'student' })).status === 200 && (await roleOf(newTeacher))?.role === 'student', 'hết lớp → hạ được')
 
-  want((await manage('set-role', { userId: accountId, role: 'teacher' })).status === 400, 'nâng không kèm mật khẩu mới → 400')
-  want((await roleOf(accountId))?.role === 'student', 'bị từ chối thì role chưa đổi')
-  want((await manage('set-role', { userId: accountId, role: 'teacher', password: 'mat-khau-nang-4' })).status === 200, 'nâng học viên thành giáo viên → 200')
+  const promotion = await manage('set-role', { userId: accountId, role: 'teacher' })
+  want(promotion.status === 200 && issuedOnce(promotion), 'nâng học viên thành giáo viên → 200, kèm mật khẩu mới', `status ${promotion.status}`)
   want((await roleOf(accountId))?.role === 'teacher', 'role đã là teacher')
-  want(!(await signInAs(env, { email: mail('b2'), password: 'mat-khau-moi-2' }).then(() => true, () => false)), 'được nâng thì mật khẩu cũ hết dùng được')
+  want(!(await canSignIn(mail('b2'), secondPassword)), 'được nâng thì mật khẩu cũ hết dùng được')
   want((await post('practice-hub', {}, studentToken)).status === 403, 'được nâng thì phiên cũ bị cắt')
-  studentToken = (await signInAs(env, { email: mail('b2'), password: 'mat-khau-nang-4' })).token
+  studentToken = (await signInAs(env, { email: mail('b2'), password: issued(promotion) })).token
+  want((await manage('set-role', { userId: accountId, role: 'teacher' })).json?.password === null, 'đã là giáo viên → không đổi mật khẩu')
   const { data: promoted } = await admin.from('students').select('class_id').eq('id', fullId).single()
   want(promoted?.class_id === null, 'được nâng thì rời lớp')
   want((await manage('set-role', { userId: accountId, role: 'student' })).status === 200, 'hạ lại → 200')
@@ -197,15 +227,16 @@ try {
 
   want((await manage('set-role', { userId: accountId, role: 'admin' })).status === 400, "role 'admin' → 400")
   for (const [action, extra] of [
-    ['set-role', { role: 'student' }], ['set-disabled', { disabled: true }], ['set-user-password', { password: PASSWORD }], ['delete-orphan', {}],
+    ['set-role', { role: 'student' }], ['set-disabled', { disabled: true }], ['set-user-password', {}], ['delete-orphan', {}],
   ] as const) {
     want((await manage(action, { userId: boss.id, ...extra })).status === 409, `${action} lên chính mình/admin → 409`)
   }
   want((await roleOf(boss.id))?.role === 'admin' && (await roleOf(boss.id))?.is_disabled === false, 'admin còn nguyên')
   want((await manage('set-disabled', { userId: accountId, disabled: 'true' })).status === 400, 'disabled không phải boolean → 400')
 
-  want((await manage('set-user-password', { userId: newTeacher, password: 'mat-khau-moi-3' })).status === 200, 'đặt mật khẩu mới → 200')
-  want(await signInAs(env, { email: mail('gvm'), password: 'mat-khau-moi-3' }).then(() => true, () => false), 'mật khẩu mới dùng được')
+  const renewed = await manage('set-user-password', { userId: newTeacher })
+  want(renewed.status === 200 && issuedOnce(renewed), 'tạo mật khẩu mới → 200', `status ${renewed.status}`)
+  want(await canSignIn(mail('gvm'), issued(renewed)), 'mật khẩu mới dùng được')
 
   want((await manage('delete-orphan', { userId: accountId })).status === 409, 'xoá tài khoản đang có hồ sơ → 409')
   for (const role of [null, 'student', 'teacher'] as const) {
