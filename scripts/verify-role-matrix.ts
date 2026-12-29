@@ -29,7 +29,15 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['assignment_options', {}],
   ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
 ]
-const STUDENT_CALLS = ['student_profile_header', 'student_overview', 'student_question_labels', 'student_assignment_list']
+const STUDENT_CALLS = [
+  'student_profile_header',
+  'student_overview',
+  'student_question_labels',
+  'student_assignment_list',
+  'student_vocab_overview',
+  'student_activity_calendar',
+  'student_notes_list',
+]
 const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
 
 const env = readLocalSupabaseEnv()

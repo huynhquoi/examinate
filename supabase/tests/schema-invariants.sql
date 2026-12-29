@@ -161,9 +161,10 @@ select pg_temp.expect_true(
   not exists (
     select 1 from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated'
-      and table_name not in ('exams', 'students', 'classes', 'tags', 'exam_tags', 'profiles', 'teacher_question_notes')
+      and table_name not in ('exams', 'students', 'classes', 'tags', 'exam_tags', 'profiles', 'teacher_question_notes',
+                             'student_notes')
   ),
-  'GRANT: authenticated chỉ chạm exams, students, classes, tags, exam_tags, profiles, teacher_question_notes');
+  'GRANT: authenticated chỉ chạm exams, students, classes, tags, exam_tags, profiles, teacher_question_notes, student_notes');
 
 select pg_temp.expect_true(
   (select array_agg(privilege_type::text) from information_schema.role_table_grants
@@ -244,9 +245,11 @@ select pg_temp.expect_true(
                                 'assignment_options', 'assignment_create', 'assignment_set_due',
                                 'assignment_delete', 'assignment_list', 'assignment_progress',
                                 'student_profile_header', 'student_overview',
-                                'student_question_labels', 'student_assignment_list')
+                                'student_question_labels', 'student_assignment_list',
+                                'student_vocab_overview', 'student_activity_calendar',
+                                'student_notes_list')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 35 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 38 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (

@@ -65,6 +65,8 @@ try {
   const events = async (cardId: string) =>
     (await admin.from('vocab_review_events').select('id', { count: 'exact', head: true }).eq('card_id', cardId)).count
   check((await events(agenda.id)) === 1, 'một lần ôn → đúng 1 hàng vocab_review_events')
+  const logged = await admin.from('vocab_review_events').select('rating').eq('card_id', agenda.id).single()
+  check(logged.data?.rating === 3, 'nhật ký ôn lưu đúng mức chấm', String(logged.data?.rating ?? logged.error?.message))
   const dueIn = (Date.parse(good.json!.card.dueAt) - Date.now()) / 1000
   check(near(good.json!.card.intervalSeconds, 600) && near(dueIn, 600, 15), 'hẹn ≈ +10 phút', `${dueIn}s`)
   check(!(await words(A.token)).includes('agenda'), 'agenda không còn trong due')
@@ -86,6 +88,8 @@ try {
   const again = await review(A.token, agenda.id, 1, 2)
   const r3 = await row('agenda')
   check(again.status === 200 && r3.state === 3 && r3.lapses === 1, 'Quên trên thẻ state 2 → state 3, lapses 1')
+  const last = await admin.from('vocab_review_events').select('rating').eq('card_id', agenda.id).order('reviewed_at', { ascending: false }).limit(1).single()
+  check(last.data?.rating === 1, 'lần ôn sau lưu mức Quên', String(last.data?.rating ?? last.error?.message))
   check(r3.stability > 0 && r3.last_review_at !== null && r3.reps === 3, 'round-trip: stability > 0, last_review_at có, reps 3')
 
   console.log('\n══ Chuyển bộ giữ lịch ══')

@@ -41,5 +41,5 @@ export async function handleReview(
   if (updateError) return serverError('review', updateError)
   if (!updated || updated.length === 0) return reviewConflict()
 
-  return await finishReview(admin, studentId, row.id, next, intervalSeconds, now)
+  return await finishReview(admin, studentId, row.id, rating.value, next, intervalSeconds, now)
 }
