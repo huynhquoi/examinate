@@ -20,6 +20,12 @@ const PERMISSION_DENIED = '42501'
 const PEOPLE_ARGS = {
   p_query: null, p_role: null, p_class_id: null, p_no_class: false, p_sort: 'name', p_limit: 50, p_offset: 0,
 }
+const STATS_CALLS: [string, Record<string, unknown>][] = [
+  ['class_list_stats', {}],
+  ['practice_stats_overview', { p_class_id: null }],
+  ['practice_wrong_rate', { p_class_id: null }],
+  ['practice_question_choices', { p_exam_id: null, p_question_no: 1, p_class_id: null }],
+]
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -91,6 +97,10 @@ try {
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
     want(typeof overview.data?.counts?.exams === 'number', 'admin đọc được admin_overview', overview.error?.message)
+    for (const [fn, args] of STATS_CALLS) {
+      const r = await client.rpc(fn, args)
+      want(!r.error, `admin gọi được ${fn} cho mọi lớp`, r.error?.message)
+    }
 
     for (const fn of FUNCTIONS) {
       const r = await callFn(fn, token)
@@ -177,6 +187,11 @@ try {
     want(!reviewError && review?.length === 0, 'admin_exam_review_status → 0 hàng', reviewError?.message ?? `${review?.length} hàng`)
     const overview = await client.rpc('admin_overview')
     want(overview.error?.code === PERMISSION_DENIED, 'admin_overview → bị từ chối', overview.error?.code ?? 'ĐỌC ĐƯỢC!')
+    for (const [fn, args] of STATS_CALLS) {
+      if (fn === 'class_list_stats' && caller.role === 'teacher') continue
+      const r = await client.rpc(fn, args)
+      want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
+    }
   }
 
   console.log('\n══ chưa đăng nhập (Bearer là anon key) → 401 ══')

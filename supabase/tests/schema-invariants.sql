@@ -235,9 +235,11 @@ select pg_temp.expect_true(
                                 'app_role', 'is_admin', 'admin_list_students',
                                 'can_view_student', 'class_progress', 'admin_list_users',
                                 'admin_people_page', 'admin_overview',
-                                'admin_exam_review_status')
+                                'admin_exam_review_status', 'can_manage_class',
+                                'class_list_stats', 'practice_stats_overview',
+                                'practice_wrong_rate', 'practice_question_choices')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 17 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 22 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (
