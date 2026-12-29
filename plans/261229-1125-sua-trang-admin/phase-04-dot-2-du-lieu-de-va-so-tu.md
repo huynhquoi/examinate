@@ -7,8 +7,9 @@
 - `supabase/functions/import-exam/write-exam-action.ts`, `supabase/functions/vocab-books/`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Pending
+- Ưu tiên: P2 · Trạng thái: Xong, đã commit local, chưa deploy
 - Cờ ẩn lúc nhập, "Cần kiểm tra", đọc và sửa từng từ trong sổ.
+- **Lệch có chủ đích:** `admin_list_users`, `admin_list_students` CHƯA drop (giao diện Người dùng còn gọi `admin_list_users`; frontend prod cũ có thể còn gọi `admin_list_students` giữa `db push` và Vercel). Xoá test RPC cũ (`supabase/tests/admin-list-users.sql`) dời theo. Drop ở đợt sau.
 
 ## Key Insights
 - `import_exam` chèn `exams` không có `is_disabled`, nên đề mới luôn hiện. Phải thêm vào CHÍNH câu insert đó.
@@ -45,10 +46,10 @@
 6. Test nhập đề với cờ ẩn: response đúng cờ, `practice-hub` của học viên không có đề.
 
 ## Todo List
-- [ ] `import_exam` và function
-- [ ] RPC Cần kiểm tra
-- [ ] Sửa từ và cảnh báo ghi đè
-- [ ] Test và allow-list
+- [x] `import_exam` và function
+- [x] RPC Cần kiểm tra
+- [x] Sửa từ và cảnh báo ghi đè
+- [x] Test và allow-list (phần xoá RPC cũ: dời, xem Overview)
 
 ## Success Criteria
 - `test:import-atomicity`, `test:vocab-books`, `test:schema`, `verify:import-exam-web`, `verify:vocab-books-fn`, `verify:role-matrix` xanh.

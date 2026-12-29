@@ -523,7 +523,8 @@ npm run verify:all:remote                                # gồm test:vocab-book
 
 - **Nhập MỘT file trước**, xem thời gian chạy và log function `vocab-books`, ổn rồi mới nhập các file còn lại.
 - **Sổ mới hiện ngay cho học viên.** Nghĩa và mẹo phần lớn do AI viết: đọc lướt vài chục từ mỗi file TRƯỚC khi nhập. Phát hiện
-  sai sau đó thì sửa trong Excel rồi nhập lại cùng tên sổ; tiến độ học viên giữ nguyên.
+  sai sau đó thì sửa trong Excel rồi nhập lại cùng tên sổ (từ đợt "Đề thi và sửa từ trong sổ" ở dưới còn sửa được từng từ
+  trên web); tiến độ học viên giữ nguyên.
 - **Đổi tên file = sổ mới.** Tên sổ lấy từ tên file, sửa được trước khi nhập; sai tên là tạo thêm một sổ, không cập nhật sổ cũ.
 
 **Smoke prod:** nhập lại chính file vừa nhập phải báo không có thay đổi. Học viên mở sổ, bấm thẻ để lật, chấm vài từ, thấy tiến
@@ -561,6 +562,35 @@ npm run verify:all:remote                                # gồm test:admin-over
 - Giáo viên mở `/admin` vẫn bị chặn, trang lớp của mình dùng bình thường.
 
 - **Rollback:** `vercel rollback` là đủ. Giữ nguyên migration và `manage-users` mới, bản cũ không gọi phần thêm vào.
+
+## Đề thi và sửa từ trong sổ (migration `20270103090000_exam_review_and_word_edit.sql`)
+
+Trang Đề thi có hàng loạt Hiện/Ẩn, gắn tag và lọc "Cần kiểm tra"; nhập đề chia bước, có ô "Ẩn đề sau khi nhập"; mỗi sổ từ có
+trang riêng để tìm và sửa từng từ. Deploy sau hoặc cùng đợt với mục Tổng quan và Người dùng ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270103090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function
+supabase functions deploy import-exam vocab-books        # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau cùng
+npm run verify:all:remote                                # gồm test:exam-review
+```
+
+- **Giữ đúng thứ tự.** Ô "Ẩn đề sau khi nhập" cần cả migration lẫn `import-exam` mới; thiếu một trong hai thì đề vừa nhập HIỆN
+  với học viên, kèm đáp án. Trang nhập có bước ẩn bù khi server không xác nhận cờ, nhưng đó chỉ là lưới đỡ.
+- **`vocab_book_apply` có thêm tham số thứ 4 `p_expected` (mặc định null):** `vocab-books` bản cũ gọi 3 tham số vẫn chạy
+  sau `db push`. Bản mới cần migration (thiếu thì lỗi 500), và trả 409 `stale_preview` khi sổ đổi sau lúc xem trước.
+- **`admin_list_users`, `admin_list_students` CỐ Ý chưa drop:** app mới còn gọi `admin_list_users`; `admin_list_students`
+  app không gọi nữa nhưng frontend cũ trên prod có thể còn gọi tới khi lên Vercel.
+
+**Smoke prod:**
+- Nhập một đề có tick "Ẩn đề sau khi nhập": đề mang nhãn Đã ẩn, không có ở `/practice` và `/dictation` của học viên thử.
+- Trang Đề thi: bấm "Cần kiểm tra", chọn vài đề rồi gắn tag.
+- Mở một sổ từ, sửa nghĩa một từ, học viên mở sổ thấy nghĩa mới. Chọn lại file Excel cũ của sổ: bản xem trước báo từ đó sẽ bị
+  ghi đè. Đừng bấm nhập nếu muốn giữ bản sửa.
+
+- **Rollback:** `vercel rollback` là đủ. Giữ nguyên migration và function mới, bản cũ không gửi các trường thêm vào.
 
 ## Media (Backblaze B2)
 

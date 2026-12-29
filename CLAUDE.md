@@ -155,7 +155,7 @@ exams
   id, title, created_by
   is_disabled boolean not null default false   -- MỘT cờ duy nhất, thay is_published + practice_enabled cũ.
                                                 -- default false: đề mới tạo xong là học viên thấy NGAY, không
-                                                -- cần GV "xuất bản" hay "mở luyện tập" riêng.
+                                                -- cần GV "xuất bản" hay "mở luyện tập" riêng. Trừ khi tick ẩn lúc nhập (§5).
   duration_listening (2700), duration_reading (4500)   -- GIỮ cột (import/fixture còn ghi), KHÔNG còn đọc để
                                                         -- tính deadline — xem §3.
 
@@ -272,6 +272,8 @@ vocab_books                                -- sổ từ DÙNG CHUNG do admin nh�
                                               --   Ẩn hay xoá sổ KHÔNG đụng thẻ học viên đã có
 vocab_book_words                           -- từ trong sổ; "đã học" = thẻ CÙNG CHỮ có reps > 0, nên tính chung mọi sổ
   id, book_id (cascade), position, word, meaning, level, pos, ipa_*, example*, tip, part, …
+  edited_at                                   -- admin sửa tay một từ trên web (không đổi được `word`); nhập lại Excel ghi đè
+                                              --   và xoá dấu này, bản xem trước báo số từ sẽ bị ghi đè
 
 study_sessions                             -- PHIÊN "Luyện tập" (không thi): một phiên = (đề, parts) học viên đang luyện
   id, student_id (cascade), exam_id (restrict)  -- delete-exam chặn 409 `has_study_sessions` như lượt luyện tập
@@ -348,6 +350,10 @@ cùng mẫu, parser, validator (bỏ qua cột media). Cấu trúc phải TRÙNG
 transaction (`apply_exam_content_update`, chỉ `service_role`). Chặn cứng khi > 10% ô tiếng Anh khác, vì đó là file của
 đề khác. KHÔNG ghi media hay `dictation_template`, KHÔNG chấm lại lượt cũ. Đây là đường nạp giải thích mới cho đề đã có
 học viên — ĐỪNG xoá đề rồi nhập lại.
+
+**Ẩn lúc nhập và "Cần kiểm tra":** trang nhập có ô "Ẩn đề sau khi nhập" (mặc định không tick, ghi `is_disabled` cùng
+transaction nhập). "Cần kiểm tra" ở trang Đề thi và Tổng quan là số ĐẾM tính ra (câu thiếu giải thích, nhóm Part 1–4
+thiếu transcript; RPC `admin_exam_review_status()`), không phải cờ mới — cờ duy nhất vẫn là `is_disabled`.
 
 **Cấu trúc đề khoá cứng.** Sửa được mọi nội dung; KHÔNG thêm/xoá câu, không đổi `question_no`, `part` hay cách
 chia group — hằng số §3 và FK sang `practice_answers`/`dictation_attempts` đều dựa vào đó — kể cả khi cập nhật từ Excel.
@@ -565,7 +571,7 @@ Phiên Luyện tập (`studySessions` của `practice-history list`) cũng hiệ
 - [ ] **Vercel preview deploy: TẮT HẲN**, không chỉ đặt mật khẩu. Preview URL là public
 - [ ] `service_role` key chỉ nằm trong Supabase Edge Function secrets
 - [ ] **`is_disabled` là CÁCH DUY NHẤT ẩn đề.** Default `false` — đề mới tạo hiện ngay, học viên thấy tức thì,
-      không cần bước "xuất bản" nào khác
+      không cần bước "xuất bản" nào khác (trừ khi tick "Ẩn đề sau khi nhập", §5)
 - [ ] **Bật lại một đề đang ẩn (`is_disabled` → `false`) có hệ quả bảo mật, không phải thao tác vô hại:** học
       viên đã định danh sẽ thấy đề đó, đáp án, giải thích VÀ transcript — câu cảnh báo này hiện ở
       `exam-visibility-toggle.tsx` (trang sửa đề) lúc GV bấm bật; công tắc cuối cùng vẫn là GV

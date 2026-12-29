@@ -4,7 +4,7 @@
 - [phase 4](./phase-04-dot-2-du-lieu-de-va-so-tu.md) · `src/routes/admin/exams.tsx`, `import-exam.tsx`, `src/features/teacher/import/use-exam-import.ts`, `use-exams.ts`, `use-exam-tags.ts`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Pending
+- Ưu tiên: P2 · Trạng thái: Xong, đã commit local, chưa deploy
 - Lọc và thao tác nhiều đề; nhập đề theo từng bước.
 
 ## Key Insights
@@ -37,10 +37,14 @@
 6. Thử nhập một đề giả có tick và không tick trên local.
 
 ## Todo List
-- [ ] Bộ lọc trên URL
-- [ ] Hàng loạt
-- [ ] Nhập theo bước và ô ẩn
-- [ ] Sửa câu sai
+- [x] Bộ lọc trên URL
+- [x] Hàng loạt
+- [x] Nhập theo bước và ô ẩn
+- [x] Sửa câu sai
+
+Đã thử trên trình duyệt local (2026-12-29, script tự xoá dữ liệu): nhập có tick ẩn (chọn media) và không tick (cắt băng); học viên không thấy đề ẩn ở `/practice`, `/dictation` hay URL trực tiếp, vẫn thấy đề hiện; lọc, gắn tag, ẩn và hiện hàng loạt với 2 đề.
+
+Chưa thử: mất mạng giữa chừng khi ẩn 10 đề (ẩn là một câu `update` duy nhất). Trang chủ học viên không hiện đề ẩn, nhưng cũng không hiện đề đối chứng nên phép kiểm ở đó yếu. Bộ lọc "Cần kiểm tra" trên trình duyệt mới chỉ xác nhận mở được; số đếm do `test:exam-review` kiểm.
 
 ## Success Criteria
 - Đề nhập có tick ẩn không xuất hiện ở `/practice`, `/dictation`, trang chủ học viên.

@@ -4,7 +4,7 @@
 - [phase 4](./phase-04-dot-2-du-lieu-de-va-so-tu.md) · `src/routes/admin/vocab-books.tsx`, `src/features/teacher/vocab-books/`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Pending
+- Ưu tiên: P2 · Trạng thái: Xong, đã commit local, chưa deploy
 - Xem, tìm và sửa từng từ; khép đợt 2.
 
 ## Key Insights
@@ -33,10 +33,12 @@
 6. `verify:all`, thử tay trên local, review.
 
 ## Todo List
-- [ ] Trang chi tiết
-- [ ] Sửa từ
-- [ ] Cảnh báo ghi đè
-- [ ] Tài liệu, kiểm thử, review đợt 2
+- [x] Trang chi tiết
+- [x] Sửa từ
+- [x] Cảnh báo ghi đè
+- [x] Tài liệu, kiểm thử, review đợt 2
+
+Đã thử trên trình duyệt local sau bản sửa cuối của reviewer (2026-12-29): tìm, lọc, sửa từ, lỗi ngay dưới ô; học viên mở sổ thấy nghĩa mới; nhập lại file cũ có cảnh báo ghi đè; URL sổ sai báo không thấy; 375px không tràn ngang. Ca đổi từ sau khi xem trước (409 `stale_preview`) do `verify:vocab-books-fn` kiểm.
 
 ## Success Criteria
 - Sửa nghĩa một từ → học viên mở sổ thấy nghĩa mới. Nhập lại file cũ → preview báo đúng từ đó.
