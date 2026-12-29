@@ -109,7 +109,7 @@ export async function handleBookNew(
 
   const query = admin
     .rpc('vocab_book_words_for', { p_student_id: studentId, p_book_id: book.id }, { count: 'exact' })
-    .select(`${ORDER_COLUMN}, id, ${DETAIL_COLUMNS}`)
+    .select(`${ORDER_COLUMN}, id, deck_id, ${DETAIL_COLUMNS}`)
     .is('learned', false)
   const { data, error, count } = await applyBookFilter(query, filter.value).order(ORDER_COLUMN).limit(NEW_LIMIT)
   if (error) return serverError('book-new', error)
@@ -118,9 +118,10 @@ export async function handleBookNew(
   const previews = previewIntervals(newFsrsRow(now), now)
   return json({
     bookName: book.name,
-    words: ((data ?? []) as unknown as (DetailRow & { id: string })[]).map((w) => ({
+    words: ((data ?? []) as unknown as (DetailRow & { id: string; deck_id: string | null })[]).map((w) => ({
       id: w.id,
       word: w.word,
+      deckId: w.deck_id,
       detail: toDetail(w),
       previews,
     })),

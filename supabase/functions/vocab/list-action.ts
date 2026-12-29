@@ -24,8 +24,18 @@ export async function handleList(
   )
   if (error) return serverError('list', error)
 
+  const rows = (data ?? []) as unknown as CardRow[]
+  // Only a page holding nothing but shared-book words needs a second look for something exportable.
+  let exportable = rows.some((r) => r.source_kind !== 'book')
+  if (!exportable && (count ?? 0) > rows.length) {
+    const own = await buildFilteredQuery(admin, studentId, parsed.filter, now, false).limit(1)
+    if (own.error) return serverError('list', own.error)
+    exportable = (own.data ?? []).length > 0
+  }
+
   return json({
-    cards: ((data ?? []) as unknown as CardRow[]).map((r) => toCardDto(r, now)),
+    cards: rows.map((r) => toCardDto(r, now)),
+    exportable,
     page,
     pageSize: PAGE_SIZE,
     total: count ?? 0,

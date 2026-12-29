@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Màn học viên"
-status: pending
+status: code-complete
 effort: 6h
 ---
 
@@ -25,6 +25,7 @@ Tab "Sổ có sẵn", trang một sổ, lượt học 20 từ mới, và mặt s
   Sổ không có dữ liệu cho một bộ lọc thì ẩn bộ lọc đó.
 - Lượt học: mặt trước là từ + phiên âm; lật ra nghĩa, ví dụ + dịch, cụm từ, đồng/trái nghĩa, họ từ, mẹo. Chấm 4 mức, phím Space/1–4 như
   màn ôn. Mỗi lần chấm lưu ngay, nên thoát giữa chừng không mất gì và không cần hỏi xác nhận.
+- Lật thẻ: bấm vào thẻ là lật (hiệu ứng 3D), bấm lại thì quay về; không có nút "Lật thẻ" hiện trên màn. Dùng chung cho màn ôn cũ.
 - Hết lượt: số từ vừa học, "Học tiếp 20 từ" hoặc "Về sổ".
 - "Thêm vào bộ" (`book-file`) ở trang sổ (chọn nhiều từ) và ở mặt sau thẻ lúc học; từ đang ở bộ nào thì hiện tên bộ đó (`deckId`).
 - Tab "Từ vựng": thẻ sổ trong bộ có nhãn "Từ sổ có sẵn", không có nút sửa/xoá, chỉ có "Chuyển bộ" và "Gỡ khỏi bộ" (`update` với `deckId`).
@@ -51,7 +52,7 @@ chung cho hai màn. Mặt sau tái dùng khối hiển thị từ của `explana
 5. Chạy tay ở màn máy tính và 375px.
 
 ## Todo
-- [ ] Danh sách sổ  - [ ] Trang sổ  - [ ] Lượt học  - [ ] Ôn theo sổ  - [ ] Điện thoại
+- [x] Danh sách sổ  - [x] Trang sổ  - [x] Lượt học  - [x] Ôn theo sổ  - [x] Điện thoại
 
 ## Success Criteria
 - Học 20 từ → tiến độ +20, từ đó mang trạng thái "đang học" ở mọi sổ khác có nó; màn ôn cũ không đổi hành vi.

@@ -9,11 +9,12 @@ type Props = {
   title: string
   description: string
   confirmLabel: string
+  pendingLabel?: string
   onConfirm: () => Promise<void>
   onClose: () => void
 }
 
-export function VocabConfirmDialog({ open, title, description, confirmLabel, onConfirm, onClose }: Props) {
+export function VocabConfirmDialog({ open, title, description, confirmLabel, pendingLabel = 'Đang xoá…', onConfirm, onClose }: Props) {
   const guard = useSubmitGuard()
   const [error, setError] = useState<string | null>(null)
 
@@ -51,7 +52,7 @@ export function VocabConfirmDialog({ open, title, description, confirmLabel, onC
                 })
               }}
             >
-              {guard.pending ? 'Đang xoá…' : confirmLabel}
+              {guard.pending ? pendingLabel : confirmLabel}
             </AlertDialog.Action>
           </div>
         </AlertDialog.Content>

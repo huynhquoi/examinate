@@ -1,28 +1,22 @@
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { REVIEW_RATINGS } from '../review-ratings'
-import type { ReviewTally } from '../use-vocab-review-session'
+import type { ReviewTally } from '../use-flashcard-session'
 import type { DueBatch } from '../vocab-types'
+import { RatingTally } from './rating-tally'
 
 type Props = {
   reviewed: number
   tally: ReviewTally
   next: DueBatch | 'checking' | 'failed'
+  back: { to: string; label: string }
   onContinue: (next: DueBatch) => void
 }
 
-export function ReviewSessionSummary({ reviewed, tally, next, onContinue }: Props) {
+export function ReviewSessionSummary({ reviewed, tally, next, back, onContinue }: Props) {
   return (
     <div className="border-border bg-card space-y-5 rounded-xl border-[1.5px] p-6 text-center">
       <p className="text-lg font-bold">Đã ôn {reviewed} thẻ</p>
-      <dl className="grid grid-cols-4 gap-2">
-        {REVIEW_RATINGS.map(({ rating, label, tone }) => (
-          <div key={rating} className={`rounded-lg border-[1.5px] px-1 py-2 ${tone}`}>
-            <dt className="text-xs font-medium">{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{tally[rating]}</dd>
-          </div>
-        ))}
-      </dl>
+      <RatingTally tally={tally} />
       {next === 'failed' && <p className="text-muted-foreground text-sm">Không kiểm tra được thẻ còn lại.</p>}
       {typeof next === 'object' && next.cards.length === 0 && (
         <p className="text-muted-foreground text-sm">Hết thẻ đến hạn. Quay lại khi có thẻ mới đến hạn.</p>
@@ -39,7 +33,7 @@ export function ReviewSessionSummary({ reviewed, tally, next, onContinue }: Prop
           </Button>
         )}
         <Button asChild variant="outline">
-          <Link to="/vocab">Về sổ từ</Link>
+          <Link to={back.to}>{back.label}</Link>
         </Button>
       </div>
     </div>

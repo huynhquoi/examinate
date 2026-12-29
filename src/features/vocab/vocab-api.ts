@@ -29,6 +29,9 @@ export class VocabConflictError extends Error {
   }
 }
 
+// The book was deleted, or an admin has just hidden it.
+export class BookNotFoundError extends PracticeRejectedError {}
+
 async function fetchVocab(action: string, extra: Record<string, unknown>): Promise<Response> {
   const res = await callFunction('vocab', { action, ...extra })
 
@@ -42,13 +45,14 @@ async function fetchVocab(action: string, extra: Record<string, unknown>): Promi
         typeof body?.cardId === 'string' ? body.cardId : null,
       )
     }
+    if (body?.error === 'book_not_found') throw new BookNotFoundError(message)
     throw new PracticeRejectedError(message)
   }
   if (!res.ok) throw new Error(`vocab lỗi ${res.status}`)
   return res
 }
 
-async function callVocab(action: string, extra: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function callVocab(action: string, extra: Record<string, unknown>): Promise<Record<string, unknown>> {
   const res = await fetchVocab(action, extra)
   const body = await readJson(res)
   if (body === null) throw new MalformedPayloadError('Máy chủ không trả dữ liệu.')
@@ -145,8 +149,9 @@ export async function vocabDeckDelete(deckId: string): Promise<{ movedCards: num
   return { movedCards: typeof body.movedCards === 'number' ? body.movedCards : 0 }
 }
 
-export async function vocabDue(deck: VocabDeckFilter): Promise<DueBatch> {
-  const body = await callVocab('due', deck !== DECK_ALL ? { deck } : {})
+// A book id wins over the deck filter: the server refuses both at once.
+export async function vocabDue(deck: VocabDeckFilter, bookId: string | null): Promise<DueBatch> {
+  const body = await callVocab('due', bookId !== null ? { book: bookId } : deck !== DECK_ALL ? { deck } : {})
   if (!Array.isArray(body.cards)) throw new MalformedPayloadError('Máy chủ không trả đúng danh sách thẻ đến hạn.')
   return body as unknown as DueBatch
 }

@@ -4,6 +4,7 @@ import type { VocabCard } from '../vocab-types'
 
 export function VocabCardSource({ card }: { card: VocabCard }) {
   if (card.sourceKind === 'manual') return <span>Thêm tay</span>
+  if (card.sourceKind === 'book') return <span>Từ sổ có sẵn</span>
   if (card.examId === null) return <span>(đề đã xoá)</span>
   const label = card.sourceKind === 'dictation' ? 'Nghe điền từ' : 'Luyện đề'
   const to = sourceLink(card)

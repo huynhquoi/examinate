@@ -30,7 +30,7 @@ Ngoài phạm vi: đục lỗ/trắc nghiệm từ, âm thanh phát âm, giáo v
 | 2 | [Function nhập sổ cho admin](./phase-02-function-nhap-so-admin.md) | 6h | 1 | Code xong, chờ deploy |
 | 3 | [Function học từ cho học viên](./phase-03-function-hoc-tu-hoc-vien.md) | 7h | 1 | Code xong, chờ deploy |
 | 4 | [Trang admin](./phase-04-trang-admin.md) | 5h | 2 | Code xong, chờ deploy |
-| 5 | [Màn học viên](./phase-05-man-hoc-vien.md) | 6h | 3 | Pending |
+| 5 | [Màn học viên](./phase-05-man-hoc-vien.md) | 6h | 3 | Code xong, chờ deploy |
 | 6 | [Kiểm thử, tài liệu, deploy](./phase-06-kiem-thu-tai-lieu-deploy.md) | 3h | 4, 5 | Pending |
 
 Sau phase 1, hai nhánh `2 → 4` và `3 → 5` không đụng file của nhau.

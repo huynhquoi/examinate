@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Loader2, Plus } from 'lucide-react'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { Button } from '@/components/ui/button'
+import { VocabBookCardDialogs, type BookCardAction } from '@/features/vocab/components/vocab-book-card-dialogs'
 import { VocabCardFormDialog, type VocabCardFormMode } from '@/features/vocab/components/vocab-card-form-dialog'
 import { VocabCardTable } from '@/features/vocab/components/vocab-card-table'
 import { VocabConfirmDialog } from '@/features/vocab/components/vocab-confirm-dialog'
@@ -59,6 +60,12 @@ export function VocabPage() {
   // Kept after closing so the dialog text does not flip during its exit animation.
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [bookAction, setBookAction] = useState<BookCardAction | null>(null)
+  const [bookActionOpen, setBookActionOpen] = useState(false)
+  const askBookAction = (action: BookCardAction) => {
+    setBookAction(action)
+    setBookActionOpen(true)
+  }
   const askConfirm = (c: Confirm) => {
     setConfirm(c)
     setConfirmOpen(true)
@@ -144,7 +151,11 @@ export function VocabPage() {
               <Plus />
               Thêm từ
             </Button>
-            <VocabExportButton filter={filter} disabled={ready === null || ready.total === 0} />
+            <VocabExportButton
+              filter={filter}
+              disabled={ready === null || !ready.exportable}
+              hint={ready !== null && ready.total > 0 && !ready.exportable ? 'Từ của sổ có sẵn không xuất ra Excel được.' : null}
+            />
           </div>
         </div>
 
@@ -175,6 +186,8 @@ export function VocabPage() {
                 deckNameOf={deckNameOf}
                 onEdit={(card) => setCardForm({ kind: 'edit', card })}
                 onDelete={(card) => askConfirm({ kind: 'card', card })}
+                onMove={(card) => askBookAction({ kind: 'move', card })}
+                onUnfile={(card) => askBookAction({ kind: 'unfile', card })}
               />
               <div className="border-border flex flex-col items-center justify-between gap-3 border-t p-3 sm:flex-row sm:px-4">
                 <p className="text-muted-foreground text-sm">{rangeLabel(page, ready.pageSize, ready.total)}</p>
@@ -202,12 +215,18 @@ export function VocabPage() {
           setDeckForm(null)
         }}
       />
+      <VocabBookCardDialogs
+        action={bookAction}
+        open={bookActionOpen}
+        onClose={() => setBookActionOpen(false)}
+        onDone={refreshAll}
+      />
       <VocabConfirmDialog
         open={confirmOpen}
         title={confirm?.kind === 'deck' ? `Xoá bộ “${confirm.deck.name}”?` : 'Xoá thẻ từ?'}
         description={
           confirm?.kind === 'deck'
-            ? `${confirm.deck.cardCount} thẻ trong bộ sẽ chuyển về Chưa phân loại, lịch ôn giữ nguyên.`
+            ? `Bộ có ${confirm.deck.cardCount} thẻ. Thẻ của bạn chuyển về Chưa phân loại, giữ lịch ôn. Từ của sổ có sẵn rời khỏi bộ: từ đã học giữ tiến độ, từ chưa học phải thêm lại.`
             : `Thẻ “${confirm?.kind === 'card' ? confirm.card.word : ''}” và lịch ôn của nó sẽ bị xoá.`
         }
         confirmLabel={confirm?.kind === 'deck' ? 'Xoá bộ' : 'Xoá thẻ'}

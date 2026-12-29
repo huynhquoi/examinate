@@ -1,6 +1,7 @@
 import { BookOpen, Check, Loader2, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { canSpeak, speakWord } from '@/features/vocab/speak-word'
+import { VocabEntryBody, VocabIpaLine } from '@/features/vocab/components/vocab-entry-body'
 import { vocabBlockProps } from '@/features/vocab/capture/vocab-zone'
 import type { GroupVocabEntry } from '../explanation-parse'
 import { useSaveVocabEntries, type SaveStatus } from '../use-save-vocab-entries'
@@ -27,17 +28,7 @@ function SaveButton({ status, onSave }: { status: SaveStatus | undefined; onSave
   )
 }
 
-function Labeled({ label, text }: { label: string; text: string }) {
-  return (
-    <p className="text-muted-foreground text-sm">
-      <span className="font-semibold">{label}: </span>
-      <span {...vocabBlockProps}>{text}</span>
-    </p>
-  )
-}
-
 function WordCard({ entry, status, canSave, onSave }: { entry: GroupVocabEntry; status?: SaveStatus; canSave: boolean; onSave: () => void }) {
-  const ipaSame = entry.ipaUs !== undefined && entry.ipaUs === entry.ipaUk
   return (
     <li className="border-border bg-card min-w-0 space-y-1 rounded-lg border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -62,43 +53,8 @@ function WordCard({ entry, status, canSave, onSave }: { entry: GroupVocabEntry; 
           </div>
         )}
       </div>
-      {entry.ipaUs !== undefined && (
-        <p className="text-muted-foreground text-sm">
-          {ipaSame ? (
-            <span>/{entry.ipaUs}/</span>
-          ) : (
-            <>
-              <span className="font-semibold">US</span> /{entry.ipaUs}/ <span className="ml-2 font-semibold">UK</span> /{entry.ipaUk}/
-            </>
-          )}
-        </p>
-      )}
-      <p {...vocabBlockProps} className="font-medium">
-        {entry.meaning}
-      </p>
-      {entry.example && (
-        <blockquote className="border-border border-l-2 pl-2.5">
-          <p {...vocabBlockProps} className="italic">
-            “{entry.example}”
-          </p>
-          {entry.exampleVi && (
-            <p {...vocabBlockProps} className="text-muted-foreground text-sm">
-              {entry.exampleVi}
-            </p>
-          )}
-        </blockquote>
-      )}
-      {entry.collocations && entry.collocations.length > 0 && (
-        <p className="text-sm">
-          <span className="font-semibold text-amber-800 dark:text-amber-300">Cụm: </span>
-          <span {...vocabBlockProps}>{entry.collocations.join(' · ')}</span>
-        </p>
-      )}
-      {entry.synonyms && <Labeled label="Đồng nghĩa" text={entry.synonyms} />}
-      {entry.antonyms && <Labeled label="Trái nghĩa" text={entry.antonyms} />}
-      {entry.family && <Labeled label="Họ từ" text={entry.family} />}
-      {entry.tip && <Labeled label="Mẹo TOEIC" text={entry.tip} />}
-      {entry.rest?.map((line, i) => <p key={i} {...vocabBlockProps} className="text-muted-foreground text-sm">{line}</p>)}
+      <VocabIpaLine ipaUs={entry.ipaUs} ipaUk={entry.ipaUk} />
+      <VocabEntryBody entry={entry} />
       {status?.state === 'error' && (
         <p role="alert" className="text-destructive text-sm">
           {status.message}
