@@ -1,0 +1,24 @@
+{
+  "score": 9.5,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "AC1: hai hàm mới chỉ admin nhận được dữ liệu; giáo viên, học viên, admin bị khoá và anon không nhận được gì — test:admin-people 37/37 và verify:role-matrix trong bộ kiểm đầy đủ",
+    "AC2: mỗi người có đúng một trạng thái theo thứ tự ưu tiên; số trên mỗi ô bằng số hàng của danh sách và khớp admin_overview — test:admin-people 37/37; lượt duyệt lại chạy với thêm 260 học viên vẫn 37/37",
+    "AC3: vai trò, trạng thái, lớp và tìm kiếm lọc kết hợp được; link cũ role=no-account, role=orphan chuyển sang status; F5 giữ bộ lọc — verify:table-params và pp.mts trên trình duyệt",
+    "AC4: tiêu đề cột đứng yên từ 768px, 20 người một trang, đổi trang hoặc sắp xếp thì bảng về đầu — pp.mts; lượt duyệt lại đo scrollTop 0 ở 1440 và 768",
+    "AC5: thanh hàng loạt chỉ hiện khi đã chọn, nằm trong màn hình, không làm mất focus; trang Đề thi vẫn chạy — pp.mts và ex-focus.mts",
+    "AC6: menu Tạo người dùng mở được hộp thoại học viên và giáo viên; đóng khi còn chữ chưa thêm thì hỏi lại; đóng xong focus về nút — pp.mts chỉ dùng bàn phím",
+    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; thẻ số lớn có icon — pp.mts, ov.mts layout chạy lại sau dòng sửa cuối",
+    "AC8: DB mới vẫn chạy với frontend cũ — đọc code: admin_people_page còn nguyên, migration chỉ thêm hàm"
+  ],
+  "regressionChecked": [
+    "Bộ kiểm đầy đủ 84 lượt, 0 lỗi",
+    "Trang Đề thi: thanh hàng loạt và focus (trình duyệt)",
+    "tsc, eslint, ov.mts layout chạy lại sau khi ẩn mũi tên thẻ ở màn hẹp"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

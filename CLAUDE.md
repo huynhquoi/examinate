@@ -205,11 +205,11 @@ students                                   -- hồ sơ học viên; admin cấp,
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
                                             -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Trang Người dùng
-                                            --   (chỉ admin, người khác nhận rỗng): RPC admin_people_page(...); Tổng quan (chỉ admin,
+                                            --   (chỉ admin, người khác nhận rỗng): RPC admin_people_list(...), admin_people_counts(); Tổng quan (chỉ admin,
                                             --   người khác lỗi 42501): admin_overview(), admin_learning_activity(class, 7|30) = số việc đã xong
                                             --   mỗi ngày giờ VN + 20 bài nộp mới nhất, bỏ lượt GV/admin; tên GV của lớp (chỉ admin):
                                             --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
-                                            --   admin_list_students() còn trong DB nhưng app không gọi nữa
+                                            --   admin_list_students(), admin_people_page() còn trong DB nhưng app không gọi nữa
                                             --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;
                                             --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
                                             --   lượt Thi thử đã nộp, admin chỉ thấy đề mình tạo. Cả bốn bỏ lượt GV/admin

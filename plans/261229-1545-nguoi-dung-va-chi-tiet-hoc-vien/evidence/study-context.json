@@ -1,0 +1,36 @@
+{
+  "task": "Trang Người dùng: trạng thái, ô số bấm được, tiêu đề đứng yên, thanh hàng loạt ở đáy, menu tạo; icon cho thẻ lớn (phase 1)",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: hai hàm mới chỉ admin nhận được dữ liệu; giáo viên, học viên, admin bị khoá và anon không nhận được gì",
+    "AC2: mỗi người có đúng một trạng thái theo thứ tự ưu tiên; số trên mỗi ô bằng số hàng của danh sách và khớp admin_overview",
+    "AC3: vai trò, trạng thái, lớp và tìm kiếm lọc kết hợp được; link cũ role=no-account, role=orphan chuyển sang status; F5 giữ bộ lọc",
+    "AC4: tiêu đề cột đứng yên từ 768px, 20 người một trang, đổi trang hoặc sắp xếp thì bảng về đầu",
+    "AC5: thanh hàng loạt chỉ hiện khi đã chọn, nằm trong màn hình, không làm mất focus; trang Đề thi vẫn chạy",
+    "AC6: menu Tạo người dùng mở được hộp thoại học viên và giáo viên; đóng khi còn chữ chưa thêm thì hỏi lại; đóng xong focus về nút",
+    "AC7: không tràn ngang ở 375, 768, 1440 px, sáng và tối; thẻ số lớn có icon",
+    "AC8: DB mới vẫn chạy với frontend cũ"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270107090000_admin_people_status.sql",
+    "supabase/tests/admin-people-status.sql",
+    "scripts/verify-role-matrix.ts",
+    "scripts/verify-table-params.ts",
+    "src/routes/admin/users.tsx",
+    "src/features/teacher/people",
+    "src/features/teacher/table",
+    "src/features/teacher/overview"
+  ],
+  "blastRadius": [
+    "trang Đề thi dùng chung bảng và thanh hàng loạt",
+    "link từ Tổng quan sang Người dùng",
+    "nhập học viên hàng loạt ở trang lớp",
+    "ma trận phân quyền"
+  ],
+  "contracts": [
+    "RPC mới admin_people_list",
+    "RPC mới admin_people_counts",
+    "tham số URL status của /admin/users, link role cũ tự chuyển",
+    "admin_people_page giữ nguyên"
+  ]
+}

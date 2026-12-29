@@ -1,7 +1,7 @@
 ---
 title: "Trang Người dùng và chi tiết học viên"
 description: "Ba đợt: lọc và thao tác ở trang Người dùng; chi tiết học viên 6 tab; từ vựng, lịch hoạt động và ghi chú."
-status: pending
+status: in_progress
 priority: P2
 effort: L
 branch: feat/nguoi-dung-chi-tiet-hoc-vien
@@ -21,7 +21,7 @@ Nguồn: [biên bản thiết kế đã duyệt](../reports/brainstorm-261229-15
 
 | Phase | Name | Cỡ | Phụ thuộc | Status |
 |---|---|---|---|---|
-| 01 | [Đợt A: trang Người dùng](phase-01-trang-nguoi-dung.md) | M | kế hoạch Tổng quan đã vào `main` | Chưa làm |
+| 01 | [Đợt A: trang Người dùng](phase-01-trang-nguoi-dung.md) | M | kế hoạch Tổng quan đã vào `main` | Xong 2026-12-29 |
 | 02 | [Đợt B: chi tiết học viên](phase-02-chi-tiet-hoc-vien.md) | L | kế hoạch Tổng quan đã vào `main` | Chưa làm |
 | 03 | [Đợt C: từ vựng, lịch, ghi chú](phase-03-tu-vung-lich-ghi-chu.md) | L | 02 | Chưa làm |
 

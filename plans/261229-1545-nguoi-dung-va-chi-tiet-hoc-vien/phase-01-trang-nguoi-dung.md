@@ -1,6 +1,6 @@
 # Đợt A: trang Người dùng
 
-**Priority:** P2 · **Status:** Chưa làm · Liên quan: [plan.md](plan.md), migration gốc `20270102090000_admin_overview_and_people.sql`
+**Priority:** P2 · **Status:** Xong 2026-12-29 · Liên quan: [plan.md](plan.md), migration gốc `20270102090000_admin_overview_and_people.sql`
 
 ## Yêu cầu
 
@@ -51,14 +51,20 @@ Trạng thái của một người là MỘT giá trị, xét theo thứ tự, d
 
 ## Todo
 
-- [ ] Migration + test SQL: từng trạng thái, thứ tự ưu tiên, vai trò × trạng thái, số trên ô = số hàng, số khớp `admin_overview()`
-- [ ] Test quyền: giáo viên, học viên, admin bị khoá, `anon`
-- [ ] Schema URL + chuyển link cũ, `verify:table-params`
-- [ ] Ô số, tab, ô trạng thái, bảng
-- [ ] Tiêu đề đứng yên + thanh đáy, kiểm lại trang Đề thi
-- [ ] Menu tạo + hộp thoại học viên
-- [ ] Trình duyệt 375/768/1440, sáng/tối, chỉ dùng bàn phím; chọn rồi bỏ chọn không mất focus
-- [ ] `CLAUDE.md`, `docs/deployment.md`; `tsc -b`, eslint, `verify:all`
+- [x] Migration + test SQL: từng trạng thái, thứ tự ưu tiên, vai trò × trạng thái, số trên ô = số hàng, số khớp `admin_overview()`
+- [x] Test quyền: giáo viên, học viên, admin bị khoá, `anon`
+- [x] Schema URL + chuyển link cũ, `verify:table-params`
+- [x] Ô số, tab, ô trạng thái, bảng
+- [x] Tiêu đề đứng yên + thanh đáy, kiểm lại trang Đề thi
+- [x] Menu tạo + hộp thoại học viên
+- [x] Trình duyệt 375/768/1440, sáng/tối, chỉ dùng bàn phím; chọn rồi bỏ chọn không mất focus
+- [x] `CLAUDE.md`, `docs/deployment.md`; `tsc -b`, eslint, `verify:all`
+
+## Ghi chú sau khi làm
+
+1. Bấm ra ngoài hộp thoại "Tạo học viên": chỉ đóng khi không có chữ nào sẽ mất; còn chữ chưa thêm thì hỏi xác nhận. Khác chữ "bấm ra ngoài không đóng" trong kế hoạch gốc.
+2. Bấm ô số trong 300 ms sau khi gõ ô tìm kiếm: chữ đang gõ vẫn được áp sau đó, ô mất `aria-pressed`. Đã biết, rất hiếm, chưa xử lý.
+3. Thẻ số lớn ở trang Người dùng và Tổng quan có icon theo yêu cầu người dùng. Ngoài kế hoạch gốc.
 
 ## Rủi ro
 
