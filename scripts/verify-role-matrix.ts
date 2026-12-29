@@ -17,6 +17,9 @@ const FUNCTIONS = [
 const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'manage-users']
 const ADMIN_ACTIONS = ['create-teacher', 'set-role', 'set-disabled', 'set-user-password', 'delete-orphan', 'reassign-class']
 const PERMISSION_DENIED = '42501'
+const PEOPLE_ARGS = {
+  p_query: null, p_role: null, p_class_id: null, p_no_class: false, p_sort: 'name', p_limit: 50, p_offset: 0,
+}
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -81,6 +84,11 @@ try {
 
     const self = await client.from('profiles').update({ role: 'student' }).eq('user_id', user.id)
     want(self.error?.code === PERMISSION_DENIED, 'admin cũng KHÔNG UPDATE được profiles qua PostgREST', self.error?.code ?? 'SỬA ĐƯỢC!')
+
+    const people = await client.rpc('admin_people_page', PEOPLE_ARGS)
+    want((people.data?.length ?? 0) > 0, 'admin đọc được admin_people_page', people.error?.message)
+    const overview = await client.rpc('admin_overview')
+    want(typeof overview.data?.counts?.exams === 'number', 'admin đọc được admin_overview', overview.error?.message)
 
     for (const fn of FUNCTIONS) {
       const r = await callFn(fn, token)
@@ -161,6 +169,10 @@ try {
     }
     const { data: users } = await client.rpc('admin_list_users', { p_query: null, p_role: null, p_limit: 50, p_offset: 0 })
     want(users?.length === 0, 'admin_list_users → 0 hàng', `${users?.length} hàng`)
+    const { data: people, error: peopleError } = await client.rpc('admin_people_page', PEOPLE_ARGS)
+    want(!peopleError && people?.length === 0, 'admin_people_page → 0 hàng', peopleError?.message ?? `${people?.length} hàng`)
+    const overview = await client.rpc('admin_overview')
+    want(overview.error?.code === PERMISSION_DENIED, 'admin_overview → bị từ chối', overview.error?.code ?? 'ĐỌC ĐƯỢC!')
   }
 
   console.log('\n══ chưa đăng nhập (Bearer là anon key) → 401 ══')
