@@ -71,13 +71,13 @@ export function OverviewCounts({ overview, submitted, submittedStale, classId, d
             className="group border-border bg-card hover:bg-accent focus-visible:ring-ring/50 block h-full rounded-xl border-[1.5px] p-4 transition-colors outline-none focus-visible:ring-2 sm:p-5"
           >
             <span className="flex items-center gap-2">
-              <span className="bg-primary-soft text-primary-soft-foreground flex size-9 shrink-0 items-center justify-center rounded-lg max-sm:hidden">
+              <span className="bg-primary-soft text-primary-soft-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                 <Icon aria-hidden className="size-5" />
               </span>
               <span className="min-w-0 grow text-sm font-medium">{label}</span>
               <ArrowRight
                 aria-hidden
-                className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                className="text-muted-foreground size-4 shrink-0 max-sm:hidden transition-transform group-hover:translate-x-0.5"
               />
             </span>
             <span className={cn('mt-3 block text-3xl font-bold tabular-nums transition-opacity', stale && 'opacity-60')}>
