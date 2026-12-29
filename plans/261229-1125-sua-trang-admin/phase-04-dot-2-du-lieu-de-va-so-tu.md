@@ -7,7 +7,7 @@
 - `supabase/functions/import-exam/write-exam-action.ts`, `supabase/functions/vocab-books/`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Xong, đã commit local, chưa deploy
+- Ưu tiên: P2 · Trạng thái: Xong, đã commit, chưa deploy
 - Cờ ẩn lúc nhập, "Cần kiểm tra", đọc và sửa từng từ trong sổ.
 - **Lệch có chủ đích:** `admin_list_users`, `admin_list_students` CHƯA drop (giao diện Người dùng còn gọi `admin_list_users`; frontend prod cũ có thể còn gọi `admin_list_students` giữa `db push` và Vercel). Xoá test RPC cũ (`supabase/tests/admin-list-users.sql`) dời theo. Drop ở đợt sau.
 

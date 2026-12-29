@@ -4,7 +4,7 @@
 - [phase 4](./phase-04-dot-2-du-lieu-de-va-so-tu.md) · `src/routes/admin/vocab-books.tsx`, `src/features/teacher/vocab-books/`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Xong, đã commit local, chưa deploy
+- Ưu tiên: P2 · Trạng thái: Xong, đã commit, chưa deploy
 - Xem, tìm và sửa từng từ; khép đợt 2.
 
 ## Key Insights

@@ -4,7 +4,7 @@
 - [plan.md](./plan.md) · `supabase/migrations/20261228090000_classes.sql` (`class_progress`, `practice_dashboard_overview`, `practice_top_wrong_questions`), `supabase/tests/practice-dashboard-stats.sql`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Xong (2026-12-29), nhánh `feat/sua-trang-admin-dot-3`, đã commit local, chưa push, chưa deploy
+- Ưu tiên: P2 · Trạng thái: Xong (2026-12-29), nhánh `feat/sua-trang-admin-dot-3`, đã commit, chưa deploy
 - RPC thống kê lọc theo thời gian, lớp, Part; giáo viên dùng được cho lớp mình.
 
 ## Key Insights

@@ -4,7 +4,7 @@
 - [phase 7](./phase-07-dot-3-du-lieu-thong-ke.md) · `src/routes/teacher/classes.tsx`, `class-detail.tsx`, `src/routes/admin/practice-dashboard.tsx`, `src/features/teacher/components/practice-*`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Xong (2026-12-29), nhánh `feat/sua-trang-admin-dot-3`, đã commit local, chưa push, chưa deploy
+- Ưu tiên: P2 · Trạng thái: Xong (2026-12-29), nhánh `feat/sua-trang-admin-dot-3`, đã commit, chưa deploy
 - Danh sách lớp dạng bảng, chi tiết lớp có tab, trang Luyện tập có lọc.
 
 ## Key Insights

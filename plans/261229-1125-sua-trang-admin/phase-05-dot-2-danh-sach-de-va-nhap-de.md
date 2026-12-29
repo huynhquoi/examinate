@@ -4,7 +4,7 @@
 - [phase 4](./phase-04-dot-2-du-lieu-de-va-so-tu.md) · `src/routes/admin/exams.tsx`, `import-exam.tsx`, `src/features/teacher/import/use-exam-import.ts`, `use-exams.ts`, `use-exam-tags.ts`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Xong, đã commit local, chưa deploy
+- Ưu tiên: P2 · Trạng thái: Xong, đã commit, chưa deploy
 - Lọc và thao tác nhiều đề; nhập đề theo từng bước.
 
 ## Key Insights
