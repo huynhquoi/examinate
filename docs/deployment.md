@@ -507,6 +507,32 @@ Học viên không thấy nút Công cụ giáo viên.
 
 - **Rollback:** `vercel rollback` là đủ, bảng để lại vô hại. Đừng xoá bảng: mất hết ghi chú đã viết.
 
+## Sổ từ vựng dùng chung (migration `20261231090000` → `20270101090000`)
+
+Admin nhập sổ từ bằng Excel ở `/admin/vocab-books`, học viên học ở `/vocab/books`. Deploy sau hoặc cùng đợt với Sổ ghi chú
+giáo viên. File Excel để ngoài repo, app không lưu lại file.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20261231090000, 20270101090000 (và 20261230090000 nếu sổ ghi chú chưa lên)
+supabase db push                                         # TRƯỚC function
+supabase functions deploy vocab-books vocab edit-exam    # edit-exam: báo lỗi ngay khi file Excel vượt 5 MB
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau function
+npm run verify:all:remote                                # gồm test:vocab-books và lockdown hai bảng mới
+```
+
+- **Nhập MỘT file trước**, xem thời gian chạy và log function `vocab-books`, ổn rồi mới nhập các file còn lại.
+- **Sổ mới hiện ngay cho học viên.** Nghĩa và mẹo phần lớn do AI viết: đọc lướt vài chục từ mỗi file TRƯỚC khi nhập. Phát hiện
+  sai sau đó thì sửa trong Excel rồi nhập lại cùng tên sổ; tiến độ học viên giữ nguyên.
+- **Đổi tên file = sổ mới.** Tên sổ lấy từ tên file, sửa được trước khi nhập; sai tên là tạo thêm một sổ, không cập nhật sổ cũ.
+
+**Smoke prod:** nhập lại chính file vừa nhập phải báo không có thay đổi. Học viên mở sổ, bấm thẻ để lật, chấm vài từ, thấy tiến
+độ tăng và từ đến hạn vào lượt ôn; thêm một từ vào bộ riêng. Thử lật thẻ trên iPhone thật. Admin ẩn sổ thì sổ biến khỏi
+`/vocab/books`, từ đã học vẫn ôn được.
+
+- **Rollback:** ẩn các sổ là học viên hết thấy; `vercel rollback` nếu lỗi giao diện. Giữ nguyên migration và bản mới của `vocab`:
+  bản cũ sẽ hiện từ của sổ lẫn vào "Chưa phân loại".
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

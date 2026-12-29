@@ -31,7 +31,7 @@ Ngoài phạm vi: đục lỗ/trắc nghiệm từ, âm thanh phát âm, giáo v
 | 3 | [Function học từ cho học viên](./phase-03-function-hoc-tu-hoc-vien.md) | 7h | 1 | Code xong, chờ deploy |
 | 4 | [Trang admin](./phase-04-trang-admin.md) | 5h | 2 | Code xong, chờ deploy |
 | 5 | [Màn học viên](./phase-05-man-hoc-vien.md) | 6h | 3 | Code xong, chờ deploy |
-| 6 | [Kiểm thử, tài liệu, deploy](./phase-06-kiem-thu-tai-lieu-deploy.md) | 3h | 4, 5 | Pending |
+| 6 | [Kiểm thử, tài liệu, deploy](./phase-06-kiem-thu-tai-lieu-deploy.md) | 3h | 4, 5 | Code và tài liệu xong, chờ deploy |
 
 Sau phase 1, hai nhánh `2 → 4` và `3 → 5` không đụng file của nhau.
 
@@ -66,4 +66,4 @@ Chủ dự án đã đồng ý toàn bộ (2026-12-29); quyết định 10 theo 
 
 ## Việc chủ dự án làm trên máy cá nhân
 
-`supabase db push` (gồm cả `20270101090000_vocab_book_cards_in_decks.sql`) → deploy function `vocab-books`, `vocab`, `student-home` → `vercel --prod` → `verify:all:remote` → nhập 7 file ở `/admin/vocab-books`.
+`supabase db push` (gồm cả `20270101090000_vocab_book_cards_in_decks.sql`) → deploy function `vocab-books`, `vocab`, `edit-exam` → `vercel --prod` → `verify:all:remote` → nhập 7 file ở `/admin/vocab-books`.

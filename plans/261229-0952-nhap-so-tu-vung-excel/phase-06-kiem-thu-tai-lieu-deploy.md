@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Kiểm thử, tài liệu, deploy"
-status: pending
+status: code-complete
 effort: 3h
 ---
 
@@ -25,8 +25,8 @@ effort: 3h
 2. Review code, sửa, chạy lại.
 3. Cập nhật tài liệu.
 4. Runbook deploy (máy cá nhân):
-   1. `supabase migration list`: chỉ còn `20261231090000` (và `20261230090000` nếu sổ ghi chú chưa lên).
-   2. `supabase db push` → deploy `vocab`, `student-home`, `vocab-books` → `vercel --prod` → `verify:all:remote`.
+   1. `supabase migration list`: chỉ còn `20261231090000`, `20270101090000` (và `20261230090000` nếu sổ ghi chú chưa lên).
+   2. `supabase db push` → deploy `vocab-books`, `vocab`, `edit-exam` → `vercel --prod` → `verify:all:remote`.
    3. Nhập thử MỘT file, xem thời gian chạy và log function, rồi mới nhập 6 file còn lại.
    4. Kiểm bằng tài khoản học viên: học vài từ, ôn, ẩn/hiện sổ.
 5. Đường lùi: ẩn các sổ là học viên hết thấy. Không cần gỡ migration; nếu lùi function thì thẻ `book` đã có sẽ hiện ở "Chưa phân loại".
@@ -35,7 +35,7 @@ effort: 3h
 - Sửa: `package.json`, `CLAUDE.md`, `docs/deployment.md`, `scripts/verify-{rls,client-key-lockdown}.ts`
 
 ## Todo
-- [ ] `verify:all`  - [ ] Review  - [ ] CLAUDE.md  - [ ] deployment.md
+- [x] `verify:all`  - [x] Review  - [x] CLAUDE.md  - [x] deployment.md
 
 ## Success Criteria
 - `verify:all` xanh; `git status` không có file `.xlsx`; 7 sổ có trên prod với số từ khớp.

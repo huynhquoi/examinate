@@ -76,6 +76,8 @@ biết cơ chế thay thế.**
    `is_disabled`** — chúng liệt kê các lượt ĐÃ NỘP trong quá khứ, và tắt cờ đó không xoá quyền xem lại những lượt cũ (xem
    §8/§9). **`/vocab*` cũng KHÔNG qua `is_disabled`** — sổ từ là ghi chú của chính học viên (câu ngữ cảnh là snapshot ≤ 300
    ký tự chép từ màn xem lại), ẩn đề chỉ ẩn link "Mở đề" của thẻ, không xoá thẻ.
+   Sổ dùng chung (`/vocab/books*`, admin nhập ở `/admin/vocab-books`) có cờ riêng `vocab_books.is_hidden`, không theo đề.
+   Nội dung sổ và đề là của hệ thống: chỉ admin nhập, NEVER xuất ra Excel cho bất kỳ ai.
 
 6. **NEVER dùng họ tên làm credential, và NEVER để lộ danh sách tài khoản.** Đường "gõ tên để vào" đã gỡ hẳn, đừng khôi
    phục. Form đăng nhập báo MỘT câu chung cho sai email lẫn sai mật khẩu. Chặn dò mật khẩu chỉ còn giới hạn của Supabase
@@ -253,13 +255,21 @@ vocab_cards                                -- sổ từ: một từ = MỘT th�
                                               --   chủ với thẻ do DB bảo đảm; xoá bộ → thẻ về Chưa phân loại, GIỮ lịch ôn
   meaning, context_sentence                  -- context_sentence = SNAPSHOT client chép từ màn xem lại (≤ 300).
                                               --   Function `vocab` KHÔNG BAO GIỜ đọc questions/question_groups
-  source_kind: practice | dictation | manual
+  source_kind: practice | dictation | manual | book
+                                              --   book = từ học từ sổ dùng chung: chỉ đọc, không xuất, KHÔNG tính vào
+                                              --   trần 1000; chỉ sinh khi chấm lần đầu hoặc xếp vào bộ riêng
   exam_id, group_id, question_id             -- ON DELETE SET NULL: đề/câu bị xoá thì thẻ vẫn còn, mất link nguồn
   due_at, stability, difficulty, state, reps, lapses, … -- cột FSRS-6 (ts-fsrs), chỉ server tính: action `review`
                                               --   chỉ nhận rating + reps client đã thấy, `now` LUÔN là đồng hồ
                                               --   server; update kèm `.eq('reps', …)` → 409 `review_conflict`
                                               --   (bấm đúp/gửi lại không chấm 2 lần). ts-fsrs KHÔNG vào bundle HS
   -- RPC vocab_deck_summary(student) → số thẻ + số đến hạn theo từng bộ
+
+vocab_books                                -- sổ từ DÙNG CHUNG do admin nhập Excel (function `vocab-books`); deny-all
+  id, name, is_hidden, word_count, created_by -- unique lower(btrim(name)): nhập lại cùng tên = cập nhật, giữ tiến độ.
+                                              --   Ẩn hay xoá sổ KHÔNG đụng thẻ học viên đã có
+vocab_book_words                           -- từ trong sổ; "đã học" = thẻ CÙNG CHỮ có reps > 0, nên tính chung mọi sổ
+  id, book_id (cascade), position, word, meaning, level, pos, ipa_*, example*, tip, part, …
 
 study_sessions                             -- PHIÊN "Luyện tập" (không thi): một phiên = (đề, parts) học viên đang luyện
   id, student_id (cascade), exam_id (restrict)  -- delete-exam chặn 409 `has_study_sessions` như lượt luyện tập
