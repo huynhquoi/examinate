@@ -1,32 +1,31 @@
 {
-  "task": "Đợt 2 sửa trang admin: cờ ẩn khi nhập đề, Cần kiểm tra, thao tác nhiều đề, nhập đề theo bước, trang chi tiết sổ từ và sửa từ (phase 4-6)",
+  "task": "Đợt 3 sửa trang admin: số liệu thống kê theo lớp, bảng lớp, tab chi tiết lớp, trang Luyện tập có lọc (phase 7-8)",
   "mode": "code",
   "acceptanceCriteria": [
-    "AC1: import_exam nhận is_disabled (thiếu thì false, không phải boolean thì function trả 400) và response trả cờ đọc từ DB; phần còn lại của import_exam không đổi",
-    "AC2: admin_exam_review_status chỉ admin gọi được, chỉ trả số đếm; thiếu = null hoặc toàn khoảng trắng, transcript chỉ xét Part 1-4",
-    "AC3: update-word không nhận word/position/book_id, kiểm bằng cùng luật với file Excel; sửa tay làm bản xem trước cũ bị stale_preview; xem trước báo đúng từ sửa tay sẽ bị ghi đè",
-    "AC4: đề nhập có tick ẩn không xuất hiện ở /practice, /dictation, trang chủ học viên",
-    "AC5: ẩn/hiện nhiều đề là một câu update, hoặc cả lô đổi hoặc không đề nào; hiện nhiều đề phải qua hộp thoại cảnh báo",
-    "AC6: nhập đề 4 bước chạy được cả đường media rời lẫn cắt băng, lùi bước không mất file, lỗi vẫn kèm số dòng",
-    "AC7: trang chi tiết sổ tìm, lọc, phân trang ở server, sửa từ được; học viên mở sổ thấy nghĩa mới; sổ không tồn tại thì báo không thấy; không có nút xuất"
+    "AC1: mọi RPC thống kê kiểm quyền trong hàm: có lớp thì admin hoặc giáo viên chủ lớp, không truyền lớp thì chỉ admin, sai quyền lỗi 42501, tài khoản vô hiệu bị chặn",
+    "AC2: số liệu chỉ tính lượt Thi thử đã nộp của học viên hiện thuộc lớp, bỏ lượt của giáo viên và admin; admin chỉ thấy đề mình tạo",
+    "AC3: câu hay sai xếp theo tỷ lệ sai trên số đã trả lời, có ngưỡng số lượt và số bỏ qua; RPC không trả nội dung câu hay đáp án đúng",
+    "AC4: bảng lớp có hoạt động 7 ngày, cột giáo viên chỉ admin thấy, thao tác nằm trong menu, lớp còn học viên thì nút xoá khoá kèm lý do",
+    "AC5: chi tiết lớp có ba tab nằm trên URL; chuyển tab không mất danh sách học viên đang dán dở",
+    "AC6: Giáo viên thấy thống kê lớp mình, không thấy bộ lọc lớp khác. Số ở tab lớp khớp trang admin khi lọc cùng lớp.",
+    "AC7: bấm vào câu ra phân bố lựa chọn, Part 2 chỉ có A/B/C",
+    "AC8: Không có thư viện biểu đồ hay TanStack trong bundle học viên."
   ],
   "touchpoints": [
-    "supabase/migrations/20270103090000_exam_review_and_word_edit.sql",
-    "supabase/functions/import-exam",
-    "supabase/functions/vocab-books",
-    "src/features/teacher/{exams,import,vocab-books,overview,table}",
-    "src/routes/admin/{exams,import-exam,vocab-book-detail}.tsx"
+    "supabase/migrations/20270104090000_class_practice_stats.sql",
+    "supabase/tests/class-practice-stats.sql",
+    "src/features/teacher/{stats,classes,table}",
+    "src/routes/teacher/{classes,class-detail}.tsx",
+    "src/routes/admin/practice-dashboard.tsx"
   ],
   "blastRadius": [
-    "nhập đề từ dòng lệnh",
-    "nhập sổ từ và tiến độ học viên",
-    "trang Tổng quan",
-    "trang Người dùng (thanh chọn dùng chung)",
-    "học viên học sổ từ"
+    "trang Tổng quan (ô dẫn sang Luyện tập)",
+    "trang sửa đề, tab luyện tập của học viên (hook practice dashboard)",
+    "trang Người dùng và Đề thi (bảng dùng chung)",
+    "ma trận phân quyền"
   ],
   "contracts": [
-    "RPC import_exam, admin_exam_review_status, admin_overview, vocab_book_word_update",
-    "vocab-books?action=words|update-word",
-    "route /admin/vocab-books/:bookId"
+    "RPC can_manage_class, class_list_stats, practice_stats_overview, practice_wrong_rate, practice_question_choices",
+    "route /admin/practice?days=&class=, /classes/:id?tab="
   ]
 }

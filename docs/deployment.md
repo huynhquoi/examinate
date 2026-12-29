@@ -592,6 +592,35 @@ npm run verify:all:remote                                # gồm test:exam-revie
 
 - **Rollback:** `vercel rollback` là đủ. Giữ nguyên migration và function mới, bản cũ không gửi các trường thêm vào.
 
+## Trang lớp và thống kê luyện tập (migration `20270104090000_class_practice_stats.sql`)
+
+Danh sách lớp thành bảng, chi tiết lớp có ba tab Học viên / Tiến độ / Thống kê, trang Luyện tập của admin lọc được theo thời
+gian, lớp, Part và số lượt trả lời. Deploy sau hoặc cùng đợt với hai mục ở trên. Không có Edge Function nào đổi.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270104090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-stats
+```
+
+- **Đẩy frontend trước migration** thì trang Luyện tập và tab Thống kê báo lỗi, cột "7 ngày qua" của bảng lớp hiện "—". Danh
+  sách lớp, học viên và tiến độ vẫn dùng được.
+- **Số liệu trang Luyện tập sẽ khác bản cũ, không phải lỗi:** lượt làm bài của giáo viên và admin không còn được tính, và câu
+  hay sai xếp theo tỷ lệ sai (từ 10 lượt trả lời) thay vì số lần sai.
+- Admin chỉ thấy số liệu của đề do mình tạo, còn giáo viên thấy mọi đề lớp mình làm. Có đề của admin khác thì hai bên lệch nhau.
+  Cột "7 ngày qua" của bảng lớp và ô "Bài Thi thử đã nộp" ở Tổng quan đếm trên MỌI đề, nên cũng có thể cao hơn trang Luyện tập.
+- `practice_dashboard_overview` vẫn đang dùng ở trang học viên. `practice_top_wrong_questions` app không gọi nữa, CỐ Ý chưa
+  drop vì frontend cũ còn gọi tới khi lên Vercel.
+
+**Smoke prod:**
+- Admin mở Luyện tập, chọn 30 ngày và một lớp; mở tab Thống kê của đúng lớp đó, chọn 30 ngày: số bài nộp phải bằng nhau.
+- Bấm một câu Part 2 trong bảng Câu hay sai: chỉ có A, B, C và Bỏ qua.
+- Đăng nhập giáo viên: tab Thống kê không có ô chọn lớp.
+
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

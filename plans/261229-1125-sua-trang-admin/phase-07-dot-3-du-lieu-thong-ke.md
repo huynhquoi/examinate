@@ -4,7 +4,7 @@
 - [plan.md](./plan.md) · `supabase/migrations/20261228090000_classes.sql` (`class_progress`, `practice_dashboard_overview`, `practice_top_wrong_questions`), `supabase/tests/practice-dashboard-stats.sql`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Pending
+- Ưu tiên: P2 · Trạng thái: Xong (2026-12-29), nhánh `feat/sua-trang-admin-dot-3`, đã commit local, chưa push, chưa deploy
 - RPC thống kê lọc theo thời gian, lớp, Part; giáo viên dùng được cho lớp mình.
 
 ## Key Insights
@@ -39,16 +39,20 @@
 4. Chạy `explain analyze` trên local với dữ liệu sinh thử, ghi kết quả vào PR.
 
 ## Todo List
-- [ ] `can_manage_class`
-- [ ] 4 RPC và index
-- [ ] Test số liệu và quyền
+- [x] `can_manage_class`
+- [x] 4 RPC và index
+- [x] Test số liệu và quyền
+
+Đã kiểm (2026-12-29): `test:class-stats` 52/52 pass, gồm quyền (giáo viên khác, lớp null, học viên, giáo viên vô hiệu, anon → 42501) và số liệu (xếp theo tỷ lệ, bỏ qua theo lượt full và Part, câu dưới ngưỡng bị loại). Review bắt được: `practice_wrong_rate` khi `p_part` không khớp câu nào trả 0 hàng thay vì 42501 (không lộ dữ liệu). Đã sửa: hàm chuyển sang plpgsql, có chốt quyền riêng. Index `practice_attempts_submitted_idx` đã có trong migration.
+
+Đo thời gian (bước 4): 540.122 câu trả lời trên máy local, trong transaction rollback. `practice_stats_overview`: tất cả 116,5 ms, 30 ngày 75,3 ms, một lớp 74,2 ms. `practice_wrong_rate`: tất cả 108,2 ms, 30 ngày 66,4 ms. `practice_question_choices` 1,4 ms. `class_list_stats` 1,5 ms. Không cần thêm index. Kết quả để trong phase này, chưa có PR riêng.
 
 ## Success Criteria
-- `test:class-stats`, `test:schema`, `test:classes`, `verify:role-matrix` xanh.
+- `test:class-stats`, `test:schema`, `test:classes`, `verify:role-matrix` xanh. Đạt: cả bốn pass trong lượt `verify:all` 80/80.
 
 ## Risk Assessment
 - Số khác trang cũ vì bỏ lượt của giáo viên: ghi trong mục deploy để chủ dự án không tưởng lỗi.
-- Truy vấn chậm khi chọn mọi thời gian: xem lại index theo kết quả bước 4, chưa làm bảng tổng hợp.
+- Truy vấn chậm khi chọn mọi thời gian: đã đo ở bước 4, nhanh (xem trên), chưa làm bảng tổng hợp. Đóng rủi ro.
 
 ## Security Considerations
 - Chỉ trả vị trí câu và số đếm, không trả nội dung câu hay `correct_answer`. `security definer` với `search_path = ''`.

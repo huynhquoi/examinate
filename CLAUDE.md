@@ -103,8 +103,8 @@ biết cơ chế thay thế.**
     `user_metadata` người dùng tự sửa được. Role CHỈ ở `profiles.role`, chỉ `service_role` ghi, đọc từ DB mỗi
     request. Mọi Edge Function quản lý gọi `requireRole()` (`_shared/require-role.ts`) TRƯỚC khi đọc body hay chạm DB; mọi
     policy RLS cho `authenticated` đi qua `is_admin()`/`app_role()` (trừ việc đọc hàng `profiles` của chính mình). Không có hàng `profiles`, hoặc
-    `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()` hoặc
-    `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
+    `is_disabled = true` → không có quyền gì. Mọi RPC cho `authenticated` cũng kiểm role ở trong hàm: `can_view_student()`,
+    `can_manage_class()` hoặc `is_admin()`, NEVER chỉ so `created_by`. Guard ở `/admin`, `/classes`, `/students` chỉ để hiển thị, không phải lớp bảo mật.
     Không action nào tạo, hạ hay vô hiệu một admin (thêm admin = SQL trong `docs/deployment.md`). `is_disabled` chặn ở request kế tiếp.
 
 ---
@@ -207,6 +207,9 @@ students                                   -- hồ sơ học viên; admin cấp,
                                             --   người khác lỗi 42501): admin_overview(); tên GV của lớp (chỉ admin):
                                             --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
                                             --   admin_list_students() còn trong DB nhưng app không gọi nữa
+                                            --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;
+                                            --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
+                                            --   lượt Thi thử đã nộp, admin chỉ thấy đề mình tạo. Cả bốn bỏ lượt GV/admin
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
@@ -522,7 +525,9 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
    `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, 4 RPC lịch sử và `manage-users`
-   đều gọi nó — đừng viết lại điều kiện ở chỗ khác.
+   đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
+   này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
+   mọi học viên, chỉ admin.
 
 4. **`practice-study`** (Luyện tập) — gate: `resolveIdentity` + `is_disabled = false` cho MỌI action. `start` trả payload
    SẠCH (không đáp án/giải thích/transcript, có `assertNoSecretsInPayload`); `check` chấm ở server và chỉ trả đáp án,

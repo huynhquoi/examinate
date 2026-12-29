@@ -4,7 +4,7 @@
 - [phase 7](./phase-07-dot-3-du-lieu-thong-ke.md) · `src/routes/teacher/classes.tsx`, `class-detail.tsx`, `src/routes/admin/practice-dashboard.tsx`, `src/features/teacher/components/practice-*`
 
 ## Overview
-- Ưu tiên: P2 · Trạng thái: Pending
+- Ưu tiên: P2 · Trạng thái: Xong (2026-12-29), nhánh `feat/sua-trang-admin-dot-3`, đã commit local, chưa push, chưa deploy
 - Danh sách lớp dạng bảng, chi tiết lớp có tab, trang Luyện tập có lọc.
 
 ## Key Insights
@@ -38,17 +38,22 @@
 6. Thử bằng admin, giáo viên A, giáo viên B. `verify:all`, review.
 
 ## Todo List
-- [ ] Bảng lớp
-- [ ] Tab lớp
-- [ ] Thống kê có lọc
-- [ ] Tài liệu, kiểm thử, review
+- [x] Bảng lớp
+- [x] Tab lớp
+- [x] Thống kê có lọc
+- [x] Tài liệu, kiểm thử, review
+
+Đã thử trên trình duyệt: mục "Xoá lớp" bị khoá vẫn tới được bằng bàn phím và Enter không xoá; đổi tab rồi quay lại thì danh sách đã dán còn nguyên (`StudentBulkImport` chỉ ẩn, không unmount). Chưa thử riêng trường hợp đổi tab khi đang hiện mật khẩu vừa sinh.
+
+Đã làm (2026-12-29): `PracticeStatsPanel` dùng chung cho `/admin/practice` và tab Thống kê, bộ lọc trên URL, hộp thoại phân bố lựa chọn (Part 2 chỉ A/B/C), `use-practice-dashboard.ts` chuyển sang RPC mới. Kiểm thử: `verify:student-bundle` pass (không TanStack, recharts chỉ ở chunk nạp động). Review: 9/10, 0 critical. Trình duyệt 38/38: số tab thống kê lớp khớp trang admin khi lọc cùng lớp; giáo viên không thấy lớp của giáo viên khác; 375px không tràn ngang.
 
 ## Success Criteria
-- Giáo viên thấy thống kê lớp mình, không thấy bộ lọc lớp khác. Số ở tab lớp khớp trang admin khi lọc cùng lớp.
-- Không có thư viện biểu đồ hay TanStack trong bundle học viên.
+- Giáo viên thấy thống kê lớp mình, không thấy bộ lọc lớp khác. Số ở tab lớp khớp trang admin khi lọc cùng lớp. Đạt (trình duyệt 38/38, `test:class-stats` 52/52).
+- Không có thư viện biểu đồ hay TanStack trong bundle học viên. Đạt (`verify:student-bundle` pass).
 
 ## Risk Assessment
 - Trang lớp phình quá 200 dòng: mỗi tab một file.
+- Giới hạn còn mở: "7 ngày qua" và ô tổng quan đếm mọi đề, nên có thể lớn hơn trang Luyện tập khi lọc theo đề. `class_list_stats` chỉ trả số đếm, không lọc theo người tạo đề (mức thấp, reviewer ghi nhận). RPC cũ `practice_top_wrong_questions` còn trong DB, app không gọi nữa, sẽ xoá ở đợt 4.
 
 ## Security Considerations
 - Giao diện ẩn nút chỉ để gọn; RPC và RLS mới là lớp chặn.
