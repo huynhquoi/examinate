@@ -13,7 +13,9 @@ export function ClassAssignmentsWatch({ overview }: { overview: ClassOverview })
           {overview.assignments.map((a) => (
             <li key={a.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
               <div className="min-w-0">
-                <p className="truncate font-medium">{a.name}</p>
+                <Link to={`assignments/${a.id}`} className="block truncate font-medium hover:underline pointer-coarse:py-2">
+                  {a.name}
+                </Link>
                 <p className="text-muted-foreground text-xs">
                   {assignmentScope({ kind: a.kind, parts: a.parts, new_words: a.newWords })} ·{' '}
                   {new Date(a.dueAt) < new Date() ? 'Đã hết hạn' : 'Hạn'} {formatDateTime(a.dueAt)}

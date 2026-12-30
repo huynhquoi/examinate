@@ -3,16 +3,15 @@ import { Plus } from 'lucide-react'
 import { FilterChip } from '@/components/filter-chip'
 import { NumericPagination } from '@/components/numeric-pagination'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { ErrorNote } from '../components/error-note'
 import { ClassFilter } from '../stats/stats-filters'
 import { useTableParams } from '../table/use-table-params'
+import { AssignmentActionDialog, type AssignmentAction } from './assignment-actions'
+import { AssignmentCard } from './assignment-card'
 import { AssignmentFormDialog } from './assignment-form-dialog'
-import { AssignmentProgressDialog } from './assignment-progress-dialog'
-import { AssignmentDeleteDialog, AssignmentDueDialog } from './assignment-row-dialogs'
 import { ASSIGNMENTS_SCHEMA, STATE_FILTERS, type AssignmentState } from './assignment-status'
-import { AssignmentsTable, type AssignmentAction } from './assignments-table'
 import { ASSIGNMENT_PAGE_SIZE, useAssignments, type AssignmentRow } from './use-assignments'
-
-const DIALOGS = { progress: AssignmentProgressDialog, due: AssignmentDueDialog, delete: AssignmentDeleteDialog }
 
 // Without a classId this is the admin list of every class; a class page has its own button in the header.
 export function AssignmentsPanel({ classId, ended = false }: { classId?: string; ended?: boolean }) {
@@ -29,7 +28,7 @@ export function AssignmentsPanel({ classId, ended = false }: { classId?: string;
   }, [strayPage, update])
 
   const filtered = filters.state !== null || (classId === undefined && filters.class !== null)
-  const Dialog = opened && DIALOGS[opened.action]
+  const rows = list.data?.rows
 
   return (
     <div className="space-y-4">
@@ -52,15 +51,32 @@ export function AssignmentsPanel({ classId, ended = false }: { classId?: string;
           </Button>
         )}
       </div>
-      <AssignmentsTable
-        rows={list.data?.rows}
-        loading={list.isPending}
-        stale={list.isPlaceholderData}
-        error={list.error}
-        emptyText={filtered ? 'Không có bài giao nào khớp bộ lọc.' : 'Chưa giao bài nào.'}
-        showClass={classId === undefined}
-        onAction={(action, row) => setOpened({ action, row })}
-      />
+      <ErrorNote error={list.error} fallback="Không tải được danh sách bài giao." />
+      {list.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
+      {rows?.length === 0 && (
+        <p className="text-muted-foreground py-6 text-center text-sm">
+          {filtered ? 'Không có bài giao nào khớp bộ lọc.' : 'Chưa giao bài nào.'}
+        </p>
+      )}
+      {rows && rows.length > 0 && (
+        <ul
+          aria-label="Danh sách bài giao"
+          aria-busy={list.isPlaceholderData}
+          className={cn(
+            'grid gap-3 transition-opacity md:grid-cols-2 xl:grid-cols-3',
+            list.isPlaceholderData && 'opacity-60',
+          )}
+        >
+          {rows.map((row) => (
+            <AssignmentCard
+              key={row.id}
+              row={row}
+              showClass={classId === undefined}
+              onAction={(action) => setOpened({ action, row })}
+            />
+          ))}
+        </ul>
+      )}
       <NumericPagination
         page={page}
         pageSize={ASSIGNMENT_PAGE_SIZE}
@@ -68,7 +84,7 @@ export function AssignmentsPanel({ classId, ended = false }: { classId?: string;
         onPageChange={(next) => update({ page: next })}
       />
       {creating && <AssignmentFormDialog classId={null} onClose={() => setCreating(false)} />}
-      {opened && Dialog && <Dialog row={opened.row} onClose={() => setOpened(null)} />}
+      {opened && <AssignmentActionDialog {...opened} onClose={() => setOpened(null)} />}
     </div>
   )
 }

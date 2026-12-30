@@ -13,6 +13,7 @@ export type StudentProfile = StudentSummary & {
   teacher_name: string | null
   account_status: PersonStatus
   last_activity_at: string | null
+  target_total: number | null
 }
 
 export type ScorePoint = {

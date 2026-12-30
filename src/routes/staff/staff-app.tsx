@@ -13,6 +13,7 @@ import { AdminToolsPdfCutter } from '../admin/tools-pdf-cutter'
 import { AdminUsers } from '../admin/users'
 import { AdminVocabBookDetail } from '../admin/vocab-book-detail'
 import { AdminVocabBooks } from '../admin/vocab-books'
+import { TeacherAssignmentDetail } from '../teacher/assignment-detail'
 import { TeacherClassDetail } from '../teacher/class-detail'
 import { TeacherClasses } from '../teacher/classes'
 import { TeacherStudentDetail } from '../teacher/student-detail'
@@ -34,6 +35,7 @@ const classRoutes = (
   <>
     <Route index element={<TeacherClasses />} />
     <Route path=":classId" element={<TeacherClassDetail />} />
+    <Route path=":classId/assignments/:assignmentId" element={<TeacherAssignmentDetail />} />
   </>
 )
 

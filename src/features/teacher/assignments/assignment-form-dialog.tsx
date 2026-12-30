@@ -2,134 +2,121 @@ import { useState } from 'react'
 import { DialogFrame } from '@/components/dialog-frame'
 import { FilterChip } from '@/components/filter-chip'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ErrorNote } from '../components/error-note'
-import { AssignmentClassSelect } from './assignment-class-select'
+import { useClassOptions } from '../people/use-people'
+import { useClasses, useClassListStats } from '../use-classes'
+import { AssignmentClassPicker, MAX_CLASSES } from './assignment-class-picker'
 import { AssignmentDueField } from './assignment-due-field'
 import { AssignmentPartsField } from './assignment-parts-field'
-import { daysFromToday, endOfDay, type AssignmentKind } from './assignment-status'
+import { daysFromToday, type AssignmentKind } from './assignment-status'
 import { AssignmentTargetPicker } from './assignment-target-picker'
-import { useClasses, useClassListStats } from '../use-classes'
-import { useAssignmentTargets, useCreateAssignment } from './use-assignments'
+import { AssignmentWordsField } from './assignment-words-field'
+import { useAssignmentForm } from './use-assignment-form'
+import { useCreateAssignment, type AssignmentDetail } from './use-assignments'
 
 const KINDS: { value: AssignmentKind; label: string; pick: string }[] = [
   { value: 'exam', label: 'Đề thi', pick: 'Đề' },
   { value: 'vocab_book', label: 'Sổ từ vựng', pick: 'Sổ từ' },
 ]
-const DEFAULT_WORDS = 20
 
 type Props = {
-  // Fixed on a class page; null lets the admin pick.
+  // Fixed on a class page; null shows the class picker.
   classId: string | null
+  copy?: { from: AssignmentDetail; toSameClass: boolean }
   onClose: () => void
 }
 
-export function AssignmentFormDialog({ classId, onClose }: Props) {
-  const [pickedClass, setPickedClass] = useState('')
-  const [kind, setKind] = useState<AssignmentKind>('exam')
-  const [targetId, setTargetId] = useState('')
-  const [parts, setParts] = useState<number[] | null>(null)
-  const [words, setWords] = useState('')
-  const [due, setDue] = useState(() => daysFromToday(7))
-  const targets = useAssignmentTargets()
+export function AssignmentFormDialog({ classId, copy, onClose }: Props) {
+  const [picked, setPicked] = useState<string[]>(copy?.toSameClass ? [copy.from.class_id] : [])
+  const form = useAssignmentForm(copy?.from)
   const classes = useClasses()
+  const classOptions = useClassOptions()
   const stats = useClassListStats()
   const create = useCreateAssignment()
 
-  const options = (targets.data ?? []).filter((t) => t.kind === kind)
-  // Looked up again: a refetch can drop a target that was hidden meanwhile.
-  const target = options.find((t) => t.id === targetId)
-  const maxWords = target?.word_count ?? undefined
-  const dueAt = endOfDay(due)
-  const targetClass = classId ?? pickedClass
-  const receiver = classes.data?.find((c) => c.id === targetClass)
-  const receiverSize = stats.data?.get(targetClass)?.student_count ?? receiver?.studentCount
-  const newWords = kind === 'vocab_book' ? Number(words) : null
-  const wordsValid = newWords === null || (Number.isInteger(newWords) && newWords >= 1 && newWords <= (maxWords ?? 0))
-  const partsValid = kind !== 'exam' || parts === null || parts.length > 0
-  const ready = targetClass !== '' && target !== undefined && dueAt !== null && wordsValid && partsValid
+  const openClasses = classOptions.options?.filter((c) => !c.ended)
+  // Checked against the live list: a class may have ended since it was picked.
+  const classIds = classId === null ? picked.filter((id) => openClasses?.some((c) => c.id === id)) : [classId]
+  const sizeOf = (id: string) => stats.data?.get(id)?.student_count ?? classes.data?.find((c) => c.id === id)?.studentCount
+  const receiver = classes.data?.find((c) => c.id === classId)
+  const pickedSize = classes.data && classIds.reduce((sum, id) => sum + (sizeOf(id) ?? 0), 0)
+  const ready = form.content !== null && classIds.length > 0 && classIds.length <= MAX_CLASSES
+  const busy = create.isPending
 
-  const chooseKind = (next: AssignmentKind) => {
-    setKind(next)
-    setTargetId('')
-  }
-  const chooseTarget = (id: string) => {
-    setTargetId(id)
-    const count = options.find((t) => t.id === id)?.word_count
-    if (count) setWords(String(Math.min(Number(words) || DEFAULT_WORDS, count)))
-  }
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!ready || create.isPending) return
-    create.mutate(
-      { classId: targetClass, kind, targetId: target.id, parts: kind === 'exam' ? parts : null, newWords, dueAt },
-      { onSuccess: onClose },
-    )
+    if (!ready || form.content === null || busy) return
+    create.mutate({ classIds, ...form.content }, { onSuccess: onClose })
   }
 
   return (
-    <DialogFrame open onOpenChange={(open) => !open && !create.isPending && onClose()} title="Giao bài">
+    <DialogFrame open onOpenChange={(open) => !open && !busy && onClose()} title={copy ? 'Giao lại bài' : 'Giao bài'}>
       <form onSubmit={submit} className="space-y-4">
         {classId === null && (
-          <AssignmentClassSelect value={pickedClass} disabled={create.isPending} onChange={setPickedClass} />
+          <AssignmentClassPicker
+            options={openClasses}
+            error={classOptions.error}
+            value={classIds}
+            studentCount={pickedSize}
+            disabled={busy}
+            onChange={setPicked}
+          />
+        )}
+        {copy?.toSameClass && copy.from.class_ended && (
+          <p className="text-muted-foreground text-sm">Lớp {copy.from.class_name} đã kết thúc nên không nhận bài mới.</p>
         )}
         {receiver && (
           <p className="bg-muted rounded-lg px-3 py-2 text-sm">
-            Cả lớp <strong className="font-semibold">{receiver.name}</strong> ({receiverSize} học viên) sẽ nhận bài này.
+            Cả lớp <strong className="font-semibold">{receiver.name}</strong> ({sizeOf(receiver.id)} học viên) sẽ nhận bài
+            này.
           </p>
         )}
         <div role="tablist" aria-label="Loại bài giao" className="flex gap-2">
           {KINDS.map((k) => (
             <FilterChip
               key={k.value}
-              active={kind === k.value}
-              disabled={create.isPending}
-              onClick={() => chooseKind(k.value)}
+              active={form.kind === k.value}
+              disabled={busy}
+              onClick={() => form.chooseKind(k.value)}
             >
               {k.label}
             </FilterChip>
           ))}
         </div>
-        {targets.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
-        {targets.data && (
+        {form.targets.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
+        {form.sourceGone && (
+          <p className="text-muted-foreground text-sm">
+            <strong className="font-semibold">{copy?.from.target_name}</strong> đang ẩn hoặc không còn nữa. Chọn nội dung
+            khác.
+          </p>
+        )}
+        {form.targets.data && (
           <AssignmentTargetPicker
-            key={kind}
-            label={KINDS.find((k) => k.value === kind)!.pick}
-            targets={options}
-            value={targetId}
-            disabled={create.isPending}
-            onChange={chooseTarget}
+            key={form.kind}
+            label={KINDS.find((k) => k.value === form.kind)!.pick}
+            targets={form.options}
+            value={form.targetId}
+            disabled={busy}
+            onChange={form.chooseTarget}
           />
         )}
-        {kind === 'exam' && <AssignmentPartsField value={parts} disabled={create.isPending} onChange={setParts} />}
-        {kind === 'vocab_book' && (
-          <div className="space-y-1.5">
-            <Label htmlFor="assignment-words">Số từ mới cần học</Label>
-            <Input
-              id="assignment-words"
-              type="number"
-              inputMode="numeric"
-              required
-              min={1}
-              max={maxWords}
-              value={words}
-              disabled={target === undefined || create.isPending}
-              onChange={(e) => setWords(e.target.value)}
-            />
-            <p className="text-muted-foreground text-xs">
-              Chỉ tính từ học lần đầu sau khi giao. Em nào còn ít từ chưa học hơn số này thì học hết sổ là xong.
-            </p>
-          </div>
+        {form.kind === 'exam' && <AssignmentPartsField value={form.parts} disabled={busy} onChange={form.setParts} />}
+        {form.kind === 'vocab_book' && (
+          <AssignmentWordsField
+            value={form.words}
+            max={form.maxWords}
+            disabled={!form.hasTarget || busy}
+            onChange={form.setWords}
+          />
         )}
-        <AssignmentDueField value={due} min={daysFromToday(0)} disabled={create.isPending} onChange={setDue} />
-        <ErrorNote error={create.error ?? targets.error} fallback="Giao bài thất bại." />
+        <AssignmentDueField value={form.due} min={daysFromToday(0)} disabled={busy} onChange={form.setDue} />
+        <ErrorNote error={create.error ?? form.targets.error} fallback="Giao bài thất bại." />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
             Huỷ
           </Button>
-          <Button type="submit" disabled={!ready || create.isPending}>
-            {create.isPending ? 'Đang giao…' : 'Giao bài'}
+          <Button type="submit" disabled={!ready || busy}>
+            {busy ? 'Đang giao…' : 'Giao bài'}
           </Button>
         </div>
       </form>

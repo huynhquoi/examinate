@@ -9,6 +9,10 @@ function classBreadcrumbs(base: '' | '/admin', studentParent: BreadcrumbSegment)
       pattern: `${base}/classes/:classId`,
       crumbs: [{ kind: 'static', label: 'Lớp học', to: `${base}/classes` }, { kind: 'dynamic' }],
     },
+    {
+      pattern: `${base}/classes/:classId/assignments/:assignmentId`,
+      crumbs: [{ kind: 'static', label: 'Lớp học', to: `${base}/classes` }, { kind: 'parent' }, { kind: 'dynamic' }],
+    },
     { pattern: `${base}/students/:studentId`, crumbs: student },
     {
       pattern: `${base}/students/:studentId/practice/:attemptId`,

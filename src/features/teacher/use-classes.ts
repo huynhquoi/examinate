@@ -19,6 +19,11 @@ export type ClassProgressRow = {
   dictation_attempts: number
   study_answered: number
   overdue_assignments: number
+  active_days_7: number
+  previous_total: number | null
+  target_total: number | null
+  assignments_done: number
+  assignments_total: number
 }
 
 const WRITE_ERRORS: Record<string, string> = {
