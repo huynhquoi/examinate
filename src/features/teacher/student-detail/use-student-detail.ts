@@ -14,6 +14,12 @@ export type StudentProfile = StudentSummary & {
   account_status: PersonStatus
   last_activity_at: string | null
   target_total: number | null
+  entry_total: number | null
+  entry_listening: number | null
+  entry_reading: number | null
+  // YYYY-MM-DD
+  class_starts_on: string | null
+  class_ends_on: string | null
 }
 
 export type ScorePoint = {

@@ -39,11 +39,13 @@ const STUDENT_CALLS: [string, Record<string, unknown>][] = [
   ['student_activity_calendar', {}],
   ['student_notes_list', {}],
   ['student_goal_set', { p_target: 700 }],
+  ['student_entry_score_set', { p_total: 500, p_listening: null, p_reading: null }],
 ]
 const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_progress', {}],
   ['class_overview', {}],
   ['class_set_ended', { p_ended: true }],
+  ['class_set_dates', { p_starts_on: '2027-01-05', p_ends_on: '2027-03-30' }],
   ['class_score_trend', {}],
   ['class_part_matrix', {}],
   ['class_student_part', { p_student_id: crypto.randomUUID(), p_part: 5 }],
@@ -151,7 +153,7 @@ try {
 
     for (const [fn, args] of STUDENT_CALLS) {
       const r = await client.rpc(fn, { p_student_id: pupil.data.id, ...args })
-      want(!r.error && (r.data !== null || fn === 'student_goal_set'), `admin gọi được ${fn}`, r.error?.message)
+      want(!r.error && (r.data !== null || fn === 'student_goal_set' || fn === 'student_entry_score_set'), `admin gọi được ${fn}`, r.error?.message)
     }
 
     for (const fn of FUNCTIONS) {

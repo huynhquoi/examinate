@@ -251,9 +251,10 @@ select pg_temp.expect_true(
                                 'student_goal_set', 'assignment_detail', 'assignment_create_many',
                                 'notification_list', 'notification_unread_count',
                                 'notification_mark_read', 'class_score_trend', 'class_part_matrix',
-                                'class_student_part', 'class_question_wrong_students')
+                                'class_student_part', 'class_question_wrong_students',
+                                'class_set_dates', 'student_entry_score_set')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 50 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 52 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (
