@@ -116,6 +116,8 @@ try {
   for (const [label, client] of [['giáo viên B', teacherB.client], ['học viên', student]] as const) {
     const calls: [string, Record<string, unknown>][] = [
       ['assignment_create', { p_class_id: klass.id, p_kind: 'exam', p_target_id: exam.examId, p_parts: null, p_new_words: null, p_due_at: inFuture(HOUR) }],
+      ['assignment_create_many', { p_class_ids: [klass.id], p_kind: 'exam', p_target_id: exam.examId, p_parts: null, p_new_words: null, p_due_at: inFuture(HOUR) }],
+      ['assignment_detail', { p_assignment_id: id }],
       ['assignment_set_due', { p_assignment_id: id, p_due_at: inFuture(HOUR) }],
       ['assignment_delete', { p_assignment_id: id }],
       ['assignment_progress', { p_assignment_id: id }],
@@ -130,6 +132,23 @@ try {
   }
   const missing = await teacherA.client.rpc('assignment_progress', { p_assignment_id: crypto.randomUUID() })
   want(missing.error?.code === PERMISSION_DENIED, 'mã bài giao không có → cùng 42501, không lộ là có hay không', missing.error?.code)
+
+  console.log('\n══ giao một bài cho nhiều lớp ══')
+  const { data: others, error: othersError } = await admin.from('classes')
+    .insert([{ name: `${PREFIX} Lớp 2`, teacher_id: teacherA.id }, { name: `${PREFIX} Lớp B`, teacher_id: teacherB.id }]).select('id, teacher_id')
+  if (othersError || !others) throw new Error(`tạo lớp thất bại: ${othersError?.message}`)
+  cleanups.push(() => admin.from('classes').delete().in('id', others.map((c) => c.id)))
+  const second = others.find((c) => c.teacher_id === teacherA.id)!.id
+  const foreign = others.find((c) => c.teacher_id === teacherB.id)!.id
+  const assignMany = (classIds: string[]) => teacherA.client.rpc('assignment_create_many', {
+    p_class_ids: classIds, p_kind: 'exam', p_target_id: exam.examId, p_parts: null, p_new_words: null, p_due_at: inFuture(HOUR),
+  })
+  const countSecond = async () => (await admin.from('assignments').select('id', { count: 'exact', head: true }).eq('class_id', second)).count
+  const mixed = await assignMany([second, foreign])
+  want(mixed.error?.code === PERMISSION_DENIED, 'lẫn một lớp của người khác → 42501', mixed.error?.code)
+  want((await countSecond()) === 0, 'lớp của mình cũng không nhận bài: hỏng một là hỏng cả')
+  const both = await assignMany([second])
+  want(both.data === 1 && (await countSecond()) === 1, 'lớp của mình thì giao được', both.error?.message)
 
   console.log('\n══ xoá bài giao ══')
   const { error: deleteError } = await teacherA.client.rpc('assignment_delete', { p_assignment_id: id })

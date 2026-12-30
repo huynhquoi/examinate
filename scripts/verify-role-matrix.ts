@@ -29,14 +29,15 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['assignment_options', {}],
   ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
 ]
-const STUDENT_CALLS = [
-  'student_profile_header',
-  'student_overview',
-  'student_question_labels',
-  'student_assignment_list',
-  'student_vocab_overview',
-  'student_activity_calendar',
-  'student_notes_list',
+const STUDENT_CALLS: [string, Record<string, unknown>][] = [
+  ['student_profile_header', {}],
+  ['student_overview', {}],
+  ['student_question_labels', {}],
+  ['student_assignment_list', {}],
+  ['student_vocab_overview', {}],
+  ['student_activity_calendar', {}],
+  ['student_notes_list', {}],
+  ['student_goal_set', { p_target: 700 }],
 ]
 const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_progress', {}],
@@ -138,9 +139,9 @@ try {
 
     const pupil = await admin.from('students').insert({ full_name: 'HS role', created_by: user.id }).select('id').single()
     if (pupil.error) throw new Error(`tạo HS mồi thất bại: ${pupil.error.message}`)
-    for (const fn of STUDENT_CALLS) {
-      const r = await client.rpc(fn, { p_student_id: pupil.data.id })
-      want(!r.error && r.data !== null, `admin gọi được ${fn}`, r.error?.message)
+    for (const [fn, args] of STUDENT_CALLS) {
+      const r = await client.rpc(fn, { p_student_id: pupil.data.id, ...args })
+      want(!r.error && (r.data !== null || fn === 'student_goal_set'), `admin gọi được ${fn}`, r.error?.message)
     }
 
     for (const fn of FUNCTIONS) {
@@ -243,8 +244,8 @@ try {
       const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
     }
-    for (const fn of STUDENT_CALLS) {
-      const r = await client.rpc(fn, { p_student_id: ownStudent.id })
+    for (const [fn, args] of STUDENT_CALLS) {
+      const r = await client.rpc(fn, { p_student_id: ownStudent.id, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} em không thuộc lớp mình → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }
   }

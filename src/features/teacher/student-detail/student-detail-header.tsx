@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { AssignmentFormDialog } from '../assignments/assignment-form-dialog'
 import { formatDateTime } from '../assignments/assignment-status'
+import { StudentGoalEditor } from '../classes/student-goal-editor'
 import { useManageBase } from '../staff-role'
 import { useClasses } from '../use-classes'
 import type { StudentProfile } from './use-student-detail'
@@ -46,6 +47,10 @@ export function StudentDetailHeader({ profile }: { profile: StudentProfile | nul
                 ? `Hoạt động cuối ${formatDateTime(profile.last_activity_at)}`
                 : 'Chưa có hoạt động nào'}
             </p>
+            <div className="flex items-center gap-1">
+              Mục tiêu:
+              <StudentGoalEditor studentId={profile.id} name={profile.full_name} target={profile.target_total} />
+            </div>
           </>
         }
         actions={

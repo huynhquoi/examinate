@@ -6,7 +6,12 @@ import { AssignmentDueField } from './assignment-due-field'
 import { endOfDay, toDateInput } from './assignment-status'
 import { useDeleteAssignment, useSetAssignmentDue, type AssignmentRow } from './use-assignments'
 
-type Props = { row: AssignmentRow; onClose: () => void }
+export type AssignmentRef = Pick<AssignmentRow, 'id' | 'class_name' | 'target_name' | 'due_at' | 'created_at'>
+
+type Props = {
+  row: AssignmentRef
+  onClose: () => void
+}
 
 export function AssignmentDueDialog({ row, onClose }: Props) {
   const [due, setDue] = useState(() => toDateInput(new Date(row.due_at)))
@@ -43,7 +48,7 @@ export function AssignmentDueDialog({ row, onClose }: Props) {
   )
 }
 
-export function AssignmentDeleteDialog({ row, onClose }: Props) {
+export function AssignmentDeleteDialog({ row, onClose, onDeleted = onClose }: Props & { onDeleted?: () => void }) {
   const remove = useDeleteAssignment()
   return (
     <DialogFrame open onOpenChange={(open) => !open && !remove.isPending && onClose()} title="Xoá bài giao?">
@@ -61,7 +66,7 @@ export function AssignmentDeleteDialog({ row, onClose }: Props) {
             type="button"
             variant="destructive"
             disabled={remove.isPending}
-            onClick={() => remove.mutate(row.id, { onSuccess: onClose })}
+            onClick={() => remove.mutate(row.id, { onSuccess: onDeleted })}
           >
             {remove.isPending ? 'Đang xoá…' : 'Xoá bài giao'}
           </Button>
