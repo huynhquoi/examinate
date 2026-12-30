@@ -32,19 +32,24 @@ Deno.serve(async (req) => {
   }
 
   const countFor = async (table: string): Promise<number> => {
-    const { count } = await admin
+    const { count, error } = await admin
       .from(table)
       .select('*', { count: 'exact', head: true })
       .eq('exam_id', examId)
-    return count ?? 0
+    if (error || count === null) throw new Error(`${table}: ${error?.message ?? 'không có số đếm'}`)
+    return count
   }
-  const [practiceAttempts, dictationAttempts, studySessions, groups, questions] = await Promise.all([
-    countFor('practice_attempts'),
-    countFor('dictation_attempts'),
-    countFor('study_sessions'),
-    countFor('question_groups'),
-    countFor('questions'),
-  ])
+  let counts: number[]
+  try {
+    counts = await Promise.all(
+      ['practice_attempts', 'dictation_attempts', 'study_sessions', 'question_groups', 'questions'].map(countFor),
+    )
+  } catch (e) {
+    // Fail closed: a failed count must not read as "no attempts".
+    console.error(`delete-exam: đếm dữ liệu thất bại cho ${examId} — ${e instanceof Error ? e.message : e}`)
+    return json({ error: 'db_error', message: 'Không kiểm tra được đề có lượt làm hay không. Chưa xoá gì, thử lại sau.' }, 500)
+  }
+  const [practiceAttempts, dictationAttempts, studySessions, groups, questions] = counts
 
   // Exams with attempts cannot be deleted (FK restrict); teachers hide them with is_disabled instead.
   if (practiceAttempts > 0) {
@@ -89,37 +94,38 @@ Deno.serve(async (req) => {
   try {
     paths = await listKeys(`${examId}/`)
   } catch (e) {
-    // Fail closed: deleting the DB rows anyway would orphan this exam's media for good.
+    // Fail closed: without the list, this exam's media could never be cleaned up.
     console.error(`delete-exam: list media thất bại cho ${examId} — ${e instanceof Error ? e.message : e}`)
     return json(
-      { error: 'storage_error', message: 'Không liệt kê được media của đề. Chưa xoá gì trong DB.' },
+      { error: 'storage_error', message: 'Không liệt kê được media của đề. Chưa xoá gì.' },
       500,
     )
   }
-  if (paths.length > 0) {
-    const { errors } = await deleteObjects(paths)
-    if (errors.length > 0) {
-      console.error(`delete-exam: xoá media thất bại cho ${examId} — ${errors.join(', ')}`)
-      return json(
-        {
-          error: 'storage_error',
-          message: `Xoá media thất bại (${errors.length}/${paths.length} file, vd ${errors[0]}). Chưa xoá gì trong DB.`,
-        },
-        500,
-      )
-    }
-  }
 
+  // DB first: a foreign key can still refuse the delete, and media must survive that.
   const { error: deleteError } = await admin.from('exams').delete().eq('id', examId)
   if (deleteError) {
+    console.error(`delete-exam: xoá DB thất bại cho ${examId} — ${deleteError.message}`)
     return json(
-      {
-        error: 'db_error',
-        message: `Xoá đề thất bại: ${deleteError.message}. Media đã xoá.`,
-      },
+      { error: 'db_error', message: `Xoá đề thất bại: ${deleteError.message}. Chưa xoá gì, media còn nguyên.` },
       500,
     )
   }
 
-  return json({ ok: true, deletedGroups: groups, deletedQuestions: questions })
+  const mediaLeft = await removeMedia(examId, paths)
+  return json({ ok: true, deletedGroups: groups, deletedQuestions: questions, mediaLeft })
 })
+
+async function removeMedia(examId: string, paths: string[]): Promise<number> {
+  if (paths.length === 0) return 0
+  try {
+    const { errors } = await deleteObjects(paths)
+    if (errors.length > 0) console.error(`delete-exam: đề ${examId} đã xoá, còn sót media — ${errors.join(', ')}`)
+    return errors.length
+  } catch (e) {
+    console.error(
+      `delete-exam: đề ${examId} đã xoá, chưa xoá được media (${e instanceof Error ? e.message : e}) — ${paths.join(', ')}`,
+    )
+    return paths.length
+  }
+}

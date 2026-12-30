@@ -24,7 +24,7 @@ export function XlsxUpdatePanel({ examId, dirtyCount, busy, onApplied }: Props) 
   const blocked = okPreview?.guard.blocked === true
   const needAck = okPreview !== null && hasWarnings(okPreview)
   const canApply =
-    okPreview !== null && !nothing && !blocked && (!needAck || u.ack) && !u.applying && !u.previewing
+    !locked && okPreview !== null && !nothing && !blocked && (!needAck || u.ack) && !u.applying && !u.previewing
 
   return (
     <div className="space-y-3">

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase-client'
+import type { ExamEditPayload } from './edit/edit-types'
 
 export type TeacherExam = {
   id: string
@@ -52,6 +53,12 @@ export function useSetExamDisabled() {
         .eq('id', input.examId)
       if (error) throw new Error(error.message)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: EXAMS_KEY }),
+    onSuccess: (_data, input) => {
+      // The edit page never refetches, so its cached flag must be updated here or the toggle stays stale.
+      qc.setQueryData<ExamEditPayload>(['exam-edit', input.examId], (old) =>
+        old ? { ...old, exam: { ...old.exam, is_disabled: input.disabled } } : old,
+      )
+      return qc.invalidateQueries({ queryKey: EXAMS_KEY })
+    },
   })
 }

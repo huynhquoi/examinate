@@ -9,12 +9,15 @@ import { ExamTagEditor } from '@/features/teacher/components/exam-tag-editor'
 import { ExamVisibilityToggle } from '@/features/teacher/components/exam-visibility-toggle'
 import { XlsxUpdatePanel } from '@/features/teacher/edit/components/xlsx-update-panel'
 import { useExamEditor } from '@/features/teacher/edit/use-exam-editor'
+import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
 import { PageHeader } from '@/components/page-header'
+import { useLeaveAttemptGuard } from '@/hooks/use-leave-attempt-guard'
 
 export function AdminEditExam() {
   const { examId = '' } = useParams()
   const editor = useExamEditor(examId)
   const { payload, groupView, setGroupDraft, resetGroup, discardAllDrafts, dirtyGroupIds, save } = editor
+  const leave = useLeaveAttemptGuard(dirtyGroupIds.length > 0)
   const qc = useQueryClient()
   useBreadcrumbLabel(payload?.exam.title)
 
@@ -145,6 +148,7 @@ export function AdminEditExam() {
                 saving={save.isPending && save.variables === original.id}
                 disabled={false}
                 onChange={(next) => setGroupDraft(original.id, () => next)}
+                onPatch={(update) => setGroupDraft(original.id, update)}
                 onSave={() => onSave(original.id)}
                 onReset={() => resetGroup(original.id)}
                 registerRef={registerRef}
@@ -153,6 +157,11 @@ export function AdminEditExam() {
           })}
         </div>
       </div>
+
+      <LeaveAttemptConfirmDialog
+        {...leave.dialogProps}
+        description={`Còn ${dirtyGroupIds.length} nhóm câu đã sửa nhưng chưa lưu. Thoát là mất các thay đổi đó.`}
+      />
     </div>
   )
 }
