@@ -4,7 +4,7 @@ description: "Hai đợt: ngày của lớp và điểm đầu vào; số liệu
 status: in-progress
 priority: P2
 effort: L
-branch: feat/ngay-lop-va-diem-dau-vao
+branch: feat/bao-cao-hoc-tap
 tags: [feature, teacher, admin, frontend, database]
 blockedBy: [261229-2146-quan-ly-lop-hoc-va-thong-bao]
 blocks: []
@@ -22,7 +22,7 @@ Nguồn: [thiết kế đã duyệt](../reports/brainstorm-261230-1210-bao-cao-h
 
 | Phase | Name | Cỡ | Nhánh | Phụ thuộc | Status |
 |---|---|---|---|---|---|
-| 1 | [Ngày của lớp và điểm đầu vào](phase-01-ngay-lop-va-diem-dau-vao.md) | S | `feat/ngay-lop-va-diem-dau-vao` | — | code xong, chờ merge |
+| 1 | [Ngày của lớp và điểm đầu vào](phase-01-ngay-lop-va-diem-dau-vao.md) | S | `feat/ngay-lop-va-diem-dau-vao` | — | đã merge 2026-12-30 (PR #22), chưa deploy |
 | 2 | [Số liệu, nháp, chốt và bản in](phase-02-so-lieu-nhap-chot-va-ban-in.md) | L | `feat/bao-cao-hoc-tap` | 1 | pending |
 
 Làm tuần tự, mỗi đợt một nhánh và một PR. Đợt 1 tự dùng được, không cần đợi đợt 2.
