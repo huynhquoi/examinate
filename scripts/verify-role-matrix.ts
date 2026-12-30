@@ -28,6 +28,7 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['practice_wrong_rate', { p_class_id: null }],
   ['practice_question_choices', { p_exam_id: null, p_question_no: 1, p_class_id: null }],
   ['assignment_options', {}],
+  ['class_sessions_calendar', { p_from: '2028-01-01', p_to: '2028-01-31' }],
   ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
 ]
 const STUDENT_CALLS: [string, Record<string, unknown>][] = [
@@ -53,6 +54,21 @@ const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_student_part', { p_student_id: crypto.randomUUID(), p_part: 5 }],
   ['class_question_wrong_students', { p_exam_id: null, p_question_no: 1 }],
 ]
+const SLOTS = [{ weekday: 2, starts_at: '19:00', duration_minutes: 90 }]
+const PLAN = { p_starts_on: '2028-01-04', p_planned: 4, p_slots: SLOTS }
+// Called in this order by the admin; ends with a schedule in place so strangers have a real session to aim at.
+const SCHEDULE_CALLS: [string, Record<string, unknown>][] = [
+  ['class_schedule_preview', PLAN],
+  ['class_schedule_set', PLAN],
+  ['class_schedule', {}],
+  ['class_session_add', { p_date: '2028-01-06', p_time: '19:00', p_duration: 90, p_note: null }],
+  ['class_schedule_clear', {}],
+  ['class_schedule_set', PLAN],
+]
+const sessionCalls = (id: string): [string, Record<string, unknown>][] => [
+  ['class_session_move', { p_session_id: id, p_date: '2028-01-05', p_time: '19:00', p_duration: 90, p_reason: 'holiday', p_note: null }],
+  ['class_session_cancel', { p_session_id: id, p_reason: 'holiday', p_note: null }],
+]
 // Called in this order by the admin; finalising needs the draft, so deleting uses a second one.
 const reportCalls = (reportId: string, updatedAt: string): [string, Record<string, unknown>][] => [
   ['learning_report_get', { p_report_id: reportId }],
@@ -68,7 +84,7 @@ const reportCalls = (reportId: string, updatedAt: string): [string, Record<strin
 ]
 // Open to every signed-in account: each call only ever sees the caller's own rows.
 const NOTIFICATION_CALLS = ['notification_list', 'notification_unread_count', 'notification_mark_read']
-const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
+const TEACHER_CALLS = ['class_list_stats', 'assignment_options', 'class_sessions_calendar']
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -104,6 +120,7 @@ const DENIED_CALLERS: Caller[] = [
 ]
 
 let sharedClassId = ''
+let sharedSessionId = ''
 let sharedDraft = { id: '', updated_at: '' }
 try {
   const { data: tag, error: tagError } = await admin.from('tags').insert({ name: tagName('fixture') }).select('id').single()
@@ -164,6 +181,19 @@ try {
     for (const [fn, args] of CLASS_CALLS) {
       const own = 'p_student_id' in args ? { p_student_id: pupil.data.id } : {}
       const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args, ...own })
+      want(!r.error, `admin gọi được ${fn}`, r.error?.message)
+    }
+    const reopened = await client.rpc('class_set_ended', { p_class_id: sharedClassId, p_ended: false })
+    if (reopened.error) throw new Error(`mở lại lớp mồi thất bại: ${reopened.error.message}`)
+    for (const [fn, args] of SCHEDULE_CALLS) {
+      const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
+      want(!r.error, `admin gọi được ${fn}`, r.error?.message)
+    }
+    const schedule = await client.rpc('class_schedule', { p_class_id: sharedClassId })
+    sharedSessionId = schedule.data?.sessions?.[0]?.id
+    if (!sharedSessionId) throw new Error(`không có buổi mồi: ${schedule.error?.message ?? 'lịch rỗng'}`)
+    for (const [fn, args] of sessionCalls(sharedSessionId)) {
+      const r = await client.rpc(fn, args)
       want(!r.error, `admin gọi được ${fn}`, r.error?.message)
     }
 
@@ -290,9 +320,13 @@ try {
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }
-    for (const [fn, args] of CLASS_CALLS) {
+    for (const [fn, args] of [...CLASS_CALLS, ...SCHEDULE_CALLS]) {
       const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
+    }
+    for (const [fn, args] of sessionCalls(sharedSessionId)) {
+      const r = await client.rpc(fn, args)
+      want(r.error?.code === PERMISSION_DENIED, `${fn} buổi của lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
     }
     for (const fn of NOTIFICATION_CALLS) {
       const r = await client.rpc(fn, fn === 'notification_mark_read' ? { p_ids: null } : {})
