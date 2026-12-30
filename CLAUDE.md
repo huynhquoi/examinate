@@ -198,9 +198,23 @@ classes                                    -- mỗi lớp một giáo viên, m�
   id, name, teacher_id → auth.users (restrict)  -- unique (teacher_id, lower(btrim(name))); client KHÔNG ghi được teacher_id
   ended_at timestamptz                       -- NULL = đang dạy; chỉ RPC class_set_ended(class, bool) ghi. Đã kết thúc → không giao
                                             --   bài mới (`class_ended`), học viên vẫn học và nộp bài đang có, KHÔNG khoá gì
-  starts_on, ends_on date                    -- NULL được, ends_on >= starts_on; chỉ RPC class_set_dates(class, starts, ends) ghi. ends_on là ngày
+  starts_on, ends_on date                    -- NULL được, ends_on >= starts_on; chỉ RPC class_set_dates(class, starts, ends) ghi; lớp có lịch học thì chỉ các RPC class_schedule_*, class_session_* ghi. ends_on là ngày
                                             --   DỰ KIẾN, tới ngày đó lớp KHÔNG tự kết thúc. Client giữ chuỗi YYYY-MM-DD, không qua Date
                                             -- RLS: admin, hoặc role teacher + teacher_id = mình. Còn học viên → không xoá được
+  planned_sessions smallint                  -- số buổi dự kiến 1–200, NULL = lớp chưa đặt lịch học; chỉ RPC class_schedule_* và class_session_add ghi. Có lịch thì
+                                            --   ends_on tính từ buổi cuối và class_set_dates báo `class_has_schedule`
+
+class_schedule_slots                       -- lịch cố định của lớp: PK (class_id, weekday), weekday 1 = thứ Hai … 7 = Chủ nhật; starts_at (giờ VN),
+                                            --   duration_minutes. Mỗi thứ tối đa một buổi. RLS deny-all, client chỉ gọi RPC class_schedule*, class_session_*
+class_sessions                             -- từng buổi học, sinh sẵn từ lịch; RLS deny-all. CHỈ để theo dõi, không liên quan bài giao; học viên không thấy
+                                            --   Lịch chung ở trang Lớp học: class_sessions_calendar(from, to), chỉ buổi của lớp mình quản lý, tối đa 62 ngày
+  id, class_id (cascade), source: schedule | added, status: scheduled | cancelled
+  original_starts_at, starts_at, duration_minutes -- dời buổi chỉ đổi starts_at, original_starts_at giữ nguyên
+  change_reason, change_note, changed_by, changed_at -- lý do dời/huỷ: mã cố định, `other` thì phải có ghi chú. Chữ thuần
+  marked_at, marked_by                       -- dành cho điểm danh (chưa có RPC ghi); buổi đã điểm danh thì không dời, huỷ hay xoá lịch được
+                                              --   Đếm buổi: dời vẫn là một buổi; huỷ thì thêm một buổi bù ở cuối; thêm buổi thì bỏ buổi tương lai cuối
+                                              --   cùng còn nguyên, không còn buổi để bỏ thì planned_sessions tăng 1. Đổi lịch hay số buổi chỉ thay buổi
+                                              --   tương lai còn nguyên. Ngày kết thúc do SQL tính, dùng chung cho xem trước và lưu; web không tự tính
 
 students                                   -- hồ sơ học viên; admin cấp, học sinh không tự đăng ký
   id, full_name, student_code   -- full_name chỉ để hiển thị
@@ -600,7 +614,8 @@ Năm cổng đọc `correct_answer`/`explanation`/`transcript`:
    `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
-   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_set_dates`, `class_score_trend`, `class_part_matrix`,
+   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_set_dates`, các RPC `class_schedule*` và
+   `class_session_*`, `class_sessions_calendar` (lọc từng lớp bằng cổng này), `class_score_trend`, `class_part_matrix`,
    `class_student_part`, `class_question_wrong_students` và các RPC `assignment_*` cho `authenticated`
    cũng dùng cổng này (riêng
    `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.

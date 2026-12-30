@@ -13,6 +13,7 @@ export type ClassRow = {
   // YYYY-MM-DD
   startsOn: string | null
   endsOn: string | null
+  plannedSessions: number | null
 }
 
 export type ClassProgressRow = {
@@ -90,7 +91,7 @@ export function useClasses() {
     queryFn: async (): Promise<ClassRow[]> => {
       const { data, error } = await supabase
         .from('classes')
-        .select('id, name, teacher_id, ended_at, starts_on, ends_on, students(count)')
+        .select('id, name, teacher_id, ended_at, starts_on, ends_on, planned_sessions, students(count)')
         .order('name')
         .overrideTypes<
           {
@@ -100,6 +101,7 @@ export function useClasses() {
             ended_at: string | null
             starts_on: string | null
             ends_on: string | null
+            planned_sessions: number | null
             students: { count: number }[]
           }[],
           { merge: false }
@@ -113,6 +115,7 @@ export function useClasses() {
         endedAt: c.ended_at,
         startsOn: c.starts_on,
         endsOn: c.ends_on,
+        plannedSessions: c.planned_sessions,
       }))
     },
   })
