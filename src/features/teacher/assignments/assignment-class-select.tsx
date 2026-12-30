@@ -19,7 +19,7 @@ export function AssignmentClassSelect({ value, disabled, onChange }: Props) {
         className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60 pointer-coarse:h-11 pointer-coarse:text-base"
       >
         <option value="">Chọn lớp</option>
-        {(options ?? []).map((c) => (
+        {(options ?? []).filter((c) => !c.ended).map((c) => (
           <option key={c.id} value={c.id}>
             {c.label}
           </option>

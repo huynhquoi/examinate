@@ -1,5 +1,5 @@
 import { useParams, useSearchParams } from 'react-router-dom'
-import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
+import { useBreadcrumbLabel, useBreadcrumbParent } from '@/components/app-shell/breadcrumb-label-context'
 import { TabBar } from '@/components/tab-bar'
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { StudentDictationTab } from '@/features/teacher/components/student-dictation-tab'
@@ -11,6 +11,7 @@ import { activeTabIndex, STUDENT_TABS, type StudentTab } from '@/features/teache
 import { StudentDetailHeader } from '@/features/teacher/student-detail/student-detail-header'
 import { BAD_LINK, useStudentProfile } from '@/features/teacher/student-detail/use-student-detail'
 import { VocabTab } from '@/features/teacher/student-detail/vocab-tab'
+import { useManageBase } from '@/features/teacher/staff-role'
 import { NOT_YOURS } from '@/features/teacher/use-practice-stats'
 
 export function TeacherStudentDetail() {
@@ -22,6 +23,7 @@ export function TeacherStudentDetail() {
   const query = useStudentProfile(studentId)
   const profile = query.data
   useBreadcrumbLabel(profile?.full_name)
+  useBreadcrumbParent(profile?.class_name, `${useManageBase()}/classes/${profile?.class_id ?? ''}`)
 
   // Only before a first load: a class move while open must not drop the profile tab's password.
   const denied = !profile && [NOT_YOURS, BAD_LINK].includes(query.error?.message ?? '')

@@ -3,7 +3,7 @@ import { DialogFrame } from '@/components/dialog-frame'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useClasses } from '../use-classes'
+import { classLabel, useClasses } from '../use-classes'
 import { useEditStudent, type StudentSummary } from '../use-students'
 import { ErrorNote } from './error-note'
 
@@ -52,7 +52,7 @@ export function StudentEditDialog({ student, onClose }: Props) {
             {student.class_id === null && <option value="">Chưa xếp lớp</option>}
             {(classes.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {classLabel(c)}
               </option>
             ))}
           </select>

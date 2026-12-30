@@ -48,6 +48,7 @@ const ERRORS: Record<string, string> = {
   due_before_created: 'Hạn nộp phải sau lúc giao bài.',
   target_unavailable: 'Đề hoặc sổ từ này đang ẩn hoặc không còn nữa. Chọn nội dung khác.',
   invalid_parts: 'Chọn ít nhất một Part, hoặc chọn cả đề.',
+  class_ended: 'Lớp đã kết thúc nên không giao thêm bài. Mở lại lớp trước.',
   invalid_new_words: 'Số từ phải từ 1 đến số từ có trong sổ.',
 }
 
@@ -92,9 +93,10 @@ export function useAssignmentProgress(assignmentId: string) {
   })
 }
 
+// The whole roster key: the class overview and class list also count assignments.
 function useAssignmentMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>) {
   const qc = useQueryClient()
-  return useMutation({ mutationFn, onSettled: () => void qc.invalidateQueries({ queryKey: ASSIGNMENTS_KEY }) })
+  return useMutation({ mutationFn, onSettled: () => void qc.invalidateQueries({ queryKey: ROSTER_KEY }) })
 }
 
 export const useCreateAssignment = () =>

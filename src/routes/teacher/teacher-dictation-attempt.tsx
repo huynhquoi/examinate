@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { useParams } from 'react-router-dom'
-import { useBreadcrumbLabel } from '@/components/app-shell/breadcrumb-label-context'
+import { useBreadcrumbLabel, useBreadcrumbParent } from '@/components/app-shell/breadcrumb-label-context'
 import { PageHeader } from '@/components/page-header'
 import { DictationMediaCard, DictationPlayer } from '@/features/dictation/components/dictation-player'
 import { DictationResultView } from '@/features/dictation/components/dictation-result-view'
@@ -14,6 +14,7 @@ export function TeacherDictationAttemptPage() {
   const detail = useTeacherDictationAttemptDetail(attemptId)
   const student = useStudent(studentId).data
   useBreadcrumbLabel(student?.full_name)
+  useBreadcrumbParent(student?.class?.name, `${base}/classes/${student?.class?.id ?? ''}`)
 
   return (
     <div className="w-full space-y-4">

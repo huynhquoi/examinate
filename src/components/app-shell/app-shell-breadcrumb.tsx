@@ -1,12 +1,12 @@
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
-import { useBreadcrumbLabelValue } from './breadcrumb-label-context'
+import { useBreadcrumbLabelValue, useBreadcrumbParentValue } from './breadcrumb-label-context'
 import { resolveBreadcrumbs, type BreadcrumbRoute } from './resolve-breadcrumbs'
 
 export function AppShellBreadcrumb({ routes }: { routes: readonly BreadcrumbRoute[] }) {
   const location = useLocation()
   const dynamicLabel = useBreadcrumbLabelValue()
-  const crumbs = resolveBreadcrumbs(location.pathname, routes, dynamicLabel)
+  const crumbs = resolveBreadcrumbs(location.pathname, routes, dynamicLabel, useBreadcrumbParentValue())
   // A single crumb only repeats the active sidebar item and the page title.
   if (!crumbs || crumbs.length < 2) return null
 

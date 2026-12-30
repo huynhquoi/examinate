@@ -6,13 +6,23 @@ import { Button } from '@/components/ui/button'
 import { AssignmentFormDialog } from '../assignments/assignment-form-dialog'
 import { formatDateTime } from '../assignments/assignment-status'
 import { useManageBase } from '../staff-role'
+import { useClasses } from '../use-classes'
 import type { StudentProfile } from './use-student-detail'
 
 export function StudentDetailHeader({ profile }: { profile: StudentProfile | null | undefined }) {
   const base = useManageBase()
   const [assigning, setAssigning] = useState(false)
+  const classes = useClasses().data
 
   if (!profile) return <PageHeader title="Học viên" />
+
+  const ended = classes?.find((c) => c.id === profile.class_id)?.endedAt != null
+  const blocked =
+    profile.class_id === null
+      ? 'Xếp lớp cho em trước rồi mới giao bài được.'
+      : ended
+        ? 'Lớp của em đã kết thúc, mở lại lớp mới giao bài được.'
+        : null
 
   return (
     <>
@@ -42,16 +52,16 @@ export function StudentDetailHeader({ profile }: { profile: StudentProfile | nul
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <Button
               variant="outline"
-              disabled={profile.class_id === null}
-              aria-describedby={profile.class_id === null ? 'assign-blocked' : undefined}
+              disabled={blocked !== null}
+              aria-describedby={blocked !== null ? 'assign-blocked' : undefined}
               onClick={() => setAssigning(true)}
             >
               <ClipboardList aria-hidden />
               Giao bài cho lớp
             </Button>
-            {profile.class_id === null && (
+            {blocked !== null && (
               <p id="assign-blocked" className="text-muted-foreground text-xs">
-                Xếp lớp cho em trước rồi mới giao bài được.
+                {blocked}
               </p>
             )}
           </div>
