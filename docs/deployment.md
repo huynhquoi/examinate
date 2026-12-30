@@ -734,6 +734,28 @@ npm run verify:all:remote                                # gồm test:student-vo
   được ghi chú đó nhưng không có nút Sửa, Xoá; quay lại admin xoá ghi chú thử.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
 
+## Danh sách lớp và tab Tổng quan của lớp (migration `20270110090000_class_overview.sql`)
+
+Danh sách lớp có ô số, thẻ, tìm kiếm và lọc Đang dạy / Đã kết thúc. Trang lớp thêm tab Tổng quan, tab Học viên chọn được nhiều em
+để chuyển lớp, đưa ra khỏi lớp hoặc xuất Excel. **Có đổi function `manage-users`.** Deploy sau hoặc cùng đợt với các mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270110090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function và Vercel
+supabase functions deploy manage-users
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-overview
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì danh sách lớp và trang lớp báo lỗi; thiếu function mới thì nút "Đưa ra khỏi
+  lớp" báo lỗi. Frontend cũ chạy bình thường với DB và function mới.
+- **Số "có học 7 ngày qua" ở danh sách lớp có thể khác bản cũ, không phải lỗi:** giờ tính cùng một cách với tab Tiến độ.
+- Link lớp cũ không có `?tab=` giờ mở tab Tổng quan thay vì Học viên.
+- **Smoke prod (dùng lớp thử):** ba số ở "Cần xử lý" bấm vào phải ra danh sách đúng bằng số đó; kết thúc lớp thì mất nút Giao bài,
+  mở lại thì có lại; giáo viên đưa một em thử ra khỏi lớp thì em biến khỏi danh sách, rồi admin xếp lại lớp cho em.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

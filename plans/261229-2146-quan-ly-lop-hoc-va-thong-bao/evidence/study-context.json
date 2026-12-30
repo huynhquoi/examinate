@@ -1,0 +1,33 @@
+{
+  "task": "Đợt 1: danh sách lớp, tab Tổng quan, tab Học viên",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: danh sách lớp có 4 ô số, tìm kiếm, lọc Đang dạy/Đã kết thúc, chuyển Thẻ/Bảng",
+    "AC2: vào lớp mở tab Tổng quan với ô số, Cần xử lý, bài giao cần theo dõi, năng lực theo Part, gợi ý; số Cần xử lý khớp danh sách khi bấm vào",
+    "AC3: tab Học viên tìm, lọc theo tài khoản, chọn nhiều để chuyển hoặc xoá khỏi lớp, xuất Excel",
+    "AC4: đổi tên, kết thúc, mở lại, xoá lớp; lớp đã kết thúc không giao được bài mới",
+    "AC5: xoá khỏi lớp giữ tài khoản và lịch sử, từ chối cả loạt nếu có em không ở lớp",
+    "AC6: người không quản lý lớp bị từ chối ở mọi hàm mới",
+    "AC7: nút Giao bài có sẵn ngay ở trang lớp"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270110090000_class_overview.sql",
+    "supabase/functions/manage-users",
+    "supabase/tests/class-overview.sql",
+    "src/features/teacher/classes",
+    "src/features/teacher/assignments",
+    "src/routes/teacher"
+  ],
+  "blastRadius": [
+    "thống kê danh sách lớp",
+    "tiến độ lớp",
+    "giao bài",
+    "ma trận phân quyền"
+  ],
+  "contracts": [
+    "RPC mới class_overview, class_set_ended",
+    "class_list_stats và class_progress đổi cột trả về",
+    "cột mới classes.ended_at",
+    "action mới remove-from-class"
+  ]
+}
