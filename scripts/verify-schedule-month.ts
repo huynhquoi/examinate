@@ -10,7 +10,8 @@ const want = h.want
 
 const session = (over: Partial<ScheduleSession>): ScheduleSession => ({
   id: 'a', source: 'schedule', status: 'scheduled', duration_minutes: 90, date: '2027-01-05', time: '19:00',
-  original_date: '2027-01-05', original_time: '19:00', past: false, moved: false, marked: false, reason: null, note: null, ...over,
+  original_date: '2027-01-05', original_time: '19:00', past: false, moved: false, marked: false, reason: null, note: null,
+  markable: false, unmarked: false, present: 0, absent: 0, ...over,
 })
 
 console.log('══ lưới tháng ══')

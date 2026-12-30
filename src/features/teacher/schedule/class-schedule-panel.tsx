@@ -12,10 +12,11 @@ import {
 } from './schedule-month'
 import { ScheduleSessionList } from './schedule-session-list'
 import { SessionDialog } from './session-dialog'
+import { UnmarkedList } from './unmarked-sessions'
 import { useClassSchedule } from './use-class-schedule'
 
 type Props = { classId: string; ended: boolean }
-type Opened = { type: 'form' } | { type: 'add' } | { type: 'session'; session: ScheduleSession }
+type Opened = { type: 'form' } | { type: 'add' } | { type: 'session'; session: ScheduleSession; marking?: boolean }
 
 export function ClassSchedulePanel({ classId, ended }: Props) {
   const query = useClassSchedule(classId)
@@ -106,6 +107,7 @@ function ScheduleBody({ classId, schedule, ended }: Props & { schedule: ClassSch
               </div>
             )}
           </div>
+          <UnmarkedList sessions={schedule.sessions} onOpen={(session) => open({ type: 'session', session, marking: true })} />
           <div>
             <ScheduleCalendar byDay={byDay} today={schedule.today} day={day} onDay={setPicked} onOpen={(session) => open({ type: 'session', session })} />
             <ScheduleSessionList byDay={byDay} month={monthOf(day)} onOpen={(session) => open({ type: 'session', session })} />
@@ -114,7 +116,15 @@ function ScheduleBody({ classId, schedule, ended }: Props & { schedule: ClassSch
       )}
       {opened?.type === 'form' && <ScheduleFormDialog classId={classId} schedule={schedule} onDone={done} onClose={close} />}
       {opened?.type === 'add' && <AddSessionDialog classId={classId} day={day} slots={schedule.slots} onDone={done} onClose={close} />}
-      {opened?.type === 'session' && <SessionDialog session={opened.session} classEnded={ended} onDone={done} onClose={close} />}
+      {opened?.type === 'session' && (
+        <SessionDialog
+          session={opened.session}
+          classEnded={ended}
+          initialStep={opened.marking ? 'attendance' : 'detail'}
+          onDone={done}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }

@@ -37,7 +37,7 @@ export type ClassProgressRow = {
 }
 
 const WRITE_ERRORS: Record<string, string> = {
-  '23503': 'Lớp còn học viên nên chưa xoá được. Chuyển hoặc xoá hết học viên trước.',
+  '23503': 'Lớp còn học viên hoặc đã có buổi điểm danh nên không xoá được. Nếu khoá đã xong, hãy chọn "Kết thúc lớp".',
   '23505': 'Đã có lớp tên này.',
   '23514': 'Tên lớp không hợp lệ.',
 }

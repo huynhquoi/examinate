@@ -3,6 +3,7 @@ import { Activity, ClipboardCheck, ClipboardList, Users } from 'lucide-react'
 import { ErrorNote } from '../components/error-note'
 import { PartAccuracyTable } from '../stats/part-accuracy-table'
 import { useIsAdmin } from '../staff-role'
+import { UnmarkedSessions } from '../schedule/unmarked-sessions'
 import { useStatsOverview, useWrongRate } from '../stats/use-practice-stats-filtered'
 import { StatTiles } from '../student-detail/stat-tiles'
 import { useClassOverview } from '../use-classes'
@@ -38,6 +39,7 @@ export function ClassOverviewPanel({ classId }: { classId: string }) {
           { label: 'Bài giao đang mở', icon: ClipboardList, value: count(data.openAssignments), note: 'Chưa tới hạn' },
         ]}
       />
+      <UnmarkedSessions classId={classId} />
       <div className="grid gap-4 lg:grid-cols-2">
         <ClassTodoList overview={data} />
         <ClassAssignmentsWatch overview={data} />

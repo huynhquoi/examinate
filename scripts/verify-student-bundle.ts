@@ -163,6 +163,11 @@ want(
   'ĐỐI CHỨNG: marker cắt băng CÓ trong build (bằng không phép thử trên vô nghĩa)',
 )
 
+const POPUP_MARKER = 'Lý do nghỉ sẽ được in trong báo cáo học tập'
+const withPopup = allChunks.filter((f) => readFileSync(join(DIST, 'assets', f), 'utf8').includes(POPUP_MARKER))
+want(withPopup.length > 0, 'ĐỐI CHỨNG: form điểm danh CÓ trong build')
+want(withPopup.every((f) => !closure.has(`assets/${f}`)), 'BUNDLE: trang học sinh sạch code điểm danh', withPopup.join(', '))
+
 want(
   carriers.every((f) => !closure.has(`assets/${f}`)),
   'chunk chứa TanStack chỉ đến được qua import ĐỘNG',

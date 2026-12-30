@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { BookMarked, GraduationCap, Headphones, History, House, School, Settings2 } from 'lucide-react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AppShellLayout } from '@/components/app-shell/app-shell-layout'
@@ -10,6 +10,15 @@ import { StudentAccountBlock } from '@/features/practice/components/student-acco
 import { VocabCaptureProvider } from '@/features/vocab/capture/vocab-capture-provider'
 import { TEACHER_BREADCRUMBS } from './class-breadcrumbs'
 import { STUDENT_BREADCRUMBS } from './student-breadcrumbs'
+
+type PopupModule = { default: ComponentType<{ userId: string }> }
+
+// Loaded for teachers only, so it adds nothing to a student's download. A failed load drops the reminder, not the page.
+const AttendancePopup = lazy(() =>
+  import('@/features/attendance/attendance-popup')
+    .then((module): PopupModule => ({ default: module.AttendancePopup }))
+    .catch((): PopupModule => ({ default: () => null })),
+)
 
 const NAV: AppShellNavItem[] = [
   { to: '/', label: 'Trang chủ', icon: House },
@@ -46,6 +55,11 @@ export function PracticeShell() {
       account={<StudentAccountBlock />}
     >
       <Outlet />
+      {session.status === 'signed-in' && role === 'teacher' && (
+        <Suspense fallback={null}>
+          <AttendancePopup key={session.userId} userId={session.userId} />
+        </Suspense>
+      )}
     </AppShellLayout>
   )
 }
