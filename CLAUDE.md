@@ -372,6 +372,8 @@ learning_reports                           -- báo cáo học tập của một 
                                               --   Nháp: số liệu tính lại mỗi lần mở (learning_report_data, nội bộ, không role client nào gọi được).
                                               --   Em đã chuyển lớp thì nháp của lớp cũ chỉ xem và xoá được, không lưu hay chốt (`report_class_changed`)
                                               --   Chốt: chép số liệu vào snapshot, từ đó KHÔNG sửa hay xoá được; muốn sửa thì tạo bản mới từ bản cũ (cùng lớp)
+                                              --   Mục "Thời gian học tập" (khoá `attendance`): số buổi có mặt, nghỉ và lý do nghỉ của em trong kỳ, CÓ in ra; lớp không có buổi
+                                              --   nào trong kỳ thì null và ẩn mục. Bản chốt cũ không có khoá này, phải luôn đọc được
                                               --   Nhận xét là chữ thuần. NEVER đưa student_notes, nội dung câu hỏi, đáp án hay từ vựng vào báo cáo
                                               --   Bản PDF do trình duyệt in, KHÔNG lưu file nào. Học viên không mở được báo cáo trong app
 

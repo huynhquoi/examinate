@@ -23,8 +23,8 @@ Nguồn: [thiết kế đã duyệt](../reports/brainstorm-261230-1447-lich-hoc-
 | Phase | Name | Cỡ | Nhánh | Phụ thuộc | Status |
 |---|---|---|---|---|---|
 | 1 | [Lịch cố định, buổi học và lịch tháng](phase-01-lich-co-dinh-va-buoi-hoc.md) | L | `feat/lich-hoc-cua-lop` | — | xong (đã merge PR #24, chưa deploy remote) |
-| 2 | [Điểm danh và popup](phase-02-diem-danh-va-popup.md) | M | `feat/diem-danh-lop` | 1 | code xong, đã review (chưa deploy) |
-| 3 | [Thời gian học tập trong báo cáo](phase-03-thoi-gian-hoc-tap-trong-bao-cao.md) | S | `feat/bao-cao-thoi-gian-hoc-tap` | 2, PR #23 đã merge | chưa làm |
+| 2 | [Điểm danh và popup](phase-02-diem-danh-va-popup.md) | M | `feat/diem-danh-lop` | 1 | xong (đã merge PR #25, chưa deploy remote) |
+| 3 | [Thời gian học tập trong báo cáo](phase-03-thoi-gian-hoc-tap-trong-bao-cao.md) | S | `feat/bao-cao-thoi-gian-hoc-tap` | 2, PR #23 đã merge | code xong, đã review (chưa deploy) |
 
 Làm tuần tự, mỗi đợt một nhánh và một PR.
 

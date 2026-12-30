@@ -1,9 +1,9 @@
-# Đợt 1–2: Lịch học và điểm danh của lớp
+# Đợt 1–3: Lịch học và điểm danh của lớp
 
 Ngày 2026-12-30. Kế hoạch: `plans/261230-1451-lich-hoc-va-diem-danh/plan.md`.
 Đợt 1 (lịch học): đã merge PR #24 (ab9eea1), chưa deploy.
-Đợt 2 (điểm danh và popup): nhánh `feat/diem-danh-lop`, code và review xong, chưa deploy.
-Đợt 3 (thời gian học tập trong báo cáo): chưa làm.
+Đợt 2 (điểm danh và popup): đã merge PR #25 (328a4aa), chưa deploy.
+Đợt 3 (thời gian học tập trong báo cáo): nhánh `feat/bao-cao-thoi-gian-hoc-tap`, code và review xong, chưa deploy.
 
 ## Đã làm
 
@@ -17,6 +17,10 @@ Ngày 2026-12-30. Kế hoạch: `plans/261230-1451-lich-hoc-va-diem-danh/plan.md
 - Lý do nghỉ: mã cố định (`sick`, `busy`, `school_exam`, `technical`, `no_notice`, `other`). `other` bắt buộc ghi chú, tối đa 300 ký tự.
 - Lưu có kiểm lạc quan qua `expected_marked_at`. Mốc khác bản đã mở thì báo `attendance_changed`, không ghi đè im lặng.
 - Popup chỉ hiện cho giáo viên của lớp. Dùng React state và nạp động, vì file nằm trong khung chung với học viên.
+
+Đợt 3:
+- Hàm `learning_report_data` thêm khoá `attendance`: số buổi có mặt, nghỉ, chưa điểm danh và từng buổi nghỉ kèm lý do. Lớp không có buổi nào trong kỳ thì khoá là null và ẩn mục.
+- Báo cáo có mục "4. Thời gian học tập", Nhận xét thành mục 5. Bản chốt cũ không có khoá này nên giữ nguyên cách đánh số.
 
 ## Quyết định
 
@@ -32,6 +36,7 @@ Ngày 2026-12-30. Kế hoạch: `plans/261230-1451-lich-hoc-va-diem-danh/plan.md
 - M2: tab Lịch học không tự tải lại nên buổi đã tới giờ không có nút điểm danh. Đã sửa: tự tải lại mỗi 60 giây khi đang mở.
 - Sáu lỗi low đã xử lý, trừ L3 (xem phần còn lại).
 - Kiểm: `class-attendance.sql` 82/82; `verify:all` 105/105; kịch bản trình duyệt 42/42.
+- Đợt 3: review 8.5/10, 0 critical. Lỗi đáng kể nhất: buổi quên điểm danh từ trước khi em vào lớp vẫn ghi vào báo cáo của em. Đã sửa: chỉ tính từ buổi đầu tiên em có trong điểm danh của lớp. Em chưa có buổi nào thì vẫn ghi mọi buổi chưa điểm danh của kỳ, vì hồ sơ không lưu ngày vào lớp.
 
 ## Bài học
 
@@ -43,10 +48,9 @@ Ngày 2026-12-30. Kế hoạch: `plans/261230-1451-lich-hoc-va-diem-danh/plan.md
 
 - Form mở lâu: học viên vào lớp sau khi mở form, khi lưu sẽ thành "Không tính" mà không báo. Buổi bị dời lúc form đang mở thì tiêu đề giờ vẫn là giờ cũ. Có nút "Tải lại danh sách", nhưng chưa xử lý hẳn (L3).
 - Hai tab lưu đồng thời mới kiểm bằng đọc code, chưa chạy hai phiên thật.
-- Đợt 2 chưa deploy. Thứ tự: `db push`, rồi Vercel, theo `docs/deployment.md`. Đợt 1 đã merge nhưng cũng chưa deploy.
+- Cả ba đợt chưa deploy.
 
 ## Next steps
 
-- Merge PR đợt 2.
-- Đợt 3 (`feat/bao-cao-thoi-gian-hoc-tap`): đọc `class_attendance` cho mục thời gian học tập trong báo cáo, sau khi đợt 2 merge.
-- Trước khi deploy: `db push` trước, Vercel sau, theo `docs/deployment.md`.
+- Merge PR đợt 3.
+- Deploy theo `docs/deployment.md`: `db push` rồi Vercel liền nhau, tải lại các tab đang mở trước khi chốt báo cáo.

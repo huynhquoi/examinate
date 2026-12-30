@@ -1,0 +1,44 @@
+[
+  {
+    "command": "npm run verify:all",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "exit 0: 102 lệnh nối tiếp, 0 FAIL",
+    "ts": "2026-12-30T10:14:22.000Z"
+  },
+  {
+    "command": "npm run test:learning-report-data",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "exit 0: ✓ 40/40 phép thử số liệu báo cáo đúng",
+    "ts": "2026-12-30T10:15:44.359Z"
+  },
+  {
+    "command": "npm run test:learning-reports",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "exit 0: ✓ 136/136 phép thử quyền và vòng đời báo cáo đúng",
+    "ts": "2026-12-30T10:15:45.712Z"
+  },
+  {
+    "command": "npm run test:class-attendance",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "exit 0: ✓ 82/82 phép thử điểm danh đúng",
+    "ts": "2026-12-30T10:15:47.058Z"
+  },
+  {
+    "command": "npx tsc -b",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "exit 0: không lỗi",
+    "ts": "2026-12-30T10:15:52.495Z"
+  },
+  {
+    "command": "npx eslint src scripts --quiet",
+    "exitCode": 0,
+    "status": "pass",
+    "summary": "exit 0: không lỗi",
+    "ts": "2026-12-30T10:15:55.644Z"
+  }
+]

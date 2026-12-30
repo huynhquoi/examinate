@@ -7,7 +7,7 @@
 
 ## Overview
 
-Ưu tiên P2, chưa làm. Báo cáo có thêm mục cho biết em đi học đủ không, nghỉ buổi nào, vì sao. Chỉ bắt đầu khi PR #23 đã merge.
+Ưu tiên P2, code xong, đã review (chưa deploy). Báo cáo có thêm mục cho biết em đi học đủ không, nghỉ buổi nào, vì sao. Chỉ bắt đầu khi PR #23 đã merge.
 
 ## Key Insights
 
@@ -17,7 +17,8 @@
 ## Requirements
 
 - Trong kỳ và trong lớp của báo cáo: số buổi đã điểm danh em này, có mặt, nghỉ, danh sách buổi nghỉ kèm lý do và ghi chú.
-- Buổi đã huỷ không tính. Buổi chưa điểm danh ghi riêng, không tính là nghỉ. Em vào lớp giữa chừng chỉ tính từ buổi có hàng của em.
+- Buổi đã huỷ không tính. Buổi chưa điểm danh ghi riêng, không tính là nghỉ. Em vào lớp giữa chừng chỉ tính từ buổi có hàng của em,
+  kể cả buổi chưa điểm danh; em chưa có hàng nào trong lớp thì ghi mọi buổi chưa điểm danh của kỳ.
 - Lớp không có buổi nào trong kỳ thì ẩn cả mục.
 
 ## Architecture
@@ -62,10 +63,10 @@ Không nghỉ buổi nào thì một câu "Đi học đủ 36/36 buổi đã đi
 
 ## Todo List
 
-- [ ] Test và migration
-- [ ] Mục trong bản in và trên màn hình
-- [ ] In thử bốn trường hợp
-- [ ] Tài liệu, `verify:all`, review
+- [x] Test và migration
+- [x] Mục trong bản in và trên màn hình
+- [x] In thử bốn trường hợp
+- [x] Tài liệu, `verify:all`, review
 
 ## Success Criteria
 
