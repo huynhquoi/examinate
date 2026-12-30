@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBreadcrumbLabel, useBreadcrumbParent } from '@/components/app-shell/breadcrumb-label-context'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,19 @@ export function TeacherAssignmentDetail() {
   const { assignmentId = '' } = useParams<{ assignmentId: string }>()
   const detail = useAssignmentDetail(assignmentId)
   const progress = useAssignmentProgress(assignmentId)
+  const { key } = useLocation()
+  const loadedKey = useRef(key)
+  const { refetch: refetchDetail } = detail
+  const { refetch: refetchProgress } = progress
+
+  // A notification can link to the page already open: the URL stays the same, only the key changes.
+  useEffect(() => {
+    if (loadedKey.current === key) return
+    loadedKey.current = key
+    void refetchDetail()
+    void refetchProgress()
+  }, [key, refetchDetail, refetchProgress])
+
   if (detail.data) return <Results detail={detail.data} rows={progress.data} error={detail.error ?? progress.error} />
   if (detail.error) return <ErrorNote error={detail.error} fallback="Không tải được bài giao." />
   return <p className="text-muted-foreground text-sm">Đang tải…</p>

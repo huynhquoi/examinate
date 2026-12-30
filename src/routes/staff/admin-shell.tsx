@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { BarChart3, BookA, ClipboardList, FileText, GraduationCap, LayoutDashboard, School, Table2, Users, Wrench } from 'lucide-react'
 import { AppShellLayout } from '@/components/app-shell/app-shell-layout'
 import type { AppShellNavItem } from '@/components/app-shell/app-shell-nav'
+import { useSession } from '@/features/auth/use-session'
+import { NotificationBell } from '@/features/notifications/notification-bell'
 import { AdminAccountBlock } from '@/features/teacher/components/admin-account-block'
 import { ADMIN_BREADCRUMBS } from '../admin/admin-breadcrumbs'
 
@@ -19,8 +21,14 @@ const NAV: AppShellNavItem[] = [
 ]
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  const session = useSession()
   return (
-    <AppShellLayout nav={NAV} breadcrumbRoutes={ADMIN_BREADCRUMBS} account={<AdminAccountBlock />}>
+    <AppShellLayout
+      nav={NAV}
+      breadcrumbRoutes={ADMIN_BREADCRUMBS}
+      bell={session.status === 'signed-in' && <NotificationBell key={session.userId} role="admin" />}
+      account={<AdminAccountBlock />}
+    >
       {children}
     </AppShellLayout>
   )
