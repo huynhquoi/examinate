@@ -30,7 +30,7 @@ Nguồn: [biên bản thiết kế đã duyệt](../reports/brainstorm-261229-21
 **Trạng thái đợt 1:** code xong, test và review xong (review SEALED 9/10). Đã merge (PR #18), chưa deploy.
 **Trạng thái đợt 2:** merged PR #19 (b8d7959), chưa deploy.
 **Trạng thái đợt 3:** merged PR #20 (1cca3a3), chưa deploy.
-**Trạng thái đợt 4:** merged PR #21 (4ea245a), chưa deploy. Suite local 97/97; review lần 1 8/10, mọi finding đã sửa; review lại 9/10, không còn lỗi chặn. Việc còn lại: commit, PR.
+**Trạng thái đợt 4:** merged PR #21 (4ea245a), chưa deploy. Suite local 97/97; review lần 1 8/10, mọi finding đã sửa; review lại 9/10, không còn lỗi chặn. Việc còn lại: deploy.
 
 Làm tuần tự, mỗi đợt một nhánh và một PR: cả bốn cùng sửa trang chi tiết lớp, `use-classes.ts` và test phân quyền.
 
