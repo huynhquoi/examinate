@@ -12,6 +12,7 @@ import { TapeCutterPanel } from '@/features/teacher/import/components/tape-cutte
 import { excelIssues, furthestStep } from '@/features/teacher/import/import-progress'
 import type { ImportReadResult } from '@/features/teacher/import/import-types'
 import { useExamImport } from '@/features/teacher/import/use-exam-import'
+import { LeaveAttemptConfirmDialog } from '@/components/leave-attempt-confirm-dialog'
 import { PageHeader } from '@/components/page-header'
 
 const TEMPLATE_URL = '/exam-template.xlsx'
@@ -34,6 +35,7 @@ export function AdminImportExam() {
     addMedia,
     clearMedia,
     submit,
+    leaveDialogProps,
   } = useExamImport()
 
   const [chosen, setChosen] = useState(0)
@@ -138,6 +140,15 @@ export function AdminImportExam() {
 
         <ImportStepNav current={current} furthest={furthest} disabled={locked} onGo={go} />
       </div>
+
+      <LeaveAttemptConfirmDialog
+        {...leaveDialogProps}
+        description={
+          busy.kind === 'uploading' || busy.kind === 'importing'
+            ? 'Đề đang được nhập. Thoát thì việc nhập vẫn chạy tiếp, nhưng bạn sẽ không thấy báo lỗi nếu có. Xem lại trang Đề thi trước khi nhập lại.'
+            : 'Đề chưa được nhập xong. Thoát là phải chọn lại file từ đầu.'
+        }
+      />
     </div>
   )
 }

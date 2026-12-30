@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { useLeaveAttemptGuard } from '@/hooks/use-leave-attempt-guard'
 import { useSubmitGuard } from '@/hooks/use-submit-guard'
 import { hideImportedExam, importExam, readWorkbook, requestUploadUrls, uploadMedia } from './import-api'
 import type { ImportReadResult } from './import-types'
@@ -30,11 +31,22 @@ export function useExamImport() {
   const [error, setError] = useState<string | null>(null)
   const [imported, setImported] = useState<ImportedNotice | null>(null)
 
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   // The guard's ref flips synchronously, so a fast double-click cannot import the exam twice.
   const guard = useSubmitGuard()
 
   const mediaNames = useMemo(() => [...media.keys()], [media])
   const working = busy.kind !== 'idle'
+  const { allowLeave, dialogProps: leaveDialogProps } = useLeaveAttemptGuard(
+    imported === null && (xlsx !== null || media.size > 0 || working),
+  )
 
   const doRead = useCallback(async (file: File, names: string[]) => {
     setBusy({ kind: 'reading' })
@@ -66,15 +78,26 @@ export function useExamImport() {
       for (const f of files) next.set(f.name, f)
       setMedia(next)
 
-      const toMeasure = [...next.values()].filter((f) => durations[f.name] === undefined)
+      // A re-picked file can keep its name but hold different audio, so measure it again.
+      const toMeasure = [...next.values()].filter(
+        (f) => media.get(f.name) !== f || durations[f.name] === undefined,
+      )
+      const stale = new Set(toMeasure.map((f) => f.name))
+      const kept = Object.fromEntries(Object.entries(durations).filter(([name]) => !stale.has(name)))
+      setDurations(kept)
+      // Busy before the first await, or a second pick overlaps and overwrites these durations.
+      setBusy({ kind: 'measuring', done: 0, total: toMeasure.length })
       const { durations: measured, errors } = await measureAll(toMeasure, (done, total) =>
         setBusy({ kind: 'measuring', done, total }),
       )
-      setDurations((prev) => ({ ...prev, ...measured }))
+      setDurations({ ...kept, ...measured })
       setBusy({ kind: 'idle' })
-      if (errors.length > 0) setError(errors.slice(0, 3).join(' · '))
 
-      if (xlsx) void doRead(xlsx, [...next.keys()])
+      if (xlsx) await doRead(xlsx, [...next.keys()])
+      // After doRead, which clears the error line.
+      if (errors.length > 0) {
+        setError((prev) => [prev, ...errors.slice(0, 3)].filter(Boolean).join(' · '))
+      }
     },
     [doRead, durations, media, xlsx],
   )
@@ -138,13 +161,16 @@ export function useExamImport() {
         }
         // Invalidate before navigating, or the 30s staleTime hides the newly imported exam.
         await qc.invalidateQueries({ queryKey: ['teacher', 'exams'] })
+        // The import outlives the page; do not pull back an admin who already left.
+        if (!mounted.current) return
+        allowLeave()
         navigate('/admin/exams')
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))
         setBusy({ kind: 'idle' })
       }
     })
-  }, [durations, guard, imported, media, mediaNames, navigate, qc, read, title, xlsx])
+  }, [allowLeave, durations, guard, imported, media, mediaNames, navigate, qc, read, title, xlsx])
 
   return {
     title,
@@ -163,5 +189,6 @@ export function useExamImport() {
     addMedia,
     clearMedia,
     submit,
+    leaveDialogProps,
   }
 }
