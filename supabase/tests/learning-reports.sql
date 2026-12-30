@@ -157,6 +157,14 @@ select pg_temp.want_error(pg_temp.save(1, '2026-11-02', '2026-11-15', null, x.c)
 select pg_temp.want_ok(pg_temp.save(1, '2026-11-02', '2026-11-15', pg_temp.u('att', 1),
   jsonb_build_object('general', repeat('ạ', 2000), 'next_plan', 'Ôn Part 7')::text), 'nhận xét đúng 2000 ký tự');
 
+-- One absence inside the period, so the snapshot has something to keep.
+reset role;
+insert into class_sessions (id, class_id, source, status, original_starts_at, starts_at, duration_minutes, marked_at, created_at)
+values (pg_temp.u('ses', 1), pg_temp.u('class', 1), 'schedule', 'scheduled', '2026-11-05 19:00+07', '2026-11-05 19:00+07', 90, '2026-11-05 20:00+07', '2026-10-01');
+insert into class_attendance (session_id, student_id, is_present, absence_reason, absence_note)
+values (pg_temp.u('ses', 1), pg_temp.u('hs', 1), false, 'other', 'về quê');
+set local role authenticated;
+
 -- Preview and snapshot are the same numbers.
 create temp table _kept as select pg_temp.got(1) as preview, null::jsonb as final;
 select pg_temp.want_error(format('select learning_report_finalize(%L, %L)', pg_temp.d(1), '2020-01-01'), 'chốt với mốc cũ', 'P0001', 'report_changed');
@@ -167,6 +175,7 @@ update _kept set final = pg_temp.got(1);
 select pg_temp.want(final -> 'data' = preview -> 'data' and final -> 'comments' = preview -> 'comments'
                     and final -> 'final_attempt_id' = preview -> 'final_attempt_id', 'số, nhận xét và bài cuối khoá lúc chốt bằng bản xem trước') from _kept;
 select pg_temp.want(final ->> 'status' = 'final' and final ->> 'version' = '1', 'bản đầu là v1') from _kept;
+select pg_temp.want(final #>> '{data,attendance,absences,0,note}' = 'về quê', 'bản chốt giữ lý do nghỉ') from _kept;
 select pg_temp.want_error(format('select learning_report_save(%L, %L, %L, null, %L, %L)', pg_temp.d(1), '2026-11-02', '2026-11-15', '{}',
                                  (select final ->> 'updated_at' from _kept)), 'không sửa được bản đã chốt', 'P0001', 'report_not_draft');
 select pg_temp.want_error(format('select learning_report_delete_draft(%L)', pg_temp.d(1)), 'không xoá được bản đã chốt', 'P0001', 'report_not_draft');
@@ -195,9 +204,10 @@ insert into student_goals (student_id, target_total) values (pg_temp.u('hs', 1),
 insert into practice_attempts (id, exam_id, student_id, scope, started_at, submitted_at, scaled_listening, scaled_reading, total_score)
 values (pg_temp.u('att', 6), pg_temp.u('exam', 1), pg_temp.u('hs', 1), 'full', '2026-11-07 08:00+07', '2026-11-07 10:00+07', 450, 450, 900);
 delete from assignments where id = pg_temp.u('asg', 1);
+update class_attendance set is_present = true, absence_reason = null, absence_note = null where session_id = pg_temp.u('ses', 1);
 set local role authenticated;
 select pg_temp.act_as(2);
-select pg_temp.want(pg_temp.got(1) = k.final, 'bản đã chốt y nguyên sau khi đổi tên, mục tiêu, bài nộp, bài giao') from _kept k;
+select pg_temp.want(pg_temp.got(1) = k.final, 'bản đã chốt y nguyên sau khi đổi tên, mục tiêu, bài nộp, bài giao, điểm danh') from _kept k;
 select pg_temp.want(pg_temp.got(6) #>> '{data,student,name}' = 'Tên mới' and pg_temp.got(6) #>> '{data,full_count}' = '2', 'nháp thì theo dữ liệu mới');
 
 -- Moving the student moves the right to see every report.
@@ -221,6 +231,7 @@ select pg_temp.want_ok(format('select learning_report_delete_draft(%L)', pg_temp
 -- The class goes away: the final report stays whole, the draft can only be deleted.
 reset role;
 update students set class_id = null where class_id = pg_temp.u('class', 1);
+delete from class_attendance where session_id = pg_temp.u('ses', 1);
 delete from classes where id = pg_temp.u('class', 1);
 delete from practice_attempts where id = pg_temp.u('att', 1);
 set local role authenticated;
