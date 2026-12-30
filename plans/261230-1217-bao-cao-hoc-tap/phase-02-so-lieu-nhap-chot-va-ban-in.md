@@ -6,7 +6,7 @@
 - UI có sẵn: `src/features/teacher/student-detail/score-trend-chart.tsx`, `src/components/ui/chart.tsx`
 
 ## Overview
-Priority P2. Status: pending. Giáo viên mở báo cáo của một em, chọn kỳ và bài đầu ra, viết nhận xét, chốt, rồi in bằng trình duyệt.
+Priority P2. Status: **in-progress**. Đã build và test (SQL 135/135, 32/32; role-matrix, student-bundle, tsc, lint đạt), đang ở PR, chưa merge, chưa deploy. Vế "thử Safari" của AC6: chủ dự án bỏ yêu cầu này 2026-12-30; mới thử WebKit qua WKWebView, chưa thử ứng dụng Safari. Giáo viên mở báo cáo của một em, chọn kỳ và bài đầu ra, viết nhận xét, chốt, rồi in bằng trình duyệt.
 
 ## Key Insights
 - Khung app là `h-dvh overflow-hidden`, vùng cuộn nằm trong `<main>`. In nguyên như vậy chỉ ra **một** trang. Phải gỡ chiều cao và overflow khi in. Repo chưa có style in nào.
@@ -36,6 +36,7 @@ Priority P2. Status: pending. Giáo viên mở báo cáo của một em, chọn 
 Mỗi phần bắt đầu ở trang mới; nội dung dài thì tràn sang trang sau. Ô nhận xét trống thì không in tiêu đề của ô đó.
 
 **Quy tắc số liệu**
+- Em đã chuyển lớp: nháp của lớp cũ chỉ xem và xoá được. Lưu và chốt đều báo `report_class_changed`; giáo viên chép chữ rồi tạo bản mới ở lớp hiện tại.
 - Bài giao thuộc kỳ khi `created_at` nằm trong kỳ và bài thuộc lớp của báo cáo. Xong sau kỳ = chưa xong.
 - "Quá hạn" so hạn với `least(now(), cuối kỳ)`.
 - Bài có đề hoặc sổ đang ẩn: đã xong thì vẫn tính, chưa xong thì bỏ khỏi báo cáo vì em không làm được. `class_progress` bỏ hết bài ẩn, nên hai chỗ có thể khác số.
@@ -78,9 +79,12 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 | `learning_report_list(p_student_id)` | Danh sách, không kèm snapshot |
 | `learning_report_create(p_student_id, p_from, p_to, p_copy_from default null)` | Lớp lấy từ hàng `students`, không nhận từ client. Đã có nháp thì trả id nháp đó, không ghi đè. `p_copy_from` phải là báo cáo của cùng em và cùng lớp |
 | `learning_report_get(p_report_id)` | Nháp: tính trực tiếp. Đã chốt: chỉ đọc `snapshot` |
-| `learning_report_save(p_report_id, p_from, p_to, p_final_attempt_id, p_comments, p_updated_at)` | Chỉ nháp. `updated_at` lệch → `40001 report_changed` |
+| `learning_report_save(p_report_id, p_from, p_to, p_final_attempt_id, p_comments, p_updated_at)` | Chỉ nháp. `updated_at` lệch → `P0001 report_changed`; không còn là nháp → `P0001 report_not_draft`; lớp đã đổi → `22023 report_class_changed` |
 | `learning_report_finalize(p_report_id, p_updated_at)` | Khoá hàng `students` rồi hàng báo cáo, tính lại, cấp `version`, ghi `snapshot`, trong một transaction |
-| `learning_report_delete_draft(p_report_id)` | Chỉ nháp |
+| `learning_report_delete_draft(p_report_id)` | Chỉ nháp; không còn nháp → `P0001 report_not_draft` |
+
+- Mã `P0001` thay `40001` để trình duyệt hay proxy không tự thử lại lỗi tuần tự. Các lỗi P0001 được phân biệt theo message.
+- Helper nội bộ, không grant cho client: `learning_report_gate`, `learning_report_attempt_ok`, `learning_report_comments_ok`, `learning_report_lock_draft` (khoá `students` trước, rồi báo cáo; dùng cho save và finalize).
 
 - `comments` chỉ nhận 6 khoá cố định, mỗi giá trị là chữ thuần tối đa 2000 ký tự. Khoá lạ hoặc kiểu khác → `22023`.
 - `final_attempt_id` phải là full test đã nộp, của đúng em, trong đúng kỳ. Kiểm ở cả `save` lẫn `finalize`. Đổi kỳ làm bài rơi ra ngoài thì form bỏ chọn và báo cho giáo viên.
@@ -91,7 +95,7 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 **Tạo**
 - `supabase/migrations/20270115090000_learning_reports.sql` (quá dài thì tách hàm số liệu sang `20270115100000_…`)
 - `supabase/tests/learning-reports.sql` (quyền, vòng đời) và `learning-report-data.sql` (số liệu, mép ngày)
-- `src/features/teacher/reports/`: `report-types.ts`, `use-reports.ts`, `reports-tab.tsx`, `create-report-dialog.tsx`, `report-editor.tsx`, `finalize-dialog.tsx`, `report-sheet.tsx`, `report-summary-page.tsx`, `report-progress-page.tsx`, `report-activity-page.tsx`, `report-comments-page.tsx`, `report-score-chart.tsx`, `use-print-report.ts`, `report-print.css`
+- `src/features/teacher/reports/`: `report-types.ts`, `report-format.ts`, `use-reports.ts`, `reports-tab.tsx`, `create-report-dialog.tsx`, `report-editor.tsx`, `report-draft-form.ts`, `report-draft-fields.tsx`, `period-fields.tsx`, `confirm-report-dialog.tsx` (thay `finalize-dialog.tsx`), `final-report-view.tsx`, `print-button.tsx`, `report-sheet.tsx`, `report-section.tsx`, `report-summary-page.tsx`, `report-progress-page.tsx`, `report-activity-page.tsx`, `report-comments-page.tsx`, `report-score-chart.tsx`, `use-print-report.ts`, `report-print.css`
 - `src/routes/teacher/student-report.tsx`
 
 **Sửa**
@@ -116,15 +120,15 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 `break-inside: avoid`; `thead` lặp lại mỗi trang; nhận xét được phép ngắt giữa đoạn; `print-color-adjust: exact`.
 
 ## Todo List
-- [ ] Test và hàm số liệu
-- [ ] Bảng, RPC vòng đời, test quyền
-- [ ] `verify:role-matrix`
-- [ ] Tờ báo cáo 4 phần và style in
-- [ ] Form nháp, chốt, bản mới, xoá nháp
-- [ ] Tab Báo cáo và nút ở bảng Tiến độ
-- [ ] Kiểm PDF in thật, lưu bằng chứng vào `evidence/` (chỉ dữ liệu bịa)
-- [ ] CLAUDE.md, deployment.md
-- [ ] `verify:all` xanh, review xong
+- [x] Test và hàm số liệu (`test:learning-report-data` 32/32)
+- [x] Bảng, RPC vòng đời, test quyền (`test:learning-reports` 135/135)
+- [x] `verify:role-matrix` (tự chạy lại, đạt)
+- [x] Tờ báo cáo 4 phần và style in
+- [x] Form nháp, chốt, bản mới, xoá nháp (`confirm-report-dialog.tsx`)
+- [x] Tab Báo cáo và nút ở bảng Tiến độ (`reports-tab.tsx`, `class-progress-table.tsx`)
+- [x] Kiểm PDF in thật, lưu bằng chứng vào `evidence/` (chỉ dữ liệu bịa). Chromium và WebKit (WKWebView) đạt, có 4 ảnh. Ứng dụng Safari KHÔNG thử: chủ dự án bỏ yêu cầu này 2026-12-30
+- [x] CLAUDE.md §4, §8; `docs/deployment.md` mục báo cáo (đã kiểm trong file)
+- [x] `verify:all` xanh trên bản cuối (98/98), review xong
 
 ## Success Criteria
 - Chốt rồi đổi tên em, đổi tên lớp, đổi mục tiêu, nộp thêm bài, xoá bài giao, xoá lớp: `learning_report_get` trả y nguyên.
@@ -132,7 +136,7 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 - Hai lần chốt cùng lúc ra một bản; lần sau báo lỗi, không tạo thêm version.
 - Mép ngày đúng ở cả ba mốc của bước 1; bài xong sau kỳ tính là chưa xong.
 - Không lỗi và không hiện `NaN` hay `null` với em: không có bài nào, không full test, không bài giao, chưa có tài khoản, thiếu mục tiêu hoặc điểm đầu vào, chỉ có tổng mà thiếu Nghe/Đọc.
-- PDF in thật từ Chrome, kèm một lần thử Safari: 30 bài giao, nhận xét 2000 ký tự mỗi ô, 20 full test. Không mất nội dung, không cắt ngang hàng, đủ dấu tiếng Việt, đúng nền trắng khi app đang ở chế độ tối.
+- PDF in thật từ Chrome, kèm một lần thử Safari (chủ dự án bỏ yêu cầu này 2026-12-30): 30 bài giao, nhận xét 2000 ký tự mỗi ô, 20 full test. Không mất nội dung, không cắt ngang hàng, đủ dấu tiếng Việt, đúng nền trắng khi app đang ở chế độ tối.
 - Giáo viên B, giáo viên bị khoá, học viên và `anon` bị chặn ở mọi RPC. Em chuyển lớp: giáo viên mới xem được, giáo viên cũ thì không.
 - `verify:student-bundle` xanh.
 
@@ -144,6 +148,13 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 | Số khác trang chi tiết học viên (chia cho mọi câu) | In câu ghi cách tính ngay dưới bảng Part |
 | Hai người cùng sửa một nháp | `p_updated_at`, báo lỗi và giữ chữ đang gõ |
 | Trình duyệt tự thêm ngày và URL vào mép giấy | Ghi hướng dẫn ngắn cạnh nút In: tắt "Đầu trang và chân trang" |
+| Form không biết em đã chuyển lớp sau khi lưu bị từ chối | Đã sửa: lưu hoặc chốt lỗi thì tải lại hồ sơ, ô khoá ngay, chữ còn nguyên |
+| Safari in sai: hộp thoại, watermark, đầu bảng | Chấp nhận, chưa thử app Safari: chủ dự án bỏ yêu cầu này 2026-12-30 |
+
+## Lệch khỏi plan
+- **WebKit không lặp đầu bảng** ở trang sau, vì `thead` thành `display: block`. Plan yêu cầu `thead` lặp lại. Còn lại như một hạn chế đã biết, không mất nội dung.
+- **Dấu "Bản nháp"** là nền lặp ở gốc (`html:has(.report-watermark)` trong `@media print`), không phải phần tử `position: fixed` như plan ngầm định. Safari chưa kiểm.
+- **Mã lỗi** xem bảng RPC. `report_class_changed` là `22023`, không phải `P0001`.
 
 ## Security Considerations
 - `learning_report_data` không kiểm quyền nên không được grant cho role client nào; test phải chứng minh.
@@ -158,7 +169,7 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 - `docs/deployment.md`: mục mới cho migration này.
 
 ## Deploy
-`db push` trước, Vercel sau. Không có Edge Function, không đụng bucket.
+`db push` trước, Vercel sau. Không có Edge Function, không đụng bucket. Trạng thái: chưa commit, chưa merge, chưa lên remote.
 
 ## Next Steps
 Sau khi dùng thật một khoá mới xét ZIP cả lớp hoặc cho học viên xem trong app.

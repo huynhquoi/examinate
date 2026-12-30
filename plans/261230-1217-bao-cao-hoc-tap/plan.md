@@ -23,9 +23,18 @@ Nguồn: [thiết kế đã duyệt](../reports/brainstorm-261230-1210-bao-cao-h
 | Phase | Name | Cỡ | Nhánh | Phụ thuộc | Status |
 |---|---|---|---|---|---|
 | 1 | [Ngày của lớp và điểm đầu vào](phase-01-ngay-lop-va-diem-dau-vao.md) | S | `feat/ngay-lop-va-diem-dau-vao` | — | đã merge 2026-12-30 (PR #22), chưa deploy |
-| 2 | [Số liệu, nháp, chốt và bản in](phase-02-so-lieu-nhap-chot-va-ban-in.md) | L | `feat/bao-cao-hoc-tap` | 1 | pending |
+| 2 | [Số liệu, nháp, chốt và bản in](phase-02-so-lieu-nhap-chot-va-ban-in.md) | L | `feat/bao-cao-hoc-tap` | 1 | build, test và review xong; đang ở PR, chưa merge, chưa deploy |
 
 Làm tuần tự, mỗi đợt một nhánh và một PR. Đợt 1 tự dùng được, không cần đợi đợt 2.
+
+## Còn mở (phải xong trước khi đóng plan)
+
+| Việc | Owner | Xong khi |
+|---|---|---|
+| ~~In một lần từ ứng dụng Safari~~ | — | Đã đóng, KHÔNG làm: chủ dự án bỏ yêu cầu này 2026-12-30. Mới thử engine WebKit |
+| ~~`verify:all` trên đúng bản sẽ commit, review lại~~ | — | Đã xong 2026-12-30: 98/98, review lại sau lần sửa cuối |
+| ~~Form không tải lại hồ sơ khi `report_class_changed`~~ | — | Đã sửa trong `use-reports.ts`, có ca kiểm ở kịch bản trình duyệt |
+| Commit, PR, merge, `db push` rồi Vercel | Chủ dự án | Theo `docs/deployment.md`, mục báo cáo học tập |
 
 ## Quy tắc chung
 

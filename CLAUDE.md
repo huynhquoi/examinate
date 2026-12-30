@@ -207,7 +207,7 @@ students                                   -- hồ sơ học viên; admin cấp,
   class_id → classes (restrict)              -- NULL = chưa xếp lớp, chỉ admin thấy; hàng của GV/admin luôn NULL
   user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
-  entry_total, entry_listening, entry_reading -- điểm đầu vào GV/admin nhập, NULL = chưa có; học viên KHÔNG thấy, NEVER đưa vào log hay
+  entry_total, entry_listening, entry_reading -- điểm đầu vào GV/admin nhập, NULL = chưa có; học viên KHÔNG thấy trong app (chỉ có trong báo cáo in), NEVER đưa vào log hay
                                             --   payload học viên. Nghe và Đọc có cả hai hoặc bỏ trống cả hai, có thì cộng đúng bằng tổng; chỉ RPC
                                             --   student_entry_score_set(student, total, listening, reading) ghi, cả ba NULL = xoá
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
@@ -340,9 +340,18 @@ notifications                              -- thông báo trong app (chuông ở
                                               --   ba loại còn lại do notification_scan() ghi, pg_cron gọi mỗi 5 phút, không role client nào gọi
                                               --   được. Dòng quá 60 ngày tự xoá
 
-student_goals                              -- mục tiêu tổng điểm GV/admin đặt cho một học viên; RLS deny-all, học viên KHÔNG thấy
+student_goals                              -- mục tiêu tổng điểm GV/admin đặt cho một học viên; RLS deny-all, học viên KHÔNG thấy trong app, chỉ có
+                                              --   trong báo cáo giáo viên in ra gửi
   student_id PK (cascade), target_total      -- 10–990, chia hết cho 5; ghi qua RPC student_goal_set(student, target), NULL = bỏ mục tiêu
   set_by (set null), updated_at              -- đọc qua class_progress và student_profile_header
+
+learning_reports                           -- báo cáo học tập của một học viên trong một lớp; deny-all kể cả service_role, client chỉ gọi RPC
+  id, student_id (cascade), class_id, …      --   learning_report_*. Mỗi em mỗi lớp tối đa MỘT bản nháp; chốt thì được số phiên bản tăng dần
+                                              --   Nháp: số liệu tính lại mỗi lần mở (learning_report_data, nội bộ, không role client nào gọi được).
+                                              --   Em đã chuyển lớp thì nháp của lớp cũ chỉ xem và xoá được, không lưu hay chốt (`report_class_changed`)
+                                              --   Chốt: chép số liệu vào snapshot, từ đó KHÔNG sửa hay xoá được; muốn sửa thì tạo bản mới từ bản cũ (cùng lớp)
+                                              --   Nhận xét là chữ thuần. NEVER đưa student_notes, nội dung câu hỏi, đáp án hay từ vựng vào báo cáo
+                                              --   Bản PDF do trình duyệt in, KHÔNG lưu file nào. Học viên không mở được báo cáo trong app
 
 teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admin ở màn Luyện tập (công cụ giáo viên)
   PK (user_id, question_id)                 -- mỗi người một ghi chú mỗi câu; xoá hết chữ = xoá hàng
@@ -586,7 +595,7 @@ Năm cổng đọc `correct_answer`/`explanation`/`transcript`:
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
-   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, RPC `student_goal_set`, `student_entry_score_set`, 7 RPC chi tiết
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, RPC `student_goal_set`, `student_entry_score_set`, các RPC `learning_report_*`, 7 RPC chi tiết
    học viên (`student_profile_header`, `student_overview`, `student_question_labels`, `student_assignment_list`,
    `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp

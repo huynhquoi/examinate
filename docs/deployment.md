@@ -852,6 +852,32 @@ npm run verify:all:remote                                # gồm test:class-date
   tiết một học viên thử, nhập Nghe và Đọc thì tổng tự cộng, lưu xong tải lại vẫn còn; xoá đi thì về "Chưa có".
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
 
+## Báo cáo học tập (migration `20270115090000_learning_reports.sql`, `20270115100000_learning_report_data.sql`)
+
+Tab "Báo cáo" ở trang chi tiết học viên: tạo bản nháp, viết nhận xét, chốt, rồi in ra PDF bằng trình duyệt. **Không đổi Edge Function
+nào, không lưu file PDF nào.** Deploy sau hoặc cùng đợt với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270115090000, 20270115100000 (và migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:learning-reports và test:learning-report-data
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì tab "Báo cáo" báo lỗi. Frontend cũ chạy bình thường với DB mới.
+- **Smoke prod (dùng học viên thử):** tạo một bản nháp, viết một nhận xét, tải lại vẫn còn; bấm in thì bản xem trước không có menu của app
+  và có dấu "Bản nháp"; thử in một lần từ Chrome và một lần từ Safari. Ở Safari dùng bản nháp dài nhiều trang và xem dấu "Bản nháp"
+  có ở mọi trang không (dấu là ảnh nền). Bản đã chốt không xoá được, nên chỉ chốt trên học viên thử.
+- **Soát tên giáo viên TRƯỚC khi chốt báo cáo thật:** báo cáo in tên giáo viên lấy từ `students.full_name`, mà tài khoản có từ trước có thể
+  đã được điền bằng phần trước `@` của email (`20261226090000_student_accounts.sql`). Bản đã chốt giữ tên lúc chốt. Xem bằng SQL Editor,
+  sai thì sửa (app không có chỗ đổi tên giáo viên):
+  ```sql
+  select distinct s.user_id, s.full_name from classes c join students s on s.user_id = c.teacher_id;
+  update students set full_name = '<họ tên đúng>' where user_id = '<user_id>';
+  ```
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration (xoá bảng là mất các báo cáo đã chốt).
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

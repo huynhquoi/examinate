@@ -3,21 +3,22 @@
   "criticalCount": 0,
   "decision": "SEALED",
   "acceptanceCovered": [
-    "AC1: điểm đầu vào ở mép (10, 990, 5, 495) ghi được; từ chối 7, 995, chỉ có Nghe, Nghe + Đọc khác tổng, có Nghe/Đọc mà thiếu tổng -- Tự chạy test:class-dates 76/76: CHECK thử riêng và qua RPC, đủ các tổ hợp thiếu cột. Luật ở form: tự chạy verify:entry-score 12/12, chạy lại sau khi sửa",
-    "AC2: ngày bằng nhau ghi được; ngày ngược bị từ chối ở form, RPC và CHECK -- RPC, CHECK và ngày bằng nhau: test:class-dates tự chạy. Form: chỉ đọc code (reversed khoá nút Lưu và chặn submit), chưa bấm trên trình duyệt",
-    "AC3: giáo viên B, giáo viên bị khoá, học viên và anon không ghi được; admin truyền id không tồn tại nhận 42501 -- Tự chạy test:class-dates (đủ từng vai, id không tồn tại) và verify:role-matrix đạt",
-    "AC4: update thẳng ba cột điểm hay hai cột ngày qua PostgREST bị từ chối -- test:class-dates tự chạy: update dưới role authenticated nhận 42501 cho cả năm cột. Kiểm ở mức quyền cột trong SQL, không gọi HTTP PostgREST",
-    "AC5: ngày hiện đúng như đã nhập, không lệch một ngày theo múi giờ -- Đọc code: chuỗi YYYY-MM-DD đi thẳng từ input date tới RPC và ra nhãn, không qua Date. Nhãn: verify:entry-score; đọc lại từ DB: test:class-dates. Chưa nhìn trên trình duyệt",
-    "AC6: form tự điền tổng khi có Nghe và Đọc; học viên không thấy điểm đầu vào; ngày kết thúc dự kiến không tự đóng lớp -- Tự chạy lại verify:entry-score 12/12: tổng tự cộng, gõ rồi xoá hai kỹ năng không còn tổng cộng dở, mở form hiện đúng tổng đang lưu. Đọc code: state chỉ giữ tổng người dùng gõ, ô tổng hiển thị shownTotal(form), ô số có badInput thì báo lỗi và không lưu; chưa thử trên trình duyệt. Học viên 0 hàng students và 42501 ở đầu trang: test:class-dates, cộng grep function không trả cột điểm. Không trigger hay job nào đọc ends_on: đọc migration"
+    "AC1: chốt rồi đổi tên em, tên lớp, mục tiêu, nộp thêm bài, xoá bài giao, xoá lớp thì learning_report_get trả y nguyên -- Tự chạy lại test:learning-reports 135/135: bản đã chốt y nguyên sau khi đổi tên em, tên lớp, mục tiêu, nộp thêm bài, xoá bài giao, rồi xoá lớp và xoá bài đầu ra",
+    "AC2: ngay sau khi chốt, snapshot bằng số xem trước trên cùng dữ liệu -- Cùng lượt test: data và comments sau khi chốt bằng bản xem trước; một hàm số liệu duy nhất cho cả hai",
+    "AC3: hai lần chốt cùng lúc ra một bản; lần sau báo lỗi, không tạo thêm version -- Tự chạy lại race.mts (ngoài verify:all) 10/10: 8 lần chốt đồng thời ra đúng một bản, các lần còn lại report_not_draft, số bản liên tiếp; tạo và lưu đồng thời cũng đúng",
+    "AC4: mép ngày đúng ở mọi mốc; bài xong sau kỳ tính là chưa xong -- Tự chạy lại test:learning-report-data 32/32: hai mép ngày giờ Việt Nam, ngoài kỳ bị loại, bài làm sau kỳ tính chưa xong",
+    "AC5: không lỗi, không hiện NaN hay null với em thiếu dữ liệu -- Test số liệu cho em chưa có gì; đọc code bốn trang: null thành 'Chưa có dữ liệu', không chia cho 0; ảnh in em trống không có NaN hay null. Ca chỉ có tổng và ca không bài giao mới kiểm bằng code và SQL, chưa xem trên trình duyệt",
+    "AC6: PDF in từ Chrome với 30 bài giao, nhận xét 2000 ký tự mỗi ô, 20 full test: không mất nội dung, không cắt ngang hàng, đủ dấu, nền trắng khi app ở chế độ tối; vế thử ứng dụng Safari: chủ dự án bỏ yêu cầu này 2026-12-30 -- Phần Chrome: in bằng Chromium (không phải bản Google Chrome đóng gói), xem ảnh, không tự in lại; 30 bài giao, 20 full test, 6 ô nhận xét còn đủ dấu kết thúc, không hàng nào bị cắt, đủ dấu, app tối vẫn nền trắng. Phần thử ứng dụng Safari: ĐƯỢC CHỦ DỰ ÁN BỎ 2026-12-30, KHÔNG được kiểm. Chỉ có thêm một lần thử engine WebKit qua WKWebView; hộp thoại in, in nền và đầu/chân trang của Safari chưa kiểm",
+    "AC7: giáo viên B, giáo viên bị khoá, học viên và anon bị chặn ở mọi RPC; em chuyển lớp thì quyền xem đi theo lớp mới -- Tự chạy lại test:learning-reports và verify:role-matrix: giáo viên B, giáo viên bị khoá, học viên, không JWT, anon bị chặn ở cả sáu RPC; chuyển lớp thì quyền xem đi theo lớp mới",
+    "AC8: verify:student-bundle xanh -- Tự chạy lại verify:student-bundle: xanh"
   ],
   "regressionChecked": [
-    "student_profile_header: diff văn bản với bản 20270111090000, chỉ thêm năm khoá, không mất khoá hay join nào; grant giữ nguyên qua create or replace",
-    "Ma trận phân quyền theo role: verify:role-matrix đạt",
-    "Function phía học viên chỉ select id, full_name từ students",
-    "Web cũ với DB mới: chỉ thêm cột cho phép NULL và khoá jsonb; select lớp của web cũ liệt kê cột tường minh",
-    "Sau khi lưu: cả hai mutation làm mới tiền tố roster, gồm danh sách lớp và đầu trang học viên (đọc code)",
-    "Sau khi sửa form điểm: tsc -b --noEmit đạt; eslint đạt trên entry-score.ts, entry-score-editor.tsx, student-detail-header.tsx, verify-entry-score.ts; form điểm gắn key theo học viên",
-    "Không tự chạy build, test:schema, test:student-detail, test:class-results, trình duyệt 390 px; test SQL và verify:role-matrix là kết quả lượt kiểm đầu, không chạy lại"
+    "In từ Chromium (xem ảnh, không tự in lại): 30 bài giao, 20 full test, 6 ô nhận xét đều còn dấu kết thúc, không hàng nào bị cắt, đủ dấu tiếng Việt, nền trắng, dấu nháp ở mọi trang nháp",
+    "In bằng engine WebKit của macOS qua WKWebView (xem ảnh, không tự in lại): không hàng nào bị cắt, dấu nháp ở mọi trang nháp, bản chốt không có dấu, app tối vẫn nền trắng; đầu bảng không lặp lại",
+    "CSS in mới nằm trong @media print và chỉ khớp khi trang có .report-sheet hoặc .report-watermark: màn hình và trang khác không đổi; bản build giữ nguyên @supports và ảnh data URI; repo không khai CSP chặn data:",
+    "Khung app dùng chung, tab học viên, bảng Tiến độ: diff chỉ thêm, đã xem ở lượt review trước",
+    "Sau lần sửa cuối (chỉ use-reports.ts: lưu/chốt bị từ chối thì tải lại hồ sơ): query báo cáo không bị tải lại, chữ đang gõ còn nguyên, ô và nút khoá; tự chạy lại phần 'rest' của kịch bản trình duyệt 7/7 PASS",
+    "temper-results.json: 100 lệnh, 0 lỗi, chạy sau lần sửa cuối (verify:all, lint 0 lỗi, build). Các lệnh này không tự chạy lại ở lượt này"
   ],
   "contractStatus": "CHANGED",
   "refuted": [],

@@ -1,26 +1,30 @@
 {
-  "task": "Đợt 1: ngày của lớp và điểm đầu vào của học viên",
+  "task": "Đợt 2: báo cáo học tập (số liệu, nháp, chốt và bản in)",
   "mode": "code",
   "acceptanceCriteria": [
-    "AC1: điểm đầu vào ở mép (10, 990, 5, 495) ghi được; từ chối 7, 995, chỉ có Nghe, Nghe + Đọc khác tổng, có Nghe/Đọc mà thiếu tổng",
-    "AC2: ngày bằng nhau ghi được; ngày ngược bị từ chối ở form, RPC và CHECK",
-    "AC3: giáo viên B, giáo viên bị khoá, học viên và anon không ghi được; admin truyền id không tồn tại nhận 42501",
-    "AC4: update thẳng ba cột điểm hay hai cột ngày qua PostgREST bị từ chối",
-    "AC5: ngày hiện đúng như đã nhập, không lệch một ngày theo múi giờ",
-    "AC6: form tự điền tổng khi có Nghe và Đọc; học viên không thấy điểm đầu vào; ngày kết thúc dự kiến không tự đóng lớp"
+    "AC1: chốt rồi đổi tên em, tên lớp, mục tiêu, nộp thêm bài, xoá bài giao, xoá lớp thì learning_report_get trả y nguyên",
+    "AC2: ngay sau khi chốt, snapshot bằng số xem trước trên cùng dữ liệu",
+    "AC3: hai lần chốt cùng lúc ra một bản; lần sau báo lỗi, không tạo thêm version",
+    "AC4: mép ngày đúng ở mọi mốc; bài xong sau kỳ tính là chưa xong",
+    "AC5: không lỗi, không hiện NaN hay null với em thiếu dữ liệu",
+    "AC6: PDF in từ Chrome với 30 bài giao, nhận xét 2000 ký tự mỗi ô, 20 full test: không mất nội dung, không cắt ngang hàng, đủ dấu, nền trắng khi app ở chế độ tối; vế thử ứng dụng Safari: chủ dự án bỏ yêu cầu này 2026-12-30",
+    "AC7: giáo viên B, giáo viên bị khoá, học viên và anon bị chặn ở mọi RPC; em chuyển lớp thì quyền xem đi theo lớp mới",
+    "AC8: verify:student-bundle xanh"
   ],
   "touchpoints": [
-    "supabase/migrations/20270114090000_class_dates_entry_scores.sql",
-    "supabase/tests/class-dates-entry-scores.sql",
+    "supabase/migrations/20270115090000_learning_reports.sql",
+    "supabase/migrations/20270115100000_learning_report_data.sql",
+    "supabase/tests/learning-reports.sql",
+    "supabase/tests/learning-report-data.sql",
     "scripts/verify-role-matrix.ts",
-    "scripts/verify-entry-score.ts",
-    "src/features/teacher/classes",
-    "src/features/teacher/student-detail",
-    "src/routes/teacher/class-detail.tsx"
+    "src/features/teacher/reports",
+    "src/routes/teacher/student-report.tsx",
+    "src/components/app-shell"
   ],
-  "blastRadius": ["đầu trang chi tiết học viên (mục tiêu, thông tin lớp)", "danh sách và trang lớp", "menu cài đặt lớp", "ma trận phân quyền", "bất biến schema"],
+  "blastRadius": ["khung app dùng chung của cả ba role (chỉ thêm class print:)", "tab ở trang chi tiết học viên", "bảng Tiến độ của lớp", "ma trận phân quyền", "bất biến schema"],
   "contracts": [
-    "RPC mới class_set_dates, student_entry_score_set",
-    "student_profile_header chỉ thêm khoá: entry_total, entry_listening, entry_reading, class_starts_on, class_ends_on"
+    "RPC mới learning_report_list, _create, _get, _save, _finalize, _delete_draft",
+    "Bảng mới learning_reports, không role nào đọc ghi thẳng được",
+    "Không đổi RPC hay Edge Function cũ"
   ]
 }
