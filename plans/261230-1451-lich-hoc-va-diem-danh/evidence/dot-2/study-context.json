@@ -1,0 +1,32 @@
+{
+  "task": "Đợt 2: điểm danh từng buổi, danh sách Chưa điểm danh và popup nhắc giáo viên",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: popup hiện khi tới giờ với tab mở sẵn; không hiện cho admin, học viên, giáo viên lớp khác; \"Để sau\" giữ qua F5 và nhắc lại khi hết 10 phút; hết buổi thì thôi",
+    "AC2: đang gõ hoặc đang làm bài lúc tới giờ thì popup chờ, không mất chữ, không mất bài",
+    "AC3: hai tab cùng điểm danh: tab sau báo dữ liệu đã đổi, không ghi đè im lặng",
+    "AC4: em chuyển lớp vẫn còn trong buổi cũ; giáo viên lớp khác gọi RPC bị 42501",
+    "AC5: popup nạp động, gói JS chính của học viên không chứa phần điểm danh"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270117090000_class_attendance.sql",
+    "src/features/attendance/",
+    "src/features/teacher/schedule/",
+    "src/components/dialog-frame.tsx",
+    "src/routes/practice-shell.tsx",
+    "src/routes/staff/staff-app.tsx"
+  ],
+  "blastRadius": [
+    "Tab Lịch học và hộp buổi học của đợt 1",
+    "Mọi hộp thoại dùng dialog-frame",
+    "Khung chung của học viên và giáo viên",
+    "Xoá lớp"
+  ],
+  "contracts": [
+    "class_attendance(session)",
+    "class_attendance_save(session, entries, expected_marked_at)",
+    "class_attendance_clear(...)",
+    "attendance_due()",
+    "class_schedule (thêm markable, unmarked, present, absent)"
+  ]
+}

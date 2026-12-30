@@ -7,7 +7,7 @@
 
 ## Overview
 
-Ưu tiên P2, chưa làm. Đến giờ học, giáo viên của lớp thấy popup danh sách học viên. Buổi bỏ lỡ nằm trong "Chưa điểm danh".
+Ưu tiên P2. Trạng thái: code xong, đã review 8/10 (0 critical, 0 high; 2 medium đã sửa), chưa deploy. Đến giờ học, giáo viên của lớp thấy popup danh sách học viên. Buổi bỏ lỡ nằm trong "Chưa điểm danh".
 
 ## Key Insights
 
@@ -51,8 +51,8 @@ class_attendance
 **Đồng hồ popup** (`use-attendance-due.ts`): gọi `attendance_due()` lúc mở, khi quay lại tab, và mỗi 5 phút. Lệch giờ máy bù bằng giờ server.
 Hẹn giờ tới buổi kế tiếp, nên popup hiện đúng giờ mà không phải hỏi server liên tục. "Để sau" lưu ở `localStorage` theo user và buổi, kiểm lại trước khi hiện.
 
-**Khi nào chờ:** đang ở trang làm bài (`/practice/:id/do`, `/dictation/:id/:groupId`), hoặc đang mở hộp thoại khác, hoặc đang gõ trong ô nhập
-(chờ tới khi rời ô). Hết lý do chờ mà buổi còn diễn ra thì hiện.
+**Khi nào chờ:** đang ở trang làm bài (`/practice/:id/do`, `/dictation/:id/:groupId`), hoặc đang mở hộp thoại khác, hoặc vừa gõ trong ô nhập
+(chờ tới 30 giây sau phím cuối; con trỏ chỉ nằm yên trong ô thì không giữ lời nhắc mãi). Hết lý do chờ mà buổi còn diễn ra thì hiện.
 
 ### Giao diện
 
@@ -69,7 +69,7 @@ Lý do nghỉ sẽ được in trong báo cáo học tập.
 
 - Mỗi em một nhóm hai lựa chọn có icon và chữ, tên em là nhãn nhóm, vùng chạm ≥ 44 px, cách nhau ≥ 8 px.
 - Chọn Nghỉ thì mở lý do ngay dưới tên. Lưu khi thiếu lý do: báo cạnh đúng em đó và đưa focus tới.
-- Danh sách cuộn bên trong, hai nút cuối luôn thấy. Focus lúc mở nằm ở tiêu đề, không ở nút Lưu. Esc và nút đóng = "Để sau".
+- Danh sách cuộn bên trong, hai nút cuối luôn thấy. Focus lúc mở nằm ở tiêu đề, không ở nút Lưu. Esc = "Để sau" khi chưa sửa gì; đã sửa thì chỉ đóng bằng nút. Chạm ra ngoài không đóng.
 - Đang lưu thì khoá nút; lỗi mạng giữ nguyên lựa chọn; xong thì báo "Đã lưu điểm danh" bằng `role="status"`.
 - Trong trang lớp, cùng form này mở từ buổi trên lịch hoặc từ "Chưa điểm danh" ở Tổng quan và Lịch học.
 
@@ -92,10 +92,10 @@ Lý do nghỉ sẽ được in trong báo cáo học tập.
 
 ## Todo List
 
-- [ ] Test SQL và migration
-- [ ] Form và danh sách "Chưa điểm danh"
-- [ ] Đồng hồ và popup
-- [ ] Ma trận quyền, tài liệu, `verify:all`, review
+- [x] Test SQL và migration (`class-attendance.sql` 82/82 PASS theo review)
+- [x] Form và danh sách "Chưa điểm danh"
+- [x] Đồng hồ và popup (kịch bản trình duyệt 42/42 PASS theo review)
+- [x] Ma trận quyền, tài liệu, `verify:all` (105/105), review
 
 ## Success Criteria
 
@@ -112,6 +112,9 @@ Lý do nghỉ sẽ được in trong báo cáo học tập.
 | App không mở lúc học | Danh sách "Chưa điểm danh" |
 | Tab nền bị trình duyệt làm chậm đồng hồ | Kiểm lại ngay khi quay lại tab |
 | Lớp có điểm danh không xoá được | Có chủ ý; câu lỗi nói rõ và gợi ý "Kết thúc lớp" |
+| Form mở lâu: học viên vào lớp sau khi mở, hoặc buổi bị dời lúc form đang mở | Hạn chế đã biết. Lưu vẫn nhận và em mới thành "Không tính" mà không báo. Có nút "Tải lại danh sách" khi phiếu cũ. Tiêu đề giờ không đổi lúc đang mở |
+| Đồng hồ popup không có test tự động trong repo | Hạn chế đã biết. Chỉ kiểm bằng kịch bản trình duyệt 42/42. Hai tab lưu đồng thời chỉ kiểm bằng đọc code |
+| Đang gõ mà dừng nghĩ hơn 30 giây khi con trỏ còn trong ô | Giữ ngưỡng 30 giây theo spec. Nếu giáo viên phản ánh focus nhảy thì xem lại |
 
 ## Security Considerations
 
