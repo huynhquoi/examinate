@@ -125,17 +125,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.report-weeks {
-  font-size: 0;
-}
-
-.report-weeks li {
-  display: inline-block;
-  width: 25%;
-  padding: 4px 0;
-  font-size: 13px;
-}
-
 .report-comment {
   white-space: pre-wrap;
 }
@@ -190,8 +179,7 @@
 
   .report-tile,
   .report-chart,
-  .report-table tr,
-  .report-weeks li {
+  .report-table tr {
     break-inside: avoid;
   }
 

@@ -60,7 +60,6 @@ export type ReportData = {
   assignment_counts: { total: number; on_time: number; late: number; open: number; overdue: number }
   assignments: ReportAssignment[]
   study_days: number
-  weeks: { from: string; to: string; days: number }[]
 }
 
 export type Report = {

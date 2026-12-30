@@ -9,9 +9,7 @@ set search_path = ''
 as $$
   with bounds as (
     select p_from::timestamp at time zone 'Asia/Saigon' as since,
-           (p_to + 1)::timestamp at time zone 'Asia/Saigon' as until,
-           -- Days that have not happened yet are not reported as days without study.
-           least(p_to, (now() at time zone 'Asia/Saigon')::date) as last_day
+           (p_to + 1)::timestamp at time zone 'Asia/Saigon' as until
   ), attempts as (
     select a.id, a.exam_id, a.scope, a.parts, a.submitted_at, a.total_score, a.scaled_listening, a.scaled_reading
       from public.practice_attempts a, bounds b
@@ -63,12 +61,6 @@ as $$
         select v.reviewed_at from public.vocab_review_events v where v.student_id = p_student_id
       ) t
      where t.at >= b.since and t.at < b.until
-  ), weeks as (
-    -- date_trunc('week') starts on Monday.
-    select g::date as monday, greatest(g::date, p_from) as first_day, least(g::date + 6, b.last_day) as last_day
-      from bounds b
-      cross join lateral generate_series(date_trunc('week', p_from::timestamp), b.last_day::timestamp, interval '7 days') g
-     where b.last_day >= p_from
   )
   select jsonb_build_object(
     'schema', 1,
@@ -99,10 +91,7 @@ as $$
     'assignments', coalesce((select jsonb_agg(jsonb_build_object('kind', w.kind, 'title', w.title, 'parts', w.parts,
                 'new_words', w.new_words, 'created_at', w.created_at, 'due_at', w.due_at,
                 'completed_at', w.completed_at, 'status', w.status) order by w.due_at, w.id) from work w), '[]'::jsonb),
-    'study_days', (select count(*) from study_days),
-    'weeks', coalesce((select jsonb_agg(jsonb_build_object('from', k.first_day, 'to', k.last_day,
-                'days', (select count(*) from study_days d where d.day between k.first_day and k.last_day))
-                order by k.monday) from weeks k), '[]'::jsonb)
+    'study_days', (select count(*) from study_days)
   )
   from public.students s
   join public.classes c on c.id = p_class_id

@@ -1,3 +1,4 @@
+import { formatDay } from '../classes/class-dates'
 import { NO_DATA, orNoData } from './report-format'
 import { ReportScoreChart } from './report-score-chart'
 import { ReportSection, ReportTile } from './report-section'
@@ -63,7 +64,9 @@ export function ReportProgressPage({ data }: { data: ReportData }) {
 
       <SectionComparison entry={data.entry} final={data.final} />
 
-      <h3 className="report-subtitle">Tỷ lệ đúng theo Part</h3>
+      <h3 className="report-subtitle">
+        Tỷ lệ đúng theo Part trong cả kỳ, {formatDay(data.period.from)} – {formatDay(data.period.to)}
+      </h3>
       {parts.length === 0 ? (
         <p>{NO_DATA}</p>
       ) : (

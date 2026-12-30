@@ -101,12 +101,12 @@ select pg_temp.u('asg', n), pg_temp.u('class', c), 'exam', pg_temp.u('exam', e),
                (7, 1, 1, null, '2026-11-03 23:00+07', '2026-11-15 08:00+07'), (8, 1, 1, null, '2026-11-18 00:00+07', '2026-11-21 08:00+07'),
                (9, 2, 1, null, '2026-11-09 08:00+07', '2026-11-16 08:00+07')) x(n, c, e, parts, made, due);
 
--- Three kinds of work on one day are one day; the work on 1 November is outside.
+-- Three kinds of work on one day are one day; 13 November 00:30 is still the 12th in UTC; the work on 1 November is outside.
 insert into study_sessions (id, student_id, exam_id, parts, total_count, done_count, correct_count)
 values (pg_temp.u('ses', 1), pg_temp.u('hs', 1), pg_temp.u('exam', 1), '{5}', 4, 1, 0);
 insert into study_checks (student_id, session_id, exam_id, group_id, part, question_count, correct_count, seconds, checked_at)
 select pg_temp.u('hs', 1), pg_temp.u('ses', 1), pg_temp.u('exam', 1), pg_temp.u('grp', 5), 5, 1, 0, 5, t::timestamptz
-  from unnest(array['2026-11-10 09:00+07', '2026-11-16 00:30+07', '2026-11-01 09:00+07']) t;
+  from unnest(array['2026-11-10 09:00+07', '2026-11-13 00:30+07', '2026-11-16 00:30+07', '2026-11-01 09:00+07']) t;
 insert into vocab_review_events (student_id, reviewed_at) values (pg_temp.u('hs', 1), '2026-11-10 21:00+07'), (pg_temp.u('hs', 1), '2026-11-06 21:00+07');
 insert into dictation_attempts (student_id, exam_id, group_id, blank_source, marked_text, answers, blanks_total, correct_count, duration_seconds, submitted_at)
 values (pg_temp.u('hs', 1), pg_temp.u('exam', 1), pg_temp.u('grp', 1), 'auto', 'a [b]', '["b"]', 1, 1, 5, '2026-11-10 22:00+07');
@@ -146,20 +146,15 @@ select pg_temp.want(pg_temp.status(d, '2026-11-14 08:00+07') is null, 'đề đ�
 select pg_temp.want(d -> 'assignment_counts' = '{"total": 5, "on_time": 2, "late": 1, "open": 1, "overdue": 1}', 'tổng hợp bài giao, bỏ bài ngoài kỳ và lớp khác',
                     (d -> 'assignment_counts')::text) from _d;
 
-select pg_temp.want(d ->> 'study_days' = '7', 'số ngày học, mỗi ngày đếm một lần', d ->> 'study_days') from _d;
-select pg_temp.want(d -> 'weeks' = '[{"from": "2026-11-04", "to": "2026-11-08", "days": 2}, {"from": "2026-11-09", "to": "2026-11-15", "days": 3},
-                                     {"from": "2026-11-16", "to": "2026-11-17", "days": 2}]', 'tuần cắt theo kỳ', (d -> 'weeks')::text) from _d;
-select pg_temp.want((select sum((w ->> 'days')::integer) from jsonb_array_elements(d -> 'weeks') w) = (d ->> 'study_days')::integer, 'tổng các tuần bằng số ngày học') from _d;
+select pg_temp.want(d ->> 'study_days' = '8', 'số ngày học theo giờ Việt Nam, mỗi ngày đếm một lần', d ->> 'study_days') from _d;
 
 select pg_temp.want(d ->> 'full_count' = '0' and d -> 'trend' = '[]' and d -> 'parts' = '[]' and d -> 'best' = 'null' and d -> 'average' = 'null'
                     and d ->> 'recent_count' = '0' and d ->> 'study_days' = '0' and d -> 'target_total' = 'null' and d #> '{entry,total}' = 'null'
                     and d #>> '{assignment_counts,overdue}' is not null, 'em chưa có gì: số đếm là 0, điểm là null') from pg_temp.data(2) d;
-select pg_temp.want(d #>> '{assignment_counts,total}' = '0' and d -> 'assignments' = '[]' and d -> 'weeks' = '[{"from": "2025-01-01", "to": "2025-01-01", "days": 0}]',
+select pg_temp.want(d #>> '{assignment_counts,total}' = '0' and d -> 'assignments' = '[]',
                     'kỳ một ngày, không có bài giao') from pg_temp.data(2, '2025-01-01', '2025-01-01') d;
-select pg_temp.want(d -> 'weeks' = '[]' and d ->> 'study_days' = '0', 'kỳ hoàn toàn trong tương lai không có tuần nào')
+select pg_temp.want(d ->> 'study_days' = '0' and d -> 'parts' = '[]', 'kỳ hoàn toàn trong tương lai không có số nào')
   from pg_temp.data(1, (now() at time zone 'Asia/Saigon')::date + 5, (now() at time zone 'Asia/Saigon')::date + 9) d;
-select pg_temp.want((select max((w ->> 'to')::date) from jsonb_array_elements(d -> 'weeks') w) = (now() at time zone 'Asia/Saigon')::date, 'tuần dừng ở hôm nay')
-  from pg_temp.data(1, (now() at time zone 'Asia/Saigon')::date - 3, (now() at time zone 'Asia/Saigon')::date + 30) d;
 
 -- One rule for "done": a period up to today must agree with the list on the student page.
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.u('user', 2), 'role', 'authenticated')::text, true);

@@ -1,5 +1,5 @@
 import './report-print.css'
-import { ReportActivityPage } from './report-activity-page'
+import { ReportAssignmentsPage } from './report-assignments-page'
 import { ReportCommentsPage } from './report-comments-page'
 import { formatVnDay } from './report-format'
 import { ReportProgressPage } from './report-progress-page'
@@ -27,7 +27,7 @@ export function ReportSheet({ report, data }: { report: Report; data: ReportData
         </header>
         <ReportSummaryPage data={data} />
         <ReportProgressPage data={data} />
-        <ReportActivityPage data={data} />
+        <ReportAssignmentsPage data={data} />
         <ReportCommentsPage comments={report.comments} />
       </article>
     </div>

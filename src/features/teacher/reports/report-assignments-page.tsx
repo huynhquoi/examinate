@@ -1,5 +1,5 @@
 import { assignmentScope } from '../assignments/assignment-status'
-import { formatShortDay, formatVnDay, NO_DATA } from './report-format'
+import { formatVnDay } from './report-format'
 import { ReportSection, ReportTile } from './report-section'
 import type { ReportAssignmentStatus, ReportData } from './report-types'
 
@@ -10,11 +10,11 @@ const STATUS_LABEL: Record<ReportAssignmentStatus, string> = {
   overdue: 'Chưa xong, quá hạn',
 }
 
-export function ReportActivityPage({ data }: { data: ReportData }) {
-  const { assignments, assignment_counts: counts, weeks } = data
+export function ReportAssignmentsPage({ data }: { data: ReportData }) {
+  const { assignments, assignment_counts: counts } = data
 
   return (
-    <ReportSection title="3. Bài giao và hoạt động">
+    <ReportSection title="3. Bài giao">
       <h3 className="report-subtitle">Bài được giao trong kỳ</h3>
       {assignments.length === 0 ? (
         <p>Không có bài giao trong kỳ này.</p>
@@ -50,22 +50,6 @@ export function ReportActivityPage({ data }: { data: ReportData }) {
             </tbody>
           </table>
         </>
-      )}
-
-      <h3 className="report-subtitle">Số ngày có học mỗi tuần</h3>
-      {weeks.length === 0 ? (
-        <p>{NO_DATA}</p>
-      ) : (
-        <ul className="report-weeks">
-          {weeks.map((w) => (
-            <li key={w.from}>
-              <span className="report-muted">
-                {formatShortDay(w.from)} – {formatShortDay(w.to)}
-              </span>{' '}
-              <strong>{w.days} ngày</strong>
-            </li>
-          ))}
-        </ul>
       )}
     </ReportSection>
   )
