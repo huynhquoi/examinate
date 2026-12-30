@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
+import { foldText } from '../table/fold-text'
 import type { AssignmentTarget } from './use-assignments'
 
 type Props = {
@@ -10,14 +11,11 @@ type Props = {
   onChange: (id: string) => void
 }
 
-const fold = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
-
 export function AssignmentTargetPicker({ label, targets, value, disabled, onChange }: Props) {
   const [query, setQuery] = useState('')
-  const words = fold(query).split(/\s+/).filter(Boolean)
+  const words = foldText(query).split(/\s+/).filter(Boolean)
   // The picked one stays listed: a search must never hide what is about to be assigned.
-  const shown = targets.filter((t) => t.id === value || words.every((w) => fold(t.name).includes(w)))
+  const shown = targets.filter((t) => t.id === value || words.every((w) => foldText(t.name).includes(w)))
 
   return (
     <fieldset className="space-y-1.5" disabled={disabled}>

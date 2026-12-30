@@ -1,10 +1,20 @@
 import { Link } from 'react-router-dom'
-import { StudentActions } from '../components/student-actions'
+import { StudentActions, type StudentDialogKind } from '../components/student-actions'
 import { useManageBase } from '../staff-role'
 import { DataTable, type DataColumn } from '../table/data-table'
+import type { RowSelection } from '../table/use-row-selection'
 import type { ClassProgressRow } from '../use-classes'
+import type { StudentSummary } from '../use-students'
 
-export function ClassRosterTable({ classId, rows }: { classId: string; rows: ClassProgressRow[] }) {
+type Props = {
+  classId: string
+  rows: ClassProgressRow[]
+  emptyText: string
+  selection: RowSelection
+  onDialog: (kind: StudentDialogKind, student: StudentSummary) => void
+}
+
+export function ClassRosterTable({ classId, rows, emptyText, selection, onDialog }: Props) {
   const base = useManageBase()
   const columns: DataColumn<ClassProgressRow>[] = [
     {
@@ -30,17 +40,16 @@ export function ClassRosterTable({ classId, rows }: { classId: string; rows: Cla
       key: 'actions',
       header: '',
       className: 'w-10 text-right',
-      render: (r) => (
-        <StudentActions
-          student={{
-            id: r.student_id,
-            full_name: r.full_name,
-            student_code: r.student_code,
-            email: r.email,
-            class_id: classId,
-          }}
-        />
-      ),
+      render: (r) => {
+        const student = {
+          id: r.student_id,
+          full_name: r.full_name,
+          student_code: r.student_code,
+          email: r.email,
+          class_id: classId,
+        }
+        return <StudentActions student={student} onOpen={(kind) => onDialog(kind, student)} />
+      },
     },
   ]
   return (
@@ -51,7 +60,8 @@ export function ClassRosterTable({ classId, rows }: { classId: string; rows: Cla
       rowKey={(r) => r.student_id}
       loading={false}
       error={null}
-      emptyText="Lớp chưa có học viên. Thêm ở bên dưới."
+      emptyText={emptyText}
+      selection={{ ...selection, idOf: (r) => r.student_id, labelOf: (r) => r.full_name }}
     />
   )
 }

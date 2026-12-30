@@ -2,7 +2,7 @@ import type { BreadcrumbRoute, BreadcrumbSegment } from '@/components/app-shell/
 
 // The class and student screens live at / for teachers and under /admin for the admin.
 function classBreadcrumbs(base: '' | '/admin', studentParent: BreadcrumbSegment): BreadcrumbRoute[] {
-  const student: BreadcrumbSegment[] = [studentParent, { kind: 'dynamic' }]
+  const student: BreadcrumbSegment[] = [studentParent, { kind: 'parent' }, { kind: 'dynamic' }]
   return [
     { pattern: `${base}/classes`, crumbs: [{ kind: 'static', label: 'Lớp học' }] },
     {

@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label'
 import { ErrorNote } from '../components/error-note'
 import { useClassOptions, useMoveStudents, type Person } from './use-people'
 
-type Props = { students: Person[]; onMoved: () => void; onClose: () => void }
+type Props = { students: Pick<Person, 'student_id' | 'class_id'>[]; onMoved: () => void; onClose: () => void }
 
 export function BulkClassDialog({ students, onMoved, onClose }: Props) {
   // The list behind can refetch while this is open; the people being moved stay the ones that were ticked.

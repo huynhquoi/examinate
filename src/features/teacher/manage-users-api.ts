@@ -27,6 +27,9 @@ export const moveStudent = (studentId: string, classId: string) => call('move-st
 export const moveStudents = (studentIds: string[], classId: string) =>
   call<{ moved: number }>('move-students', { studentIds, classId })
 
+export const removeFromClass = (classId: string, studentIds: string[]) =>
+  call<{ removed: number }>('remove-from-class', { classId, studentIds })
+
 export const setAccount = (studentId: string, email: string, withPassword: boolean) =>
   call<IssuedPassword>('set-account', { studentId, email, withPassword })
 

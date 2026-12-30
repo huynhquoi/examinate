@@ -233,6 +233,19 @@ const CASES: {
   },
 ]
 
+const CLASS_PARENT = { label: 'TF106', to: '/classes/c1' }
+for (const [path, routes, expected] of [
+  ['/students/s1', TEACHER_BREADCRUMBS, ['Lớp học', 'TF106', 'Nguyễn Văn An']],
+  ['/admin/students/s1', ADMIN_BREADCRUMBS, ['Học viên', 'TF106', 'Nguyễn Văn An']],
+  ['/students/s1/practice/a1', TEACHER_BREADCRUMBS, ['Lớp học', 'TF106', 'Nguyễn Văn An', 'Lượt luyện tập']],
+] as const) {
+  const crumbs = resolveBreadcrumbs(path, routes, 'Nguyễn Văn An', CLASS_PARENT)
+  want(
+    JSON.stringify(labelsOf(crumbs)) === JSON.stringify(expected) && crumbs?.[1].to === CLASS_PARENT.to,
+    `${path} (parent=TF106) → ${JSON.stringify(expected)}`,
+  )
+}
+
 for (const c of CASES) {
   const actual = labelsOf(resolveBreadcrumbs(c.path, c.routes, c.dynamicLabel))
   want(
@@ -275,7 +288,8 @@ let dynamicCrumbCount = 0
 for (const route of ALL_ROUTES) {
   const probePath = route.pattern.replace(/:[a-zA-Z]+/g, 'x')
   const resolved = resolveBreadcrumbs(probePath, [route], 'Nhãn động')
-  for (const [i, seg] of route.crumbs.entries()) {
+  // An unset parent segment is not rendered, so it must not shift the index.
+  for (const [i, seg] of route.crumbs.filter((c) => c.kind !== 'parent').entries()) {
     if (seg.kind !== 'dynamic') continue
     dynamicCrumbCount++
     const crumb = resolved?.[i]

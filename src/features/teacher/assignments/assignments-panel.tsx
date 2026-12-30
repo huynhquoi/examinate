@@ -14,8 +14,8 @@ import { ASSIGNMENT_PAGE_SIZE, useAssignments, type AssignmentRow } from './use-
 
 const DIALOGS = { progress: AssignmentProgressDialog, due: AssignmentDueDialog, delete: AssignmentDeleteDialog }
 
-// Without a classId this is the admin list of every class.
-export function AssignmentsPanel({ classId }: { classId?: string }) {
+// Without a classId this is the admin list of every class; a class page has its own button in the header.
+export function AssignmentsPanel({ classId, ended = false }: { classId?: string; ended?: boolean }) {
   const { state, update } = useTableParams(ASSIGNMENTS_SCHEMA)
   const { filters, page } = state
   const [creating, setCreating] = useState(false)
@@ -42,10 +42,15 @@ export function AssignmentsPanel({ classId }: { classId?: string }) {
           ))}
         </div>
         {classId === undefined && <ClassFilter value={filters.class} onChange={(id) => update({ filters: { class: id } })} />}
-        <Button className="ml-auto" onClick={() => setCreating(true)}>
-          <Plus />
-          Giao bài
-        </Button>
+        {ended && (
+          <p className="text-muted-foreground ml-auto text-sm">Lớp đã kết thúc, mở lại lớp mới giao thêm bài được.</p>
+        )}
+        {classId === undefined && (
+          <Button className="ml-auto" onClick={() => setCreating(true)}>
+            <Plus />
+            Giao bài
+          </Button>
+        )}
       </div>
       <AssignmentsTable
         rows={list.data?.rows}
@@ -62,7 +67,7 @@ export function AssignmentsPanel({ classId }: { classId?: string }) {
         total={list.data?.total ?? 0}
         onPageChange={(next) => update({ page: next })}
       />
-      {creating && <AssignmentFormDialog classId={classId ?? null} onClose={() => setCreating(false)} />}
+      {creating && <AssignmentFormDialog classId={null} onClose={() => setCreating(false)} />}
       {opened && Dialog && <Dialog row={opened.row} onClose={() => setOpened(null)} />}
     </div>
   )

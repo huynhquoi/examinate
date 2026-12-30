@@ -196,6 +196,8 @@ profiles                                   -- role của tài khoản Auth (NEVE
 
 classes                                    -- mỗi lớp một giáo viên, mỗi học viên tối đa một lớp
   id, name, teacher_id → auth.users (restrict)  -- unique (teacher_id, lower(btrim(name))); client KHÔNG ghi được teacher_id
+  ended_at timestamptz                       -- NULL = đang dạy; chỉ RPC class_set_ended(class, bool) ghi. Đã kết thúc → không giao
+                                            --   bài mới (`class_ended`), học viên vẫn học và nộp bài đang có, KHÔNG khoá gì
                                             -- RLS: admin, hoặc role teacher + teacher_id = mình. Còn học viên → không xoá được
 
 students                                   -- hồ sơ học viên; admin cấp, học sinh không tự đăng ký
@@ -204,18 +206,21 @@ students                                   -- hồ sơ học viên; admin cấp,
   user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
-                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Trang Người dùng
+                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Action `remove-from-class` chỉ đưa
+                                            --   class_id về NULL (giữ tài khoản, lịch sử), sau đó chỉ admin xếp lớp lại được. Trang Người dùng
                                             --   (chỉ admin, người khác nhận rỗng): RPC admin_people_list(...), admin_people_counts(); Tổng quan (chỉ admin,
                                             --   người khác lỗi 42501): admin_overview(), admin_learning_activity(class, 7|30) = số việc đã xong
                                             --   mỗi ngày giờ VN + 20 bài nộp mới nhất, bỏ lượt GV/admin; tên GV của lớp (chỉ admin):
-                                            --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class).
+                                            --   admin_list_users(query, role, limit, offset); tiến độ một lớp: class_progress(class),
+                                            --   tab Tổng quan của lớp: class_overview(class). "Có học trong 7 ngày" có MỘT định nghĩa
+                                            --   (students_last_activity, nội bộ): Thi thử kể cả chưa nộp, Luyện tập, nghe điền từ, ôn từ
                                             --   Chi tiết một học viên (admin hoặc giáo viên của lớp, người khác lỗi 42501): student_profile_header,
                                             --   student_overview (điểm, % đúng, theo Part: chỉ lượt Thi thử đã nộp), student_question_labels (nhãn câu
                                             --   hay sai, chỉ câu đã trả lời), student_assignment_list (bài giao của lớp hiện tại, kể cả đề/sổ đang ẩn),
                                             --   student_vocab_overview (chỉ số đếm, KHÔNG trả chữ hay nghĩa của thẻ), student_activity_calendar (số việc
                                             --   mỗi ngày trong 84 ngày + chuỗi ngày, không có kết quả), student_notes_list
                                             --   admin_list_students(), admin_people_page() còn trong DB nhưng app không gọi nữa
-                                            --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua của từng lớp, mọi đề;
+                                            --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua và số việc cần xử lý của từng lớp, mọi đề;
                                             --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
                                             --   lượt Thi thử đã nộp, admin chỉ thấy đề mình tạo. Cả bốn bỏ lượt GV/admin
 
@@ -307,6 +312,7 @@ assignments                                -- bài giao có hạn cho MỘT lớ
                                               --   MỘT lượt Thi thử nộp sau lúc giao phủ đủ Part (Luyện tập không tính);
                                               --   sổ xong = học N từ mới sau lúc giao, hoặc đã học hết sổ. Người phải làm =
                                               --   học viên ĐANG ở lớp. Đề/sổ ẩn → học viên không thấy bài giao
+                                              --   class_unfinished() (nội bộ) tính cùng quy tắc theo tập cho số liệu lớp: sửa phải khớp assignment_outcome()
                                               --   student_assignments(student) chỉ service_role, function `student-home` gọi
 
 teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admin ở màn Luyện tập (công cụ giáo viên)
@@ -554,7 +560,8 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
-   mọi học viên, chỉ admin. Các RPC `assignment_*` cho `authenticated` cũng dùng cổng này (riêng
+   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended` và các RPC `assignment_*` cho `authenticated`
+   cũng dùng cổng này (riêng
    `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.
 
 4. **`practice-study`** (Luyện tập) — gate: `resolveIdentity` + `is_disabled = false` cho MỌI action. `start` trả payload

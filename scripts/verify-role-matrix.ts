@@ -38,6 +38,11 @@ const STUDENT_CALLS = [
   'student_activity_calendar',
   'student_notes_list',
 ]
+const CLASS_CALLS: [string, Record<string, unknown>][] = [
+  ['class_progress', {}],
+  ['class_overview', {}],
+  ['class_set_ended', { p_ended: true }],
+]
 const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
 
 const env = readLocalSupabaseEnv()
@@ -73,6 +78,7 @@ const DENIED_CALLERS: Caller[] = [
   { name: 'admin bị vô hiệu', role: 'admin', isDisabled: true },
 ]
 
+let sharedClassId = ''
 try {
   const { data: tag, error: tagError } = await admin.from('tags').insert({ name: tagName('fixture') }).select('id').single()
   if (tagError || !tag) throw new Error(`tạo tag thất bại: ${tagError?.message}`)
@@ -119,6 +125,15 @@ try {
     for (const [fn, args] of STATS_CALLS) {
       const r = await client.rpc(fn, args)
       want(!r.error, `admin gọi được ${fn} cho mọi lớp`, r.error?.message)
+    }
+    // Owned by the admin, so every caller below is a stranger to it.
+    const shared = await admin.from('classes').insert({ name: tagName('class'), teacher_id: user.id }).select('id').single()
+    if (shared.error) throw new Error(`tạo lớp mồi thất bại: ${shared.error.message}`)
+    sharedClassId = shared.data.id
+    cleanups.push(() => admin.from('classes').delete().eq('id', sharedClassId))
+    for (const [fn, args] of CLASS_CALLS) {
+      const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
+      want(!r.error, `admin gọi được ${fn}`, r.error?.message)
     }
 
     const pupil = await admin.from('students').insert({ full_name: 'HS role', created_by: user.id }).select('id').single()
@@ -223,6 +238,10 @@ try {
       if (TEACHER_CALLS.includes(fn) && caller.role === 'teacher') continue
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
+    }
+    for (const [fn, args] of CLASS_CALLS) {
+      const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
+      want(r.error?.code === PERMISSION_DENIED, `${fn} lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
     }
     for (const fn of STUDENT_CALLS) {
       const r = await client.rpc(fn, { p_student_id: ownStudent.id })

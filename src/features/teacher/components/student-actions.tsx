@@ -1,17 +1,16 @@
-import { useState } from 'react'
 import { Ellipsis, KeyRound, Pencil, Trash2 } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useDeleteStudent, type StudentSummary } from '../use-students'
 import { confirmDeleteStudent } from './confirm-delete-student'
-import { StudentAccountDialog } from './student-account-dialog'
-import { StudentEditDialog } from './student-edit-dialog'
+
+export type StudentDialogKind = 'account' | 'edit'
 
 type MenuItemsProps = {
   student: StudentSummary
   // Owned by the menu trigger, which stays mounted and disabled while the delete runs.
   remove: ReturnType<typeof useDeleteStudent>
-  onOpen: (dialog: 'account' | 'edit') => void
+  onOpen: (dialog: StudentDialogKind) => void
 }
 
 export function StudentMenuItems({ student, remove, onOpen }: MenuItemsProps) {
@@ -36,27 +35,21 @@ export function StudentMenuItems({ student, remove, onOpen }: MenuItemsProps) {
   )
 }
 
-export function StudentActions({ student }: { student: StudentSummary }) {
-  const [dialog, setDialog] = useState<'account' | 'edit' | null>(null)
+export function StudentActions({ student, onOpen }: Pick<MenuItemsProps, 'student' | 'onOpen'>) {
   const remove = useDeleteStudent()
-  const close = () => setDialog(null)
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
-          aria-label={`Thao tác với ${student.full_name}`}
-          disabled={remove.isPending}
-        >
-          <Ellipsis />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">
-          <StudentMenuItems student={student} remove={remove} onOpen={setDialog} />
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {dialog === 'account' && <StudentAccountDialog student={student} onClose={close} />}
-      {dialog === 'edit' && <StudentEditDialog student={student} onClose={close} />}
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+        aria-label={`Thao tác với ${student.full_name}`}
+        disabled={remove.isPending}
+      >
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56">
+        <StudentMenuItems student={student} remove={remove} onOpen={onOpen} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

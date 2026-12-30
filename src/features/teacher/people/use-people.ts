@@ -2,7 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { AppRole } from '@/features/auth/use-account-role'
 import { supabase } from '@/lib/supabase-client'
 import * as api from '../manage-users-api'
-import { useClasses } from '../use-classes'
+import { useIsAdmin } from '../staff-role'
+import { classLabel, useClasses } from '../use-classes'
 import { ROSTER_KEY, type StudentSummary } from '../use-students'
 import type { TableState } from '../table/table-params'
 import { NO_CLASS, type PeopleFilter } from './people-schema'
@@ -113,13 +114,14 @@ export const selectableId = (person: Person) =>
 // Two teachers may each have a class with the same name, so an admin sees whose class it is.
 export function useClassOptions() {
   const classes = useClasses()
-  const staff = useStaffUsers(true)
+  const staff = useStaffUsers(useIsAdmin())
   const names = new Map((staff.data ?? []).map((u) => [u.user_id, staffName(u)]))
   return {
     error: classes.error,
     options: classes.data?.map((c) => {
       const teacher = names.get(c.teacherId)
-      return { id: c.id, label: teacher === undefined ? c.name : `${c.name} (${teacher})` }
+      const label = teacher === undefined ? classLabel(c) : `${classLabel(c)} (${teacher})`
+      return { id: c.id, ended: c.endedAt !== null, label }
     }),
   }
 }

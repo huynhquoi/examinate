@@ -247,9 +247,9 @@ select pg_temp.expect_true(
                                 'student_profile_header', 'student_overview',
                                 'student_question_labels', 'student_assignment_list',
                                 'student_vocab_overview', 'student_activity_calendar',
-                                'student_notes_list')
+                                'student_notes_list', 'class_overview', 'class_set_ended')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 38 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 40 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (
