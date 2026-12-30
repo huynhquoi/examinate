@@ -223,6 +223,11 @@ students                                   -- hồ sơ học viên; admin cấp,
                                             --   Thống kê (admin + giáo viên): class_list_stats() = 7 ngày qua và số việc cần xử lý của từng lớp, mọi đề;
                                             --   practice_stats_overview, practice_wrong_rate, practice_question_choices chỉ đếm
                                             --   lượt Thi thử đã nộp, admin chỉ thấy đề mình tạo. Cả bốn bỏ lượt GV/admin
+                                            --   Tab Phân tích học tập của lớp thêm: class_score_trend(class, week|month, since) = điểm TB full test
+                                            --   mỗi mốc giờ VN, mỗi em góp MỘT điểm mỗi mốc; class_part_matrix, class_student_part,
+                                            --   class_question_wrong_students. Tham số p_mode (all|first|latest, mặc định all) chọn câu trả lời theo
+                                            --   từng em × từng câu trong khoảng thời gian (class_stat_answers, nội bộ), KHÔNG theo lượt; số lượt nộp
+                                            --   và xu hướng điểm không theo mode. Tỷ lệ ở đây chỉ chia cho câu ĐÃ TRẢ LỜI
 
 score_conversion
   section, raw_correct, scaled             -- seed một lần, KHÔNG đổi bởi pivot này (§3)
@@ -564,7 +569,7 @@ viên đã đăng nhập (`resolveIdentity` qua) xem được đáp án đúng, 
 LÚC NÀO** — kể cả trước khi làm bài — miễn đề đó `is_disabled = false`. Đây không phải một khe hở: là quyết
 định SẢN PHẨM có chủ đích (mã A3) — luyện tập không phải thi, không có "công bằng giữa các thí sinh" nào để bảo vệ.
 
-Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
+Năm cổng đọc `correct_answer`/`explanation`/`transcript`:
 
 1. **Tab "Đáp án/transcript" trên trang đề** (`/practice/:examId`) — Edge Function `practice-exam?action=answers`.
    Gate: `resolveIdentity` + `is_disabled = false`. KHÔNG gọi `assertNoSecretsInPayload` — payload CHỨA
@@ -581,7 +586,8 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
-   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended` và các RPC `assignment_*` cho `authenticated`
+   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_score_trend`, `class_part_matrix`,
+   `class_student_part`, `class_question_wrong_students` và các RPC `assignment_*` cho `authenticated`
    cũng dùng cổng này (riêng
    `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.
 
@@ -590,6 +596,10 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    giải thích, transcript của NHÓM vừa kiểm (học viên phải chọn đủ câu của nhóm). Bổ sung: `practice-exam?action=wrong`
    (Câu sai) chấm LẠI theo đáp án hiện tại cho mọi câu có lần trả lời GẦN NHẤT sai (cả hai chế độ), cùng gate `is_disabled`
    như tab Đáp án; xem lại từng lượt đã nộp vẫn qua `/history` (không đổi).
+5. **`class-question-detail`** (chi tiết một câu ở tab Phân tích học tập của lớp) — `requireRole(['admin', 'teacher'])` →
+   `can_manage_class()` gọi bằng JWT của người dùng → câu đó phải có ít nhất một lượt Thi thử ĐÃ NỘP của học viên trong lớp
+   (admin: thêm luật đề do mình tạo). Sai bất kỳ điều nào → CÙNG một 403, không lộ câu có tồn tại hay không. Chỉ trả và chỉ ký
+   media của NHÓM chứa câu đó. Không kiểm `is_disabled` vì đây là xem lại bài đã nộp.
 
 `assertNoSecretsInPayload` GIỜ CHỈ CÒN sống ở `practice-start` và `practice-study start` (payload làm bài — không được lẫn đáp án dù đang
 lúc luyện tập, để học viên không vô tình nhìn thấy trong khi tự làm). Nó không còn là hàng rào bảo mật chính

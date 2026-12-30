@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FilterChip } from '@/components/filter-chip'
 import { useClassOptions } from '../people/use-people'
 import type { TablePatch, TableState } from '../table/table-params'
-import { DAY_FILTERS, DEFAULT_MIN, MIN_OPTIONS, PART_OPTIONS, type StatsFilter } from './stats-schema'
+import { DAY_FILTERS, defaultMin, MIN_OPTIONS, PART_OPTIONS, type AttemptMode, type StatsFilter } from './stats-schema'
 
 type Props = {
   filters: TableState<StatsFilter>['filters']
@@ -60,7 +60,8 @@ export function StatsClassFilter({ filters, onChange }: Props) {
   )
 }
 
-export function WrongRateFilters({ filters, onChange }: Props) {
+export function WrongRateFilters({ filters, mode, onChange }: Props & { mode: AttemptMode | null }) {
+  const unit = mode === null ? 'lượt trả lời' : 'học viên trả lời'
   return (
     <div className="flex flex-wrap gap-2">
       <FilterSelect
@@ -76,13 +77,13 @@ export function WrongRateFilters({ filters, onChange }: Props) {
         ))}
       </FilterSelect>
       <FilterSelect
-        label="Số lượt trả lời tối thiểu"
-        value={filters.min ?? DEFAULT_MIN}
-        onChange={(v) => onChange({ filters: { min: v === DEFAULT_MIN ? null : v } })}
+        label={`Số ${unit} tối thiểu`}
+        value={filters.min ?? defaultMin(mode)}
+        onChange={(v) => onChange({ filters: { min: v === defaultMin(mode) ? null : v } })}
       >
         {MIN_OPTIONS.map((min) => (
           <option key={min} value={min}>
-            Từ {min} lượt trả lời
+            Từ {min} {unit}
           </option>
         ))}
       </FilterSelect>

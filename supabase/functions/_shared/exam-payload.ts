@@ -6,11 +6,11 @@ const SAFE_QUESTION_COLUMNS =
 const SAFE_GROUP_COLUMNS =
   'id, part, order_index, image_url, passages, audio_url, audio_duration_seconds'
 
-const REVIEW_QUESTION_COLUMNS =
+export const REVIEW_QUESTION_COLUMNS =
   'id, group_id, part, question_no, question_text, ' +
   'option_a, option_b, option_c, option_d, correct_answer, explanation'
 
-const REVIEW_GROUP_COLUMNS =
+export const REVIEW_GROUP_COLUMNS =
   'id, part, order_index, image_url, passages, transcript, audio_url, audio_duration_seconds'
 
 export type ClientQuestion = {

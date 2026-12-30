@@ -14,9 +14,11 @@ type Props = {
   registerRef: (questionNo: number, el: HTMLElement | null) => void
   mode?: 'review' | 'answer-key'
   examId?: string
+  // One column at every width, for narrow containers such as a side sheet.
+  stacked?: boolean
 }
 
-export function ReviewGroupCard({ group, items, registerRef, mode = 'review', examId }: Props) {
+export function ReviewGroupCard({ group, items, registerRef, mode = 'review', examId, stacked = false }: Props) {
   const hasContext = group.image_path !== null || group.passages.length > 0
   const parsed = items.map((q) => parseExplanation(q.explanation))
   const passageTranslations = mergePassageTranslations(parsed.map((p) => p.passageTranslations))
@@ -74,7 +76,7 @@ export function ReviewGroupCard({ group, items, registerRef, mode = 'review', ex
     </div>
   ))
 
-  if (!hasContext) {
+  if (!hasContext || stacked) {
     return (
       <div {...zone} className="border-border bg-card space-y-2 rounded-xl border p-3">
         {material}

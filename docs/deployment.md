@@ -24,7 +24,7 @@
 - **Project:** `examinate` (ref trong `.env` → `SUPABASE_PROJECT_REF`, region ap-southeast-2)
 - **Link:** `supabase link --project-ref "$SUPABASE_PROJECT_REF"` (cần `SUPABASE_ACCESS_TOKEN` đúng account trong `.env`)
 - **Migrations:** `supabase db push --password "$DB_PASSWORD"` — password lấy từ `SUPABASE_DB_URL` trong `.env.db-remote`
-- **Edge Functions:** `supabase functions deploy` — 18 functions (`manage-users`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
+- **Edge Functions:** `supabase functions deploy` — 20 functions (`manage-users`, `practice-hub`, `student-home`, `practice-start`, `practice-submit`, `practice-history`, `practice-exam`, `dictation-start`, `dictation-submit`, `dictation-history`, `teacher-attempt-detail`, `edit-exam`, `import-exam`, `delete-exam`, `score-conversion`, `vocab`, `dictation-segments`, `practice-study`, `vocab-books`, `class-question-detail`), secrets hệ thống (service_role, anon key, jwks...) tự inject, không cần set tay. Danh sách này là kết quả CUỐI của kế hoạch pivot 5 phase (`plans/260923-1557-chuyen-app-sang-luyen-tap/plan.md`) — code đã ở nhánh, remote chưa deploy hết, xem thứ tự đầy đủ ở mục dưới.
 - **Auth config:** `supabase config push` — đồng bộ `[auth]` từ `config.toml` (site_url, enable_signup=false, v.v.). CHÚ Ý: lệnh này push CẢ `[storage]` section, có thể fail nếu tier hiện tại không hỗ trợ (ví dụ vector buckets cần paid tier) — không chặn phần auth, chỉ storage phần đó không áp được. `config.toml` bật `[storage.s3_protocol]` vì S3 của Supabase LOCAL là kho media local (§ Media bên dưới); push lên thì remote cũng bật S3 protocol — vô hại: media remote ở B2, không có S3 access key Supabase nào được tạo.
 - **Seed:** `npx tsx scripts/import-score-conversion.ts seed/score-conversion.csv --remote` — cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env.db-remote`
 - **Verify:** `npm run verify:all:remote` — cần `psql` (`brew install libpq`, thêm `$(brew --prefix libpq)/bin` vào PATH)
@@ -808,6 +808,30 @@ select d.status, d.return_message, d.start_time, d.end_time - d.start_time as to
 - Bài đã giao trước khi deploy không có thông báo "bài mới". Đó là chủ ý, không phải lỗi.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration. Muốn ngừng quét: `select cron.unschedule('notification-scan');`. Đặt lại:
   `select cron.schedule('notification-scan', '*/5 * * * *', 'select public.notification_scan()');`
+
+## Phân tích học tập của lớp (migration `20270113090000_class_learning_analytics.sql`)
+
+Tab Thống kê của lớp thành Phân tích học tập: xu hướng điểm, ma trận học viên theo Part, câu cần chữa kèm nội dung và em làm sai.
+**Có một Edge Function mới: `class-question-detail`** (trả đáp án và giải thích, xem `CLAUDE.md` §8). Deploy sau hoặc cùng đợt với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270113090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC function và Vercel
+supabase functions deploy class-question-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-analytics
+```
+
+- Frontend cũ chạy bình thường với DB mới: ba hàm thống kê cũ chỉ thêm tham số có mặc định và thêm cột.
+- **Đừng deploy Vercel trước:** thiếu migration thì xu hướng điểm, ma trận theo Part và bộ chọn Lần đầu / Gần nhất báo lỗi (kể cả ở
+  `/admin/practice` khi đã chọn lớp), cột "Học viên sai" hiện `undefined / undefined`; trang Tổng quan và số liệu mọi học viên vẫn
+  chạy. Thiếu function thì chỉ phần chi tiết câu báo lỗi.
+- Các function khác không cần deploy lại: `_shared/exam-payload.ts` chỉ đổi thành export thêm hai hằng số.
+- **Smoke prod (dùng lớp thử):** mở tab Phân tích học tập của một lớp đã có bài Thi thử; tổng đúng / đã trả lời của một cột trong ma trận
+  bằng dòng Part đó ở bảng Theo Part; bấm một câu thấy đáp án, giải thích, nghe được audio nếu là Part 1–4; đăng nhập giáo viên lớp khác,
+  mở thẳng URL lớp này thì không xem được.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
 
 ## Media (Backblaze B2)
 

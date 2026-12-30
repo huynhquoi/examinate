@@ -1,6 +1,6 @@
 # Đợt 3 — Thông báo trong app
 
-**Priority:** P2 · **Status:** code, test, review xong (SEALED 9/10); chưa merge, deploy · Liên quan: [plan.md](plan.md),
+**Priority:** P2 · **Status:** merged PR #20 (2026-12-30), chưa deploy · Liên quan: [plan.md](plan.md),
 [đợt 2](phase-02-tien-do-bai-giao.md)
 
 ## Yêu cầu

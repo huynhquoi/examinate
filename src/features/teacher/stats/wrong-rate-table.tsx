@@ -11,10 +11,14 @@ type Props = {
   stale: boolean
   error: unknown
   minAnswered: number
+  // Student counts only mean something inside one class.
+  showStudents: boolean
+  // Each student counts once per question, so attempt counts would repeat the student counts.
+  perStudent: boolean
   onOpen: (row: WrongRow) => void
 }
 
-export function WrongRateTable({ rows, loading, stale, error, minAnswered, onOpen }: Props) {
+export function WrongRateTable({ rows, loading, stale, error, minAnswered, showStudents, perStudent, onOpen }: Props) {
   const columns: DataColumn<WrongRow>[] = [
     {
       key: 'question',
@@ -23,7 +27,7 @@ export function WrongRateTable({ rows, loading, stale, error, minAnswered, onOpe
         <button
           type="button"
           onClick={() => onOpen(r)}
-          aria-label={`Xem lựa chọn câu ${r.question_no}, ${r.exam_title}`}
+          aria-label={`Xem câu ${r.question_no}, ${r.exam_title}`}
           className="text-primary focus-visible:ring-ring/50 -my-1.5 rounded-sm py-1.5 font-medium tabular-nums outline-none hover:underline focus-visible:ring-2 pointer-coarse:min-h-11"
         >
           Câu {r.question_no}
@@ -40,24 +44,38 @@ export function WrongRateTable({ rows, loading, stale, error, minAnswered, onOpe
         return <PercentBar percent={percent} warn={percent >= HIGH_WRONG_PERCENT} />
       },
     },
-    {
-      key: 'count',
-      header: 'Sai / đã trả lời',
-      className: 'text-right tabular-nums',
-      render: (r) => `${r.wrong} / ${r.answered}`,
-    },
+    ...(perStudent
+      ? []
+      : [
+          {
+            key: 'count',
+            header: 'Lượt sai / đã trả lời',
+            className: 'text-right tabular-nums',
+            render: (r: WrongRow) => `${r.wrong} / ${r.answered}`,
+          },
+        ]),
+    ...(showStudents
+      ? [
+          {
+            key: 'students',
+            header: perStudent ? 'Học viên sai / đã trả lời' : 'Học viên sai',
+            className: 'text-right tabular-nums',
+            render: (r: WrongRow) => `${r.students_wrong} / ${r.students_answered}`,
+          },
+        ]
+      : []),
     { key: 'skipped', header: 'Bỏ qua', className: 'text-right tabular-nums', render: (r) => r.skipped },
   ]
   return (
     <DataTable
-      caption="Câu hay sai"
+      caption={showStudents ? 'Câu hỏi cần chữa bài' : 'Câu hay sai'}
       columns={columns}
       rows={rows}
       rowKey={(r) => `${r.exam_id}-${r.question_no}`}
       loading={loading}
       stale={stale}
       error={error}
-      emptyText={`Chưa đủ ${minAnswered} lượt trả lời cho câu nào bị sai. Hạ ngưỡng lượt hoặc chọn khoảng thời gian dài hơn.`}
+      emptyText={`Chưa có câu bị sai nào đủ ${minAnswered} ${perStudent ? 'học viên' : 'lượt'} trả lời. Hạ ngưỡng hoặc chọn khoảng thời gian dài hơn.`}
     />
   )
 }
