@@ -44,6 +44,8 @@ const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_overview', {}],
   ['class_set_ended', { p_ended: true }],
 ]
+// Open to every signed-in account: each call only ever sees the caller's own rows.
+const NOTIFICATION_CALLS = ['notification_list', 'notification_unread_count', 'notification_mark_read']
 const TEACHER_CALLS = ['class_list_stats', 'assignment_options']
 
 const env = readLocalSupabaseEnv()
@@ -244,6 +246,14 @@ try {
       const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
     }
+    for (const fn of NOTIFICATION_CALLS) {
+      const r = await client.rpc(fn, fn === 'notification_mark_read' ? { p_ids: null } : {})
+      const empty = r.data === null || r.data === 0 || (Array.isArray(r.data) && r.data.length === 0)
+      const label = fn === 'notification_mark_read' ? 'gọi được, không trả dữ liệu' : 'không có gì của người khác'
+      want(!r.error && empty, `${fn} → ${label}`, r.error?.code ?? JSON.stringify(r.data))
+    }
+    const scan = await client.rpc('notification_scan')
+    want(scan.error?.code === PERMISSION_DENIED, 'notification_scan → bị từ chối', scan.error?.code ?? 'GỌI ĐƯỢC!')
     for (const [fn, args] of STUDENT_CALLS) {
       const r = await client.rpc(fn, { p_student_id: ownStudent.id, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} em không thuộc lớp mình → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')

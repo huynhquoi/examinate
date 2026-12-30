@@ -17,6 +17,7 @@ const DENIED_TABLES = [
   'vocab_books',
   'vocab_book_words',
   'assignments',
+  'notifications',
 ] as const
 
 const env = readLocalSupabaseEnv()
