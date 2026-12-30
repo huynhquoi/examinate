@@ -1,6 +1,6 @@
 # Đợt 3 — Thông báo trong app
 
-**Priority:** P2 · **Status:** pending · Liên quan: [plan.md](plan.md),
+**Priority:** P2 · **Status:** code, test, review xong (SEALED 9/10); chưa merge, deploy · Liên quan: [plan.md](plan.md),
 [đợt 2](phase-02-tien-do-bai-giao.md)
 
 ## Yêu cầu
@@ -33,7 +33,8 @@
 
 - `assignment_create` và `assignment_set_due` ghi `assigned`/`due_changed` trong cùng transaction.
 - `pg_cron` gọi `notification_scan()` mỗi 5 phút, đặt theo tên job. Mọi insert có `on conflict` nên quét chồng không trùng.
-- `submitted`: chỉ khi có em xong trong 24 giờ qua và số em xong TĂNG so với `done_count`; khi đó cập nhật số, trả về chưa
+- `submitted`: chỉ khi có em xong trong 24 giờ qua và số em xong TĂNG so với `done_count`, hoặc có
+  em xong sau lần báo trước (em khác đã rời lớp nên số không tăng); khi đó cập nhật số, trả về chưa
   đọc. `closed`: chỉ bài hết hạn trong 24 giờ qua. Nhờ vậy lần chạy đầu trên prod không đổ dồn bài cũ.
 - Tên đề, tên lớp và hạn đọc lúc xem, không sao chép. Danh sách và số đếm dùng chung một điều kiện: em còn ở lớp đó, người
   nhận còn là giáo viên của lớp, đề/sổ không ẩn. Xóa bài giao thì thông báo mất theo.
@@ -55,16 +56,18 @@
 `scripts/verify-notification-links.ts`.
 
 **Sửa:** `src/components/app-shell/{app-shell-header,app-shell-layout}.tsx`, `home-assignments.tsx`,
-`verify-role-matrix.ts`, `schema-invariants.sql`, `package.json`, `CLAUDE.md` §4 và §11, `docs/deployment.md`.
+`src/routes/practice-shell.tsx`, `src/routes/staff/admin-shell.tsx`, `src/routes/teacher/assignment-detail.tsx`,
+`verify-role-matrix.ts`, `verify-rls.ts`, `verify-client-key-lockdown.ts`, `schema-invariants.sql`, `package.json`,
+`CLAUDE.md` §4 và §7, `docs/deployment.md`.
 
 ## Todo
 
-- [ ] Migration và test SQL: từng loại, quét hai lần, đổi hạn, chuyển lớp, đổi giáo viên, ẩn đề, xóa bài giao
-- [ ] Test không ai đọc hay đánh dấu được thông báo của người khác, không gọi được `notification_scan`
-- [ ] Module link và test: full, theo Part, sổ từ, giáo viên, admin
-- [ ] Chuông và danh sách
-- [ ] Kiểm `verify:student-bundle`; thử trên trình duyệt ba role, cả lúc đang Thi thử
-- [ ] Review, `verify:all`, tài liệu (kèm cách xem và gỡ job cron)
+- [x] Migration và test SQL: từng loại, quét hai lần, đổi hạn, chuyển lớp, đổi giáo viên, ẩn đề, xóa bài giao (SQL test 61/61)
+- [x] Test không ai đọc hay đánh dấu được thông báo của người khác, không gọi được `notification_scan` (SQL test 61/61)
+- [x] Module link và test: full, theo Part, sổ từ, giáo viên, admin (`verify:notification-links`)
+- [x] Chuông và danh sách (browser 30/30, ba role)
+- [x] Kiểm `verify:student-bundle`; thử trên trình duyệt ba role, cả lúc đang Thi thử
+- [x] Review (SEALED 9/10, mọi finding đã sửa), `verify:all` (một lần timeout kết nối ở `verify:vocab-books-fn`, chạy riêng đạt 3/3), tài liệu (kèm cách xem và gỡ job cron)
 
 ## Rủi ro
 

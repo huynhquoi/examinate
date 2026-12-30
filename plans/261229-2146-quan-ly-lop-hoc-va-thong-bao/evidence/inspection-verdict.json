@@ -3,21 +3,20 @@
   "criticalCount": 0,
   "decision": "SEALED",
   "acceptanceCovered": [
-    "AC1: bảng Tiến độ có học gần nhất, số ngày học trong 7 ngày, điểm gần nhất và mức thay đổi, mục tiêu, bài giao đã xong, trạng thái; cột cũ bật lại bằng Chọn cột và nhớ trên máy -- Đọc progress-cells.tsx, progress-columns.ts; test SQL 75/75 (ngày học, mức đổi điểm, mục tiêu, bài đã xong); log trình duyệt chọn cột và nhớ sau F5; xem ảnh gv-progress",
-    "AC2: bài giao dạng thẻ có thanh tiến độ; trang kết quả riêng có đúng hạn, trễ, chưa làm, điểm, lúc nộp -- Đọc assignment-detail.tsx; test SQL đúng hạn/trễ/chưa làm; log trình duyệt và ảnh gv-results, ad-m-cards",
-    "AC3: đổi hạn, giao lại, giao cho lớp khác (hỏng một lớp là không giao lớp nào), xuất kết quả Excel -- Test SQL giao nhiều lớp hỏng một lớp thì không lớp nào; log trình duyệt đổi hạn, giao lại, giao hai lớp; tôi đọc lại file xlsx đã tải",
-    "AC4: điểm ở trang kết quả lấy từ đúng lượt hoàn thành bài, không phải lượt cao nhất -- Test SQL: 500 (lượt hoàn thành) chứ không phải 700, attempt_id và lúc nộp cùng lượt",
-    "AC5: mục tiêu điểm chỉ admin và giáo viên của em đặt và xem được; học viên không đọc, không ghi được -- Test SQL: admin và GV lớp mình đặt/xem; GV lớp khác, GV bị khoá, học viên bị 42501; không grant bảng",
-    "AC6: người không quản lý lớp bị từ chối ở mọi hàm mới hoặc đã đổi -- Test SQL từ chối ở mọi hàm mới hoặc đã đổi; kiểm proacl; hàm nội bộ không grant cho authenticated",
-    "AC7: dùng được ở /classes và /admin/classes, ở 1280 và 390 px -- Log browser.mts của orchestrator ALL PASS cả hai route, 390px không tràn ngang; tôi xem ảnh 1280 và 390, không tự chạy trình duyệt. Bảng cần cuộn ngang"
+    "AC1: chuông kèm số chưa đọc ở đầu trang cho mọi role, có danh sách và Đánh dấu đã đọc tất cả -- Đọc practice-shell, admin-shell, bell, list; test SQL số chưa đọc và đọc tất cả. Phần giao diện: chỉ đọc code và kịch bản trình duyệt tác giả báo ALL PASS, tôi không chạy",
+    "AC2: học viên nhận assigned, due_changed, due_soon đúng lúc và đúng người -- Tự chạy notifications.sql 61/61; đọc assignment_create, assignment_set_due, notification_scan, visible_notifications",
+    "AC3: giáo viên của lớp nhận submitted (gộp một dòng mỗi bài) và closed kèm số em đã xong -- Test SQL 61/61; đối chiếu ngẫu nhiên notification_scan với assignment_outcome cho bài sổ từ: 372/372, lệch 0",
+    "AC4: bấm thông báo tới đúng bài, đúng Part hoặc sổ từ; cả đề không bao giờ tới /do -- Tự chạy verify:notification-links; đọc assignment-path.ts và notification-link.ts. Bấm thật trên trình duyệt: chỉ dựa vào kịch bản của tác giả",
+    "AC5: quét hai lần liền không sinh dòng trùng -- Test SQL so toàn bộ bảng trước và sau lần quét thứ hai; unique nulls not distinct và on conflict",
+    "AC6: không ai đọc hay đánh dấu được thông báo của người khác; không role client nào gọi được notification_scan -- Test SQL quyền (authenticated, anon, service_role); đọc proacl trên DB local; diff verify-role-matrix chỉ đọc, không chạy lại",
+    "AC7: khung học viên không chứa TanStack Query; lỗi mạng giữ số cũ; đổi tài khoản xóa danh sách đang giữ -- verify-student-bundle trên dist 10:22 PASS; lỗi mạng và đổi tài khoản: đọc code (rpc trả null thì không ghi đè; key theo userId), kịch bản tác giả không chứng minh được việc giữ đúng con số"
   ],
   "regressionChecked": [
-    "Tiến độ lớp và Tổng quan: students_last_activity đổi nội dung, class-overview.sql 36/36, khớp số em chưa học 7 ngày",
-    "Giao bài: class_unfinished khớp assignment_outcome hai chiều; sao chép bài sổ từ; xoá bài ở trang kết quả với gcTime 0",
-    "Đầu trang chi tiết học viên: student_profile_header chỉ thêm target_total",
-    "Phân quyền: grant và search_path của hàm đã thay; không đổi Edge Function",
-    "eslint src/features/teacher và tsc -b đạt",
-    "assignment-target-picker: preselected target scrolls into view with 150+ targets, fresh and cached, on /classes and /admin/classes (browser logs); offsetTop is unaffected by the dialog zoom animation"
+    "assignment_create và assignment_set_due: giữ đủ kiểm tra quyền, lớp đã kết thúc, loại, hạn, Part, số từ (đối chiếu ở lần review đầu); grant còn nguyên",
+    "assignmentPath tách khỏi home-assignments: cùng đường dẫn, verify:notification-links đạt",
+    "Đầu trang của cả ba role: tsc -b đạt, eslint không lỗi",
+    "Trang kết quả bài giao: refetch chỉ khi location.key đổi, query gcTime 0",
+    "Thời gian quét: 61 ms với 30 em, 60 bài sổ cũ, sổ 600 từ"
   ],
   "contractStatus": "CHANGED",
   "refuted": [],

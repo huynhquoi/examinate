@@ -1,6 +1,6 @@
 # Đợt 2 — Tiến độ, Bài giao
 
-**Priority:** P2 · **Status:** code xong, test và review xong (review SEALED); chưa merge, deploy · Liên quan: [plan.md](plan.md),
+**Priority:** P2 · **Status:** merged PR #19 (2026-12-30), chưa deploy · Liên quan: [plan.md](plan.md),
 [đợt 1](phase-01-danh-sach-lop-tong-quan-hoc-vien.md), [đợt 3](phase-03-thong-bao.md)
 
 ## Yêu cầu

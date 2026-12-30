@@ -4,7 +4,7 @@ description: "Bốn đợt: danh sách lớp, Tổng quan và Học viên; Tiế
 status: in-progress
 priority: P2
 effort: XL
-branch: feat/lop-hoc-tong-quan-hoc-vien
+branch: feat/thong-bao
 tags: [feature, teacher, admin, student, frontend, database]
 blockedBy: [261229-1545-nguoi-dung-va-chi-tiet-hoc-vien]
 blocks: []
@@ -23,12 +23,14 @@ Nguồn: [biên bản thiết kế đã duyệt](../reports/brainstorm-261229-21
 | Phase | Name | Cỡ | Phụ thuộc | Status |
 |---|---|---|---|---|
 | 1 | [Danh sách lớp, Tổng quan, Học viên](phase-01-danh-sach-lop-tong-quan-hoc-vien.md) | L | — | completed (chưa deploy) |
-| 2 | [Tiến độ, Bài giao](phase-02-tien-do-bai-giao.md) | L | 1 | code xong, test và review xong (SEALED); chưa merge, deploy |
-| 3 | [Thông báo](phase-03-thong-bao.md) | L | 2 (trang kết quả bài giao) | pending |
+| 2 | [Tiến độ, Bài giao](phase-02-tien-do-bai-giao.md) | L | 1 | merged PR #19 (2026-12-30), chưa deploy |
+| 3 | [Thông báo](phase-03-thong-bao.md) | L | 2 (trang kết quả bài giao) | code, test, review xong (SEALED 9/10); chưa merge, deploy |
 | 4 | [Phân tích học tập](phase-04-phan-tich-hoc-tap.md) | L | 1 | pending |
 
 **Trạng thái đợt 1:** code xong, test và review xong (review SEALED 9/10). Đã merge (PR #18), chưa deploy.
-Không còn việc mở trong phase 1. Người dùng cho làm tiếp đợt 2; đợt 3 và 4 vẫn pending, hỏi trước khi bắt đầu.
+**Trạng thái đợt 2:** merged PR #19 (b8d7959), chưa deploy.
+**Trạng thái đợt 3:** code, test, review xong (SEALED 9/10), mọi finding đã sửa. Chưa merge, deploy. Người dùng đã duyệt làm đợt 3.
+Đợt 4 vẫn pending, hỏi trước khi bắt đầu.
 
 Làm tuần tự, mỗi đợt một nhánh và một PR: cả bốn cùng sửa trang chi tiết lớp, `use-classes.ts` và test phân quyền.
 

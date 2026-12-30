@@ -308,15 +308,27 @@ assignments                                -- bài giao có hạn cho MỘT lớ
   exam_id | book_id (restrict)               -- xoá đề/sổ đang giao bị chặn 409 `has_assignments`, kèm tên lớp
   parts integer[], new_words                 -- đề: NULL = cả đề; sổ: số từ mới phải học
   due_at, assigned_by, created_at            -- chỉ sửa được hạn; đổi nội dung = xoá rồi giao lại
+  due_set_at                                 -- lúc đặt hạn hiện tại; chỉ nhắc `due_soon` khi hạn được đặt trước hạn hơn 24 giờ
                                               --   KHÔNG lưu trạng thái: Xong / Trễ / Chưa làm tính lại mỗi lần đọc. Đề xong =
                                               --   MỘT lượt Thi thử nộp sau lúc giao phủ đủ Part (Luyện tập không tính);
                                               --   sổ xong = học N từ mới sau lúc giao, hoặc đã học hết sổ. Người phải làm =
                                               --   học viên ĐANG ở lớp. Đề/sổ ẩn → học viên không thấy bài giao
-                                              --   class_unfinished() (nội bộ) tính cùng quy tắc theo tập cho số liệu lớp: sửa phải khớp assignment_outcome()
+                                              --   class_unfinished() (nội bộ) tính cùng quy tắc theo tập cho số liệu lớp, notification_scan() tính lúc xong
+                                              --   của bài sổ từ theo tập: sửa phải khớp assignment_outcome()
                                               --   Trang kết quả: assignment_detail(assignment), assignment_progress(assignment). Điểm lấy từ ĐÚNG lượt
                                               --   hoàn thành bài (assignment_attempt, nội bộ), không phải lượt cao nhất; bài theo Part chỉ đếm câu của
                                               --   Part được giao. assignment_create_many(classes[], ...) giao nhiều lớp, hỏng một lớp là không giao lớp nào
                                               --   student_assignments(student) chỉ service_role, function `student-home` gọi
+
+notifications                              -- thông báo trong app (chuông ở đầu trang); RLS deny-all, client chỉ gọi RPC notification_*
+  id, user_id (cascade), kind, assignment_id (cascade) -- học viên: assigned | due_changed | due_soon; giáo viên của lớp: submitted | closed
+  due_mark, done_count, total_count          -- due_mark = hạn mà dòng nhắc nói tới; unique (user_id, assignment_id, kind, due_mark) nên
+  read_at, created_at                         --   quét lại không tạo trùng; submitted gộp MỘT dòng mỗi bài, cập nhật thì thành chưa đọc
+                                              --   KHÔNG sao chép tên đề, tên lớp, hạn: đọc lúc xem. visible_notifications() (nội bộ) là quy tắc
+                                              --   DUY NHẤT cho "ai còn thấy dòng này" (còn ở lớp, còn dạy lớp, đề/sổ không ẩn, due_soon chỉ khi chưa xong); danh sách và số
+                                              --   chưa đọc đều dùng nó. assigned/due_changed ghi trong assignment_create/assignment_set_due;
+                                              --   ba loại còn lại do notification_scan() ghi, pg_cron gọi mỗi 5 phút, không role client nào gọi
+                                              --   được. Dòng quá 60 ngày tự xoá
 
 student_goals                              -- mục tiêu tổng điểm GV/admin đặt cho một học viên; RLS deny-all, học viên KHÔNG thấy
   student_id PK (cascade), target_total      -- 10–990, chia hết cho 5; ghi qua RPC student_goal_set(student, target), NULL = bỏ mục tiêu
@@ -538,6 +550,8 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
   `QueryClient` cho mỗi tài khoản; `QueryClientProvider` chỉ nằm ở đó → mọi route
   học sinh (`/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`) **không chạm được** TanStack Query, không ai ở phiên
   sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
+- **Chuông thông báo (`features/notifications`) nằm trong khung chung của cả ba role nên dùng React state**, không TanStack Query,
+  không import `features/teacher`. Đổi tài khoản là dựng lại từ đầu (`key` theo user id).
 - Guard: `verify:student-bundle` — điểm neo `routes/practice-shell.tsx` (đổi từ `routes/take-exam.tsx` cũ khi
   chế độ thi bị xoá).
 
