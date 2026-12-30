@@ -346,6 +346,28 @@ async function main() {
       'ĐỐI CHỨNG: không đổi media → không file nào bị xoá',
     )
 
+    // One file may be referenced by several groups of the same exam.
+    const share = await admin.from('question_groups').update({ image_url: path2 }).eq('id', g2.id)
+    if (share.error) throw new Error(`Không gắn được ảnh dùng chung: ${share.error.message}`)
+    const dropShared = basePayload()
+    dropShared.group.image_url = null
+    dropShared.questions[0].explanation = 'lan bon'
+    const rDropShared = await call('save-group', dropShared, teacherA.token)
+    check(rDropShared.status === 200, 'gỡ ảnh khỏi một nhóm → 200', rDropShared.text.slice(0, 120))
+    check(
+      (await listExam(examA.examId)).includes(path2),
+      'ảnh còn nhóm KHÁC dùng → KHÔNG bị xoá khỏi bucket',
+    )
+
+    await admin.from('question_groups').update({ image_url: path2 }).eq('id', g5.id)
+    await admin.from('question_groups').update({ image_url: null }).eq('id', g2.id)
+    const rDropLast = await call('save-group', dropShared, teacherA.token)
+    check(rDropLast.status === 200, 'gỡ ảnh khỏi nhóm cuối cùng → 200', rDropLast.text.slice(0, 120))
+    check(
+      !(await listExam(examA.examId)).includes(path2),
+      'ĐỐI CHỨNG: không nhóm nào còn dùng → ảnh bị xoá',
+    )
+
     check(harnessCountsFailures(), 'TỰ KIỂM: harness đếm được FAIL')
   } finally {
     if (uploadedPaths.length > 0) await storage.deleteObjects(uploadedPaths)
