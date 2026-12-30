@@ -1,6 +1,6 @@
 # Đợt 4 — Phân tích học tập
 
-**Priority:** P2 · **Status:** code xong trên nhánh feat/phan-tich-hoc-tap, chưa commit, chưa PR, chưa merge, chưa deploy ·
+**Priority:** P2 · **Status:** merged PR #21 (2026-12-30), chưa deploy ·
 Liên quan: [plan.md](plan.md), [đợt 1](phase-01-danh-sach-lop-tong-quan-hoc-vien.md)
 
 ## Yêu cầu
@@ -71,7 +71,8 @@ và §8. **Xóa** nếu không còn ai dùng: biểu đồ cột lượt làm th
 - [x] Xu hướng điểm, ma trận và chi tiết ô (trình duyệt; ma trận khớp bảng Part)
 - [x] Câu hỏi cần chữa bài và chi tiết câu (có Part 2 nghe: transcript, audio và ảnh đã ký)
 - [x] Kiểm `/admin/practice` không đổi; kiểm trên trình duyệt; `verify:all`; tài liệu: XONG (suite local 97/97, tài liệu deployment.md và CLAUDE.md §8). Review lần 1 8/10, mọi finding đã sửa; review lại 9/10, không còn lỗi chặn, hai góp ý nhỏ (đơn vị "học viên" ở chi tiết câu, câu cảnh báo deploy) đã sửa sau đó
-- [ ] Commit, PR, merge, deploy theo mục Deploy của plan.md (chưa làm)
+- [x] Commit, PR #21, merge (4ea245a)
+- [ ] Deploy theo mục Deploy của plan.md
 
 ## Rủi ro
 

@@ -25,12 +25,12 @@ Nguồn: [biên bản thiết kế đã duyệt](../reports/brainstorm-261229-21
 | 1 | [Danh sách lớp, Tổng quan, Học viên](phase-01-danh-sach-lop-tong-quan-hoc-vien.md) | L | — | completed (chưa deploy) |
 | 2 | [Tiến độ, Bài giao](phase-02-tien-do-bai-giao.md) | L | 1 | merged PR #19 (2026-12-30), chưa deploy |
 | 3 | [Thông báo](phase-03-thong-bao.md) | L | 2 (trang kết quả bài giao) | merged PR #20 (2026-12-30), chưa deploy |
-| 4 | [Phân tích học tập](phase-04-phan-tich-hoc-tap.md) | L | 1 | code xong trên nhánh feat/phan-tich-hoc-tap, review lại 9/10; chưa commit/PR, chưa deploy |
+| 4 | [Phân tích học tập](phase-04-phan-tich-hoc-tap.md) | L | 1 | merged PR #21 (2026-12-30), chưa deploy |
 
 **Trạng thái đợt 1:** code xong, test và review xong (review SEALED 9/10). Đã merge (PR #18), chưa deploy.
 **Trạng thái đợt 2:** merged PR #19 (b8d7959), chưa deploy.
 **Trạng thái đợt 3:** merged PR #20 (1cca3a3), chưa deploy.
-**Trạng thái đợt 4:** code xong trên nhánh feat/phan-tich-hoc-tap; chưa commit, chưa PR, chưa merge, chưa deploy. Suite local 97/97; review lần 1 8/10, mọi finding đã sửa; review lại 9/10, không còn lỗi chặn. Việc còn lại: commit, PR.
+**Trạng thái đợt 4:** merged PR #21 (4ea245a), chưa deploy. Suite local 97/97; review lần 1 8/10, mọi finding đã sửa; review lại 9/10, không còn lỗi chặn. Việc còn lại: commit, PR.
 
 Làm tuần tự, mỗi đợt một nhánh và một PR: cả bốn cùng sửa trang chi tiết lớp, `use-classes.ts` và test phân quyền.
 
