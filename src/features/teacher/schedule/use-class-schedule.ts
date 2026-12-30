@@ -41,6 +41,7 @@ export function useClassSchedule(classId: string) {
     queryKey: [...ROSTER_KEY, 'class-schedule', classId],
     // Sessions turn into past ones as time goes by, so an old copy is never good enough.
     refetchOnMount: 'always',
+    refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('class_schedule', { p_class_id: classId })
       if (error) throw toError(error)

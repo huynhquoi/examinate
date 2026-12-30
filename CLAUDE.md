@@ -211,10 +211,18 @@ class_sessions                             -- từng buổi học, sinh sẵn t�
   id, class_id (cascade), source: schedule | added, status: scheduled | cancelled
   original_starts_at, starts_at, duration_minutes -- dời buổi chỉ đổi starts_at, original_starts_at giữ nguyên
   change_reason, change_note, changed_by, changed_at -- lý do dời/huỷ: mã cố định, `other` thì phải có ghi chú. Chữ thuần
-  marked_at, marked_by                       -- dành cho điểm danh (chưa có RPC ghi); buổi đã điểm danh thì không dời, huỷ hay xoá lịch được
+  marked_at, marked_by                       -- lúc điểm danh gần nhất; chỉ class_attendance_save/_clear ghi. Buổi đã điểm danh thì không dời, huỷ hay xoá lịch được
                                               --   Đếm buổi: dời vẫn là một buổi; huỷ thì thêm một buổi bù ở cuối; thêm buổi thì bỏ buổi tương lai cuối
                                               --   cùng còn nguyên, không còn buổi để bỏ thì planned_sessions tăng 1. Đổi lịch hay số buổi chỉ thay buổi
                                               --   tương lai còn nguyên. Ngày kết thúc do SQL tính, dùng chung cho xem trước và lưu; web không tự tính
+
+class_attendance                           -- điểm danh từng em mỗi buổi; RLS deny-all, học viên không thấy trong app
+  PK (session_id, student_id)                -- session_id restrict: lớp đã có điểm danh thì không xoá được. Em chuyển lớp vẫn còn trong buổi cũ
+  is_present, absence_reason, absence_note   -- nghỉ thì phải có lý do: mã cố định, `other` thì phải có ghi chú (≤ 300 ký tự, chữ thuần). Không có hàng = không tính em đó
+                                              --   Client gọi class_attendance(session), class_attendance_save(session, entries, expected_marked_at) (thay cả buổi, lệch
+                                              --   mốc → `attendance_changed`), class_attendance_clear(...). Điểm danh được từ giờ bắt đầu, sửa được cả khi lớp đã kết thúc
+                                              --   attendance_due() chỉ role teacher, chỉ lớp mình dạy: buổi đang diễn ra hoặc sắp bắt đầu, nguồn của popup nhắc điểm danh.
+                                              --   "Chưa điểm danh" bỏ qua buổi được sinh cho ngày đã qua. NEVER đưa lý do nghỉ vào log, localStorage hay payload học viên
 
 students                                   -- hồ sơ học viên; admin cấp, học sinh không tự đăng ký
   id, full_name, student_code   -- full_name chỉ để hiển thị
@@ -585,6 +593,8 @@ cụt. Kết quả vừa nộp đi qua `location.state`: F5/Back/Forward HIỆN 
   sau "cải thiện" một hook học sinh thành `useQuery`/`useMutation` được.
 - **Chuông thông báo (`features/notifications`) nằm trong khung chung của cả ba role nên dùng React state**, không TanStack Query,
   không import `features/teacher`. Đổi tài khoản là dựng lại từ đầu (`key` theo user id).
+- **Popup điểm danh (`features/attendance`) cũng nằm trong khung chung**: React state, nạp động và chỉ cho role teacher. Popup chờ khi đang ở màn làm
+  bài, đang gõ hoặc đang mở hộp thoại khác; "Để sau" nhắc lại sau 10 phút (localStorage chỉ giữ id buổi và mốc giờ).
 - Guard: `verify:student-bundle` — điểm neo `routes/practice-shell.tsx` (đổi từ `routes/take-exam.tsx` cũ khi
   chế độ thi bị xoá).
 
@@ -615,7 +625,7 @@ Năm cổng đọc `correct_answer`/`explanation`/`transcript`:
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
    mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_set_dates`, các RPC `class_schedule*` và
-   `class_session_*`, `class_sessions_calendar` (lọc từng lớp bằng cổng này), `class_score_trend`, `class_part_matrix`,
+   `class_session_*`, `class_attendance*`, `class_sessions_calendar` (lọc từng lớp bằng cổng này), `class_score_trend`, `class_part_matrix`,
    `class_student_part`, `class_question_wrong_students` và các RPC `assignment_*` cho `authenticated`
    cũng dùng cổng này (riêng
    `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.

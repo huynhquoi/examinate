@@ -16,10 +16,15 @@ export type ScheduleSession = {
   marked: boolean
   reason: string | null
   note: string | null
+  markable: boolean
+  unmarked: boolean
+  present: number
+  absent: number
 }
 
-// The calendar over every class carries no reason or note.
-export type CalendarSession = Omit<ScheduleSession, 'reason' | 'note'> & { class_id: string }
+// The calendar over every class carries no reason, note or attendance figures.
+export type SessionSummary = Omit<ScheduleSession, 'reason' | 'note' | 'markable' | 'unmarked' | 'present' | 'absent'>
+export type CalendarSession = SessionSummary & { class_id: string }
 
 export type ClassSchedule = {
   starts_on: string | null
@@ -119,14 +124,14 @@ export const KIND_LABELS: Record<SessionKind, string> = {
   upcoming: 'Sắp tới',
 }
 
-export function sessionKind(session: Omit<ScheduleSession, 'reason' | 'note'>): SessionKind {
+export function sessionKind(session: SessionSummary): SessionKind {
   if (session.status === 'cancelled') return 'cancelled'
   if (session.moved) return 'moved'
   if (session.source === 'added') return 'added'
   return session.past ? 'past' : 'upcoming'
 }
 
-export function sessionLabel(session: Omit<ScheduleSession, 'reason' | 'note'>): string {
+export function sessionLabel(session: SessionSummary): string {
   const kind = sessionKind(session)
   const timing = kind === 'moved' || kind === 'added' ? [session.past ? KIND_LABELS.past : KIND_LABELS.upcoming] : []
   return [`${session.time}, ${session.duration_minutes} phút`, KIND_LABELS[kind], ...timing].join(', ')

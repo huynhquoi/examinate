@@ -211,7 +211,7 @@ select pg_temp.want((select string_agg(n || '@' || at || ' ' || (s ->> 'status')
   'lịch chung GV A: chỉ lớp mình, đúng ngày VN 00:30 và 23:30, có buổi huỷ, bỏ buổi sau khi lớp kết thúc', (select string_agg(n || '@' || at, ', ') from pg_temp.cal('2035-03-01')));
 select pg_temp.want((select count(*) = 1 and min(n) = 3 from pg_temp.cal('2020-03-01')), 'lịch chung: lớp đã kết thúc vẫn còn buổi trước lúc kết thúc');
 select pg_temp.want((select count(distinct n) > 1 and bool_and(n in (1, 5, 6, 7, 8)) from pg_temp.cal(pg_temp.monday(), pg_temp.monday() + 41)), 'lịch chung cả tháng: nhiều lớp, đều của GV A');
-select pg_temp.want((select bool_and(c.s = l.s - 'reason' - 'note' || jsonb_build_object('class_id', pg_temp.u('class', 1))) and count(*) > 0
+select pg_temp.want((select bool_and(c.s = l.s - '{reason,note,markable,unmarked,present,absent}'::text[] || jsonb_build_object('class_id', pg_temp.u('class', 1))) and count(*) > 0
   from pg_temp.cal(pg_temp.monday(), pg_temp.monday() + 41) c join pg_temp.live(1) l on l.id = (c.s ->> 'id')::uuid), 'lịch chung: từng buổi giống hệt lịch của lớp, không kèm lý do và ghi chú');
 select pg_temp.want(not exists (select 1 from pg_temp.cal(pg_temp.monday(), pg_temp.monday() + 41) c where c.s ? 'reason' or c.s ? 'note'), 'lịch chung không trả lý do, ghi chú');
 select pg_temp.want(class_sessions_calendar('2035-03-01', '2035-03-01') ->> 'today' = pg_temp.today()::text, 'lịch chung: hôm nay theo giờ VN');

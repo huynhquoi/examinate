@@ -900,6 +900,26 @@ npm run verify:all:remote                                # gồm test:class-sche
   xoá lịch thì tab về trạng thái chưa có lịch.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration (xoá bảng là mất lịch của các lớp).
 
+## Điểm danh (migration `20270117090000_class_attendance.sql`)
+
+Giáo viên điểm danh từng buổi (Có mặt / Nghỉ kèm lý do) trong tab "Lịch học", ở khối "Chưa điểm danh" của tab Tổng quan, hoặc từ popup tự hiện
+khi tới giờ học. **Không đổi Edge Function nào.** Deploy sau hoặc cùng đợt với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270117090000 (và migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-attendance
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì khối "Chưa điểm danh" và nút điểm danh không có dữ liệu, popup không hiện. Frontend cũ chạy bình thường với DB mới.
+- **Buổi cũ:** đặt lịch có ngày bắt đầu trong quá khứ thì các buổi đã qua không bị tính là "Chưa điểm danh", nhưng vẫn mở từ lịch để điểm danh được.
+- **Lớp đã có điểm danh thì không xoá được** (cũng như không xoá được lịch của lớp đó), dùng "Kết thúc lớp".
+- **Smoke prod (lớp thử, tài khoản giáo viên):** thêm một buổi bắt đầu sau vài phút, tới giờ popup hiện (app hỏi lại mỗi 5 phút, muốn thấy ngay thì tải lại trang); bấm "Để sau", 10 phút sau hiện lại;
+  lưu một em nghỉ có lý do, mở lại buổi đó thấy đúng; xoá điểm danh. Đăng nhập bằng admin và học viên thì không có popup.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration (xoá bảng là mất điểm danh).
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

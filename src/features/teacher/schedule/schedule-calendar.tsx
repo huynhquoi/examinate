@@ -5,13 +5,11 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   dayTitle, KIND_LABELS, monthGrid, monthLabel, monthOf, nextDay, sessionKind, sessionLabel, WEEKDAY_LONG, WEEKDAY_SHORT,
-  type ScheduleSession,
+  type SessionSummary,
 } from './schedule-month'
 import { KIND_STYLE } from './session-kind-style'
 
-type AnySession = Omit<ScheduleSession, 'reason' | 'note'>
-
-type Props<T extends AnySession> = {
+type Props<T extends SessionSummary> = {
   byDay: Map<string, T[]>
   today: string
   day: string
@@ -26,7 +24,7 @@ const CHIP = 'w-full rounded-md px-1.5 py-1 text-left text-xs'
 
 const FOCUS = 'focus-visible:ring-ring outline-none focus-visible:ring-2'
 
-function ChipText({ session, caption }: { session: AnySession; caption: ReactNode }) {
+function ChipText({ session, caption }: { session: SessionSummary; caption: ReactNode }) {
   const kind = sessionKind(session)
   const { icon: Icon } = KIND_STYLE[kind]
   return (
@@ -40,7 +38,7 @@ function ChipText({ session, caption }: { session: AnySession; caption: ReactNod
   )
 }
 
-function SessionChip({ session, tabbable, onOpen }: { session: AnySession; tabbable: boolean; onOpen: () => void }) {
+function SessionChip({ session, tabbable, onOpen }: { session: SessionSummary; tabbable: boolean; onOpen: () => void }) {
   const kind = sessionKind(session)
   return (
     <button
@@ -58,7 +56,7 @@ function SessionChip({ session, tabbable, onOpen }: { session: AnySession; tabba
   )
 }
 
-export function ScheduleCalendar<T extends AnySession>({ byDay, today, day, onDay, onOpen, nameOf }: Props<T>) {
+export function ScheduleCalendar<T extends SessionSummary>({ byDay, today, day, onDay, onOpen, nameOf }: Props<T>) {
   const grid = useRef<HTMLDivElement>(null)
   const month = monthOf(day)
   const label = (session: T) => [nameOf?.(session), sessionLabel(session)].filter(Boolean).join(', ')

@@ -1,23 +1,28 @@
 import { useState } from 'react'
-import { ArrowRightLeft, Ban } from 'lucide-react'
+import { ArrowRightLeft, Ban, ClipboardCheck } from 'lucide-react'
 import { DialogFrame } from '@/components/dialog-frame'
 import { Button } from '@/components/ui/button'
+import { AttendanceForm } from '@/features/attendance/attendance-form'
+import { sessionWhen } from '@/features/attendance/session-when'
 import { dayTitle, KIND_LABELS, sessionKind, type ScheduleSession } from './schedule-month'
 import { SessionChangeForm } from './session-change-form'
 import { reasonLabel } from './session-change-reasons'
 
+type Step = 'detail' | 'move' | 'cancel' | 'attendance'
+
 type Props = {
   session: ScheduleSession
   classEnded: boolean
+  initialStep?: Step
   onDone: (notice: string, day: string) => void
   onClose: () => void
 }
 
-const TITLES = { detail: 'Buổi học', move: 'Dời buổi học', cancel: 'Huỷ buổi học' }
+const TITLES: Record<Step, string> = { detail: 'Buổi học', move: 'Dời buổi học', cancel: 'Huỷ buổi học', attendance: 'Điểm danh' }
 
-export function SessionDialog({ session, classEnded, onDone, onClose }: Props) {
-  const [step, setStep] = useState<'detail' | 'move' | 'cancel'>('detail')
-  const [pending, setPending] = useState(false)
+export function SessionDialog({ session, classEnded, initialStep = 'detail', onDone, onClose }: Props) {
+  const [step, setStep] = useState<Step>(initialStep)
+  const [pending, setPending] = useState(false) // also true while the attendance form has unsaved choices
   const kind = sessionKind(session)
   const cancelled = kind === 'cancelled'
   const locked = classEnded
@@ -35,6 +40,7 @@ export function SessionDialog({ session, classEnded, onDone, onClose }: Props) {
         ? KIND_LABELS[kind]
         : `${KIND_LABELS[kind]}, ${session.past ? 'đã qua' : 'sắp tới'}`,
     },
+    session.marked ? { label: 'Điểm danh', value: `Có mặt ${session.present} · Nghỉ ${session.absent}` } : null,
     session.moved && session.original_date !== null
       ? { label: 'Ngày gốc', value: `${dayTitle(session.original_date)}, ${session.original_time}` }
       : null,
@@ -43,8 +49,18 @@ export function SessionDialog({ session, classEnded, onDone, onClose }: Props) {
   ].filter((row) => row !== null)
 
   return (
-    <DialogFrame open onOpenChange={(open) => !open && !pending && onClose()} title={TITLES[step]}>
-      {step === 'detail' ? (
+    <DialogFrame open keepOnOutsideClick={step === 'attendance'} onOpenChange={(open) => !open && !pending && onClose()} title={TITLES[step]}>
+      {step === 'attendance' && (
+        <AttendanceForm
+          sessionId={session.id}
+          when={sessionWhen(session)}
+          cancelLabel={initialStep === 'attendance' ? 'Đóng' : 'Quay lại'}
+          onCancel={() => (initialStep === 'attendance' ? onClose() : setStep('detail'))}
+          onHoldChange={setPending}
+          onSaved={(notice) => onDone(notice, session.date)}
+        />
+      )}
+      {step === 'detail' && (
         <div className="space-y-5">
           <dl className="space-y-3 text-sm">
             {rows.map(({ label, value }) => (
@@ -62,7 +78,7 @@ export function SessionDialog({ session, classEnded, onDone, onClose }: Props) {
                   <Ban />
                   Huỷ buổi
                 </Button>
-                <Button type="button" onClick={() => setStep('move')}>
+                <Button type="button" variant={session.markable ? 'outline' : 'default'} onClick={() => setStep('move')}>
                   <ArrowRightLeft />
                   Dời buổi
                 </Button>
@@ -73,9 +89,16 @@ export function SessionDialog({ session, classEnded, onDone, onClose }: Props) {
                 Đóng
               </Button>
             )}
+            {session.markable && (
+              <Button type="button" onClick={() => setStep('attendance')}>
+                <ClipboardCheck />
+                {session.marked ? 'Sửa điểm danh' : 'Điểm danh'}
+              </Button>
+            )}
           </div>
         </div>
-      ) : (
+      )}
+      {(step === 'move' || step === 'cancel') && (
         <div className="space-y-4">
           <p className="text-muted-foreground text-sm">
             {dayTitle(session.date)}, {session.time}

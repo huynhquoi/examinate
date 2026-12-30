@@ -1,8 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { ATTENDANCE_CHANGED } from '@/features/attendance/attendance-api'
 import { useSession } from '@/features/auth/use-session'
 import { RequireStaff } from '@/features/teacher/require-staff'
+import { ROSTER_KEY } from '@/features/teacher/use-students'
 import { AdminAssignments } from '../admin/assignments'
 import { AdminEditExam } from '../admin/edit-exam'
 import { AdminExams } from '../admin/exams'
@@ -86,6 +88,13 @@ const AREAS = { admin: adminRoutes, classes: classRoutes, students: studentRoute
 export default function StaffApp({ area }: { area: keyof typeof AREAS }) {
   const session = useSession()
   const userId = session.status === 'signed-in' ? session.userId : null
+
+  // The popup sits outside this query client, so it can only announce its changes.
+  useEffect(() => {
+    const refresh = () => void clientFor(userId).invalidateQueries({ queryKey: ROSTER_KEY })
+    window.addEventListener(ATTENDANCE_CHANGED, refresh)
+    return () => window.removeEventListener(ATTENDANCE_CHANGED, refresh)
+  }, [userId])
 
   return (
     <QueryClientProvider client={clientFor(userId)}>

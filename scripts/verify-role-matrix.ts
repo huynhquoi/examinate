@@ -69,6 +69,12 @@ const sessionCalls = (id: string): [string, Record<string, unknown>][] => [
   ['class_session_move', { p_session_id: id, p_date: '2028-01-05', p_time: '19:00', p_duration: 90, p_reason: 'holiday', p_note: null }],
   ['class_session_cancel', { p_session_id: id, p_reason: 'holiday', p_note: null }],
 ]
+// The shared session is in the future: its roster can be read, but nothing can be marked yet.
+const attendanceCalls = (id: string): [string, Record<string, unknown>, string | undefined][] => [
+  ['class_attendance', { p_session_id: id }, undefined],
+  ['class_attendance_save', { p_session_id: id, p_entries: [{ student_id: id, is_present: true }], p_expected_marked_at: null }, 'session_not_markable'],
+  ['class_attendance_clear', { p_session_id: id, p_expected_marked_at: null }, 'session_not_markable'],
+]
 // Called in this order by the admin; finalising needs the draft, so deleting uses a second one.
 const reportCalls = (reportId: string, updatedAt: string): [string, Record<string, unknown>][] => [
   ['learning_report_get', { p_report_id: reportId }],
@@ -196,6 +202,12 @@ try {
       const r = await client.rpc(fn, args)
       want(!r.error, `admin gọi được ${fn}`, r.error?.message)
     }
+    for (const [fn, args, refusal] of attendanceCalls(sharedSessionId)) {
+      const r = await client.rpc(fn, args)
+      want(r.error?.message === refusal, `admin qua được cổng của ${fn}`, r.error?.message ?? 'không lỗi')
+    }
+    const due = await client.rpc('attendance_due')
+    want(due.error?.code === PERMISSION_DENIED, 'attendance_due: admin → 42501', due.error?.code ?? 'GỌI ĐƯỢC!')
 
     for (const [fn, args] of STUDENT_CALLS) {
       const r = await client.rpc(fn, { p_student_id: pupil.data.id, ...args })
@@ -328,6 +340,13 @@ try {
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} buổi của lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
     }
+    for (const [fn, args] of attendanceCalls(sharedSessionId)) {
+      const r = await client.rpc(fn, args)
+      want(r.error?.code === PERMISSION_DENIED, `${fn} buổi của lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
+    }
+    const due = await client.rpc('attendance_due')
+    if (caller.role === 'teacher') want(!due.error && due.data.sessions.length === 0, 'attendance_due: giáo viên chỉ thấy lớp mình', due.error?.message)
+    else want(due.error?.code === PERMISSION_DENIED, 'attendance_due → 42501', due.error?.code ?? 'GỌI ĐƯỢC!')
     for (const fn of NOTIFICATION_CALLS) {
       const r = await client.rpc(fn, fn === 'notification_mark_read' ? { p_ids: null } : {})
       const empty = r.data === null || r.data === 0 || (Array.isArray(r.data) && r.data.length === 0)
