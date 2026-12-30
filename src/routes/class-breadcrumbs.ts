@@ -22,6 +22,10 @@ function classBreadcrumbs(base: '' | '/admin', studentParent: BreadcrumbSegment)
       pattern: `${base}/students/:studentId/dictation/:attemptId`,
       crumbs: [...student, { kind: 'static', label: 'Lượt nghe điền từ' }],
     },
+    {
+      pattern: `${base}/students/:studentId/reports/:reportId`,
+      crumbs: [...student, { kind: 'static', label: 'Báo cáo học tập' }],
+    },
   ]
 }
 

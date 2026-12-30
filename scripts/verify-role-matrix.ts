@@ -40,6 +40,8 @@ const STUDENT_CALLS: [string, Record<string, unknown>][] = [
   ['student_notes_list', {}],
   ['student_goal_set', { p_target: 700 }],
   ['student_entry_score_set', { p_total: 500, p_listening: null, p_reading: null }],
+  ['learning_report_list', {}],
+  ['learning_report_create', { p_from: '2026-11-02', p_to: '2026-11-15' }],
 ]
 const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_progress', {}],
@@ -50,6 +52,19 @@ const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_part_matrix', {}],
   ['class_student_part', { p_student_id: crypto.randomUUID(), p_part: 5 }],
   ['class_question_wrong_students', { p_exam_id: null, p_question_no: 1 }],
+]
+// Called in this order by the admin; finalising needs the draft, so deleting uses a second one.
+const reportCalls = (reportId: string, updatedAt: string): [string, Record<string, unknown>][] => [
+  ['learning_report_get', { p_report_id: reportId }],
+  [
+    'learning_report_save',
+    {
+      p_report_id: reportId, p_from: '2026-11-02', p_to: '2026-11-20',
+      p_final_attempt_id: null, p_comments: { general: 'ok' }, p_updated_at: updatedAt,
+    },
+  ],
+  ['learning_report_finalize', { p_report_id: reportId, p_updated_at: updatedAt }],
+  ['learning_report_delete_draft', { p_report_id: reportId }],
 ]
 // Open to every signed-in account: each call only ever sees the caller's own rows.
 const NOTIFICATION_CALLS = ['notification_list', 'notification_unread_count', 'notification_mark_read']
@@ -89,6 +104,7 @@ const DENIED_CALLERS: Caller[] = [
 ]
 
 let sharedClassId = ''
+let sharedDraft = { id: '', updated_at: '' }
 try {
   const { data: tag, error: tagError } = await admin.from('tags').insert({ name: tagName('fixture') }).select('id').single()
   if (tagError || !tag) throw new Error(`tạo tag thất bại: ${tagError?.message}`)
@@ -155,6 +171,28 @@ try {
       const r = await client.rpc(fn, { p_student_id: pupil.data.id, ...args })
       want(!r.error && (r.data !== null || fn === 'student_goal_set' || fn === 'student_entry_score_set'), `admin gọi được ${fn}`, r.error?.message)
     }
+
+    const readDraft = async () => {
+      const list = await client.rpc('learning_report_list', { p_student_id: pupil.data.id })
+      const id = list.data?.find((r: { status: string }) => r.status === 'draft')?.id as string
+      const { data, error } = await client.rpc('learning_report_get', { p_report_id: id })
+      if (error) throw new Error(`đọc nháp báo cáo thất bại: ${error.message}`)
+      return { id, updated_at: data.updated_at as string }
+    }
+    const calls = reportCalls('', '').map(([fn]) => fn)
+    for (const fn of calls) {
+      if (fn === 'learning_report_delete_draft') {
+        const next = await client.rpc('learning_report_create', { p_student_id: pupil.data.id, p_from: '2026-11-02', p_to: '2026-11-15' })
+        if (next.error) throw new Error(`tạo nháp thứ hai thất bại: ${next.error.message}`)
+      }
+      const draft = await readDraft()
+      const args = reportCalls(draft.id, draft.updated_at).find(([name]) => name === fn)![1]
+      const r = await client.rpc(fn, args)
+      want(!r.error, `admin gọi được ${fn}`, r.error?.message)
+    }
+    const bait = await client.rpc('learning_report_create', { p_student_id: pupil.data.id, p_from: '2026-11-02', p_to: '2026-11-15' })
+    if (bait.error) throw new Error(`tạo nháp mồi thất bại: ${bait.error.message}`)
+    sharedDraft = await readDraft()
 
     for (const fn of FUNCTIONS) {
       const r = await callFn(fn, token)
@@ -268,6 +306,15 @@ try {
       const r = await client.rpc(fn, { p_student_id: ownStudent.id, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} em không thuộc lớp mình → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }
+    for (const [fn, args] of reportCalls(sharedDraft.id, sharedDraft.updated_at)) {
+      const r = await client.rpc(fn, args)
+      want(r.error?.code === PERMISSION_DENIED, `${fn} báo cáo của người khác → bị từ chối`, r.error?.code ?? 'GỌI ĐƯỢC!')
+    }
+    // The report data function checks no permission itself, so no client may reach it.
+    const data = await client.rpc('learning_report_data', {
+      p_student_id: ownStudent.id, p_class_id: sharedClassId, p_from: '2026-11-02', p_to: '2026-11-15', p_final_attempt_id: null,
+    })
+    want(data.error?.code === PERMISSION_DENIED, 'learning_report_data → bị từ chối', data.error?.code ?? 'GỌI ĐƯỢC!')
   }
 
   console.log('\n══ chưa đăng nhập (Bearer là anon key) → 401 ══')

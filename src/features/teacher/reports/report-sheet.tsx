@@ -1,0 +1,35 @@
+import './report-print.css'
+import { ReportActivityPage } from './report-activity-page'
+import { ReportCommentsPage } from './report-comments-page'
+import { formatVnDay } from './report-format'
+import { ReportProgressPage } from './report-progress-page'
+import { ReportSummaryPage } from './report-summary-page'
+import type { Report, ReportData } from './report-types'
+
+export function ReportSheet({ report, data }: { report: Report; data: ReportData }) {
+  const draft = report.status === 'draft'
+
+  return (
+    <div className="report-scroll">
+      <article className="report-sheet" aria-label="Báo cáo học tập">
+        {draft && (
+          <p aria-hidden className="report-watermark">
+            Bản nháp
+          </p>
+        )}
+        <header>
+          <h1 className="report-title">Báo cáo học tập TOEIC</h1>
+          <p className="report-muted">
+            {draft || report.finalized_at === null
+              ? 'Bản nháp, chưa chốt'
+              : `Bản ${report.version} · chốt ngày ${formatVnDay(report.finalized_at)}`}
+          </p>
+        </header>
+        <ReportSummaryPage data={data} />
+        <ReportProgressPage data={data} />
+        <ReportActivityPage data={data} />
+        <ReportCommentsPage comments={report.comments} />
+      </article>
+    </div>
+  )
+}

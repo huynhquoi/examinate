@@ -4,6 +4,7 @@ import { TabBar } from '@/components/tab-bar'
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { StudentDictationTab } from '@/features/teacher/components/student-dictation-tab'
 import { StudentPracticeTab } from '@/features/teacher/components/student-practice-tab'
+import { ReportsTab } from '@/features/teacher/reports/reports-tab'
 import { AssignmentsTab } from '@/features/teacher/student-detail/assignments-tab'
 import { OverviewTab } from '@/features/teacher/student-detail/overview-tab'
 import { ProfileTab } from '@/features/teacher/student-detail/profile-tab'
@@ -57,7 +58,8 @@ export function TeacherStudentDetail() {
           {tab === 'dictation' && <StudentDictationTab key={studentId} studentId={studentId} />}
           {tab === 'vocab' && <VocabTab key={studentId} studentId={studentId} />}
           {tab === 'assignments' && <AssignmentsTab studentId={studentId} noClass={profile?.class_id === null} />}
-          {tab === 'profile' && query.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
+          {tab === 'reports' && profile && <ReportsTab key={studentId} profile={profile} />}
+          {(tab === 'profile' || tab === 'reports') && query.isPending && <p className="text-muted-foreground text-sm">Đang tải…</p>}
           {profile && (
             <div hidden={tab !== 'profile'}>
               <ProfileTab key={studentId} profile={profile} />
