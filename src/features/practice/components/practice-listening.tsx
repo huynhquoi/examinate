@@ -84,7 +84,9 @@ export function PracticeListening({
             <p className="text-muted-foreground text-sm">
               {playback.finished
                 ? "Đã nghe hết — sẵn sàng nộp bài"
-                : "Đang phát…"}
+                : playback.interrupted
+                  ? "Audio đang dừng"
+                  : "Đang phát…"}
             </p>
           )}
         </div>

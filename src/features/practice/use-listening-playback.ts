@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { inPlayOrder, type AudioSegment } from '@/features/exam/audio/listening-timeline'
 import { useAudioPreload } from '@/features/exam/audio/use-audio-preload'
-import { useSequentialAudio } from '@/features/exam/audio/use-sequential-audio'
+import { useSequentialAudio, type PlaybackClock } from '@/features/exam/audio/use-sequential-audio'
 
 export function useListeningPlayback(segments: AudioSegment[]) {
   const ordered = useMemo(() => inPlayOrder(segments), [segments])
@@ -11,31 +11,35 @@ export function useListeningPlayback(segments: AudioSegment[]) {
   // Ref, not state, so start() and offsetAt() see the timestamp immediately without a re-render.
   const startedAtRef = useRef<number | null>(null)
   const [started, setStarted] = useState(false)
-  const [startError, setStartError] = useState(false)
+  const heldOffsetRef = useRef<number | null>(null)
 
-  const offsetAt = useCallback(() => {
-    if (startedAtRef.current === null) return 0
-    return (Date.now() - startedAtRef.current) / 1000
-  }, [])
+  const clock = useMemo<PlaybackClock>(
+    () => ({
+      offsetAt: () => {
+        if (heldOffsetRef.current !== null) return heldOffsetRef.current
+        if (startedAtRef.current === null) return 0
+        return (Date.now() - startedAtRef.current) / 1000
+      },
+      hold: (offset) => {
+        heldOffsetRef.current = offset
+      },
+      runFrom: (offset) => {
+        startedAtRef.current = Date.now() - offset * 1000
+        heldOffsetRef.current = null
+      },
+    }),
+    [],
+  )
 
-  const audio = useSequentialAudio(segments, offsetAt)
+  const audio = useSequentialAudio(segments, clock)
 
   const start = useCallback(() => {
     if (startedAtRef.current !== null) return
-    startedAtRef.current = Date.now()
+    clock.runFrom(0)
     setStarted(true)
-    setStartError(false)
     // start() is the user gesture required by the browser autoplay policy.
-    void audio.start().catch(() => setStartError(true))
-  }, [audio])
-
-  const retry = useCallback(() => {
-    if (startedAtRef.current === null) return
-    void audio
-      .start()
-      .then(() => setStartError(false))
-      .catch(() => setStartError(true))
-  }, [audio])
+    audio.start()
+  }, [audio, clock])
 
   // Keep the last non-null group so the final questions stay visible after the tape ends.
   const [lastGroupId, setLastGroupId] = useState<string | null>(null)
@@ -47,12 +51,12 @@ export function useListeningPlayback(segments: AudioSegment[]) {
     preload,
     started,
     start,
-    retry,
-    startError,
+    resume: audio.resume,
+    interrupted: audio.interrupted && !audio.finished,
     refs: audio.refs,
     currentPart: audio.currentPart,
     displayGroupId: audio.finished ? lastGroupId : audio.currentGroupId,
     finished: audio.finished,
-    offsetAt,
+    offsetAt: clock.offsetAt,
   }
 }

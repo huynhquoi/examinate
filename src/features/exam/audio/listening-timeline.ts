@@ -25,6 +25,21 @@ export function positionAt(segments: AudioSegment[], totalOffset: number): Audio
   return null
 }
 
+export const segmentStart = (segments: AudioSegment[], index: number): number =>
+  totalDuration(segments.slice(0, index))
+
+// Never returns the segment that just ended: stored durations are rounded up, so the clock can still be inside it.
+export function positionAfterEnded(
+  segments: AudioSegment[],
+  endedIndex: number,
+  totalOffset: number,
+): AudioPosition | null {
+  const pos = positionAt(segments, totalOffset)
+  if (pos === null || pos.index > endedIndex) return pos
+  const index = endedIndex + 1
+  return index < segments.length ? { index, offsetInSegment: 0 } : null
+}
+
 export const totalDuration = (segments: AudioSegment[]): number =>
   segments.reduce((sum, s) => sum + s.durationSeconds, 0)
 

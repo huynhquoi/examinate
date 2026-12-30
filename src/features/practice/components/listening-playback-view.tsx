@@ -52,11 +52,11 @@ export function ListeningPlaybackView({
         </Card>
       )}
 
-      {playback.started && playback.startError && (
+      {playback.interrupted && (
         <div className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-3 text-center text-sm">
-          <p>Audio chưa phát được.</p>
-          <button type="button" onClick={playback.retry} className="font-semibold underline">
-            Thử lại
+          <p>Audio đang dừng. Nếu bấm Phát tiếp mà chưa nghe được, kiểm tra mạng rồi bấm lại.</p>
+          <button type="button" onClick={playback.resume} className="font-semibold underline">
+            Phát tiếp
           </button>
         </div>
       )}
@@ -65,7 +65,7 @@ export function ListeningPlaybackView({
         <>
           <Badge variant="listening" className="gap-1">
             <Headphones />
-            Đang phát Part {playback.currentPart ?? '—'}
+            {playback.interrupted ? 'Đang dừng ở' : 'Đang phát'} Part {playback.currentPart ?? '—'}
           </Badge>
           <QuestionGroup group={group} questions={questions} answers={answers} onSelect={onSelect} />
         </>

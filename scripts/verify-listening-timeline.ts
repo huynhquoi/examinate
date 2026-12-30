@@ -1,6 +1,8 @@
 import {
   inPlayOrder,
+  positionAfterEnded,
   positionAt,
+  segmentStart,
   totalDuration,
   type AudioSegment,
 } from '../src/features/exam/audio/listening-timeline.ts'
@@ -80,6 +82,20 @@ console.log('\n══ inPlayOrder: (part, order_index) ══')
     ordered.map((s) => s.orderIndex).join(','),
   )
   want(positionAt(ordered, 25)?.index === 2, 'offset rơi đúng đoạn thứ ba')
+}
+
+console.log('\n══ segmentStart + positionAfterEnded: hết đoạn thì KHÔNG phát lại đoạn vừa xong ══')
+{
+  const at = (p: ReturnType<typeof positionAt>) => (p ? `${p.index}@${p.offsetInSegment}` : 'null')
+  const starts = PARTS.map((_, i) => segmentStart(PARTS, i)).join(',')
+  want(starts === '0,100,300,600', 'mốc đầu từng đoạn', starts)
+  want(at(positionAt(PARTS, 99)) === '0@99', 'ĐỐI CHỨNG: đồng hồ 99s vẫn nằm trong đoạn đầu')
+  const early = at(positionAfterEnded(PARTS, 0, 99))
+  want(early === '1@0', 'file hết sớm hơn độ dài đã làm tròn → sang đầu đoạn kế', early)
+  const ahead = at(positionAfterEnded(PARTS, 0, 105))
+  want(ahead === '1@5', 'đồng hồ đã sang đoạn kế → giữ đúng vị trí', ahead)
+  const last = at(positionAfterEnded(PARTS, 3, 999))
+  want(last === 'null', 'hết đoạn cuối → hết bài nghe', last)
 }
 
 console.log('\n══ harness tự kiểm ══')
