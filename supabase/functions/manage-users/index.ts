@@ -2,6 +2,7 @@ import { handlePreflight, json } from '../_shared/http.ts'
 import { requireRole } from '../_shared/require-role.ts'
 import { moveStudents } from './bulk-move-action.ts'
 import { ActionError, type Body, sendsPassword } from './input.ts'
+import { removeFromClass } from './remove-from-class-action.ts'
 import {
   createTeacher, deleteOrphan, reassignClass, setDisabled, setRole, setUserPassword,
 } from './staff-actions.ts'
@@ -17,6 +18,7 @@ const STUDENT_ACTIONS: Record<string, Action> = {
   'update-student': updateStudent,
   'move-student': moveStudent,
   'move-students': moveStudents,
+  'remove-from-class': removeFromClass,
   'set-account': setAccount,
   'reset-password': resetPassword,
   'delete-student': deleteStudent,

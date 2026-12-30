@@ -2,7 +2,7 @@ import { serverError } from './account-helpers.ts'
 import { ActionError, type Body, parseId } from './input.ts'
 import { type Caller, loadClassId, MAX_BULK } from './student-actions.ts'
 
-function parseIds(value: unknown): string[] {
+export function parseIds(value: unknown): string[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_BULK) {
     throw new ActionError(400, 'bad_request', `Chọn 1–${MAX_BULK} học viên mỗi lần.`)
   }
