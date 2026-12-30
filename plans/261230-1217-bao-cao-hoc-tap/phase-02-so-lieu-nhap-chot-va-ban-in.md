@@ -6,7 +6,7 @@
 - UI có sẵn: `src/features/teacher/student-detail/score-trend-chart.tsx`, `src/components/ui/chart.tsx`
 
 ## Overview
-Priority P2. Status: **in-progress**. Đã build và test (SQL 135/135, 32/32; role-matrix, student-bundle, tsc, lint đạt), đang ở PR, chưa merge, chưa deploy. Vế "thử Safari" của AC6: chủ dự án bỏ yêu cầu này 2026-12-30; mới thử WebKit qua WKWebView, chưa thử ứng dụng Safari. Giáo viên mở báo cáo của một em, chọn kỳ và bài đầu ra, viết nhận xét, chốt, rồi in bằng trình duyệt.
+Priority P2. Status: **in-progress**. Đã build và test (SQL 135/135, 29/29; role-matrix, student-bundle, tsc, lint đạt), đang ở PR, chưa merge, chưa deploy. Vế "thử Safari" của AC6: chủ dự án bỏ yêu cầu này 2026-12-30; mới thử WebKit qua WKWebView, chưa thử ứng dụng Safari. Giáo viên mở báo cáo của một em, chọn kỳ và bài đầu ra, viết nhận xét, chốt, rồi in bằng trình duyệt.
 
 ## Key Insights
 - Khung app là `h-dvh overflow-hidden`, vùng cuộn nằm trong `<main>`. In nguyên như vậy chỉ ra **một** trang. Phải gỡ chiều cao và overflow khi in. Repo chưa có style in nào.
@@ -20,7 +20,7 @@ Priority P2. Status: **in-progress**. Đã build và test (SQL 135/135, 32/32; r
 - Vào từ tab mới "Báo cáo" ở chi tiết học viên (danh sách bản nháp và bản đã chốt, nút "Tạo báo cáo"), và từ nút trên mỗi dòng ở bảng Tiến độ của lớp.
 - Kỳ mặc định: ngày của lớp; thiếu ngày kết thúc thì lấy hôm nay. Thiếu ngày bắt đầu thì giáo viên phải chọn.
 - Em chưa có lớp thì không tạo được, có câu giải thích. Đã có nháp của lớp hiện tại thì mở nháp đó, không tạo thêm.
-- Nháp: sửa kỳ, chọn bài đầu ra, viết 6 ô nhận xét, bấm Lưu. Rời trang khi chưa lưu phải xác nhận. In được, có chữ "Bản nháp" ở mọi trang.
+- Nháp: sửa kỳ, chọn bài đầu ra, viết 6 ô nhận xét, bấm Lưu. Rời trang khi chưa lưu phải xác nhận. Nhận xét đang gõ hiện ngay trên tờ báo cáo kèm dòng "có thay đổi chưa lưu"; số liệu theo kỳ và bài đầu ra chỉ đổi sau khi lưu. In được, có chữ "Bản nháp" ở mọi trang.
 - Chốt: có hộp xác nhận; còn thay đổi chưa lưu thì phải lưu trước. Chốt xong chỉ đọc.
 - "Tạo bản mới" từ bản đã chốt: nháp mới chép kỳ, bài đầu ra và nhận xét. Bản cũ vẫn mở và in lại được. Xoá được nháp, không xoá được bản đã chốt.
 
@@ -30,7 +30,7 @@ Priority P2. Status: **in-progress**. Đã build và test (SQL 135/135, 32/32; r
 |---|---|
 | 1. Tổng kết | Tên, mã, lớp, giáo viên, kỳ; mục tiêu, điểm đầu vào, đầu ra, mức tăng; số full test, lượt theo Part, ngày học, bài giao đã xong |
 | 2. Tiến bộ | Đường điểm full test kèm đường mục tiêu; cao nhất, trung bình, trung bình 3 bài gần nhất; Nghe/Đọc đầu và cuối khoá khi có đủ; bảng tỷ lệ đúng theo Part kèm câu ghi cách tính |
-| 3. Bài giao và hoạt động | Đúng hạn, trễ, chưa xong (còn hạn / quá hạn); bảng bài giao; số ngày học mỗi tuần |
+| 3. Bài giao | Đúng hạn, trễ, chưa xong (còn hạn / quá hạn); bảng bài giao |
 | 4. Nhận xét | Chung, điểm mạnh, cần cải thiện, kế hoạch tiếp, mục tiêu tiếp, lời nhắn |
 
 Mỗi phần bắt đầu ở trang mới; nội dung dài thì tràn sang trang sau. Ô nhận xét trống thì không in tiêu đề của ô đó.
@@ -40,8 +40,8 @@ Mỗi phần bắt đầu ở trang mới; nội dung dài thì tràn sang trang
 - Bài giao thuộc kỳ khi `created_at` nằm trong kỳ và bài thuộc lớp của báo cáo. Xong sau kỳ = chưa xong.
 - "Quá hạn" so hạn với `least(now(), cuối kỳ)`.
 - Bài có đề hoặc sổ đang ẩn: đã xong thì vẫn tính, chưa xong thì bỏ khỏi báo cáo vì em không làm được. `class_progress` bỏ hết bài ẩn, nên hai chỗ có thể khác số.
-- Tỷ lệ đúng theo Part = đúng / **đã trả lời** của Thi thử đã nộp trong kỳ, ghi kèm số câu bỏ trống.
-- Ngày học tính đủ bốn nguồn: Thi thử đã nộp, Luyện tập, nghe điền từ, ôn từ. Tuần bắt đầu thứ Hai; tuần đầu và cuối có thể thiếu ngày.
+- Tỷ lệ đúng theo Part = đúng / **đã trả lời** của Thi thử đã nộp trong kỳ, ghi kèm số câu bỏ trống. Kỳ lấy sẵn theo ngày của lớp nên đây là số của cả khoá; tiêu đề bảng ghi rõ khoảng ngày.
+- Ngày học tính đủ bốn nguồn: Thi thử đã nộp, Luyện tập, nghe điền từ, ôn từ.
 - Mức tăng chỉ có khi đủ điểm đầu vào và đầu ra; được phép âm. Thiếu dữ liệu ghi "Chưa có dữ liệu"; đếm ra 0 thì ghi 0.
 - Trung bình 3 bài: có ít hơn 3 bài thì ghi rõ là trung bình của mấy bài.
 
@@ -95,7 +95,7 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 **Tạo**
 - `supabase/migrations/20270115090000_learning_reports.sql` (quá dài thì tách hàm số liệu sang `20270115100000_…`)
 - `supabase/tests/learning-reports.sql` (quyền, vòng đời) và `learning-report-data.sql` (số liệu, mép ngày)
-- `src/features/teacher/reports/`: `report-types.ts`, `report-format.ts`, `use-reports.ts`, `reports-tab.tsx`, `create-report-dialog.tsx`, `report-editor.tsx`, `report-draft-form.ts`, `report-draft-fields.tsx`, `period-fields.tsx`, `confirm-report-dialog.tsx` (thay `finalize-dialog.tsx`), `final-report-view.tsx`, `print-button.tsx`, `report-sheet.tsx`, `report-section.tsx`, `report-summary-page.tsx`, `report-progress-page.tsx`, `report-activity-page.tsx`, `report-comments-page.tsx`, `report-score-chart.tsx`, `use-print-report.ts`, `report-print.css`
+- `src/features/teacher/reports/`: `report-types.ts`, `report-format.ts`, `use-reports.ts`, `reports-tab.tsx`, `create-report-dialog.tsx`, `report-editor.tsx`, `report-draft-form.ts`, `report-draft-fields.tsx`, `period-fields.tsx`, `confirm-report-dialog.tsx` (thay `finalize-dialog.tsx`), `final-report-view.tsx`, `print-button.tsx`, `report-sheet.tsx`, `report-section.tsx`, `report-summary-page.tsx`, `report-progress-page.tsx`, `report-assignments-page.tsx`, `report-comments-page.tsx`, `report-score-chart.tsx`, `use-print-report.ts`, `report-print.css`
 - `src/routes/teacher/student-report.tsx`
 
 **Sửa**
@@ -120,7 +120,7 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 `break-inside: avoid`; `thead` lặp lại mỗi trang; nhận xét được phép ngắt giữa đoạn; `print-color-adjust: exact`.
 
 ## Todo List
-- [x] Test và hàm số liệu (`test:learning-report-data` 32/32)
+- [x] Test và hàm số liệu (`test:learning-report-data` 29/29)
 - [x] Bảng, RPC vòng đời, test quyền (`test:learning-reports` 135/135)
 - [x] `verify:role-matrix` (tự chạy lại, đạt)
 - [x] Tờ báo cáo 4 phần và style in

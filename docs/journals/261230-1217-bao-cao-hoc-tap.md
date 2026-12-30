@@ -17,12 +17,13 @@ Trạng thái: đợt 1 đã merge (PR #22, `ec93ba0`), chưa deploy. Đợt 2 �
 - Cùng đợt review, nút "Tải bản mới nhất" khi lỗi vẫn đè chữ đang gõ. `refetch()` của TanStack Query không ném lỗi, nó trả `data` cũ kèm `isError`, nên `fresh === undefined` không bắt được. Đã sửa bằng `r.isError ? undefined : r.data`.
 - Nháp của lớp cũ chốt được sau khi em chuyển lớp (phép thử rollback: giáo viên lớp B chốt bản của lớp A). Đã sửa: `lock_draft` khoá hàng `students` rồi so `class_id`. Bộ test SQL lúc đó không có ca này.
 - `docs/deployment.md` ghi `verify:all:remote` có hai bộ test báo cáo, nhưng script chưa nối vào chuỗi. Đã thêm.
+- Chủ dự án báo bản in thiếu các ô nhận xét. Tái hiện được: tờ báo cáo chỉ dựng từ bản đã lưu, nên in bằng Cmd+P khi chưa bấm "Lưu nháp" thì thiếu nhận xét mà không có cảnh báo. Đã sửa: tờ báo cáo hiện ngay chữ đang gõ, dòng bản nháp ghi thêm "có thay đổi chưa lưu".
 
 ## Kiểm
 
 - `verify:all` 98/98, exit 0, trên mã cuối.
-- `test:learning-reports` 135/135; `test:learning-report-data` 32/32. Con số 130 và 29 trong báo cáo tester cũ hơn lần sửa cuối, không dùng.
-- Kịch bản trình duyệt 22/22. Sau bản sửa `refreshProfile`, chạy lại phần còn lại: 7/7.
+- `test:learning-reports` 135/135; `test:learning-report-data` 29/29 sau khi bỏ phần ngày học mỗi tuần (trước đó 32/32).
+- Kịch bản trình duyệt 24/24 (thêm 2 bước in khi nhận xét chưa lưu). Trước đó, ngay sau bản sửa `refreshProfile`, đã chạy lại riêng phần còn lại: 7/7.
 - Lint 0 lỗi (6 cảnh báo có sẵn), build đạt, `tsc` sạch.
 - Review cuối 9/10, 0 lỗi nghiêm trọng, đánh dấu SEALED.
 
@@ -31,6 +32,8 @@ Trạng thái: đợt 1 đã merge (PR #22, `ec93ba0`), chưa deploy. Đợt 2 �
 - Chốt lần hai và tạo nháp đồng thời: lỗi là P0001 với message `report_not_draft` / `report_changed`, không dùng 40001. Client phân biệt theo message.
 - Bản chốt không đổi khi em đổi tên, làm thêm bài, bài giao bị xoá, lớp bị xoá. Test hiện là một assertion gộp chạy sau tất cả thay đổi.
 - Chủ dự án bỏ yêu cầu in một lần từ ứng dụng Safari (2026-12-30). Vì vậy ứng dụng Safari và Firefox chưa được thử. Đây là quyết định của chủ dự án, không phải kết quả kiểm.
+
+- Khi PR #23 đang mở, chủ dự án bỏ phần "Số ngày có học mỗi tuần" và cần tỷ lệ đúng theo Part của cả khoá. Bảng theo Part đã tính cả kỳ, và kỳ lấy sẵn theo ngày của lớp, nên chỉ ghi thêm khoảng ngày vào tiêu đề bảng, không thêm bảng thứ hai. Giáo viên thu ngắn kỳ thì bảng theo kỳ đã thu.
 
 ## Bài học
 

@@ -5,700 +5,700 @@
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 8 case + call site + src/ sạch env media",
-      "ts": "2026-12-30T07:02:28.640Z"
+      "ts": "2026-12-30T07:35:40.399Z"
     },
     {
       "command": "npm run verify:auth-helpers",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ hàm phụ đăng nhập đúng",
-      "ts": "2026-12-30T07:02:28.976Z"
+      "ts": "2026-12-30T07:35:41.222Z"
     },
     {
       "command": "npm run verify:action-contract",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ hợp đồng action client ↔ Edge Function khớp",
-      "ts": "2026-12-30T07:02:28.965Z"
+      "ts": "2026-12-30T07:35:41.280Z"
     },
     {
       "command": "npm run verify:row-cap",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ không truy vấn nào chạm trần 1000 hàng của PostgREST",
-      "ts": "2026-12-30T07:02:28.999Z"
+      "ts": "2026-12-30T07:35:41.288Z"
     },
     {
       "command": "npm run verify:timer-math",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ toàn bộ phép thử timer-math đúng",
-      "ts": "2026-12-30T07:02:28.984Z"
+      "ts": "2026-12-30T07:35:41.258Z"
     },
     {
       "command": "npm run verify:listening-timeline",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ listening-timeline đúng",
-      "ts": "2026-12-30T07:02:29.254Z"
+      "ts": "2026-12-30T07:35:41.708Z"
     },
     {
       "command": "npm run verify:exam-validator",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 29 case validator đúng",
-      "ts": "2026-12-30T07:02:29.363Z"
+      "ts": "2026-12-30T07:35:41.831Z"
     },
     {
       "command": "npm run verify:xlsx-update-logic",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ logic cập nhật đề từ excel đúng",
-      "ts": "2026-12-30T07:02:29.368Z"
+      "ts": "2026-12-30T07:35:41.840Z"
     },
     {
       "command": "npm run verify:xlsx-comment-strip",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ gỡ comment .xlsx đúng",
-      "ts": "2026-12-30T07:02:29.625Z"
+      "ts": "2026-12-30T07:35:42.184Z"
     },
     {
       "command": "npm run verify:audio-cut",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ cắt audio Listening đúng",
-      "ts": "2026-12-30T07:02:34.891Z"
+      "ts": "2026-12-30T07:35:47.719Z"
     },
     {
       "command": "npm run verify:browser-audio-cut",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ cắt băng phía browser đúng",
-      "ts": "2026-12-30T07:02:30.896Z"
+      "ts": "2026-12-30T07:35:43.468Z"
     },
     {
       "command": "npm run verify:pdf-cutter",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ lõi cắt PDF đúng",
-      "ts": "2026-12-30T07:02:29.863Z"
+      "ts": "2026-12-30T07:35:42.440Z"
     },
     {
       "command": "npm run verify:dictation-blanks",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ lõi đục lỗ transcript đúng",
-      "ts": "2026-12-30T07:02:29.935Z"
+      "ts": "2026-12-30T07:35:42.499Z"
     },
     {
       "command": "npm run verify:score-conversion",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ validator bảng quy đổi điểm đúng",
-      "ts": "2026-12-30T07:02:30.116Z"
+      "ts": "2026-12-30T07:35:42.717Z"
     },
     {
       "command": "npm run verify:edit-dirty-state",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ luật dirty-state đúng",
-      "ts": "2026-12-30T07:02:30.204Z"
+      "ts": "2026-12-30T07:35:42.772Z"
     },
     {
       "command": "npm run verify:student-parse",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ parse-student-lines đúng",
-      "ts": "2026-12-30T07:02:30.397Z"
+      "ts": "2026-12-30T07:35:42.973Z"
     },
     {
       "command": "npm run verify:student-bundle",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ TanStack Query không vào bundle trang học sinh",
-      "ts": "2026-12-30T07:02:41.691Z"
+      "ts": "2026-12-30T07:35:54.632Z"
     },
     {
       "command": "npm run verify:dark-mode-isolation",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ dark/light mode đồng bộ đúng giữa CSS, theme-init.js và store",
-      "ts": "2026-12-30T07:02:30.764Z"
+      "ts": "2026-12-30T07:35:43.321Z"
     },
     {
       "command": "npm run verify:breadcrumbs",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ bảng route → breadcrumb khớp cấu hình thật",
-      "ts": "2026-12-30T07:02:31.332Z"
+      "ts": "2026-12-30T07:35:43.805Z"
     },
     {
       "command": "npm run verify:class-teaching-hints",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ hàm thuần của tổng quan lớp đúng",
-      "ts": "2026-12-30T07:02:31.328Z"
+      "ts": "2026-12-30T07:35:43.824Z"
     },
     {
       "command": "npm run verify:notification-links",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ đường dẫn và câu chữ của thông báo đúng",
-      "ts": "2026-12-30T07:02:31.634Z"
+      "ts": "2026-12-30T07:35:44.239Z"
     },
     {
       "command": "npm run verify:table-params",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ trạng thái bảng trên URL đúng",
-      "ts": "2026-12-30T07:02:31.625Z"
+      "ts": "2026-12-30T07:35:44.245Z"
     },
     {
       "command": "npm run verify:vocab-text",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ chuẩn hoá sổ từ đúng",
-      "ts": "2026-12-30T07:02:31.934Z"
+      "ts": "2026-12-30T07:35:44.545Z"
     },
     {
       "command": "npm run verify:vocab-book-parse",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ đọc và kiểm tra file sổ từ vựng đúng",
-      "ts": "2026-12-30T07:02:32.366Z"
+      "ts": "2026-12-30T07:35:45.047Z"
     },
     {
       "command": "npm run verify:teacher-notebook",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ Sổ ghi chú: chữ thuần và hàng đợi lưu",
-      "ts": "2026-12-30T07:02:32.390Z"
+      "ts": "2026-12-30T07:35:45.000Z"
     },
     {
       "command": "npm run verify:calendar-weeks",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ calendar-weeks đúng — xếp ô, tháng, mức màu, phím",
-      "ts": "2026-12-30T07:02:32.716Z"
+      "ts": "2026-12-30T07:35:45.324Z"
     },
     {
       "command": "npm run verify:entry-score",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ entry-score đúng — luật điểm, tổng tự cộng, nhãn ngày lớp",
-      "ts": "2026-12-30T07:02:32.734Z"
+      "ts": "2026-12-30T07:35:45.362Z"
     },
     {
       "command": "npm run test:schema",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ROLLBACK",
-      "ts": "2026-12-30T07:02:30.248Z"
+      "ts": "2026-12-30T07:35:43.158Z"
     },
     {
       "command": "npm run test:rls-teacher",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 13/13 policy GV đúng",
-      "ts": "2026-12-30T07:02:31.953Z"
+      "ts": "2026-12-30T07:35:44.909Z"
     },
     {
       "command": "npm run test:user-roles",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 41/41 phép thử role đúng",
-      "ts": "2026-12-30T07:02:33.463Z"
+      "ts": "2026-12-30T07:35:46.330Z"
     },
     {
       "command": "npm run test:student-accounts",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 12/12 phép thử tài khoản học viên đúng",
-      "ts": "2026-12-30T07:02:34.758Z"
+      "ts": "2026-12-30T07:35:47.657Z"
     },
     {
       "command": "npm run test:classes",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 34/34 phép thử lớp học đúng",
-      "ts": "2026-12-30T07:02:36.167Z"
+      "ts": "2026-12-30T07:35:49.123Z"
     },
     {
       "command": "npm run test:class-stats",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 52/52 phép thử thống kê theo lớp đúng",
-      "ts": "2026-12-30T07:02:37.549Z"
+      "ts": "2026-12-30T07:35:50.544Z"
     },
     {
       "command": "npm run test:class-analytics",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 67/67 phép thử phân tích học tập đúng",
-      "ts": "2026-12-30T07:02:38.957Z"
+      "ts": "2026-12-30T07:35:52.000Z"
     },
     {
       "command": "npm run test:class-overview",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 36/36 phép thử tổng quan lớp đúng",
-      "ts": "2026-12-30T07:02:40.482Z"
+      "ts": "2026-12-30T07:35:53.458Z"
     },
     {
       "command": "npm run test:class-results",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 75/75 phép thử tiến độ và kết quả bài giao đúng",
-      "ts": "2026-12-30T07:02:42.027Z"
+      "ts": "2026-12-30T07:35:54.932Z"
     },
     {
       "command": "npm run test:class-dates",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 76/76 phép thử ngày lớp và điểm đầu vào đúng",
-      "ts": "2026-12-30T07:02:43.349Z"
+      "ts": "2026-12-30T07:35:56.233Z"
     },
     {
       "command": "npm run test:learning-reports",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 135/135 phép thử quyền và vòng đời báo cáo đúng",
-      "ts": "2026-12-30T07:02:44.654Z"
+      "ts": "2026-12-30T07:35:57.594Z"
     },
     {
       "command": "npm run test:learning-report-data",
       "exitCode": 0,
       "status": "pass",
-      "summary": "exit 0: ✓ 32/32 phép thử số liệu báo cáo đúng",
-      "ts": "2026-12-30T07:02:45.964Z"
+      "summary": "exit 0: ✓ 29/29 phép thử số liệu báo cáo đúng",
+      "ts": "2026-12-30T07:35:58.934Z"
     },
     {
       "command": "npm run test:assignments",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 89/89 phép thử giao bài đúng",
-      "ts": "2026-12-30T07:02:47.273Z"
+      "ts": "2026-12-30T07:36:00.299Z"
     },
     {
       "command": "npm run test:notifications",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 61/61 phép thử thông báo đúng",
-      "ts": "2026-12-30T07:02:48.727Z"
+      "ts": "2026-12-30T07:36:01.740Z"
     },
     {
       "command": "npm run test:teacher-notes",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 32/32 phép thử ghi chú giáo viên đúng",
-      "ts": "2026-12-30T07:02:50.018Z"
+      "ts": "2026-12-30T07:36:03.043Z"
     },
     {
       "command": "npm run test:admin-list-users",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 15/15 phép thử admin_list_users đúng",
-      "ts": "2026-12-30T07:02:51.296Z"
+      "ts": "2026-12-30T07:36:04.346Z"
     },
     {
       "command": "npm run test:admin-overview",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 48/48 phép thử admin_overview + admin_people_page đúng",
-      "ts": "2026-12-30T07:02:52.639Z"
+      "ts": "2026-12-30T07:36:05.665Z"
     },
     {
       "command": "npm run test:admin-people",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 37/37 phép thử admin_people_list + admin_people_counts đúng",
-      "ts": "2026-12-30T07:02:53.952Z"
+      "ts": "2026-12-30T07:36:06.972Z"
     },
     {
       "command": "npm run test:student-detail",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: Tất cả 140 kỳ vọng đúng",
-      "ts": "2026-12-30T07:02:55.297Z"
+      "ts": "2026-12-30T07:36:08.290Z"
     },
     {
       "command": "npm run test:student-vocab",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: Tất cả 42 kỳ vọng đúng",
-      "ts": "2026-12-30T07:02:56.601Z"
+      "ts": "2026-12-30T07:36:09.620Z"
     },
     {
       "command": "npm run test:student-notes",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: Tất cả 48 kỳ vọng đúng",
-      "ts": "2026-12-30T07:02:57.889Z"
+      "ts": "2026-12-30T07:36:10.914Z"
     },
     {
       "command": "npm run test:admin-activity",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 27/27 phép thử admin_learning_activity đúng",
-      "ts": "2026-12-30T07:02:59.223Z"
+      "ts": "2026-12-30T07:36:12.263Z"
     },
     {
       "command": "npm run test:exam-review",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 8/8 phép thử đề cần kiểm tra đúng",
-      "ts": "2026-12-30T07:03:00.492Z"
+      "ts": "2026-12-30T07:36:13.560Z"
     },
     {
       "command": "npm run test:practice-dashboard",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 39/39 phép thử dashboard luyện tập đúng",
-      "ts": "2026-12-30T07:03:01.804Z"
+      "ts": "2026-12-30T07:36:14.864Z"
     },
     {
       "command": "npm run test:import-atomicity",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 23/23 phép thử atomicity đúng",
-      "ts": "2026-12-30T07:03:03.125Z"
+      "ts": "2026-12-30T07:36:16.154Z"
     },
     {
       "command": "npm run test:edit-exam-group",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 30/30 phép thử sửa đề đúng",
-      "ts": "2026-12-30T07:03:04.781Z"
+      "ts": "2026-12-30T07:36:17.766Z"
     },
     {
       "command": "npm run test:xlsx-update",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 29/29 phép thử cập nhật nội dung đề đúng",
-      "ts": "2026-12-30T07:03:06.284Z"
+      "ts": "2026-12-30T07:36:19.276Z"
     },
     {
       "command": "npm run test:practice",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 94/94 phép thử chế độ luyện tập đúng",
-      "ts": "2026-12-30T07:03:07.608Z"
+      "ts": "2026-12-30T07:36:20.599Z"
     },
     {
       "command": "npm run test:hub-page",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 34/34 phép thử tags/exam_tags/practice_hub_page đúng",
-      "ts": "2026-12-30T07:03:08.916Z"
+      "ts": "2026-12-30T07:36:21.917Z"
     },
     {
       "command": "npm run test:dictation",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 23/23 phép thử dictation_attempts đúng",
-      "ts": "2026-12-30T07:03:10.206Z"
+      "ts": "2026-12-30T07:36:23.228Z"
     },
     {
       "command": "npm run test:student-activity",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 36/36 phép thử hoạt động học sinh (GV) đúng",
-      "ts": "2026-12-30T07:03:11.499Z"
+      "ts": "2026-12-30T07:36:24.522Z"
     },
     {
       "command": "npm run test:vocab",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 37/37 phép thử vocab_cards/vocab_decks đúng",
-      "ts": "2026-12-30T07:03:12.791Z"
+      "ts": "2026-12-30T07:36:25.838Z"
     },
     {
       "command": "npm run test:vocab-stats",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 9/9 phép thử vocab-stats đúng",
-      "ts": "2026-12-30T07:03:14.108Z"
+      "ts": "2026-12-30T07:36:27.138Z"
     },
     {
       "command": "npm run test:vocab-books",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 95/95 phép thử sổ từ dùng chung đúng",
-      "ts": "2026-12-30T07:03:15.488Z"
+      "ts": "2026-12-30T07:36:28.538Z"
     },
     {
       "command": "npm run test:exam-detail-stats",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 17/17 phép thử thống kê Part + đề trước/sau đúng",
-      "ts": "2026-12-30T07:03:16.777Z"
+      "ts": "2026-12-30T07:36:29.856Z"
     },
     {
       "command": "npm run test:dictation-segments",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 22/22 phép thử dictation_segments_page đúng",
-      "ts": "2026-12-30T07:03:18.054Z"
+      "ts": "2026-12-30T07:36:31.150Z"
     },
     {
       "command": "npm run test:dictation-exam-progress",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 11/11 phép thử dictation_exam_progress đúng",
-      "ts": "2026-12-30T07:03:19.379Z"
+      "ts": "2026-12-30T07:36:32.450Z"
     },
     {
       "command": "npm run test:study-mode",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 51/51 phép thử study-mode đúng",
-      "ts": "2026-12-30T07:03:20.717Z"
+      "ts": "2026-12-30T07:36:33.756Z"
     },
     {
       "command": "npm run test:student-home-progress",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 14/14 phép thử student-home-progress đúng",
-      "ts": "2026-12-30T07:03:22.020Z"
+      "ts": "2026-12-30T07:36:35.064Z"
     },
     {
       "command": "npm run verify:practice-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ 4 Edge Function luyện tập + practice-exam đúng",
-      "ts": "2026-12-30T07:03:25.212Z"
+      "ts": "2026-12-30T07:36:38.465Z"
     },
     {
       "command": "npm run verify:practice-history",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ practice-history đúng — list/detail an toàn, score một nguồn duy nhất",
-      "ts": "2026-12-30T07:03:27.984Z"
+      "ts": "2026-12-30T07:36:41.302Z"
     },
     {
       "command": "npm run verify:practice-flow",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ luồng luyện tập đúng từ đầu tới cuối",
-      "ts": "2026-12-30T07:03:30.051Z"
+      "ts": "2026-12-30T07:36:43.469Z"
     },
     {
       "command": "npm run verify:exam-detail-stats",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ part-stats + neighbors đúng — mẫu số theo phạm vi lượt, studentId từ token",
-      "ts": "2026-12-30T07:03:32.043Z"
+      "ts": "2026-12-30T07:36:45.487Z"
     },
     {
       "command": "npm run verify:assignments",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ giao bài đúng (RPC + student-home)",
-      "ts": "2026-12-30T07:03:39.144Z"
+      "ts": "2026-12-30T07:36:52.638Z"
     },
     {
       "command": "npm run verify:dictation-segments",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ dictation-segments đúng — chỉ đọc, không lộ transcript, đề ẩn bị loại",
-      "ts": "2026-12-30T07:03:42.392Z"
+      "ts": "2026-12-30T07:36:56.033Z"
     },
     {
       "command": "npm run verify:practice-scope",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ luyện tập lọc ĐÚNG phạm vi part ở cả 7 part + scope=full",
-      "ts": "2026-12-30T07:03:44.432Z"
+      "ts": "2026-12-30T07:36:58.137Z"
     },
     {
       "command": "npm run verify:dictation-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ dictation-start đúng — chỉ đọc, không lộ correct_answer/explanation",
-      "ts": "2026-12-30T07:03:47.383Z"
+      "ts": "2026-12-30T07:37:01.158Z"
     },
     {
       "command": "npm run verify:dictation-submit",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ dictation-submit + dictation-history đúng",
-      "ts": "2026-12-30T07:03:49.584Z"
+      "ts": "2026-12-30T07:37:03.506Z"
     },
     {
       "command": "npm run verify:practice-study",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ practice-study đúng — payload sạch, đáp án chỉ ở check, 403 gộp, đề ẩn chặn mọi action",
-      "ts": "2026-12-30T07:03:51.950Z"
+      "ts": "2026-12-30T07:37:05.974Z"
     },
     {
       "command": "npm run verify:wrong-questions",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ practice-exam wrong đúng — chấm lại theo đáp án hiện tại, mới nhất thắng, đề ẩn 404",
-      "ts": "2026-12-30T07:03:53.991Z"
+      "ts": "2026-12-30T07:37:08.081Z"
     },
     {
       "command": "npm run verify:teacher-attempt-detail",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ teacher-attempt-detail đúng (sở hữu HS + gộp 403 + payload đầy đủ)",
-      "ts": "2026-12-30T07:03:55.997Z"
+      "ts": "2026-12-30T07:37:10.112Z"
     },
     {
       "command": "npm run verify:class-question-detail",
       "exitCode": 0,
       "status": "pass",
-      "summary": "exit 0: ✓ class-question-detail đúng (quyền theo lớp, chỉ câu lớp đã làm, 403 gộp)",
-      "ts": "2026-12-30T07:03:59.853Z"
+      "summary": "exit 0: ✓ class-question-detail đúng (chạy lại riêng; lần đầu trong chuỗi exit 1 vì một lời gọi Edge Function local quá thời gian chờ)",
+      "ts": "2026-12-30T07:39:31.741Z"
     },
     {
       "command": "npm run verify:vocab-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ function vocab (thẻ) đúng — cổng, chuẩn hoá, sở hữu, phân trang",
-      "ts": "2026-12-30T07:04:03.939Z"
+      "ts": "2026-12-30T07:37:38.348Z"
     },
     {
       "command": "npm run verify:vocab-deck-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ function vocab (bộ từ) đúng — sở hữu bộ, chuyển/xoá bộ giữ lịch, trần race-safe",
-      "ts": "2026-12-30T07:04:06.506Z"
+      "ts": "2026-12-30T07:37:40.977Z"
     },
     {
       "command": "npm run verify:vocab-review-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ function vocab (ôn FSRS) đúng — due lọc bộ, review chống chấm đúp, ô trang chủ",
-      "ts": "2026-12-30T07:04:09.047Z"
+      "ts": "2026-12-30T07:37:43.662Z"
     },
     {
       "command": "npm run verify:vocab-books-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ function vocab-books đúng",
-      "ts": "2026-12-30T07:04:14.809Z"
+      "ts": "2026-12-30T07:37:49.930Z"
     },
     {
       "command": "npm run verify:vocab-book-study-fn",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ học từ trong sổ dùng chung đúng — tiến độ riêng, một lần chấm, thẻ sổ chỉ đọc",
-      "ts": "2026-12-30T07:04:19.475Z"
+      "ts": "2026-12-30T07:37:54.601Z"
     },
     {
       "command": "npm run verify:rls",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ toàn bộ phép thử RLS đúng",
-      "ts": "2026-12-30T07:04:21.140Z"
+      "ts": "2026-12-30T07:37:56.295Z"
     },
     {
       "command": "npm run verify:role-matrix",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ ma trận quyền theo role đúng",
-      "ts": "2026-12-30T07:04:25.525Z"
+      "ts": "2026-12-30T07:38:00.806Z"
     },
     {
       "command": "npm run verify:manage-users",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ manage-users đúng",
-      "ts": "2026-12-30T07:04:30.710Z"
+      "ts": "2026-12-30T07:38:06.174Z"
     },
     {
       "command": "npm run verify:bulk-move-students",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ move-students đúng",
-      "ts": "2026-12-30T07:04:33.017Z"
+      "ts": "2026-12-30T07:38:08.536Z"
     },
     {
       "command": "npm run verify:remove-from-class",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ remove-from-class đúng",
-      "ts": "2026-12-30T07:04:35.272Z"
+      "ts": "2026-12-30T07:38:10.788Z"
     },
     {
       "command": "npm run verify:lockdown",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ anon bị khoá đúng mức trên LOCAL",
-      "ts": "2026-12-30T07:04:35.607Z"
+      "ts": "2026-12-30T07:38:11.123Z"
     },
     {
       "command": "npm run verify:exam-import",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ luồng nhập đề end-to-end đúng",
-      "ts": "2026-12-30T07:04:45.479Z"
+      "ts": "2026-12-30T07:38:21.031Z"
     },
     {
       "command": "npm run verify:import-cleanup",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ atomicity phía Storage đúng",
-      "ts": "2026-12-30T07:04:51.653Z"
+      "ts": "2026-12-30T07:38:27.400Z"
     },
     {
       "command": "npm run verify:import-exam-web",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ import-exam qua web đúng",
-      "ts": "2026-12-30T07:04:55.460Z"
+      "ts": "2026-12-30T07:38:31.151Z"
     },
     {
       "command": "npm run verify:edit-exam",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ edit-exam đúng",
-      "ts": "2026-12-30T07:04:58.689Z"
+      "ts": "2026-12-30T07:38:34.216Z"
     },
     {
       "command": "npm run verify:edit-exam-xlsx",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ edit-exam xlsx update đúng",
-      "ts": "2026-12-30T07:05:03.158Z"
+      "ts": "2026-12-30T07:38:38.588Z"
     },
     {
       "command": "npm run verify:delete-exam",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ delete-exam đúng (CLI + Edge Function)",
-      "ts": "2026-12-30T07:05:19.043Z"
+      "ts": "2026-12-30T07:38:54.722Z"
     },
     {
       "command": "npm run verify:score-conversion-page",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ score-conversion: xem và sửa bảng quy đổi đúng",
-      "ts": "2026-12-30T07:05:20.606Z"
+      "ts": "2026-12-30T07:38:56.287Z"
     },
     {
       "command": "npm run verify:media-private",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✓ bucket local private, ký PUT/GET đúng",
-      "ts": "2026-12-30T07:05:22.015Z"
+      "ts": "2026-12-30T07:38:57.770Z"
     },
     {
       "command": "npm run lint",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: ✖ 6 problems (0 errors, 6 warnings)",
-      "ts": "2026-12-30T07:05:45.224Z"
+      "ts": "2026-12-30T07:39:00.891Z"
     },
     {
       "command": "npm run build",
       "exitCode": 0,
       "status": "pass",
       "summary": "exit 0: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.",
-      "ts": "2026-12-30T07:05:55.029Z"
+      "ts": "2026-12-30T07:39:11.114Z"
     }
   ]
 }
