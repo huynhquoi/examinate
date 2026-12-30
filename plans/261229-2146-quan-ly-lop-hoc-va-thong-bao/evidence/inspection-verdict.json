@@ -3,20 +3,20 @@
   "criticalCount": 0,
   "decision": "SEALED",
   "acceptanceCovered": [
-    "AC1: chuông kèm số chưa đọc ở đầu trang cho mọi role, có danh sách và Đánh dấu đã đọc tất cả -- Đọc practice-shell, admin-shell, bell, list; test SQL số chưa đọc và đọc tất cả. Phần giao diện: chỉ đọc code và kịch bản trình duyệt tác giả báo ALL PASS, tôi không chạy",
-    "AC2: học viên nhận assigned, due_changed, due_soon đúng lúc và đúng người -- Tự chạy notifications.sql 61/61; đọc assignment_create, assignment_set_due, notification_scan, visible_notifications",
-    "AC3: giáo viên của lớp nhận submitted (gộp một dòng mỗi bài) và closed kèm số em đã xong -- Test SQL 61/61; đối chiếu ngẫu nhiên notification_scan với assignment_outcome cho bài sổ từ: 372/372, lệch 0",
-    "AC4: bấm thông báo tới đúng bài, đúng Part hoặc sổ từ; cả đề không bao giờ tới /do -- Tự chạy verify:notification-links; đọc assignment-path.ts và notification-link.ts. Bấm thật trên trình duyệt: chỉ dựa vào kịch bản của tác giả",
-    "AC5: quét hai lần liền không sinh dòng trùng -- Test SQL so toàn bộ bảng trước và sau lần quét thứ hai; unique nulls not distinct và on conflict",
-    "AC6: không ai đọc hay đánh dấu được thông báo của người khác; không role client nào gọi được notification_scan -- Test SQL quyền (authenticated, anon, service_role); đọc proacl trên DB local; diff verify-role-matrix chỉ đọc, không chạy lại",
-    "AC7: khung học viên không chứa TanStack Query; lỗi mạng giữ số cũ; đổi tài khoản xóa danh sách đang giữ -- verify-student-bundle trên dist 10:22 PASS; lỗi mạng và đổi tài khoản: đọc code (rpc trả null thì không ghi đè; key theo userId), kịch bản tác giả không chứng minh được việc giữ đúng con số"
+    "AC1: tab Phân tích học tập có bộ chọn Tất cả lượt (mặc định), Lần đầu, Gần nhất; chọn theo từng em × từng câu -- Tự chạy test:class-analytics 67/67: ba chế độ, chọn theo từng em × từng câu, không gửi chế độ = tất cả lượt. Bộ chọn và tên tab: chỉ đọc code; trình duyệt là kịch bản của tác giả, tôi không chạy",
+    "AC2: xu hướng Tổng, Nghe, Đọc theo tuần hoặc tháng kèm số em mỗi mốc; mỗi em góp một điểm mỗi mốc, mốc trống không vẽ 0 -- Test SQL tự chạy: mỗi em một điểm mỗi mốc, mốc trống null, số em, giờ VN. Ba đường Tổng/Nghe/Đọc, cột số em, không nối qua mốc trống: chỉ đọc code biểu đồ, chưa nhìn trên trình duyệt",
+    "AC3: ma trận học viên × Part khớp bảng Part, bấm ô xem chi tiết -- Test SQL tự chạy: tổng ma trận khớp bảng Part ở cả ba chế độ, chi tiết ô đúng số. Bấm ô mở sheet: chỉ đọc code",
+    "AC4: câu cần chữa có số em và số lượt; bấm vào xem đủ đáp án, giải thích, đoạn văn, audio, ảnh, em nào sai -- Test SQL tự chạy số em và số lượt. Tự chạy verify:class-question-detail (đáp án, giải thích, transcript, audio và ảnh đã ký, em làm sai) và một bản chép tạm ngoài repo xác nhận đoạn văn có trong payload. Phần hiển thị trong sheet: chỉ đọc code. Ở Lần đầu/Gần nhất cột lượt được ẩn vì trùng số em",
+    "AC5: class-question-detail chỉ mở cho người quản lý lớp và câu lớp đã nộp; mọi trường hợp khác cùng một 403 -- Tự chạy verify:class-question-detail (8 lý do từ chối ra cùng một body 403, học viên 403, chưa đăng nhập 401, chuyển lớp đổi quyền ngay), verify:role-matrix, test:class-analytics; đọc function và migration",
+    "AC6: bảng theo đề thay biểu đồ cột; /admin/practice khi chưa chọn lớp giữ các khối cũ, không có khối theo lớp -- Đọc diff panel: khối theo lớp chỉ hiện khi đã chọn lớp, biểu đồ cột đã xóa, tsc -b đạt nên không còn chỗ import. Hình ảnh /admin/practice: không tự kiểm"
   ],
   "regressionChecked": [
-    "assignment_create và assignment_set_due: giữ đủ kiểm tra quyền, lớp đã kết thúc, loại, hạn, Part, số từ (đối chiếu ở lần review đầu); grant còn nguyên",
-    "assignmentPath tách khỏi home-assignments: cùng đường dẫn, verify:notification-links đạt",
-    "Đầu trang của cả ba role: tsc -b đạt, eslint không lỗi",
-    "Trang kết quả bài giao: refetch chỉ khi location.key đổi, query gcTime 0",
-    "Thời gian quét: 61 ms với 30 em, 60 bài sổ cũ, sổ 600 từ"
+    "ReviewGroupCard: prop stacked mặc định false, chỉ sheet chi tiết câu truyền true",
+    "Trang Tổng quan và số liệu mọi học viên không gửi p_mode; RPC mới có default (test SQL)",
+    "Ngưỡng mặc định và giá trị min trên URL khi đổi chế độ: đọc code, verify:class-teaching-hints đạt",
+    "Ma trận phân quyền theo role: verify:role-matrix đạt, test:schema 37/37",
+    "exam-payload.ts chỉ thêm export; tsc -b đạt, eslint các thư mục liên quan sạch",
+    "Hiệu năng: 120k câu trả lời, các RPC 2-75 ms (transaction đã rollback)"
   ],
   "contractStatus": "CHANGED",
   "refuted": [],

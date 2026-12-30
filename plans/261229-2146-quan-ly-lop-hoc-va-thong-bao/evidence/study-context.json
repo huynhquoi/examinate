@@ -1,27 +1,26 @@
 {
-  "task": "Đợt 3: thông báo trong app (chuông, danh sách, quét định kỳ)",
+  "task": "Đợt 4: phân tích học tập của lớp (xu hướng điểm, ma trận học viên × Part, câu cần chữa, chi tiết câu)",
   "mode": "code",
   "acceptanceCriteria": [
-    "AC1: chuông kèm số chưa đọc ở đầu trang cho mọi role, có danh sách và Đánh dấu đã đọc tất cả",
-    "AC2: học viên nhận assigned, due_changed, due_soon đúng lúc và đúng người",
-    "AC3: giáo viên của lớp nhận submitted (gộp một dòng mỗi bài) và closed kèm số em đã xong",
-    "AC4: bấm thông báo tới đúng bài, đúng Part hoặc sổ từ; cả đề không bao giờ tới /do",
-    "AC5: quét hai lần liền không sinh dòng trùng",
-    "AC6: không ai đọc hay đánh dấu được thông báo của người khác; không role client nào gọi được notification_scan",
-    "AC7: khung học viên không chứa TanStack Query; lỗi mạng giữ số cũ; đổi tài khoản xóa danh sách đang giữ"
+    "AC1: tab Phân tích học tập có bộ chọn Tất cả lượt (mặc định), Lần đầu, Gần nhất; chọn theo từng em × từng câu",
+    "AC2: xu hướng Tổng, Nghe, Đọc theo tuần hoặc tháng kèm số em mỗi mốc; mỗi em góp một điểm mỗi mốc, mốc trống không vẽ 0",
+    "AC3: ma trận học viên × Part khớp bảng Part, bấm ô xem chi tiết",
+    "AC4: câu cần chữa có số em và số lượt; bấm vào xem đủ đáp án, giải thích, đoạn văn, audio, ảnh, em nào sai",
+    "AC5: class-question-detail chỉ mở cho người quản lý lớp và câu lớp đã nộp; mọi trường hợp khác cùng một 403",
+    "AC6: bảng theo đề thay biểu đồ cột; /admin/practice khi chưa chọn lớp giữ các khối cũ, không có khối theo lớp"
   ],
   "touchpoints": [
-    "supabase/migrations/20270112090000_notifications.sql",
-    "supabase/tests/notifications.sql",
-    "src/features/notifications",
-    "src/lib/assignment-path.ts",
-    "src/components/app-shell",
-    "src/routes/teacher/assignment-detail.tsx"
+    "supabase/migrations/20270113090000_class_learning_analytics.sql",
+    "supabase/functions/class-question-detail/index.ts",
+    "supabase/tests/class-learning-analytics.sql",
+    "scripts/verify-class-question-detail.ts",
+    "src/features/teacher/stats",
+    "src/features/result/components/review-group-card.tsx"
   ],
-  "blastRadius": ["khung chung của ba role", "giao bài và đổi hạn", "bài được giao ở trang chủ", "ma trận phân quyền"],
+  "blastRadius": ["Tổng quan admin", "tab Tổng quan của lớp", "/admin/practice", "thẻ câu ở các trang xem lại", "ma trận phân quyền"],
   "contracts": [
-    "bảng mới notifications, cột mới assignments.due_set_at",
-    "RPC mới notification_list, notification_unread_count, notification_mark_read; hàm nội bộ notification_scan do pg_cron gọi",
-    "assignment_create, assignment_set_due ghi thêm thông báo, chữ ký giữ nguyên"
+    "practice_stats_overview, practice_wrong_rate, practice_question_choices thêm p_mode có default; practice_wrong_rate thêm cột số em",
+    "RPC mới class_score_trend, class_part_matrix, class_student_part, class_question_wrong_students; hàm nội bộ class_stat_answers",
+    "Edge Function mới class-question-detail"
   ]
 }
