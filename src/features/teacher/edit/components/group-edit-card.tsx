@@ -13,6 +13,7 @@ type Props = {
   saving: boolean
   disabled: boolean
   onChange: (next: EditableGroup) => void
+  onPatch: (update: (current: EditableGroup) => EditableGroup) => void
   onSave: () => void
   onReset: () => void
   registerRef: (questionNo: number, el: HTMLElement | null) => void
@@ -25,6 +26,7 @@ export function GroupEditCard({
   saving,
   disabled,
   onChange,
+  onPatch,
   onSave,
   onReset,
   registerRef,
@@ -56,6 +58,7 @@ export function GroupEditCard({
             disabled={disabled}
             dirty={dirty}
             onChange={onChange}
+            onPatch={onPatch}
           />
           <GroupPassagesPanel group={group} disabled={disabled} onChange={onChange} />
         </div>

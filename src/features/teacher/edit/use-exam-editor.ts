@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchExamForEdit, saveGroup } from './edit-api'
 import { isGroupDirty } from './group-dirty-state'
@@ -29,14 +29,16 @@ export function useExamEditor(examId: string) {
   const setGroupDraft = useCallback(
     (groupId: string, update: (current: EditableGroup) => EditableGroup) => {
       setDrafts((prev) => {
-        const current = prev.get(groupId) ?? payload?.groups.find((g) => g.id === groupId)
+        // Read the cache, not the closure: an upload may finish after the group was saved.
+        const saved = qc.getQueryData<ExamEditPayload>(keyOf(examId))
+        const current = prev.get(groupId) ?? saved?.groups.find((g) => g.id === groupId)
         if (!current) return prev
         const next = new Map(prev)
         next.set(groupId, update(current))
         return next
       })
     },
-    [payload],
+    [examId, qc],
   )
 
   const resetGroup = useCallback((groupId: string) => {
@@ -84,13 +86,6 @@ export function useExamEditor(examId: string) {
       })
     },
   })
-
-  useEffect(() => {
-    if (dirtyGroupIds.length === 0) return
-    const onLeave = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', onLeave)
-    return () => window.removeEventListener('beforeunload', onLeave)
-  }, [dirtyGroupIds.length])
 
   return {
     payload,

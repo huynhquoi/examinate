@@ -14,12 +14,13 @@ type Props = {
   disabled: boolean
   dirty: boolean
   onChange: (next: EditableGroup) => void
+  onPatch: (update: (current: EditableGroup) => EditableGroup) => void
 }
 
 const mediaHint = (dirty: boolean, what: string) =>
   dirty ? `Đã chọn ${what} mới — bấm Lưu để áp dụng` : `Đã lưu — tải lại trang để ${what === 'audio' ? 'nghe' : 'xem'} thử`
 
-export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Props) {
+export function GroupMediaPanel({ examId, group, disabled, dirty, onChange, onPatch }: Props) {
   const audioInput = useRef<HTMLInputElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const { replace, busy, error } = useMediaReplace(examId)
@@ -30,15 +31,16 @@ export function GroupMediaPanel({ examId, group, disabled, dirty, onChange }: Pr
     if (!file) return
     const out = await replace(file, kind)
     if (!out) return
-    onChange(
+    // Patch the latest draft: the teacher may have typed while the file was uploading.
+    onPatch((current) =>
       kind === 'audio'
         ? {
-            ...group,
+            ...current,
             audio_url: out.path,
             audio_duration_seconds: out.durationSeconds,
             audio_path: null,
           }
-        : { ...group, image_url: out.path, image_path: null },
+        : { ...current, image_url: out.path, image_path: null },
     )
   }
 
