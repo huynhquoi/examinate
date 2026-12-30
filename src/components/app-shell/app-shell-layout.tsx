@@ -34,11 +34,11 @@ export function AppShellLayout({
   return (
     <BreadcrumbLabelProvider>
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <div className="flex h-dvh flex-col overflow-hidden">
+        <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
           <AppShellHeader bell={bell} account={account} />
 
-          <div className="flex min-h-0 flex-1 pt-3">
-            <div className="relative hidden shrink-0 lg:flex">
+          <div className="flex min-h-0 flex-1 pt-3 print:block print:pt-0">
+            <div className="relative hidden shrink-0 lg:flex print:hidden">
               <aside
                 className={cn(
                   "flex flex-col overflow-x-hidden overflow-y-auto rounded-e-2xl bg-header shadow-sm dark:border-e dark:border-border transition-[width] duration-200",
@@ -71,9 +71,9 @@ export function AppShellLayout({
               />
             </SheetContent>
 
-            <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start self-stretch overflow-y-auto px-6">
+            <main className="relative flex min-w-0 flex-[1_0_0] flex-col items-start self-stretch overflow-y-auto px-6 print:block print:overflow-visible print:px-0">
               <AppShellBreadcrumb routes={breadcrumbRoutes} />
-              <div className="flex w-full flex-1 flex-col items-start gap-10 pb-10">
+              <div className="flex w-full flex-1 flex-col items-start gap-10 pb-10 print:block print:pb-0">
                 {children}
               </div>
               <AppShellFooter />

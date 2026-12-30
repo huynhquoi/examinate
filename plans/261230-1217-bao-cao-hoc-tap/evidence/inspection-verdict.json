@@ -3,21 +3,23 @@
   "criticalCount": 0,
   "decision": "SEALED",
   "acceptanceCovered": [
-    "AC1: điểm đầu vào ở mép (10, 990, 5, 495) ghi được; từ chối 7, 995, chỉ có Nghe, Nghe + Đọc khác tổng, có Nghe/Đọc mà thiếu tổng -- Tự chạy test:class-dates 76/76: CHECK thử riêng và qua RPC, đủ các tổ hợp thiếu cột. Luật ở form: tự chạy verify:entry-score 12/12, chạy lại sau khi sửa",
-    "AC2: ngày bằng nhau ghi được; ngày ngược bị từ chối ở form, RPC và CHECK -- RPC, CHECK và ngày bằng nhau: test:class-dates tự chạy. Form: chỉ đọc code (reversed khoá nút Lưu và chặn submit), chưa bấm trên trình duyệt",
-    "AC3: giáo viên B, giáo viên bị khoá, học viên và anon không ghi được; admin truyền id không tồn tại nhận 42501 -- Tự chạy test:class-dates (đủ từng vai, id không tồn tại) và verify:role-matrix đạt",
-    "AC4: update thẳng ba cột điểm hay hai cột ngày qua PostgREST bị từ chối -- test:class-dates tự chạy: update dưới role authenticated nhận 42501 cho cả năm cột. Kiểm ở mức quyền cột trong SQL, không gọi HTTP PostgREST",
-    "AC5: ngày hiện đúng như đã nhập, không lệch một ngày theo múi giờ -- Đọc code: chuỗi YYYY-MM-DD đi thẳng từ input date tới RPC và ra nhãn, không qua Date. Nhãn: verify:entry-score; đọc lại từ DB: test:class-dates. Chưa nhìn trên trình duyệt",
-    "AC6: form tự điền tổng khi có Nghe và Đọc; học viên không thấy điểm đầu vào; ngày kết thúc dự kiến không tự đóng lớp -- Tự chạy lại verify:entry-score 12/12: tổng tự cộng, gõ rồi xoá hai kỹ năng không còn tổng cộng dở, mở form hiện đúng tổng đang lưu. Đọc code: state chỉ giữ tổng người dùng gõ, ô tổng hiển thị shownTotal(form), ô số có badInput thì báo lỗi và không lưu; chưa thử trên trình duyệt. Học viên 0 hàng students và 42501 ở đầu trang: test:class-dates, cộng grep function không trả cột điểm. Không trigger hay job nào đọc ends_on: đọc migration"
+    "AC1: chốt rồi đổi tên em, tên lớp, mục tiêu, nộp thêm bài, xoá bài giao, xoá lớp thì learning_report_get trả y nguyên -- test:learning-reports 135/135 theo temper-results.json trên mã hiện tại (lượt này không tự chạy lại); báo cáo đã chốt chỉ dựng từ snapshot và nhận xét đã lưu (final-report-view.tsx không truyền form hay unsaved)",
+    "AC2: ngay sau khi chốt, snapshot bằng số xem trước trên cùng dữ liệu -- test:learning-reports 135/135 theo temper-results.json; vẫn một hàm số liệu duy nhất cho xem trước và chốt; nút Chốt vẫn khoá khi còn thay đổi chưa lưu nên bản chốt không lệch bản đã lưu",
+    "AC3: hai lần chốt cùng lúc ra một bản; lần sau báo lỗi, không tạo thêm version -- race.mts 10/10 chạy ở một lượt review trước, KHÔNG chạy lại; migration vòng đời 20270115090000 không đổi từ đó",
+    "AC4: mép ngày đúng ở mọi mốc; bài xong sau kỳ tính là chưa xong -- test:learning-report-data 29/29 theo temper-results.json; lượt review trước đã đổi hàm sang UTC trong transaction rồi rollback và đúng phép thử mốc 00:30 FAIL (ra 7)",
+    "AC5: không lỗi, không hiện NaN hay null với em thiếu dữ liệu -- ảnh in em trống đã xem ở lượt trước: không có NaN hay null. Ca chỉ có tổng và ca không bài giao mới kiểm bằng code và SQL",
+    "AC6: PDF in từ Chrome với 30 bài giao, nhận xét 2000 ký tự mỗi ô, 20 full test: không mất nội dung, không cắt ngang hàng, đủ dấu, nền trắng khi app ở chế độ tối; vế thử ứng dụng Safari: chủ dự án bỏ yêu cầu này 2026-12-30 -- phần Chrome kiểm bằng Chromium, KHÔNG phải bản Google Chrome đóng gói; ảnh Chromium và WKWebView chụp TRƯỚC bản sửa nhận xét chưa lưu, không tự in lại. Ứng dụng Safari KHÔNG được kiểm (chủ dự án bỏ yêu cầu)",
+    "AC7: giáo viên B, giáo viên bị khoá, học viên và anon bị chặn ở mọi RPC; em chuyển lớp thì quyền xem đi theo lớp mới -- test:learning-reports 135/135 và verify:role-matrix đạt theo temper-results.json, không tự chạy lại",
+    "AC8: verify:student-bundle xanh -- theo temper-results.json chạy trên mã này, không tự chạy lại",
+    "Yêu cầu mới: bỏ phần số ngày có học mỗi tuần, giữ ô tổng số ngày có học, có tỷ lệ đúng theo Part của cả kỳ -- Khối, CSS, kiểu, CTE và khoá weeks đã gỡ; hàm trong DB local không còn weeks; per_part gộp mọi lượt Thi thử đã nộp (cả đề và theo Part) trong kỳ; tiêu đề bảng ghi đúng khoảng ngày của kỳ",
+    "Yêu cầu mới: in bằng lệnh in của trình duyệt khi chưa lưu nháp không còn mất nhận xét -- Kiểm bằng đọc code: tờ nháp nhận form.comments và ghi \"có thay đổi chưa lưu\"; nút In và Chốt vẫn khoá khi dirty; nhận xét dựng bằng text node, không chèn HTML; bản nháp lớp cũ có ô chỉ đọc. Kịch bản trình duyệt 24/24 do bên điều phối báo, không nằm trong temper-results.json, lượt này không chạy lại"
   ],
   "regressionChecked": [
-    "student_profile_header: diff văn bản với bản 20270111090000, chỉ thêm năm khoá, không mất khoá hay join nào; grant giữ nguyên qua create or replace",
-    "Ma trận phân quyền theo role: verify:role-matrix đạt",
-    "Function phía học viên chỉ select id, full_name từ students",
-    "Web cũ với DB mới: chỉ thêm cột cho phép NULL và khoá jsonb; select lớp của web cũ liệt kê cột tường minh",
-    "Sau khi lưu: cả hai mutation làm mới tiền tố roster, gồm danh sách lớp và đầu trang học viên (đọc code)",
-    "Sau khi sửa form điểm: tsc -b --noEmit đạt; eslint đạt trên entry-score.ts, entry-score-editor.tsx, student-detail-header.tsx, verify-entry-score.ts; form điểm gắn key theo học viên",
-    "Không tự chạy build, test:schema, test:student-detail, test:class-results, trình duyệt 390 px; test SQL và verify:role-matrix là kết quả lượt kiểm đầu, không chạy lại"
+    "grep mã, CSS, test, migration, CLAUDE.md, deployment.md, plan: không còn tham chiếu tới phần theo tuần, tên tệp cũ hay tiêu đề mục 3 cũ",
+    "formatShortDay và NO_DATA vẫn có nơi dùng; report-assignments-page.tsx thay đúng report-activity-page.tsx trong report-sheet.tsx",
+    "Ảnh in (chụp trước bản sửa nhận xét): mục 3 tên 'Bài giao', tiêu đề bảng Part có khoảng ngày, không còn khối theo tuần, dấu nháp giữ như trước",
+    "temper-results.json: 100 lệnh, 0 lỗi, tạo lại sau lần sửa mã cuối (gồm lint, build, student-bundle, role-matrix). verify:class-question-detail lần đầu quá thời gian chờ ở một lời gọi Edge Function local, chạy lại riêng thì đạt; thay đổi này không đụng Edge Function đó. Không tự chạy lại verify:all",
+    "ReportSheet chỉ có hai nơi dùng (report-editor, final-report-view); tsc -b và eslint thư mục reports không báo gì (tự chạy lượt này)"
   ],
   "contractStatus": "CHANGED",
   "refuted": [],

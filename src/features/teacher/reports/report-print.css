@@ -1,0 +1,230 @@
+/* Paper colours are fixed: the sheet stays black on white in the dark theme too. */
+.report-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.report-sheet {
+  position: relative;
+  width: 210mm;
+  margin: 0 auto;
+  padding: 14mm;
+  background: #fff;
+  color: #1f2937;
+  color-scheme: light;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+.report-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.report-section {
+  margin-top: 24px;
+}
+
+.report-section-title {
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #c2410c;
+  color: #9a3412;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.report-subtitle {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.report-muted {
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.report-block {
+  display: block;
+}
+
+.report-nowrap {
+  white-space: nowrap;
+}
+
+.report-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+
+.report-facts dd {
+  font-weight: 600;
+}
+
+.report-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.report-tiles-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.report-tile {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+
+.report-tile-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-tile-empty {
+  padding: 4px 0;
+  font-weight: 600;
+}
+
+.report-chart {
+  margin-bottom: 12px;
+}
+
+.report-table {
+  width: 100%;
+  margin-bottom: 6px;
+  border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d1d5db;
+  text-align: left;
+  vertical-align: top;
+}
+
+.report-table th {
+  background: #f3f4f6;
+  font-weight: 600;
+  overflow-wrap: normal;
+}
+
+.report-table .report-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-comment {
+  white-space: pre-wrap;
+}
+
+.report-watermark {
+  position: absolute;
+  top: 14mm;
+  right: 14mm;
+  padding: 2px 10px;
+  border: 2px solid #b91c1c;
+  border-radius: 6px;
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html:has(.report-sheet),
+  body:has(.report-sheet) {
+    height: auto;
+    background: #fff !important;
+  }
+
+  .report-scroll {
+    overflow: visible;
+  }
+
+  .report-sheet {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .report-section + .report-section {
+    margin-top: 0;
+    break-before: page;
+  }
+
+  .report-section-title,
+  .report-subtitle {
+    break-after: avoid;
+  }
+
+  .report-tile,
+  .report-chart,
+  .report-table tr {
+    break-inside: avoid;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table-long th {
+    white-space: nowrap;
+  }
+
+  .report-comment {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Only WebKit matches: it splits table rows across pages, but keeps grid boxes whole. */
+  @supports (font: -apple-system-body) {
+    .report-table-long,
+    .report-table-long thead,
+    .report-table-long tbody {
+      display: block;
+    }
+
+    .report-table-long tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px 96px 92px;
+    }
+  }
+
+  .report-watermark {
+    display: none;
+  }
+
+  /* WebKit paints a fixed box on one page only; the root background covers every page. */
+  html:has(.report-watermark) {
+    background: #fff
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='300'%3E%3Ctext x='170' y='150' text-anchor='middle' dominant-baseline='middle' transform='rotate(-30 170 150)' font-family='Arial, sans-serif' font-size='52' font-weight='700' fill='%23b91c1c' fill-opacity='.12'%3EBản nháp%3C/text%3E%3C/svg%3E")
+      repeat !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body:has(.report-watermark),
+  body:has(.report-watermark) *:has(.report-watermark) {
+    background: transparent !important;
+  }
+}

@@ -32,6 +32,8 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 - Edit any question, explanation, transcript, image, audio clip or dictation blank afterwards.
 - Tag tests, hide or show them, manage students and their accounts.
 - Per-student activity page with drill-down into every practice and dictation attempt.
+- Per-student learning report: figures for a chosen period plus teacher comments, finalised as an immutable
+  version and printed or saved as PDF by the browser.
 - Practice dashboard charting the most-missed questions.
 - Built-in tools: PDF page cutter, score-conversion table editor.
 

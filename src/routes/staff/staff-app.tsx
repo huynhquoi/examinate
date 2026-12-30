@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useSession } from '@/features/auth/use-session'
@@ -20,6 +21,9 @@ import { TeacherStudentDetail } from '../teacher/student-detail'
 import { TeacherDictationAttemptPage } from '../teacher/teacher-dictation-attempt'
 import { TeacherPracticeAttemptPage } from '../teacher/teacher-practice-attempt'
 import { AdminShell } from './admin-shell'
+
+// Its chart is imported directly, so a printout never catches a chart that is still loading.
+const TeacherStudentReport = lazy(() => import('../teacher/student-report'))
 
 let cache: { userId: string | null; client: QueryClient } | null = null
 
@@ -44,6 +48,14 @@ const studentRoutes = (
     <Route path=":studentId" element={<TeacherStudentDetail />} />
     <Route path=":studentId/practice/:attemptId" element={<TeacherPracticeAttemptPage />} />
     <Route path=":studentId/dictation/:attemptId" element={<TeacherDictationAttemptPage />} />
+    <Route
+      path=":studentId/reports/:reportId"
+      element={
+        <Suspense fallback={<p className="text-muted-foreground text-sm">Đang tải…</p>}>
+          <TeacherStudentReport />
+        </Suspense>
+      }
+    />
   </>
 )
 

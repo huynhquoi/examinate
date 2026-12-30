@@ -55,6 +55,19 @@ export function ClassProgressTable({ rows }: { rows: ClassProgressRow[] }) {
       ),
     },
     ...progressCells(visible),
+    {
+      key: 'report',
+      header: 'Báo cáo',
+      render: (r) => (
+        <Link
+          to={`${base}/students/${r.student_id}?tab=reports`}
+          aria-label={`Báo cáo của ${r.full_name}`}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          Báo cáo
+        </Link>
+      ),
+    },
   ]
 
   return (

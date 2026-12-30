@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function AppShellHeader({ bell, account }: { bell: ReactNode; account: ReactNode }) {
   // ui/button has no forwardRef, so SheetTrigger uses buttonVariants instead of asChild.
   return (
-    <header className="shrink-0">
+    <header className="shrink-0 print:hidden">
       <div className="relative z-10 flex items-center justify-between gap-2 p-4 bg-header rounded-b-2xl shadow-sm dark:border-b dark:border-border">
         <div className="flex shrink-0 items-center gap-2">
           <SheetTrigger
