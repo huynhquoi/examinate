@@ -30,7 +30,7 @@ export function ReportEditor({ report, data, oldClass, onPrint, reload }: Props)
   const busy = save.isPending || reloading
   const dirtyHint = oldClass
     ? 'Phần vừa gõ không lưu được nữa. Chép lại chữ cần giữ rồi bấm Tải bản mới nhất.'
-    : 'Có thay đổi chưa lưu. Lưu nháp để cập nhật tờ báo cáo bên dưới, rồi mới in hoặc chốt được.'
+    : 'Có thay đổi chưa lưu. Nhận xét đang gõ hiện ngay ở cuối tờ báo cáo bên dưới; kỳ báo cáo và bài đầu ra chỉ cập nhật sau khi lưu. Lưu nháp rồi mới in hoặc chốt được.'
 
   const onSave = () =>
     save.mutate({ ...form, updatedAt: report.updated_at }, { onSuccess: (fresh) => setForm(formOf(fresh)) })
@@ -46,6 +46,7 @@ export function ReportEditor({ report, data, oldClass, onPrint, reload }: Props)
     setForm(formOf(fresh))
   }
 
+  // The sheet shows the comments being typed: the browser's own print command works before a save too.
   return (
     <>
       <section aria-label="Soạn báo cáo" className="border-border bg-card space-y-5 rounded-xl border-[1.5px] p-5 print:hidden">
@@ -75,7 +76,7 @@ export function ReportEditor({ report, data, oldClass, onPrint, reload }: Props)
         </p>
       </section>
 
-      <ReportSheet report={report} data={data} />
+      <ReportSheet report={{ ...report, comments: form.comments }} data={data} unsaved={dirty} />
 
       {confirming && (
         <ConfirmReportDialog

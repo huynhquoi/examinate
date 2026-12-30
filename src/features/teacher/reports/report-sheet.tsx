@@ -6,7 +6,9 @@ import { ReportProgressPage } from './report-progress-page'
 import { ReportSummaryPage } from './report-summary-page'
 import type { Report, ReportData } from './report-types'
 
-export function ReportSheet({ report, data }: { report: Report; data: ReportData }) {
+type Props = { report: Report; data: ReportData; unsaved?: boolean }
+
+export function ReportSheet({ report, data, unsaved = false }: Props) {
   const draft = report.status === 'draft'
 
   return (
@@ -21,7 +23,7 @@ export function ReportSheet({ report, data }: { report: Report; data: ReportData
           <h1 className="report-title">Báo cáo học tập TOEIC</h1>
           <p className="report-muted">
             {draft || report.finalized_at === null
-              ? 'Bản nháp, chưa chốt'
+              ? `Bản nháp, chưa chốt${unsaved ? ', có thay đổi chưa lưu' : ''}`
               : `Bản ${report.version} · chốt ngày ${formatVnDay(report.finalized_at)}`}
           </p>
         </header>
