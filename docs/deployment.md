@@ -833,6 +833,25 @@ npm run verify:all:remote                                # gồm test:class-anal
   mở thẳng URL lớp này thì không xem được.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
 
+## Ngày học của lớp và điểm đầu vào (migration `20270114090000_class_dates_entry_scores.sql`)
+
+Lớp có ngày bắt đầu và ngày kết thúc dự kiến; học viên có điểm đầu vào do giáo viên nhập. **Không đổi Edge Function nào.** Deploy sau
+hoặc cùng đợt với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270114090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-dates
+```
+
+- **Đừng deploy Vercel trước:** web mới đọc hai cột ngày trong danh sách lớp, thiếu migration thì mọi trang cần danh sách lớp báo lỗi.
+  Frontend cũ chạy bình thường với DB mới.
+- **Smoke prod (dùng lớp thử):** menu bánh răng của lớp → "Ngày học", đặt hai ngày, đầu trang lớp hiện đúng hai ngày vừa nhập; ở trang chi
+  tiết một học viên thử, nhập Nghe và Đọc thì tổng tự cộng, lưu xong tải lại vẫn còn; xoá đi thì về "Chưa có".
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

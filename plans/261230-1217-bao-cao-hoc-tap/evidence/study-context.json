@@ -1,0 +1,26 @@
+{
+  "task": "Đợt 1: ngày của lớp và điểm đầu vào của học viên",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: điểm đầu vào ở mép (10, 990, 5, 495) ghi được; từ chối 7, 995, chỉ có Nghe, Nghe + Đọc khác tổng, có Nghe/Đọc mà thiếu tổng",
+    "AC2: ngày bằng nhau ghi được; ngày ngược bị từ chối ở form, RPC và CHECK",
+    "AC3: giáo viên B, giáo viên bị khoá, học viên và anon không ghi được; admin truyền id không tồn tại nhận 42501",
+    "AC4: update thẳng ba cột điểm hay hai cột ngày qua PostgREST bị từ chối",
+    "AC5: ngày hiện đúng như đã nhập, không lệch một ngày theo múi giờ",
+    "AC6: form tự điền tổng khi có Nghe và Đọc; học viên không thấy điểm đầu vào; ngày kết thúc dự kiến không tự đóng lớp"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270114090000_class_dates_entry_scores.sql",
+    "supabase/tests/class-dates-entry-scores.sql",
+    "scripts/verify-role-matrix.ts",
+    "scripts/verify-entry-score.ts",
+    "src/features/teacher/classes",
+    "src/features/teacher/student-detail",
+    "src/routes/teacher/class-detail.tsx"
+  ],
+  "blastRadius": ["đầu trang chi tiết học viên (mục tiêu, thông tin lớp)", "danh sách và trang lớp", "menu cài đặt lớp", "ma trận phân quyền", "bất biến schema"],
+  "contracts": [
+    "RPC mới class_set_dates, student_entry_score_set",
+    "student_profile_header chỉ thêm khoá: entry_total, entry_listening, entry_reading, class_starts_on, class_ends_on"
+  ]
+}
