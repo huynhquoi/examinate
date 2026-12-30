@@ -58,16 +58,20 @@ if (!exam) {
 }
 
 const countFor = async (table: string): Promise<number> => {
-  const { count } = await supabase
+  const { count, error } = await supabase
     .from(table).select('*', { count: 'exact', head: true }).eq('exam_id', examId)
-  return count ?? 0
+  if (error || count === null) {
+    console.error(`✗ Không đếm được ${table}: ${error?.message ?? 'không có số đếm'}. Chưa xoá gì.`)
+    process.exit(1)
+  }
+  return count
 }
 const [groups, questions, practiceAttempts, dictationAttempts, studySessions, studyChecks, assignments] =
   await Promise.all([
     countFor('question_groups'), countFor('questions'), countFor('practice_attempts'),
     countFor('dictation_attempts'), countFor('study_sessions'), countFor('study_checks'), countFor('assignments'),
   ])
-// Study rows restrict the exam FK too; checking them here stops media being deleted before the DB step fails.
+// Study rows restrict the exam FK too; checking them here gives a clear message instead of an FK error.
 const studyRows = studySessions + studyChecks
 
 console.log(`\n→ ${useRemote ? 'REMOTE' : 'LOCAL'}  ${env.apiUrl}`)
@@ -106,7 +110,7 @@ if (!skipPrompt) {
   }
 }
 
-console.log('\n→ Xoá media')
+console.log('\n→ Liệt kê media')
 let paths: string[]
 try {
   paths = await storage.listKeys(`${examId}/`)
@@ -115,25 +119,28 @@ try {
   console.error('  DỪNG — chưa xoá gì, cả media lẫn DB.\n')
   process.exit(1)
 }
-if (paths.length === 0) {
-  console.log('  (không có file nào)')
-} else {
-  const cleanup = await deleteUploaded(storage, paths)
-  console.log(`  ✓ xoá ${cleanup.removed}/${paths.length} file`)
-  if (cleanup.failedPaths.length > 0) {
-    console.error(`  ⚠ ${cleanup.failedPaths.length} file KHÔNG xoá được:`)
-    for (const p of cleanup.failedPaths) console.error(`      ${p}`)
-    console.error(`    Storage nói: ${cleanup.message ?? '(không có thông điệp)'}`)
-    console.error('  DỪNG — chưa xoá DB, để còn truy vết được đống rác trên.\n')
-    process.exit(1)
-  }
-}
+console.log(`  ${paths.length} file`)
 
+// DB first: a foreign key can still refuse the delete, and media must survive that.
 console.log('→ Xoá DB')
 const { error: deleteError } = await supabase.from('exams').delete().eq('id', examId)
 if (deleteError) {
   console.error(`\n✗ Xoá DB thất bại: ${deleteError.message}`)
-  console.error('  Media đã xoá. Chạy lại `import:exam` để nạp lại đề này.\n')
+  console.error('  Chưa xoá gì, media còn nguyên.\n')
   process.exit(1)
 }
-console.log(`  ✓ đã xoá đề, ${groups} group, ${questions} câu\n`)
+console.log(`  ✓ đã xoá đề, ${groups} group, ${questions} câu`)
+
+console.log('→ Xoá media')
+if (paths.length === 0) {
+  console.log('  (không có file nào)\n')
+} else {
+  const cleanup = await deleteUploaded(storage, paths)
+  console.log(`  ✓ xoá ${cleanup.removed}/${paths.length} file\n`)
+  if (cleanup.failedPaths.length > 0) {
+    console.error(`  ⚠ Đề đã xoá nhưng còn sót ${cleanup.failedPaths.length} file media, xoá tay trong bucket:`)
+    for (const p of cleanup.failedPaths) console.error(`      ${p}`)
+    console.error(`    Storage nói: ${cleanup.message ?? '(không có thông điệp)'}\n`)
+    process.exit(1)
+  }
+}

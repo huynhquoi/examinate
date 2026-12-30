@@ -195,6 +195,7 @@ console.log('\n══ Edge Function delete-exam: 200 / 409 ══')
   const rOk = await callDelete(cleanExam.examId, token)
   want(rOk.status === 200, 'đề không lượt luyện tập → 200', `status ${rOk.status}`)
   want(rOk.json?.ok === true, 'body { ok: true }', JSON.stringify(rOk.json))
+  want(rOk.json?.mediaLeft === 0, 'mediaLeft = 0: không còn file nào sót', JSON.stringify(rOk.json))
   want((await rowCount('exams', cleanExam.examId)) === 0, 'đề đã bị xoá thật')
   want((await listExam(cleanExam.examId)).length === 0, 'function xoá luôn media trên S3 (kiểm bằng list)')
 
