@@ -489,6 +489,24 @@ vào `/`, thấy thêm menu Quản lý lớp học, mở `/admin/exams` bị ch�
 - **Vô hiệu nhầm:** Người dùng → menu ⋯ → Bật lại. Nhầm chính admin (chỉ xảy ra khi sửa SQL): câu cấp admin ở mục "Role và khoá quyền".
 - **Tài khoản "Thiếu hồ sơ"** là phần sót lại khi tạo tài khoản bị lỗi giữa chừng; xoá ở menu ⋯ rồi tạo lại.
 
+## Deploy gộp một lần: PR #14 → #26 và bản sửa lỗi sau review (migration `20261230090000` → `20270118090000`)
+
+Prod đang ở bản PR #13 thì làm **một lượt theo khối này**, không chạy lệnh trong từng mục bên dưới. Các mục đó chỉ còn dùng để
+smoke, rollback và đọc lưu ý riêng.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # đúng 24 dòng chờ: 20261230090000 … 20270118090000
+supabase db push                                         # TRƯỚC function
+supabase functions deploy vocab-books vocab edit-exam manage-users import-exam student-home delete-exam class-question-detail
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau cùng
+npm run verify:all:remote
+```
+
+- Số dòng chờ khác 24: dừng lại, đối chiếu với `supabase/migrations` rồi mới `db push`.
+- `db push` lỗi giữa chừng: đừng deploy function hay frontend. Sửa xong chạy lại `db push`, nó chỉ chạy phần còn chờ.
+- Xong thì làm phần **Smoke prod** của từng mục bên dưới, theo thứ tự từ trên xuống.
+
 ## Sổ ghi chú giáo viên (migration `20261230090000_teacher_question_notes.sql`)
 
 Chỉ làm SAU khi xong đợt 3 phân quyền: migration dùng `app_role()`, và merge sớm hơn thì `db push` của đợt 3 thấy thêm một
@@ -496,7 +514,7 @@ migration ngoài danh sách. Không có Edge Function nào đổi.
 
 ```bash
 git checkout main && git pull && npm ci
-supabase migration list                                             # chỉ còn 20261230090000 đang chờ
+supabase migration list                                             # deploy riêng mục này thì chỉ chờ 20261230090000; lên cả đợt thì dùng khối gộp ở trên
 supabase db push
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"
 npm run verify:all:remote                                           # gồm test:teacher-notes
@@ -514,7 +532,7 @@ giáo viên. File Excel để ngoài repo, app không lưu lại file.
 
 ```bash
 git checkout main && git pull && npm ci
-supabase migration list                                  # chờ: 20261231090000, 20270101090000 (và 20261230090000 nếu sổ ghi chú chưa lên)
+supabase migration list                                  # chờ: 20261231090000, 20270101090000; lên cả đợt thì dùng khối gộp ở trên
 supabase db push                                         # TRƯỚC function
 supabase functions deploy vocab-books vocab edit-exam    # edit-exam: báo lỗi ngay khi file Excel vượt 5 MB
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau function
