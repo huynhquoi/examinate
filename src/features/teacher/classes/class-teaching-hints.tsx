@@ -29,7 +29,7 @@ export function ClassTeachingHints({ parts, wrong }: { parts: StatsPart[]; wrong
         )}
       </ul>
       <Link to="?tab=stats" className="text-primary -my-1.5 inline-block py-1.5 text-sm font-medium hover:underline">
-        Xem thống kê lớp
+        Xem phân tích học tập
       </Link>
     </section>
   )

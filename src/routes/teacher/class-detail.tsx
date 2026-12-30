@@ -21,7 +21,7 @@ const TABS = [
   { value: null, label: 'Tổng quan' },
   { value: 'students', label: 'Học viên' },
   { value: 'progress', label: 'Tiến độ' },
-  { value: 'stats', label: 'Thống kê' },
+  { value: 'stats', label: 'Phân tích học tập' },
   { value: 'assignments', label: 'Bài giao' },
 ] as const
 
