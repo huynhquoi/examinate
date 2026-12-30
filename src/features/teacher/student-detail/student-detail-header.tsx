@@ -8,6 +8,7 @@ import { formatDateTime } from '../assignments/assignment-status'
 import { StudentGoalEditor } from '../classes/student-goal-editor'
 import { useManageBase } from '../staff-role'
 import { useClasses } from '../use-classes'
+import { EntryScoreEditor } from './entry-score-editor'
 import type { StudentProfile } from './use-student-detail'
 
 export function StudentDetailHeader({ profile }: { profile: StudentProfile | null | undefined }) {
@@ -50,6 +51,15 @@ export function StudentDetailHeader({ profile }: { profile: StudentProfile | nul
             <div className="flex items-center gap-1">
               Mục tiêu:
               <StudentGoalEditor studentId={profile.id} name={profile.full_name} target={profile.target_total} />
+            </div>
+            <div className="flex flex-wrap items-center gap-1 tabular-nums">
+              Điểm đầu vào:
+              <EntryScoreEditor
+                key={profile.id}
+                studentId={profile.id}
+                name={profile.full_name}
+                score={{ total: profile.entry_total, listening: profile.entry_listening, reading: profile.entry_reading }}
+              />
             </div>
           </>
         }

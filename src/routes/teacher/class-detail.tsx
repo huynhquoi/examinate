@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AssignmentFormDialog } from '@/features/teacher/assignments/assignment-form-dialog'
 import { AssignmentsPanel } from '@/features/teacher/assignments/assignments-panel'
+import { classDatesLabel } from '@/features/teacher/classes/class-dates'
 import { ClassOverviewPanel } from '@/features/teacher/classes/class-overview-panel'
 import { ClassRosterPanel } from '@/features/teacher/classes/class-roster-panel'
 import { ClassSettingsMenu } from '@/features/teacher/classes/class-settings-menu'
@@ -43,6 +44,7 @@ export function TeacherClassDetail() {
   const row = classes.data?.find((c) => c.id === classId)
   const name = row?.name
   const ended = row != null && row.endedAt !== null
+  const dates = row ? classDatesLabel(row.startsOn, row.endsOn) : null
   useBreadcrumbLabel(name)
 
   // The overview tab refetches when opened; refetch this too so the two tabs never disagree.
@@ -68,8 +70,8 @@ export function TeacherClassDetail() {
         title={name ?? 'Lớp'}
         meta={
           progress.data && (
-            <span className="flex items-center gap-2">
-              {progress.data.length} học viên
+            <span className="flex flex-wrap items-center gap-2">
+              {progress.data.length} học viên{dates !== null && ` · ${dates}`}
               {ended && <Badge variant="muted">Đã kết thúc</Badge>}
             </span>
           )

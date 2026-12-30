@@ -1,0 +1,26 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "AC1: điểm đầu vào ở mép (10, 990, 5, 495) ghi được; từ chối 7, 995, chỉ có Nghe, Nghe + Đọc khác tổng, có Nghe/Đọc mà thiếu tổng -- Tự chạy test:class-dates 76/76: CHECK thử riêng và qua RPC, đủ các tổ hợp thiếu cột. Luật ở form: tự chạy verify:entry-score 12/12, chạy lại sau khi sửa",
+    "AC2: ngày bằng nhau ghi được; ngày ngược bị từ chối ở form, RPC và CHECK -- RPC, CHECK và ngày bằng nhau: test:class-dates tự chạy. Form: chỉ đọc code (reversed khoá nút Lưu và chặn submit), chưa bấm trên trình duyệt",
+    "AC3: giáo viên B, giáo viên bị khoá, học viên và anon không ghi được; admin truyền id không tồn tại nhận 42501 -- Tự chạy test:class-dates (đủ từng vai, id không tồn tại) và verify:role-matrix đạt",
+    "AC4: update thẳng ba cột điểm hay hai cột ngày qua PostgREST bị từ chối -- test:class-dates tự chạy: update dưới role authenticated nhận 42501 cho cả năm cột. Kiểm ở mức quyền cột trong SQL, không gọi HTTP PostgREST",
+    "AC5: ngày hiện đúng như đã nhập, không lệch một ngày theo múi giờ -- Đọc code: chuỗi YYYY-MM-DD đi thẳng từ input date tới RPC và ra nhãn, không qua Date. Nhãn: verify:entry-score; đọc lại từ DB: test:class-dates. Chưa nhìn trên trình duyệt",
+    "AC6: form tự điền tổng khi có Nghe và Đọc; học viên không thấy điểm đầu vào; ngày kết thúc dự kiến không tự đóng lớp -- Tự chạy lại verify:entry-score 12/12: tổng tự cộng, gõ rồi xoá hai kỹ năng không còn tổng cộng dở, mở form hiện đúng tổng đang lưu. Đọc code: state chỉ giữ tổng người dùng gõ, ô tổng hiển thị shownTotal(form), ô số có badInput thì báo lỗi và không lưu; chưa thử trên trình duyệt. Học viên 0 hàng students và 42501 ở đầu trang: test:class-dates, cộng grep function không trả cột điểm. Không trigger hay job nào đọc ends_on: đọc migration"
+  ],
+  "regressionChecked": [
+    "student_profile_header: diff văn bản với bản 20270111090000, chỉ thêm năm khoá, không mất khoá hay join nào; grant giữ nguyên qua create or replace",
+    "Ma trận phân quyền theo role: verify:role-matrix đạt",
+    "Function phía học viên chỉ select id, full_name từ students",
+    "Web cũ với DB mới: chỉ thêm cột cho phép NULL và khoá jsonb; select lớp của web cũ liệt kê cột tường minh",
+    "Sau khi lưu: cả hai mutation làm mới tiền tố roster, gồm danh sách lớp và đầu trang học viên (đọc code)",
+    "Sau khi sửa form điểm: tsc -b --noEmit đạt; eslint đạt trên entry-score.ts, entry-score-editor.tsx, student-detail-header.tsx, verify-entry-score.ts; form điểm gắn key theo học viên",
+    "Không tự chạy build, test:schema, test:student-detail, test:class-results, trình duyệt 390 px; test SQL và verify:role-matrix là kết quả lượt kiểm đầu, không chạy lại"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

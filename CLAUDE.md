@@ -198,6 +198,8 @@ classes                                    -- mỗi lớp một giáo viên, m�
   id, name, teacher_id → auth.users (restrict)  -- unique (teacher_id, lower(btrim(name))); client KHÔNG ghi được teacher_id
   ended_at timestamptz                       -- NULL = đang dạy; chỉ RPC class_set_ended(class, bool) ghi. Đã kết thúc → không giao
                                             --   bài mới (`class_ended`), học viên vẫn học và nộp bài đang có, KHÔNG khoá gì
+  starts_on, ends_on date                    -- NULL được, ends_on >= starts_on; chỉ RPC class_set_dates(class, starts, ends) ghi. ends_on là ngày
+                                            --   DỰ KIẾN, tới ngày đó lớp KHÔNG tự kết thúc. Client giữ chuỗi YYYY-MM-DD, không qua Date
                                             -- RLS: admin, hoặc role teacher + teacher_id = mình. Còn học viên → không xoá được
 
 students                                   -- hồ sơ học viên; admin cấp, học sinh không tự đăng ký
@@ -205,8 +207,11 @@ students                                   -- hồ sơ học viên; admin cấp,
   class_id → classes (restrict)              -- NULL = chưa xếp lớp, chỉ admin thấy; hàng của GV/admin luôn NULL
   user_id UNIQUE → auth.users (set null)     -- tài khoản của học viên; NULL = chưa cấp. GV/admin cũng có một hàng
                                             --   (user_id = chính họ) để tự làm bài, KHÔNG hiện trong danh sách học viên
+  entry_total, entry_listening, entry_reading -- điểm đầu vào GV/admin nhập, NULL = chưa có; học viên KHÔNG thấy, NEVER đưa vào log hay
+                                            --   payload học viên. Nghe và Đọc có cả hai hoặc bỏ trống cả hai, có thì cộng đúng bằng tổng; chỉ RPC
+                                            --   student_entry_score_set(student, total, listening, reading) ghi, cả ba NULL = xoá
   created_by, created_at                     -- created_by chỉ là dấu vết "ai tạo", KHÔNG phải quyền xem
-                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users`. Action `remove-from-class` chỉ đưa
+                                            -- client chỉ SELECT; mọi ghi đi qua function `manage-users` (trừ điểm đầu vào, qua RPC trên). Action `remove-from-class` chỉ đưa
                                             --   class_id về NULL (giữ tài khoản, lịch sử), sau đó chỉ admin xếp lớp lại được. Trang Người dùng
                                             --   (chỉ admin, người khác nhận rỗng): RPC admin_people_list(...), admin_people_counts(); Tổng quan (chỉ admin,
                                             --   người khác lỗi 42501): admin_overview(), admin_learning_activity(class, 7|30) = số việc đã xong
@@ -581,12 +586,12 @@ Năm cổng đọc `correct_answer`/`explanation`/`transcript`:
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
-   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, RPC `student_goal_set`, 7 RPC chi tiết
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, RPC `student_goal_set`, `student_entry_score_set`, 7 RPC chi tiết
    học viên (`student_profile_header`, `student_overview`, `student_question_labels`, `student_assignment_list`,
    `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
-   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_score_trend`, `class_part_matrix`,
+   mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_set_dates`, `class_score_trend`, `class_part_matrix`,
    `class_student_part`, `class_question_wrong_students` và các RPC `assignment_*` cho `authenticated`
    cũng dùng cổng này (riêng
    `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.

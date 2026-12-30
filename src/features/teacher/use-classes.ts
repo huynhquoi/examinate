@@ -4,7 +4,16 @@ import type { AssignmentKind } from './assignments/assignment-status'
 import { removeFromClass } from './manage-users-api'
 import { ROSTER_KEY } from './use-students'
 
-export type ClassRow = { id: string; name: string; teacherId: string; studentCount: number; endedAt: string | null }
+export type ClassRow = {
+  id: string
+  name: string
+  teacherId: string
+  studentCount: number
+  endedAt: string | null
+  // YYYY-MM-DD
+  startsOn: string | null
+  endsOn: string | null
+}
 
 export type ClassProgressRow = {
   student_id: string
@@ -81,10 +90,18 @@ export function useClasses() {
     queryFn: async (): Promise<ClassRow[]> => {
       const { data, error } = await supabase
         .from('classes')
-        .select('id, name, teacher_id, ended_at, students(count)')
+        .select('id, name, teacher_id, ended_at, starts_on, ends_on, students(count)')
         .order('name')
         .overrideTypes<
-          { id: string; name: string; teacher_id: string; ended_at: string | null; students: { count: number }[] }[],
+          {
+            id: string
+            name: string
+            teacher_id: string
+            ended_at: string | null
+            starts_on: string | null
+            ends_on: string | null
+            students: { count: number }[]
+          }[],
           { merge: false }
         >()
       if (error) throw new Error(error.message)
@@ -94,6 +111,8 @@ export function useClasses() {
         teacherId: c.teacher_id,
         studentCount: c.students[0]?.count ?? 0,
         endedAt: c.ended_at,
+        startsOn: c.starts_on,
+        endsOn: c.ends_on,
       }))
     },
   })
