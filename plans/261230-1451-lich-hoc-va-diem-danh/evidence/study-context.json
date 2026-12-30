@@ -1,0 +1,35 @@
+{
+  "task": "Đợt 1: lịch học của lớp (lịch cố định, từng buổi, lịch tháng) và lịch dạy chung ở trang Lớp học",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: đặt lịch sinh đúng N buổi; dời không tạo lại buổi ở ngày gốc; huỷ thêm một buổi bù; thêm bỏ một buổi tương lai; lưu lại cùng lịch không đổi gì và giữ id",
+    "AC2: hai phiên lưu cùng lúc không tạo buổi trùng; thiếu lý do bị chặn; sai quyền trả 42501",
+    "AC3: buổi 00:30 và 23:30 nằm đúng ngày Việt Nam khi máy ở múi giờ khác",
+    "AC4: lịch dùng được chỉ bằng bàn phím; 375 px không cuộn ngang; đạt tương phản ở cả sáng và tối",
+    "AC5: lịch chung chỉ trả buổi của lớp người gọi quản lý, tối đa 62 ngày; thẻ hôm nay ghi giờ, tên lớp, trạng thái, không đếm buổi đã huỷ; admin thấy tên giáo viên"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270116090000_class_schedule.sql",
+    "supabase/migrations/20270116100000_class_schedule_rpc.sql",
+    "supabase/migrations/20270116110000_class_session_rpc.sql",
+    "supabase/migrations/20270116120000_class_sessions_calendar.sql",
+    "src/features/teacher/schedule/",
+    "src/features/teacher/classes/",
+    "src/features/teacher/use-classes.ts",
+    "src/routes/teacher/class-detail.tsx",
+    "src/routes/teacher/classes.tsx",
+    "scripts/verify-role-matrix.ts",
+    "scripts/verify-schedule-month.ts"
+  ],
+  "blastRadius": [
+    "Trang Lớp học: thẻ, bảng, lọc, tìm kiếm",
+    "Trang chi tiết lớp và hộp Ngày học",
+    "class_set_dates của lớp chưa có lịch",
+    "Báo cáo học tập dùng starts_on, ends_on"
+  ],
+  "contracts": [
+    "class_set_dates(class, starts, ends)",
+    "class_schedule*, class_session_*",
+    "class_sessions_calendar(from, to)"
+  ]
+}

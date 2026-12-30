@@ -7,7 +7,7 @@ effort: L
 branch: feat/bao-cao-hoc-tap
 tags: [feature, teacher, admin, frontend, database]
 blockedBy: [261229-2146-quan-ly-lop-hoc-va-thong-bao]
-blocks: []
+blocks: [261230-1451-lich-hoc-va-diem-danh]
 work_type: feature
 spec_waived: "SDD mode disabled (takumi.sddMode: off)"
 created: 2026-12-30

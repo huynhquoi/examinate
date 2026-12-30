@@ -1,0 +1,22 @@
+{
+  "score": 8,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "AC1: đặt lịch sinh đúng N buổi; dời không tạo lại buổi ở ngày gốc; huỷ thêm một buổi bù; thêm bỏ một buổi tương lai; lưu lại cùng lịch không đổi gì và giữ id",
+    "AC2: hai phiên lưu cùng lúc không tạo buổi trùng; thiếu lý do bị chặn; sai quyền trả 42501",
+    "AC3: buổi 00:30 và 23:30 nằm đúng ngày Việt Nam khi máy ở múi giờ khác",
+    "AC4: lịch dùng được chỉ bằng bàn phím; 375 px không cuộn ngang; đạt tương phản ở cả sáng và tối",
+    "AC5: lịch chung chỉ trả buổi của lớp người gọi quản lý, tối đa 62 ngày; thẻ hôm nay ghi giờ, tên lớp, trạng thái, không đếm buổi đã huỷ; admin thấy tên giáo viên"
+  ],
+  "regressionChecked": [
+    "Trang Lớp học: thẻ, bảng, lọc, tìm kiếm (đọc diff)",
+    "Trang chi tiết lớp và hộp Ngày học (đọc diff; tab Lịch học chạy trên trình duyệt)",
+    "class_set_dates của lớp chưa có lịch (test:class-dates, test:class-schedule)",
+    "Báo cáo học tập dùng starts_on, ends_on (đọc code)"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}
