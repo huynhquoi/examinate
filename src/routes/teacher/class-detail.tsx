@@ -10,6 +10,7 @@ import { AssignmentFormDialog } from '@/features/teacher/assignments/assignment-
 import { AssignmentsPanel } from '@/features/teacher/assignments/assignments-panel'
 import { classDatesLabel } from '@/features/teacher/classes/class-dates'
 import { ClassOverviewPanel } from '@/features/teacher/classes/class-overview-panel'
+import { ClassSchedulePanel } from '@/features/teacher/schedule/class-schedule-panel'
 import { ClassRosterPanel } from '@/features/teacher/classes/class-roster-panel'
 import { ClassSettingsMenu } from '@/features/teacher/classes/class-settings-menu'
 import { ClassProgressTable } from '@/features/teacher/components/class-progress-table'
@@ -20,6 +21,7 @@ import { useClasses, useClassProgress } from '@/features/teacher/use-classes'
 
 const TABS = [
   { value: null, label: 'Tổng quan' },
+  { value: 'schedule', label: 'Lịch học' },
   { value: 'students', label: 'Học viên' },
   { value: 'progress', label: 'Tiến độ' },
   { value: 'stats', label: 'Phân tích học tập' },
@@ -100,6 +102,7 @@ export function TeacherClassDetail() {
             <ClassRosterPanel classId={classId} className={name ?? 'lop'} rows={progress.data} active={tab === 'students'} />
           </div>
           {tab === null && <ClassOverviewPanel classId={classId} />}
+          {tab === 'schedule' && <ClassSchedulePanel classId={classId} ended={ended} />}
           {tab === 'progress' && <ClassProgressTable rows={progress.data} />}
           {tab === 'stats' && <PracticeStatsPanel classId={classId} />}
           {tab === 'assignments' && <AssignmentsPanel classId={classId} ended={ended} />}

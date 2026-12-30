@@ -878,6 +878,28 @@ npm run verify:all:remote                                # gồm test:learning-r
   ```
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration (xoá bảng là mất các báo cáo đã chốt).
 
+## Lịch học của lớp (migration `20270116090000_class_schedule.sql`, `20270116100000_class_schedule_rpc.sql`, `20270116110000_class_session_rpc.sql`, `20270116120000_class_sessions_calendar.sql`)
+
+Tab "Lịch học" ở trang lớp: đặt lịch cố định và số buổi dự kiến, xem lịch tháng, dời, huỷ, thêm buổi. Trang Lớp học có thêm thẻ "Lịch dạy hôm nay"
+và kiểu xem "Lịch" gộp mọi lớp. **Không đổi Edge Function nào.**
+Deploy sau hoặc cùng đợt với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270116090000, 20270116100000, 20270116110000, 20270116120000 (và migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-schedule
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì danh sách lớp lỗi (web mới đọc cột `planned_sessions`). Frontend cũ chạy bình thường
+  với DB mới; chỉ khi lớp đã có lịch thì hộp "Ngày học" của web cũ báo nhầm "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu", không hỏng dữ liệu.
+- **Lớp đang có:** không tự có lịch, "Ngày học" vẫn dùng như trước. Đặt lịch xong thì ngày kết thúc do app tính từ buổi cuối.
+- **Smoke prod (dùng lớp thử):** đặt lịch T3, T5, T7 lúc 19:00, 36 buổi; dời một buổi, huỷ một buổi, xem ngày kết thúc lùi lại;
+  mở trang Lớp học, bấm "Lịch", thấy buổi của lớp thử đúng ngày giờ;
+  xoá lịch thì tab về trạng thái chưa có lịch.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration (xoá bảng là mất lịch của các lớp).
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

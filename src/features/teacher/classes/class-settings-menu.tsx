@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Archive, ArchiveRestore, CalendarDays, Ellipsis, Pencil, Settings, Trash2, UserCog } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -9,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ClassNameDialog } from '../components/class-name-dialog'
 import { ClassReassignDialog } from '../components/class-reassign-dialog'
-import { useIsAdmin } from '../staff-role'
+import { useIsAdmin, useManageBase } from '../staff-role'
 import type { ClassRow } from '../use-classes'
 import { ClassConfirmDialog, type ClassConfirmAction } from './class-confirm-dialog'
 import { ClassDatesDialog } from './class-dates-dialog'
@@ -18,9 +19,14 @@ type Props = { row: ClassRow; gear?: boolean; onDeleted?: () => void }
 
 export function ClassSettingsMenu({ row, gear = false, onDeleted }: Props) {
   const isAdmin = useIsAdmin()
+  const base = useManageBase()
+  const navigate = useNavigate()
   const [opened, setOpened] = useState<'rename' | 'dates' | 'reassign' | ClassConfirmAction | null>(null)
   const close = () => setOpened(null)
   const locked = row.studentCount > 0
+  // A class with a schedule gets its dates from there, so the plain date form would be refused.
+  const openDates = () =>
+    row.plannedSessions === null ? setOpened('dates') : navigate(`${base}/classes/${row.id}?tab=schedule`)
 
   // Not `disabled`: Radix skips disabled items on the keyboard, which would hide the reason.
   return (
@@ -37,7 +43,7 @@ export function ClassSettingsMenu({ row, gear = false, onDeleted }: Props) {
             <Pencil />
             Đổi tên
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setOpened('dates')}>
+          <DropdownMenuItem onSelect={openDates}>
             <CalendarDays />
             Ngày học
           </DropdownMenuItem>

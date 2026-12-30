@@ -13,10 +13,12 @@ import { foldText } from '@/features/teacher/table/fold-text'
 import type { TableSchema } from '@/features/teacher/table/table-params'
 import { TableToolbar } from '@/features/teacher/table/table-toolbar'
 import { useTableParams } from '@/features/teacher/table/use-table-params'
+import { SharedCalendar } from '@/features/teacher/schedule/shared-calendar'
+import { TodaySessionsCard } from '@/features/teacher/schedule/today-sessions-card'
 import { useClasses, useClassListStats } from '@/features/teacher/use-classes'
 
 const SCHEMA: TableSchema<'state' | 'view'> = {
-  filters: { state: (value) => value === 'ended', view: (value) => value === 'table' },
+  filters: { state: (value) => value === 'ended', view: (value) => value === 'table' || value === 'calendar' },
   sorts: [],
   defaultSort: '',
 }
@@ -27,6 +29,7 @@ const STATES = [
 const VIEWS = [
   { value: null, label: 'Thẻ' },
   { value: 'table', label: 'Bảng' },
+  { value: 'calendar', label: 'Lịch' },
 ]
 
 export function TeacherClasses() {
@@ -64,6 +67,7 @@ export function TeacherClasses() {
       {classes.data && rows && (
         <>
           <ClassListTiles classes={classes.data} stats={stats.data} statsLoading={stats.isPending} />
+          <TodaySessionsCard classes={classes.data} teacherName={teacherName} />
           <TableToolbar searchLabel={teacherName ? 'Tìm tên lớp, giáo viên' : 'Tìm tên lớp'} query={q} onSearch={search}>
             <div role="tablist" aria-label="Lọc theo tình trạng lớp" className="flex flex-wrap gap-2">
               {STATES.map((f) => (
@@ -84,6 +88,7 @@ export function TeacherClasses() {
           {rows.length > 0 && filters.view === 'table' && (
             <ClassesTable rows={rows} stats={stats.data} statsLoading={stats.isPending} teacherName={teacherName} />
           )}
+          {rows.length > 0 && filters.view === 'calendar' && <SharedCalendar classes={rows} teacherName={teacherName} />}
           {rows.length > 0 && filters.view === null && (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {rows.map((c) => (
