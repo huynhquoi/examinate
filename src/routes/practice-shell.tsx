@@ -5,6 +5,7 @@ import { AppShellLayout } from '@/components/app-shell/app-shell-layout'
 import type { AppShellNavItem } from '@/components/app-shell/app-shell-nav'
 import { useAccountRole } from '@/features/auth/use-account-role'
 import { takeFreshLogin, useSession } from '@/features/auth/use-session'
+import { NotificationBell } from '@/features/notifications/notification-bell'
 import { StudentAccountBlock } from '@/features/practice/components/student-account-block'
 import { VocabCaptureProvider } from '@/features/vocab/capture/vocab-capture-provider'
 import { TEACHER_BREADCRUMBS } from './class-breadcrumbs'
@@ -38,7 +39,12 @@ export function PracticeShell() {
   }, [account.status, role, pathname, navigate])
 
   return (
-    <AppShellLayout nav={NAV_BY_ROLE[role ?? 'student']} breadcrumbRoutes={BREADCRUMBS} account={<StudentAccountBlock />}>
+    <AppShellLayout
+      nav={NAV_BY_ROLE[role ?? 'student']}
+      breadcrumbRoutes={BREADCRUMBS}
+      bell={session.status === 'signed-in' && role && <NotificationBell key={session.userId} role={role} />}
+      account={<StudentAccountBlock />}
+    >
       <Outlet />
     </AppShellLayout>
   )

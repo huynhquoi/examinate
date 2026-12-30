@@ -14,6 +14,7 @@ import type { BreadcrumbRoute } from "./resolve-breadcrumbs";
 type Props = {
   nav: readonly AppShellNavItem[];
   breadcrumbRoutes: readonly BreadcrumbRoute[];
+  bell: ReactNode;
   account: ReactNode;
   children: ReactNode;
 };
@@ -21,6 +22,7 @@ type Props = {
 export function AppShellLayout({
   nav,
   breadcrumbRoutes,
+  bell,
   account,
   children,
 }: Props) {
@@ -33,7 +35,7 @@ export function AppShellLayout({
     <BreadcrumbLabelProvider>
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <div className="flex h-dvh flex-col overflow-hidden">
-          <AppShellHeader account={account} />
+          <AppShellHeader bell={bell} account={account} />
 
           <div className="flex min-h-0 flex-1 pt-3">
             <div className="relative hidden shrink-0 lg:flex">

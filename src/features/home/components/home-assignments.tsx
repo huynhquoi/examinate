@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { studyScopeLabel } from '@/features/practice/exam-activity'
-import { buildPracticeDoSearch } from '@/features/practice/practice-step-params'
+import { assignmentPath } from '@/lib/assignment-path'
 import type { HomeAssignment } from '../home-types'
 
 const DUE = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
@@ -17,14 +17,6 @@ const STATUS = {
 function scopeText(a: HomeAssignment): string {
   if (a.kind === 'vocab_book') return `Học ${a.newWords} từ mới · đã học ${a.wordsLearned ?? 0}`
   return a.parts === null ? 'Thi thử cả đề' : `Thi thử ${studyScopeLabel(a.parts)} trong cùng một lượt`
-}
-
-// Never /do: opening that page starts the 120-minute clock.
-function assignmentPath(a: HomeAssignment): string {
-  if (a.kind === 'vocab_book') return `/vocab/books/${a.targetId}`
-  return a.parts === null
-    ? `/practice/${a.targetId}`
-    : `/practice/${a.targetId}/setup${buildPracticeDoSearch(a.parts, null)}`
 }
 
 export function HomeAssignments({ assignments }: { assignments: HomeAssignment[] }) {

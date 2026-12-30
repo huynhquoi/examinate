@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-export function AppShellHeader({ account }: { account: ReactNode }) {
+export function AppShellHeader({ bell, account }: { bell: ReactNode; account: ReactNode }) {
   // ui/button has no forwardRef, so SheetTrigger uses buttonVariants instead of asChild.
   return (
     <header className="shrink-0">
@@ -34,7 +34,10 @@ export function AppShellHeader({ account }: { account: ReactNode }) {
             className="hidden h-8 w-auto dark:block"
           />
         </div>
-        <div className="min-w-0">{account}</div>
+        <div className="flex min-w-0 items-center gap-2">
+          {bell}
+          <div className="min-w-0">{account}</div>
+        </div>
       </div>
     </header>
   );

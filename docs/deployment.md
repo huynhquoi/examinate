@@ -776,6 +776,39 @@ npm run verify:all:remote                                # gồm test:class-resu
   số Đúng hạn + Trễ + Chưa làm phải bằng Tất cả; xuất Excel mở được; giao một bài cho hai lớp thử rồi xoá cả hai.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
 
+## Thông báo trong app (migration `20270112090000_notifications.sql`)
+
+Chuông ở đầu trang cho cả ba role: học viên biết bài mới giao, đổi hạn, còn 24 giờ; giáo viên biết có em làm xong và bài hết hạn.
+Migration bật `pg_cron` và đặt job `notification-scan` chạy mỗi 5 phút. **Không đổi Edge Function nào.** Deploy sau hoặc cùng đợt
+với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270112090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:notifications
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì chuông luôn trống và mở ra báo chưa tải được. Frontend cũ chạy bình thường với DB mới.
+- `db push` báo không có quyền tạo `pg_cron`: bật extension đó ở Dashboard → Integrations → Cron, rồi chạy lại.
+- **Xem job có chạy không** (SQL Editor). Job lỗi không ảnh hưởng việc giao bài, chỉ mất lời nhắc, nên phải tự kiểm:
+
+```sql
+select jobid, schedule, active from cron.job where jobname = 'notification-scan';
+select d.status, d.return_message, d.start_time, d.end_time - d.start_time as took
+  from cron.job_run_details d join cron.job j using (jobid)
+ where j.jobname = 'notification-scan' order by d.start_time desc limit 10;
+```
+
+- `cron.job_run_details` không tự dọn, thêm khoảng 288 dòng mỗi ngày. Lâu lâu dọn tay:
+  `delete from cron.job_run_details where end_time < now() - interval '30 days';`
+- **Smoke prod (dùng lớp thử):** giao một bài thì chuông của học viên trong lớp hiện số 1, bấm vào tới đúng bài; em nộp xong thì tối đa
+  5 phút sau (cộng 2 phút làm mới) giáo viên của lớp thấy thông báo và bấm vào tới trang kết quả. Xoá bài giao thì thông báo mất theo.
+- Bài đã giao trước khi deploy không có thông báo "bài mới". Đó là chủ ý, không phải lỗi.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration. Muốn ngừng quét: `select cron.unschedule('notification-scan');`. Đặt lại:
+  `select cron.schedule('notification-scan', '*/5 * * * *', 'select public.notification_scan()');`
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan
