@@ -10,11 +10,12 @@ const FUNCTIONS = [
   'score-conversion?action=read',
   'score-conversion?action=save',
   'teacher-attempt-detail',
+  'class-question-detail',
   'manage-users',
   'vocab-books?action=list',
 ] as const
 // A teacher gets through the role gate here; class ownership is checked in classes.sql and verify-manage-users.
-const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'manage-users']
+const TEACHER_FUNCTIONS: readonly string[] = ['teacher-attempt-detail', 'class-question-detail', 'manage-users']
 const ADMIN_ACTIONS = ['create-teacher', 'set-role', 'set-disabled', 'set-user-password', 'delete-orphan', 'reassign-class']
 const PERMISSION_DENIED = '42501'
 const PEOPLE_ARGS = {
@@ -43,6 +44,10 @@ const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_progress', {}],
   ['class_overview', {}],
   ['class_set_ended', { p_ended: true }],
+  ['class_score_trend', {}],
+  ['class_part_matrix', {}],
+  ['class_student_part', { p_student_id: crypto.randomUUID(), p_part: 5 }],
+  ['class_question_wrong_students', { p_exam_id: null, p_question_no: 1 }],
 ]
 // Open to every signed-in account: each call only ever sees the caller's own rows.
 const NOTIFICATION_CALLS = ['notification_list', 'notification_unread_count', 'notification_mark_read']
@@ -134,13 +139,16 @@ try {
     if (shared.error) throw new Error(`tạo lớp mồi thất bại: ${shared.error.message}`)
     sharedClassId = shared.data.id
     cleanups.push(() => admin.from('classes').delete().eq('id', sharedClassId))
+    const pupil = await admin
+      .from('students').insert({ full_name: 'HS role', created_by: user.id, class_id: sharedClassId }).select('id').single()
+    if (pupil.error) throw new Error(`tạo HS mồi thất bại: ${pupil.error.message}`)
+    cleanups.push(() => admin.from('students').delete().eq('id', pupil.data.id))
     for (const [fn, args] of CLASS_CALLS) {
-      const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
+      const own = 'p_student_id' in args ? { p_student_id: pupil.data.id } : {}
+      const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args, ...own })
       want(!r.error, `admin gọi được ${fn}`, r.error?.message)
     }
 
-    const pupil = await admin.from('students').insert({ full_name: 'HS role', created_by: user.id }).select('id').single()
-    if (pupil.error) throw new Error(`tạo HS mồi thất bại: ${pupil.error.message}`)
     for (const [fn, args] of STUDENT_CALLS) {
       const r = await client.rpc(fn, { p_student_id: pupil.data.id, ...args })
       want(!r.error && (r.data !== null || fn === 'student_goal_set'), `admin gọi được ${fn}`, r.error?.message)
