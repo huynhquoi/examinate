@@ -920,6 +920,26 @@ npm run verify:all:remote                                # gồm test:class-atte
   lưu một em nghỉ có lý do, mở lại buổi đó thấy đúng; xoá điểm danh. Đăng nhập bằng admin và học viên thì không có popup.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration (xoá bảng là mất điểm danh).
 
+## Thời gian học tập trong báo cáo (migration `20270118090000_learning_report_attendance.sql`)
+
+Báo cáo học tập có thêm mục "4. Thời gian học tập": số buổi có mặt, số buổi nghỉ và lý do từng buổi. **Không đổi Edge Function nào.**
+Deploy sau hoặc cùng đợt với hai mục "Lịch học" và "Điểm danh" ở trên (hàm mới đọc hai bảng của các mục đó).
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270118090000 (và các migration ở trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:learning-report-data và test:learning-reports
+```
+
+- **Làm `db push` và Vercel liền nhau**, xong thì tải lại các tab đang mở rồi mới chốt báo cáo. Có migration mà frontend còn cũ thì trang không hiện mục
+  mới, nhưng bản chốt đã chép cả điểm danh và lý do nghỉ, không sửa hay xoá được. Ngược lại, thiếu migration thì báo cáo chỉ không có mục mới.
+- **Báo cáo đã chốt trước đợt này không đổi:** không có mục mới, Nhận xét vẫn là mục 4. Muốn có thì "Tạo bản mới từ bản này".
+- **Lý do nghỉ và ghi chú được in ra**, phụ huynh đọc được. Sửa điểm danh sau khi chốt không làm đổi bản đã chốt.
+- **Smoke prod (lớp thử):** điểm danh một em nghỉ có lý do, tạo bản nháp báo cáo có kỳ chứa buổi đó, thấy đúng ngày giờ và lý do; xem trước bản in; xoá bản nháp.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

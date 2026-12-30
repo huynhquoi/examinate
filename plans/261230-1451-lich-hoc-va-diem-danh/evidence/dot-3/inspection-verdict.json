@@ -1,0 +1,20 @@
+{
+  "score": 8.5,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "AC1: số buổi, có mặt, nghỉ, chưa điểm danh khớp dữ liệu điểm danh, kể cả mép kỳ, em chuyển lớp, buổi huỷ và buổi chưa điểm danh",
+    "AC2: chốt báo cáo rồi sửa điểm danh thì bản chốt không đổi; bản chốt cũ in như trước",
+    "AC3: bảng nghỉ dài in ra không cắt đôi dòng, tiếng Việt đúng"
+  ],
+  "regressionChecked": [
+    "Bản chốt cũ không có khoá attendance vẫn in như trước (trình duyệt)",
+    "Bản đã chốt không đổi khi sửa điểm danh (test:learning-reports, trình duyệt)",
+    "learning_report_data không cấp cho role client (test:learning-reports)",
+    "Điểm danh của đợt 2 (test:class-attendance)"
+  ],
+  "contractStatus": "CHANGED",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}

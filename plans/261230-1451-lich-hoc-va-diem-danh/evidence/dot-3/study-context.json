@@ -1,0 +1,23 @@
+{
+  "task": "Đợt 3: mục Thời gian học tập trong báo cáo học tập",
+  "mode": "code",
+  "acceptanceCriteria": [
+    "AC1: số buổi, có mặt, nghỉ, chưa điểm danh khớp dữ liệu điểm danh, kể cả mép kỳ, em chuyển lớp, buổi huỷ và buổi chưa điểm danh",
+    "AC2: chốt báo cáo rồi sửa điểm danh thì bản chốt không đổi; bản chốt cũ in như trước",
+    "AC3: bảng nghỉ dài in ra không cắt đôi dòng, tiếng Việt đúng"
+  ],
+  "touchpoints": [
+    "supabase/migrations/20270118090000_learning_report_attendance.sql",
+    "supabase/tests/learning-report-data.sql",
+    "supabase/tests/learning-reports.sql",
+    "src/features/teacher/reports/"
+  ],
+  "blastRadius": [
+    "Bản nháp và bản in của mọi báo cáo",
+    "Báo cáo đã chốt trước đợt này (không có khoá attendance)",
+    "Số thứ tự các mục trong bản in"
+  ],
+  "contracts": [
+    "learning_report_data (nội bộ): thêm khoá attendance, null khi lớp không có buổi nào trong kỳ"
+  ]
+}

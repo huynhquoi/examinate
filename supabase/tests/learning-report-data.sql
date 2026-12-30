@@ -167,6 +167,59 @@ select pg_temp.want(not exists (
     select 1 from jsonb_array_elements(list) x where not (x ->> 'is_hidden')::boolean and not exists (
       select 1 from jsonb_array_elements(report -> 'assignments') y
        where y ->> 'due_at' = x ->> 'due_at' and y -> 'completed_at' = x -> 'completed_at')), 'từng bài giao có cùng lúc xong') from _both;
+
+-- Attendance. The class of the fixtures above had no session yet.
+select pg_temp.want(d ? 'attendance' and d -> 'attendance' = 'null', 'lớp không có buổi nào trong kỳ thì attendance là null') from pg_temp.data(1) d;
+insert into class_sessions (id, class_id, source, status, original_starts_at, starts_at, duration_minutes, change_reason, changed_at, marked_at, created_at)
+select pg_temp.u('s', n), pg_temp.u('class', c), 'schedule', st, at::timestamptz, at::timestamptz, 90,
+       case when st = 'cancelled' then 'holiday' end, case when st = 'cancelled' then now() end,
+       case when marked then at::timestamptz + interval '1 hour' end, made::timestamptz
+  from (values
+    (1, 1, 'scheduled', '2026-11-04 00:00+07', true, '2026-10-01'),   -- first minute of the period
+    (2, 1, 'scheduled', '2026-11-03 23:59+07', true, '2026-10-01'),   -- one minute too early
+    (3, 1, 'scheduled', '2026-11-17 23:59+07', true, '2026-10-01'),   -- last minute
+    (4, 1, 'scheduled', '2026-11-18 00:00+07', true, '2026-10-01'),   -- one minute too late
+    (5, 1, 'scheduled', '2026-11-10 19:00+07', true, '2026-10-01'),
+    (6, 1, 'cancelled', '2026-11-11 19:00+07', false, '2026-10-01'),
+    (7, 1, 'scheduled', '2026-11-12 19:00+07', false, '2026-10-01'),  -- forgotten
+    (8, 1, 'scheduled', '2026-11-13 19:00+07', false, '2026-11-20'),  -- created after it happened
+    (9, 2, 'scheduled', '2026-11-12 19:00+07', false, '2026-10-01'),  -- another class, below
+    (10, 2, 'scheduled', '2026-11-10 19:00+07', true, '2026-10-01')
+  ) x(n, c, st, at, marked, made);
+insert into class_attendance (session_id, student_id, is_present, absence_reason, absence_note) values
+  (pg_temp.u('s', 3), pg_temp.u('hs', 1), false, 'other', 'về quê'),
+  (pg_temp.u('s', 1), pg_temp.u('hs', 1), false, 'sick', null),
+  (pg_temp.u('s', 2), pg_temp.u('hs', 1), false, 'busy', null),
+  (pg_temp.u('s', 4), pg_temp.u('hs', 1), false, 'busy', null),
+  (pg_temp.u('s', 5), pg_temp.u('hs', 1), true, null, null),
+  (pg_temp.u('s', 10), pg_temp.u('hs', 1), false, 'busy', null),
+  (pg_temp.u('s', 3), pg_temp.u('hs', 3), true, null, null);
+create temp table _att as select pg_temp.data(1) -> 'attendance' as a;
+select pg_temp.want(a - 'absences' = '{"marked": 3, "present": 1, "absent": 2, "unmarked": 1}',
+  'đếm buổi trong kỳ theo giờ Việt Nam, bỏ buổi huỷ, buổi sinh cho ngày đã qua và lớp khác', a::text) from _att;
+select pg_temp.want(a -> 'absences' = jsonb_build_array(
+    jsonb_build_object('starts_at', '2026-11-04 00:00+07'::timestamptz, 'reason', 'sick', 'note', null),
+    jsonb_build_object('starts_at', '2026-11-17 23:59+07'::timestamptz, 'reason', 'other', 'note', 'về quê')),
+  'buổi nghỉ xếp theo ngày, kèm mã lý do và ghi chú') from _att;
+select pg_temp.want(d -> 'attendance' = '{"marked": 1, "present": 1, "absent": 0, "unmarked": 0, "absences": []}',
+  'em vào lớp giữa chừng chỉ tính từ buổi có tên em, kể cả buổi quên điểm danh', d ->> 'attendance') from pg_temp.data(3) d;
+select pg_temp.want(d -> 'attendance' = '{"marked": 0, "present": 0, "absent": 0, "unmarked": 1, "absences": []}',
+  'em chưa được điểm danh buổi nào', d ->> 'attendance') from pg_temp.data(2) d;
+select pg_temp.want(d -> 'attendance' = 'null', 'kỳ không có buổi nào thì null, dù lớp có buổi ở kỳ khác')
+  from pg_temp.data(1, '2026-11-05', '2026-11-09') d;
+select pg_temp.want(d -> 'attendance' = 'null', 'kỳ chỉ có buổi đã huỷ thì null') from pg_temp.data(1, '2026-11-11', '2026-11-11') d;
+update classes set ended_at = '2026-11-12 12:00+07' where id = pg_temp.u('class', 1);
+select pg_temp.want(d #>> '{attendance,unmarked}' = '0', 'lớp kết thúc trước buổi đó thì không tính là chưa điểm danh') from pg_temp.data(1) d;
+update classes set ended_at = null where id = pg_temp.u('class', 1);
+select pg_temp.want(sum((x ->> 'unmarked')::boolean::integer) = 1, 'chưa điểm danh khớp với tab Lịch học', sum((x ->> 'unmarked')::boolean::integer)::text)
+  from jsonb_array_elements(public.class_schedule(pg_temp.u('class', 1)) -> 'sessions') x;
+update students set class_id = pg_temp.u('class', 2) where id = pg_temp.u('hs', 1);
+select pg_temp.want(d -> 'attendance' = a, 'em chuyển lớp: báo cáo lớp cũ vẫn đúng buổi của lớp cũ') from pg_temp.data(1) d, _att;
+-- Moved across the period end: session 5 (present) goes out, session 4 (absent) comes in.
+update class_sessions set starts_at = '2026-11-18 19:00+07', change_reason = 'holiday', changed_at = now() where id = pg_temp.u('s', 5);
+update class_sessions set starts_at = '2026-11-16 19:00+07', change_reason = 'holiday', changed_at = now() where id = pg_temp.u('s', 4);
+select pg_temp.want((d -> 'attendance') - 'absences' = '{"marked": 3, "present": 0, "absent": 3, "unmarked": 1}',
+  'buổi đã dời tính theo ngày học thật, không theo ngày gốc', d ->> 'attendance') from pg_temp.data(1) d;
 \o
 
 do $$
