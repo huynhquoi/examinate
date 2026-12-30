@@ -756,6 +756,26 @@ npm run verify:all:remote                                # gồm test:class-over
   mở lại thì có lại; giáo viên đưa một em thử ra khỏi lớp thì em biến khỏi danh sách, rồi admin xếp lại lớp cho em.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration và function.
 
+## Bảng Tiến độ và trang kết quả bài giao (migration `20270111090000_class_progress_assignment_results.sql`)
+
+Bảng Tiến độ thêm số ngày học, mức thay đổi điểm, mục tiêu điểm, bài giao đã xong và nút chọn cột. Bài giao hiện dạng thẻ, có trang
+kết quả riêng, giao lại hoặc giao cho nhiều lớp một lần, xuất Excel. **Không đổi Edge Function nào.** Deploy sau hoặc cùng đợt với mục ở trên.
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270111090000 (và các migration của mục trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-results
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì giao bài, trang kết quả và đặt mục tiêu báo lỗi, bảng Tiến độ hiện thiếu số.
+  Frontend cũ chạy bình thường với DB mới.
+- Điểm ở trang kết quả là điểm của lượt đầu tiên làm xong bài sau lúc giao, có thể thấp hơn điểm cao nhất của em. Không phải lỗi.
+- **Smoke prod (dùng lớp thử):** đặt mục tiêu cho một em ở bảng Tiến độ thì đầu trang chi tiết em đó hiện cùng số; mở một bài giao,
+  số Đúng hạn + Trễ + Chưa làm phải bằng Tất cả; xuất Excel mở được; giao một bài cho hai lớp thử rồi xoá cả hai.
+- **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
 ## Media (Backblaze B2)
 
 Audio + ảnh đề nằm ở **một bucket B2 private, chỉ cho prod**, qua S3 API (plan

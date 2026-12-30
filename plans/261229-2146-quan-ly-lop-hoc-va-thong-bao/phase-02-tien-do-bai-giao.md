@@ -1,6 +1,6 @@
 # Đợt 2 — Tiến độ, Bài giao
 
-**Priority:** P2 · **Status:** pending · Liên quan: [plan.md](plan.md),
+**Priority:** P2 · **Status:** code xong, test và review xong (review SEALED); chưa merge, deploy · Liên quan: [plan.md](plan.md),
 [đợt 1](phase-01-danh-sach-lop-tong-quan-hoc-vien.md), [đợt 3](phase-03-thong-bao.md)
 
 ## Yêu cầu
@@ -49,19 +49,29 @@ trong `src/features/teacher/classes/`: `progress-columns.ts`, `student-goal-edit
 `class-breadcrumbs.ts`, đầu trang chi tiết học viên, `student_profile_header` (thêm mục tiêu), `verify-role-matrix.ts`,
 `schema-invariants.sql`, `CLAUDE.md` §4, `docs/deployment.md`.
 
+## Khác với thiết kế
+
+- Hàm `students_last_activity` của đợt 1 nay đọc thêm `study_checks` (sửa sau review). Em chỉ làm Luyện tập rồi
+  "Làm lại từ đầu" vẫn tính là có học; số của đợt 1 đổi theo.
+- `students_active_days`: số ngày lịch VN khác nhau có việc trong 7×24 giờ gần nhất, tối đa 7. Cùng cửa sổ với "Hoạt động".
+- Bộ chọn đề khi giao lại tự cuộn tới mục đã chọn (thêm so với thiết kế, sửa sau review).
+- Tách file: `progress-cells.tsx` và `progress-cell-parts.tsx` thay cho một file, để hết cảnh báo eslint.
+- Sửa sau review: kẹp số từ khi giao lại sổ (hiện số tối đa); xoá bài giao ở trang kết quả thì không giữ cache cũ.
+
 ## Todo
 
-- [ ] Migration và test SQL: điểm khớp đúng lượt hoàn thành, giao nhiều lớp hỏng một là hỏng cả, quyền chéo
-- [ ] Test học viên không đọc và không ghi được `student_goals`
-- [ ] Bảng Tiến độ, chọn cột, mục tiêu
-- [ ] Thẻ bài giao và trang kết quả
-- [ ] Giao lại, nhân bản, xuất Excel
-- [ ] Kiểm trên trình duyệt, review, `verify:all`, tài liệu
+- [x] Migration và test SQL: điểm khớp đúng lượt hoàn thành, giao nhiều lớp hỏng một là hỏng cả, quyền chéo (`test:class-results` 75/75)
+- [x] Test học viên không đọc và không ghi được `student_goals` (`test:schema`, `test:class-results`)
+- [x] Bảng Tiến độ, chọn cột, mục tiêu (đọc code, review, kiểm trên trình duyệt)
+- [x] Thẻ bài giao và trang kết quả (đọc code, `verify:breadcrumbs`; route cho cả `/classes` và `/admin/classes`)
+- [x] Giao lại, nhân bản, xuất Excel (giao lại và "Giao cho lớp khác" trong `assignment-actions.tsx`; Excel trong `export-results.ts`, review đã đọc lại file tải về)
+- [x] Kiểm trên trình duyệt (`/classes`, `/admin/classes`, cả màn 390 px), review SEALED, mọi mục của `verify:all` ở local, tài liệu. `verify:vocab-books-fn` thỉnh thoảng timeout kết nối; script và function đó không đổi ở đợt này
+- [ ] `verify:all:remote`: chạy khi deploy
 
 ## Rủi ro
 
 | Rủi ro | Xử lý |
 |---|---|
 | Em vào lớp sau vẫn bị tính các bài giao cũ | Luật sẵn có: người phải làm là em đang ở lớp. Ghi chú ở tiêu đề cột |
-| Tính bài giao cho cả lớp chậm (số em × số bài giao) | Đo với lớp thử; quá 300 ms thì tính gộp theo tập |
+| Tính bài giao cho cả lớp chậm (số em × số bài giao) | Đã đo (rollback, 50 em, 30 bài, 5000 lượt nộp): chậm nhất 84 ms, dưới 300 ms, chưa cần gộp theo tập |
 | Xóa thẻ từ làm bài sổ từ đã xong thành chưa xong | Giới hạn đã biết, không sửa ở đợt này |

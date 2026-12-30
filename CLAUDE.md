@@ -313,7 +313,14 @@ assignments                                -- bài giao có hạn cho MỘT lớ
                                               --   sổ xong = học N từ mới sau lúc giao, hoặc đã học hết sổ. Người phải làm =
                                               --   học viên ĐANG ở lớp. Đề/sổ ẩn → học viên không thấy bài giao
                                               --   class_unfinished() (nội bộ) tính cùng quy tắc theo tập cho số liệu lớp: sửa phải khớp assignment_outcome()
+                                              --   Trang kết quả: assignment_detail(assignment), assignment_progress(assignment). Điểm lấy từ ĐÚNG lượt
+                                              --   hoàn thành bài (assignment_attempt, nội bộ), không phải lượt cao nhất; bài theo Part chỉ đếm câu của
+                                              --   Part được giao. assignment_create_many(classes[], ...) giao nhiều lớp, hỏng một lớp là không giao lớp nào
                                               --   student_assignments(student) chỉ service_role, function `student-home` gọi
+
+student_goals                              -- mục tiêu tổng điểm GV/admin đặt cho một học viên; RLS deny-all, học viên KHÔNG thấy
+  student_id PK (cascade), target_total      -- 10–990, chia hết cho 5; ghi qua RPC student_goal_set(student, target), NULL = bỏ mục tiêu
+  set_by (set null), updated_at              -- đọc qua class_progress và student_profile_header
 
 teacher_question_notes                     -- sổ ghi chú RIÊNG của GV/admin ở màn Luyện tập (công cụ giáo viên)
   PK (user_id, question_id)                 -- mỗi người một ghi chú mỗi câu; xoá hết chữ = xoá hàng
@@ -555,7 +562,7 @@ Bốn cổng đọc `correct_answer`/`explanation`/`transcript`:
    chỉ trả đoạn trích ≤ 240 ký tự cho chủ đề.
 3. **`teacher-attempt-detail`** (trang học viên của GV, xem chi tiết một lượt) — gate là `can_view_student()` gọi bằng
    JWT của người dùng (admin, hoặc giáo viên của LỚP em đó đang học), sau `requireRole(['admin', 'teacher'])`, khác gate của (2).
-   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, 7 RPC chi tiết
+   `can_view_student` là quy tắc DUY NHẤT cho "ai xem được học viên này": RLS `students`, RLS `student_notes`, 4 RPC lịch sử, RPC `student_goal_set`, 7 RPC chi tiết
    học viên (`student_profile_header`, `student_overview`, `student_question_labels`, `student_assignment_list`,
    `student_vocab_overview`, `student_activity_calendar`, `student_notes_list`) và `manage-users`
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp

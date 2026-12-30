@@ -1,33 +1,27 @@
 {
-  "task": "Đợt 1: danh sách lớp, tab Tổng quan, tab Học viên",
+  "task": "Đợt 2: bảng Tiến độ, bài giao dạng thẻ, trang kết quả bài giao, giao nhiều lớp",
   "mode": "code",
   "acceptanceCriteria": [
-    "AC1: danh sách lớp có 4 ô số, tìm kiếm, lọc Đang dạy/Đã kết thúc, chuyển Thẻ/Bảng",
-    "AC2: vào lớp mở tab Tổng quan với ô số, Cần xử lý, bài giao cần theo dõi, năng lực theo Part, gợi ý; số Cần xử lý khớp danh sách khi bấm vào",
-    "AC3: tab Học viên tìm, lọc theo tài khoản, chọn nhiều để chuyển hoặc xoá khỏi lớp, xuất Excel",
-    "AC4: đổi tên, kết thúc, mở lại, xoá lớp; lớp đã kết thúc không giao được bài mới",
-    "AC5: xoá khỏi lớp giữ tài khoản và lịch sử, từ chối cả loạt nếu có em không ở lớp",
-    "AC6: người không quản lý lớp bị từ chối ở mọi hàm mới",
-    "AC7: nút Giao bài có sẵn ngay ở trang lớp"
+    "AC1: bảng Tiến độ có học gần nhất, số ngày học trong 7 ngày, điểm gần nhất và mức thay đổi, mục tiêu, bài giao đã xong, trạng thái; cột cũ bật lại bằng Chọn cột và nhớ trên máy",
+    "AC2: bài giao dạng thẻ có thanh tiến độ; trang kết quả riêng có đúng hạn, trễ, chưa làm, điểm, lúc nộp",
+    "AC3: đổi hạn, giao lại, giao cho lớp khác (hỏng một lớp là không giao lớp nào), xuất kết quả Excel",
+    "AC4: điểm ở trang kết quả lấy từ đúng lượt hoàn thành bài, không phải lượt cao nhất",
+    "AC5: mục tiêu điểm chỉ admin và giáo viên của em đặt và xem được; học viên không đọc, không ghi được",
+    "AC6: người không quản lý lớp bị từ chối ở mọi hàm mới hoặc đã đổi",
+    "AC7: dùng được ở /classes và /admin/classes, ở 1280 và 390 px"
   ],
   "touchpoints": [
-    "supabase/migrations/20270110090000_class_overview.sql",
-    "supabase/functions/manage-users",
-    "supabase/tests/class-overview.sql",
-    "src/features/teacher/classes",
+    "supabase/migrations/20270111090000_class_progress_assignment_results.sql",
+    "supabase/tests/class-progress-assignment-results.sql",
     "src/features/teacher/assignments",
-    "src/routes/teacher"
+    "src/features/teacher/classes",
+    "src/features/teacher/student-detail",
+    "src/routes/teacher/assignment-detail.tsx"
   ],
-  "blastRadius": [
-    "thống kê danh sách lớp",
-    "tiến độ lớp",
-    "giao bài",
-    "ma trận phân quyền"
-  ],
+  "blastRadius": ["tiến độ lớp", "giao bài", "đầu trang chi tiết học viên", "ma trận phân quyền"],
   "contracts": [
-    "RPC mới class_overview, class_set_ended",
-    "class_list_stats và class_progress đổi cột trả về",
-    "cột mới classes.ended_at",
-    "action mới remove-from-class"
+    "bảng mới student_goals",
+    "RPC mới student_goal_set, assignment_detail, assignment_create_many",
+    "class_progress, assignment_progress, student_profile_header đổi cột trả về"
   ]
 }
