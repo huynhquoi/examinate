@@ -202,9 +202,10 @@ select pg_temp.expect_true(
                         'vocab_cards', 'vocab_decks', 'vocab_books', 'vocab_book_words',
                         'study_sessions', 'study_answers', 'study_checks', 'vocab_review_events',
                         'assignments', 'student_goals', 'notifications',
-                        'class_schedule_slots', 'class_sessions')
+                        'class_schedule_slots', 'class_sessions',
+                        'class_attendance')
   ),
-  'RLS: 19 bảng cấm không có policy nào (deny-all)');
+  'RLS: 20 bảng cấm không có policy nào (deny-all)');
 
 select pg_temp.expect_true(
   not exists (
@@ -259,9 +260,11 @@ select pg_temp.expect_true(
                                 'learning_report_delete_draft',
                                 'class_schedule', 'class_schedule_preview', 'class_schedule_set',
                                 'class_schedule_clear', 'class_session_move', 'class_session_cancel',
-                                'class_session_add', 'class_sessions_calendar')
+                                'class_session_add', 'class_sessions_calendar',
+                                'class_attendance', 'class_attendance_save', 'class_attendance_clear',
+                                'attendance_due')
   ),
-  'GRANT: authenticated chỉ EXECUTE được 66 hàm cho phép, không hàm nào khác');
+  'GRANT: authenticated chỉ EXECUTE được 70 hàm cho phép, không hàm nào khác');
 
 select pg_temp.expect_true(
   not exists (
