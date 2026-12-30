@@ -200,13 +200,21 @@
   @supports (font: -apple-system-body) {
     .report-table-long,
     .report-table-long thead,
-    .report-table-long tbody {
+    .report-table-long tbody,
+    .report-table-absences,
+    .report-table-absences thead,
+    .report-table-absences tbody {
       display: block;
     }
 
     .report-table-long tr {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 86px 96px 92px;
+    }
+
+    .report-table-absences tr {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
     }
   }
 

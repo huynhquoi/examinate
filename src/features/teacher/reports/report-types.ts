@@ -37,6 +37,15 @@ export type ReportAssignment = {
   status: ReportAssignmentStatus
 }
 
+export type ReportAttendance = {
+  marked: number
+  present: number
+  absent: number
+  unmarked: number
+  // Oldest first.
+  absences: { starts_at: string; reason: string; note: string | null }[]
+}
+
 // A final report keeps this JSON forever, so old shapes must stay readable.
 export type ReportData = {
   schema: 1
@@ -60,6 +69,8 @@ export type ReportData = {
   assignment_counts: { total: number; on_time: number; late: number; open: number; overdue: number }
   assignments: ReportAssignment[]
   study_days: number
+  // Missing in reports finalised before attendance existed; null when the class had no session in the period.
+  attendance?: ReportAttendance | null
 }
 
 export type Report = {
