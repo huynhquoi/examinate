@@ -29,5 +29,15 @@ function classBreadcrumbs(base: '' | '/admin', studentParent: BreadcrumbSegment)
   ]
 }
 
-export const TEACHER_BREADCRUMBS = classBreadcrumbs('', { kind: 'static', label: 'Lớp học', to: '/classes' })
+// The first match wins, so this fixed path comes before /classes/:classId.
+export const TEACHER_BREADCRUMBS: BreadcrumbRoute[] = [
+  {
+    pattern: '/classes/tuition',
+    crumbs: [
+      { kind: 'static', label: 'Lớp học', to: '/classes' },
+      { kind: 'static', label: 'Học phí' },
+    ],
+  },
+  ...classBreadcrumbs('', { kind: 'static', label: 'Lớp học', to: '/classes' }),
+]
 export const ADMIN_CLASS_BREADCRUMBS = classBreadcrumbs('/admin', { kind: 'static', label: 'Học viên', to: '/admin/users?role=student' })

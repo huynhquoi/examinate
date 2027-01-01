@@ -17,6 +17,7 @@ import { ClassProgressTable } from '@/features/teacher/components/class-progress
 import { ErrorNote } from '@/features/teacher/components/error-note'
 import { useManageBase } from '@/features/teacher/staff-role'
 import { PracticeStatsPanel } from '@/features/teacher/stats/practice-stats-panel'
+import { ClassTuitionPanel } from '@/features/teacher/tuition/class-tuition-panel'
 import { useClasses, useClassProgress } from '@/features/teacher/use-classes'
 
 const TABS = [
@@ -26,6 +27,7 @@ const TABS = [
   { value: 'progress', label: 'Tiến độ' },
   { value: 'stats', label: 'Phân tích học tập' },
   { value: 'assignments', label: 'Bài giao' },
+  { value: 'tuition', label: 'Học phí' },
 ] as const
 
 export function TeacherClassDetail() {
@@ -106,6 +108,7 @@ export function TeacherClassDetail() {
           {tab === 'progress' && <ClassProgressTable rows={progress.data} />}
           {tab === 'stats' && <PracticeStatsPanel classId={classId} />}
           {tab === 'assignments' && <AssignmentsPanel classId={classId} ended={ended} />}
+          {tab === 'tuition' && <ClassTuitionPanel classId={classId} />}
         </>
       )}
       {assigning && <AssignmentFormDialog classId={classId} onClose={() => setAssigning(false)} />}

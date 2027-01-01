@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BarChart3, BookA, ClipboardList, FileText, GraduationCap, LayoutDashboard, School, Table2, Users, Wrench } from 'lucide-react'
+import { BarChart3, BookA, ClipboardList, FileText, GraduationCap, LayoutDashboard, School, Table2, Users, Wallet, Wrench } from 'lucide-react'
 import { AppShellLayout } from '@/components/app-shell/app-shell-layout'
 import type { AppShellNavItem } from '@/components/app-shell/app-shell-nav'
 import { useSession } from '@/features/auth/use-session'
@@ -14,6 +14,7 @@ const NAV: AppShellNavItem[] = [
   { to: '/admin/users', label: 'Người dùng', icon: Users, group: 'Đào tạo' },
   { to: '/admin/classes', label: 'Lớp học', icon: School, group: 'Đào tạo' },
   { to: '/admin/assignments', label: 'Bài giao', icon: ClipboardList, group: 'Đào tạo' },
+  { to: '/admin/tuition', label: 'Học phí', icon: Wallet, group: 'Đào tạo' },
   { to: '/admin/practice', label: 'Học tập', icon: BarChart3, group: 'Phân tích' },
   { to: '/admin/scores', label: 'Quy đổi điểm', icon: Table2, group: 'Hệ thống' },
   { to: '/admin/tools/pdf-cutter', label: 'Công cụ', icon: Wrench, group: 'Hệ thống' },

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Wallet } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { FilterChip } from '@/components/filter-chip'
 import { PageHeader } from '@/components/page-header'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { ClassCard } from '@/features/teacher/classes/class-card'
 import { ClassListTiles } from '@/features/teacher/classes/class-list-tiles'
 import { ClassesTable } from '@/features/teacher/classes/classes-table'
@@ -55,10 +56,18 @@ export function TeacherClasses() {
       <PageHeader
         title="Lớp học"
         actions={
-          <Button type="button" onClick={() => setCreating(true)}>
-            <Plus />
-            Tạo lớp
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {teacherName === null && (
+              <Link to="/classes/tuition" className={buttonVariants({ variant: 'outline' })}>
+                <Wallet />
+                Học phí
+              </Link>
+            )}
+            <Button type="button" onClick={() => setCreating(true)}>
+              <Plus />
+              Tạo lớp
+            </Button>
+          </div>
         }
       />
       <ErrorNote error={classes.error} fallback="Không tải được danh sách lớp." />

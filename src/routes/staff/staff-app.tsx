@@ -22,6 +22,7 @@ import { TeacherClasses } from '../teacher/classes'
 import { TeacherStudentDetail } from '../teacher/student-detail'
 import { TeacherDictationAttemptPage } from '../teacher/teacher-dictation-attempt'
 import { TeacherPracticeAttemptPage } from '../teacher/teacher-practice-attempt'
+import { TuitionPage } from '../teacher/tuition'
 import { AdminShell } from './admin-shell'
 
 // Its chart is imported directly, so a printout never catches a chart that is still loading.
@@ -75,6 +76,7 @@ const adminRoutes = (
     <Route path="vocab-books/:bookId" element={<AdminVocabBookDetail />} />
     <Route path="classes">{classRoutes}</Route>
     <Route path="assignments" element={<AdminAssignments />} />
+    <Route path="tuition" element={<TuitionPage />} />
     <Route path="students">
       <Route index element={<Navigate to="/admin/users?role=student" replace />} />
       {studentRoutes}
@@ -83,7 +85,14 @@ const adminRoutes = (
   </Route>
 )
 
-const AREAS = { admin: adminRoutes, classes: classRoutes, students: studentRoutes }
+const teacherClassRoutes = (
+  <>
+    <Route path="tuition" element={<TuitionPage />} />
+    {classRoutes}
+  </>
+)
+
+const AREAS = { admin: adminRoutes, classes: teacherClassRoutes, students: studentRoutes }
 
 export default function StaffApp({ area }: { area: keyof typeof AREAS }) {
   const session = useSession()
