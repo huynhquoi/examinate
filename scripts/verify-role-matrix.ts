@@ -30,6 +30,8 @@ const STATS_CALLS: [string, Record<string, unknown>][] = [
   ['assignment_options', {}],
   ['class_sessions_calendar', { p_from: '2028-01-01', p_to: '2028-01-31' }],
   ['assignment_list', { p_class_id: null, p_state: null, p_limit: 20, p_offset: 0 }],
+  ['tuition_overview', { p_teacher_id: null }],
+  ['tuition_monthly', { p_from: '2026-01-01', p_to: '2026-12-01', p_teacher_id: null }],
 ]
 const STUDENT_CALLS: [string, Record<string, unknown>][] = [
   ['student_profile_header', {}],
@@ -53,6 +55,9 @@ const CLASS_CALLS: [string, Record<string, unknown>][] = [
   ['class_part_matrix', {}],
   ['class_student_part', { p_student_id: crypto.randomUUID(), p_part: 5 }],
   ['class_question_wrong_students', { p_exam_id: null, p_question_no: 1 }],
+  ['class_tuition_fee_set', { p_fee: 1000 }],
+  ['class_tuition', {}],
+  ['class_tuition_entries', { p_student_id: null }],
 ]
 const SLOTS = [{ weekday: 2, starts_at: '19:00', duration_minutes: 90 }]
 const PLAN = { p_starts_on: '2028-01-04', p_planned: 4, p_slots: SLOTS }
@@ -75,6 +80,18 @@ const attendanceCalls = (id: string): [string, Record<string, unknown>, string |
   ['class_attendance_save', { p_session_id: id, p_entries: [{ student_id: id, is_present: true }], p_expected_marked_at: null }, 'session_not_markable'],
   ['class_attendance_clear', { p_session_id: id, p_expected_marked_at: null }, 'session_not_markable'],
 ]
+// The admin is refused on the data, not on the gate, so the shared class stays free of entries and can be deleted.
+const TUITION_CALLS: [string, Record<string, unknown>, string][] = [
+  ['tuition_override_set', { p_student_id: crypto.randomUUID(), p_amount: 1, p_reason: 'x' }, 'student_not_in_class'],
+  [
+    'tuition_entry_add',
+    {
+      p_request_id: crypto.randomUUID(), p_student_id: crypto.randomUUID(), p_kind: 'payment', p_amount: 0,
+      p_paid_on: '2026-12-01', p_method: 'cash', p_note: null,
+    },
+    'amount_invalid',
+  ],
+]
 // Called in this order by the admin; finalising needs the draft, so deleting uses a second one.
 const reportCalls = (reportId: string, updatedAt: string): [string, Record<string, unknown>][] => [
   ['learning_report_get', { p_report_id: reportId }],
@@ -90,7 +107,7 @@ const reportCalls = (reportId: string, updatedAt: string): [string, Record<strin
 ]
 // Open to every signed-in account: each call only ever sees the caller's own rows.
 const NOTIFICATION_CALLS = ['notification_list', 'notification_unread_count', 'notification_mark_read']
-const TEACHER_CALLS = ['class_list_stats', 'assignment_options', 'class_sessions_calendar']
+const TEACHER_CALLS = ['class_list_stats', 'assignment_options', 'class_sessions_calendar', 'tuition_overview', 'tuition_monthly']
 
 const env = readLocalSupabaseEnv()
 const admin = createClient(env.apiUrl, env.serviceRoleKey, {
@@ -184,6 +201,9 @@ try {
       .from('students').insert({ full_name: 'HS role', created_by: user.id, class_id: sharedClassId }).select('id').single()
     if (pupil.error) throw new Error(`tạo HS mồi thất bại: ${pupil.error.message}`)
     cleanups.push(() => admin.from('students').delete().eq('id', pupil.data.id))
+    // A second foreign-key path between classes and students makes this embed ambiguous and breaks every class list.
+    const roster = await client.from('classes').select('students(count)').eq('id', sharedClassId).single()
+    want(roster.data?.students[0]?.count === 1, 'đọc được sĩ số qua students(count)', roster.error?.message)
     for (const [fn, args] of CLASS_CALLS) {
       const own = 'p_student_id' in args ? { p_student_id: pupil.data.id } : {}
       const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args, ...own })
@@ -204,6 +224,10 @@ try {
     }
     for (const [fn, args, refusal] of attendanceCalls(sharedSessionId)) {
       const r = await client.rpc(fn, args)
+      want(r.error?.message === refusal, `admin qua được cổng của ${fn}`, r.error?.message ?? 'không lỗi')
+    }
+    for (const [fn, args, refusal] of TUITION_CALLS) {
+      const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
       want(r.error?.message === refusal, `admin qua được cổng của ${fn}`, r.error?.message ?? 'không lỗi')
     }
     const due = await client.rpc('attendance_due')
@@ -332,7 +356,7 @@ try {
       const r = await client.rpc(fn, args)
       want(r.error?.code === PERMISSION_DENIED, `${fn} mọi lớp → bị từ chối`, r.error?.code ?? 'ĐỌC ĐƯỢC!')
     }
-    for (const [fn, args] of [...CLASS_CALLS, ...SCHEDULE_CALLS]) {
+    for (const [fn, args] of [...CLASS_CALLS, ...SCHEDULE_CALLS, ...TUITION_CALLS]) {
       const r = await client.rpc(fn, { p_class_id: sharedClassId, ...args })
       want(r.error?.code === PERMISSION_DENIED, `${fn} lớp người khác → 42501`, r.error?.code ?? 'GỌI ĐƯỢC!')
     }
@@ -368,6 +392,12 @@ try {
       p_student_id: ownStudent.id, p_class_id: sharedClassId, p_from: '2026-11-02', p_to: '2026-11-15', p_final_attempt_id: null,
     })
     want(data.error?.code === PERMISSION_DENIED, 'learning_report_data → bị từ chối', data.error?.code ?? 'GỌI ĐƯỢC!')
+    const voided = await client.rpc('tuition_entry_void', { p_entry_id: crypto.randomUUID(), p_reason: 'x' })
+    want(voided.error?.code === PERMISSION_DENIED, 'tuition_entry_void → bị từ chối', voided.error?.code ?? 'GỌI ĐƯỢC!')
+    for (const fn of ['tuition_student_rows', 'tuition_class_totals']) {
+      const r = await client.rpc(fn, { p_class_ids: [sharedClassId] })
+      want(r.error?.code === PERMISSION_DENIED, `${fn} (nội bộ) → bị từ chối`, r.error?.code ?? 'GỌI ĐƯỢC!')
+    }
   }
 
   console.log('\n══ chưa đăng nhập (Bearer là anon key) → 401 ══')

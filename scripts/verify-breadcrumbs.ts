@@ -41,6 +41,8 @@ const CASES: {
     expected: ['Đề thi', 'TOEIC Test 1', 'Sửa đề'],
   },
   { path: '/admin/assignments', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Bài giao'] },
+  { path: '/admin/tuition', routes: ADMIN_BREADCRUMBS, dynamicLabel: null, expected: ['Học phí'] },
+  { path: '/classes/tuition', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Lớp học', 'Học phí'] },
   { path: '/classes', routes: TEACHER_BREADCRUMBS, dynamicLabel: null, expected: ['Lớp học'] },
   { path: '/classes/c1', routes: TEACHER_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
   { path: '/admin/classes/c1', routes: ADMIN_BREADCRUMBS, dynamicLabel: 'TOEIC-01', expected: ['Lớp học', 'TOEIC-01'] },
@@ -268,8 +270,8 @@ for (const c of CASES) {
 }
 
 want(
-  CASES.length === 52,
-  'ĐỐI CHỨNG: đủ 52 ca (25 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
+  CASES.length === 54,
+  'ĐỐI CHỨNG: đủ 54 ca (27 route GV/admin + 27 route HS, gồm /practice/:examId/{study,wrong} (phase 08, có breadcrumb vì không chặn rời trang), gồm /dictation/parts + /vocab{,/flashcard,/stats,/review,/books…} — phase 03 thêm ' +
     '/practice/:examId/{setup,do,result} + /dictation/:examId/{:groupId,:groupId/result}: ' +
     'setup/result mỗi route 1-2 biến thể nhãn động, do/:groupId chỉ 1 ca vì ' +
     '`crumbs: []` không có gì để biến thể)',

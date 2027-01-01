@@ -1,0 +1,27 @@
+{
+  "score": 9,
+  "criticalCount": 0,
+  "decision": "SEALED",
+  "acceptanceCovered": [
+    "Changing the class fee follows for students without an override and leaves overrides unchanged",
+    "Moving a paid student to another class keeps the old class collected total and removes the old debt",
+    "Shared page totals equal the sum of the class tabs",
+    "Teachers of other classes and students are rejected by every tuition RPC",
+    "Receivable + overpaid + collected from departed students = collected + outstanding",
+    "Entries are never edited or deleted, only voided with a reason, and a resend does not write twice",
+    "Tuition does not reach learning reports, notifications, logs, localStorage or the student bundle"
+  ],
+  "regressionChecked": [
+    "class list students(count) embed (role-matrix result from temper-results, schema invariants rerun)",
+    "class deletion message for restricted delete",
+    "admin and class breadcrumbs (verify:breadcrumbs rerun)",
+    "staff route table: static tuition route beside :classId",
+    "role matrix diff (result from temper-results)",
+    "student bundle (verify:student-bundle rerun, chunk grep)",
+    "existing class, attendance and report RPCs: migration only adds a column, tables and new functions"
+  ],
+  "contractStatus": "OK",
+  "refuted": [],
+  "unproven": [],
+  "reachableRegressions": []
+}
