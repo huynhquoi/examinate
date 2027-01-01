@@ -154,6 +154,7 @@ Bản đã chốt bất biến ở mức hàm: không RPC nào update hay delete
 ## Lệch khỏi plan
 - **WebKit không lặp đầu bảng** ở trang sau, vì `thead` thành `display: block`. Plan yêu cầu `thead` lặp lại. Còn lại như một hạn chế đã biết, không mất nội dung.
 - **Dấu "Bản nháp"** là nền lặp ở gốc (`html:has(.report-watermark)` trong `@media print`), không phải phần tử `position: fixed` như plan ngầm định. Safari chưa kiểm.
+- **In nối tiếp (2027-01-01):** các phần không còn bắt đầu ở trang mới, vì báo cáo ngắn để trống phần lớn mỗi trang. Chỉ giữ tiêu đề đi cùng nội dung và không cắt đôi hàng bảng, hàng ô số, biểu đồ.
 - **Mã lỗi** xem bảng RPC. `report_class_changed` là `22023`, không phải `P0001`.
 
 ## Security Considerations
