@@ -489,21 +489,21 @@ vào `/`, thấy thêm menu Quản lý lớp học, mở `/admin/exams` bị ch�
 - **Vô hiệu nhầm:** Người dùng → menu ⋯ → Bật lại. Nhầm chính admin (chỉ xảy ra khi sửa SQL): câu cấp admin ở mục "Role và khoá quyền".
 - **Tài khoản "Thiếu hồ sơ"** là phần sót lại khi tạo tài khoản bị lỗi giữa chừng; xoá ở menu ⋯ rồi tạo lại.
 
-## Deploy gộp một lần: PR #14 → #26 và bản sửa lỗi sau review (migration `20261230090000` → `20270118090000`)
+## Deploy gộp một lần: PR #14 → #26, bản sửa lỗi sau review và học phí (migration `20261230090000` → `20270119090000`)
 
 Prod đang ở bản PR #13 thì làm **một lượt theo khối này**, không chạy lệnh trong từng mục bên dưới. Các mục đó chỉ còn dùng để
 smoke, rollback và đọc lưu ý riêng.
 
 ```bash
 git checkout main && git pull && npm ci
-supabase migration list                                  # đúng 24 dòng chờ: 20261230090000 … 20270118090000
+supabase migration list                                  # đúng 25 dòng chờ: 20261230090000 … 20270119090000
 supabase db push                                         # TRƯỚC function
 supabase functions deploy vocab-books vocab edit-exam manage-users import-exam student-home delete-exam class-question-detail
 vercel --prod --token "$VERCEL_ACCESS_TOKEN"             # frontend sau cùng
 npm run verify:all:remote
 ```
 
-- Số dòng chờ khác 24: dừng lại, đối chiếu với `supabase/migrations` rồi mới `db push`.
+- Số dòng chờ khác 25: dừng lại, đối chiếu với `supabase/migrations` rồi mới `db push`.
 - `db push` lỗi giữa chừng: đừng deploy function hay frontend. Sửa xong chạy lại `db push`, nó chỉ chạy phần còn chờ.
 - Xong thì làm phần **Smoke prod** của từng mục bên dưới, theo thứ tự từ trên xuống.
 
@@ -957,6 +957,25 @@ npm run verify:all:remote                                # gồm test:learning-r
 - **Lý do nghỉ và ghi chú được in ra**, phụ huynh đọc được. Sửa điểm danh sau khi chốt không làm đổi bản đã chốt.
 - **Smoke prod (lớp thử):** điểm danh một em nghỉ có lý do, tạo bản nháp báo cáo có kỳ chứa buổi đó, thấy đúng ngày giờ và lý do; xem trước bản in; xoá bản nháp.
 - **Rollback:** `vercel rollback` là đủ, giữ nguyên migration.
+
+## Học phí (migration `20270119090000_class_tuition.sql`)
+
+Tab Học phí trong lớp, trang Học phí chung (`/classes/tuition`, `/admin/tuition`) và hai file Excel. **Không đổi Edge Function nào.**
+
+```bash
+git checkout main && git pull && npm ci
+supabase migration list                                  # chờ: 20270119090000 (và các migration ở trên nếu chưa lên)
+supabase db push                                         # TRƯỚC Vercel
+vercel --prod --token "$VERCEL_ACCESS_TOKEN"
+npm run verify:all:remote                                # gồm test:class-tuition
+```
+
+- **Đừng deploy Vercel trước:** thiếu migration thì tab và trang Học phí chỉ báo lỗi. Frontend cũ chạy bình thường với DB mới.
+- **Mọi lớp đang có bắt đầu ở "Chưa đặt"**, không ai bị tính là còn nợ cho tới khi giáo viên đặt mức.
+- **Lớp đã có khoản đóng hay hoàn thì không xoá được**, kể cả khi mọi khoản đã huỷ; dùng "Kết thúc lớp".
+- **Smoke prod (lớp thử, tài khoản giáo viên):** chỉ đặt mức học phí và một mức riêng, xem trang Học phí chung và mở hai file Excel, rồi bỏ mức đã đặt.
+  Ghi khoản đóng trên prod là để lại một dòng không xoá được, chỉ thử khi chấp nhận giữ lớp thử. Đăng nhập học viên thì không thấy học phí ở đâu.
+- **Rollback:** `vercel rollback` là đủ. GIỮ bảng và cột: xoá là mất sổ thu.
 
 ## Media (Backblaze B2)
 

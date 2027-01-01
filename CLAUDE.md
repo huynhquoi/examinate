@@ -21,7 +21,8 @@ Luồng chính:
 5. Giáo viên (lớp mình) hoặc admin (mọi lớp) giao đề hay sổ từ có hạn cho lớp; học viên thấy ở trang chủ. Quá hạn vẫn làm
    được, chỉ ghi "Trễ" — KHÔNG phải kỳ thi, không khoá gì
 
-**Không thương mại hoá. Không public. Không đăng ký tự do.**
+**Không thương mại hoá. Không public. Không đăng ký tự do.** App chỉ GHI LẠI học phí của lớp cho giáo viên theo dõi: không bán quyền vào
+app, không thu tiền qua app, còn nợ học phí KHÔNG khoá gì.
 
 ### Tech stack
 - React 18 + Vite
@@ -68,7 +69,7 @@ biết cơ chế thay thế.**
 5. **NEVER tạo route public, và NEVER bật đăng ký tự do.**
    Không landing page, không trang liệt kê đề công khai. Mọi route đều sau `RequireSession` (`features/auth`). Học sinh có
    **năm** nhóm route: `/`, `/practice*`, `/dictation*`, `/history*`, `/vocab*`; giáo viên dùng CHÍNH khung đó, thêm
-   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, bài giao, quy đổi điểm, thống kê "Học tập" ở `/admin/practice`, mọi lớp);
+   `/classes*` và `/students/:id*` (lớp và học viên của mình). Admin ở `/admin/*` (tổng quan, đề, người dùng, bài giao, quy đổi điểm, học phí ở `/admin/tuition`, thống kê "Học tập" ở `/admin/practice`, mọi lớp);
    đăng nhập xong vào `/admin` (trang Tổng quan) nhưng vẫn mở được `/`. `/admin/students` chuyển sang `/admin/users?role=student`. `/teacher/*` chỉ còn là chuyển hướng link cũ sang `/admin/*`.
    Lớp chặn THẬT nằm ở server: `enable_signup = false` (Google email lạ → `signup_disabled`), `resolveIdentity()` cho
    function học viên, `requireRole()` cho function quản lý.
@@ -203,6 +204,16 @@ classes                                    -- mỗi lớp một giáo viên, m�
                                             -- RLS: admin, hoặc role teacher + teacher_id = mình. Còn học viên → không xoá được
   planned_sessions smallint                  -- số buổi dự kiến 1–200, NULL = lớp chưa đặt lịch học; chỉ RPC class_schedule_* và class_session_add ghi. Có lịch thì
                                             --   ends_on tính từ buổi cuối và class_set_dates báo `class_has_schedule`
+  tuition_fee integer                        -- học phí của lớp (đồng), NULL = chưa đặt (KHÁC 0 = miễn phí); chỉ RPC class_tuition_fee_set ghi
+
+class_tuition_overrides                    -- mức học phí riêng của một em trong một lớp; unique (class_id, student_id), bắt buộc có lý do. RLS deny-all
+                                              --   Cặp này KHÔNG làm khoá chính: PostgREST sẽ coi bảng là bảng nối và mọi `students(count)` của lớp đều lỗi
+tuition_entries                            -- sổ thu học phí: payment | refund, mỗi lần một dòng; RLS deny-all, client chỉ gọi RPC *tuition*. Học viên KHÔNG thấy
+                                              --   Dòng đã ghi KHÔNG sửa, không xoá: sai thì huỷ kèm lý do rồi ghi lại. request_id unique nên gửi lại không ghi hai lần
+  class_id (restrict), student_id (không FK) --   Lớp đã có khoản đóng thì không xoá được. Xoá học viên vẫn giữ tiền đã thu, tên lấy từ student_name
+                                              --   KHÔNG lưu số nợ: tính lại mỗi lần đọc, công thức CHỈ ở tuition_student_rows() (nội bộ), web không tự tính.
+                                              --   Mọi lớp: Phải thu + Đóng thừa + Đã thu từ em đã rời lớp = Đã thu + Còn nợ. Em đã rời lớp không còn nợ
+                                              --   NEVER đưa học phí vào báo cáo học tập, thông báo, log, localStorage hay payload học viên
 
 class_schedule_slots                       -- lịch cố định của lớp: PK (class_id, weekday), weekday 1 = thứ Hai … 7 = Chủ nhật; starts_at (giờ VN),
                                             --   duration_minutes. Mỗi thứ tối đa một buổi. RLS deny-all, client chỉ gọi RPC class_schedule*, class_session_*
@@ -627,7 +638,8 @@ Năm cổng đọc `correct_answer`/`explanation`/`transcript`:
    đều gọi nó — đừng viết lại điều kiện ở chỗ khác. Tương tự, `can_manage_class()` là cổng "ai xem được số liệu của lớp
    này" của ba RPC `practice_stats_overview`/`practice_wrong_rate`/`practice_question_choices` (§4); không truyền lớp =
    mọi học viên, chỉ admin. `class_progress`, `class_overview`, `class_set_ended`, `class_set_dates`, các RPC `class_schedule*` và
-   `class_session_*`, `class_attendance*`, `class_sessions_calendar` (lọc từng lớp bằng cổng này), `class_score_trend`, `class_part_matrix`,
+   `class_session_*`, `class_attendance*`, `class_tuition*`, `tuition_override_set`, `tuition_entry_*`, `tuition_overview` và `tuition_monthly`
+   (lọc từng lớp bằng cổng này), `class_sessions_calendar` (lọc từng lớp bằng cổng này), `class_score_trend`, `class_part_matrix`,
    `class_student_part`, `class_question_wrong_students` và các RPC `assignment_*` cho `authenticated`
    cũng dùng cổng này (riêng
    `assignment_options` chỉ kiểm role admin/teacher, trả tên đề/sổ đang hiện), không bao giờ trả nội dung đề.

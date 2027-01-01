@@ -35,6 +35,8 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 - Per-student learning report: figures for a chosen period plus teacher comments, finalised as an immutable
   version and printed or saved as PDF by the browser.
 - Practice dashboard charting the most-missed questions.
+- Tuition ledger per class: fees, payments, refunds and outstanding balances, with Excel export. The app only
+  records money; it collects none, and an unpaid balance locks nothing.
 - Built-in tools: PDF page cutter, score-conversion table editor.
 
 ## Engineering highlights
@@ -97,7 +99,7 @@ Functions) · Backblaze B2 (S3 API) · TanStack Query · Recharts · Vercel
 ### Guardrails enforced by code, not by convention
 - TanStack Query is mounted only inside the staff screens. A bundle check (`verify:student-bundle`) fails
   if it ever reaches the student routes, where attempt state is plain session state by design.
-- 40 TypeScript verification scripts and SQL invariant tests cover:
+- 74 TypeScript verification scripts and 42 SQL test files cover:
   - schema invariants and RLS policies;
   - the PostgREST 1000-row cap;
   - timer maths and score conversion;
@@ -114,7 +116,7 @@ flowchart LR
     T["Staff routes /admin/*, /classes/*, /students/*<br/>Supabase Auth + TanStack Query"]
   end
   subgraph Supabase
-    EF["Edge Functions (Deno)<br/>18 functions"]
+    EF["Edge Functions (Deno)<br/>20 functions"]
     DB[("Postgres<br/>RLS")]
   end
   ST[("Backblaze B2<br/>private bucket (S3 API)")]
@@ -136,8 +138,8 @@ src/
   components/      Shared UI (shadcn/ui primitives, app shell)
   lib/             Supabase client, PDF cutter, utilities
 supabase/
-  migrations/      30 SQL migrations: schema, RLS policies, RPCs
-  functions/       16 Deno Edge Functions + _shared helpers
+  migrations/      68 SQL migrations: schema, RLS policies, RPCs
+  functions/       20 Deno Edge Functions + _shared helpers
   tests/           SQL invariant tests
   seed.sql         Local-only fixtures (teacher account, sample roster)
 scripts/           Import / delete / audio-cut CLIs and the verification suite

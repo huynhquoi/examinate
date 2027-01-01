@@ -1,0 +1,16 @@
+{
+ "task": "Tuition ledger per class and per student: SQL tables and RPCs, class tab, shared page with Excel export",
+ "mode": "interactive",
+ "acceptanceCriteria": [
+  "Changing the class fee follows for students without an override and leaves overrides unchanged",
+  "Moving a paid student to another class keeps the old class collected total and removes the old debt",
+  "Shared page totals equal the sum of the class tabs",
+  "Teachers of other classes and students are rejected by every tuition RPC",
+  "Receivable + overpaid + collected from departed students = collected + outstanding",
+  "Entries are never edited or deleted, only voided with a reason, and a resend does not write twice",
+  "Tuition does not reach learning reports, notifications, logs, localStorage or the student bundle"
+ ],
+ "touchpoints": ["supabase/migrations/20270119090000_class_tuition.sql","supabase/tests/class-tuition.sql","src/features/teacher/tuition/","src/routes/teacher/tuition.tsx","src/routes/teacher/class-detail.tsx","src/routes/teacher/classes.tsx","src/routes/staff/staff-app.tsx","src/routes/staff/admin-shell.tsx","src/features/teacher/use-classes.ts","CLAUDE.md","docs/deployment.md"],
+ "blastRadius": ["class list and students(count) embed","class deletion message","admin and class breadcrumbs","staff route table","role matrix","student bundle"],
+ "contracts": ["tuition RPC signatures","existing class, attendance and report RPCs unchanged","existing /classes and /admin URLs unchanged"]
+}
