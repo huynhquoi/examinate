@@ -167,16 +167,16 @@
     -webkit-print-color-adjust: exact;
   }
 
-  .report-section + .report-section {
-    margin-top: 0;
-    break-before: page;
-  }
-
   .report-section-title,
   .report-subtitle {
     break-after: avoid;
   }
 
+  .report-section > .report-muted {
+    break-before: avoid;
+  }
+
+  .report-tiles,
   .report-tile,
   .report-chart,
   .report-table tr {
